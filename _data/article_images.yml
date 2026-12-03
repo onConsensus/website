@@ -1,0 +1,91 @@
+# Editorial artwork is stored separately from signed / timestamped Markdown.
+# Keep the matching Open Graph image defaults in _config.yml in sync.
+# Main images: 1280 × 720 JPEG. Responsive thumbnails: 640 × 360 JPEG.
+
+against-the-protocol-as-literature:
+  src: /images/articles/protocol-as-literature.jpg
+  thumbnail: /images/articles/protocol-as-literature-640.jpg
+  width: 1280
+  height: 720
+  alt: "An open manuscript, a red proofreading pencil, and a magnifying lens revealing a network beneath the page."
+  caption: "AI-generated editorial illustration of critical reading and protocol specifications."
+
+folding-schemes-without-romance:
+  src: /images/articles/folding-schemes.jpg
+  thumbnail: /images/articles/folding-schemes-640.jpg
+  width: 1280
+  height: 720
+  alt: "Layers of an accordion-folded paper ribbon gather into a compact geometric form."
+  caption: "AI-generated editorial illustration using folded paper as a metaphor for accumulation."
+
+postmortem-shadow-fork-of-march-third:
+  src: /images/articles/shadow-fork.jpg
+  thumbnail: /images/articles/shadow-fork-640.jpg
+  width: 1280
+  height: 720
+  alt: "A chain of ledger blocks divides into a charcoal branch and a red branch."
+  caption: "AI-generated editorial illustration of diverging chain histories."
+
+prover-markets-against-themselves:
+  src: /images/articles/prover-markets.jpg
+  thumbnail: /images/articles/prover-markets-640.jpg
+  width: 1280
+  height: 720
+  alt: "A large computing tower dominates a cluster of smaller connected processors."
+  caption: "AI-generated editorial illustration of concentration in proving infrastructure."
+
+quiet-violence-of-emergency-multisigs:
+  src: /images/articles/emergency-multisigs.jpg
+  thumbnail: /images/articles/emergency-multisigs-640.jpg
+  width: 1280
+  height: 720
+  alt: "Metal keys surround a red master switch above a branching network."
+  caption: "AI-generated editorial illustration of emergency control over an interconnected system."
+
+on-the-wire-april-twenty-ninth:
+  src: /images/articles/on-the-wire.jpg
+  thumbnail: /images/articles/on-the-wire-640.jpg
+  width: 1280
+  height: 720
+  alt: "Communication cables meet a relay module among blank paper dispatches."
+  caption: "AI-generated editorial illustration of signals and dispatches from distributed systems."
+
+coordination-disclosure-window:
+  src: /images/articles/coordinated-disclosure.jpg
+  thumbnail: /images/articles/coordinated-disclosure-640.jpg
+  width: 1280
+  height: 720
+  alt: "A sealed envelope rests beside an unmarked timer, with fine threads meeting beneath it."
+  caption: "AI-generated editorial illustration of an agreed disclosure window."
+
+practical-byzantine-fault-tolerance:
+  src: /images/articles/pbft.jpg
+  thumbnail: /images/articles/pbft-640.jpg
+  width: 1280
+  height: 720
+  alt: "A ring of connected charcoal stones includes one irregular red stone."
+  caption: "AI-generated editorial illustration of agreement despite an unreliable participant; not a figure from the paper."
+
+paxos-made-simple:
+  src: /images/articles/paxos.jpg
+  thumbnail: /images/articles/paxos-640.jpg
+  width: 1280
+  height: 720
+  alt: "Two overlapping rings share a red intersection above a stack of blank ballot cards."
+  caption: "AI-generated editorial illustration of overlapping agreement; not a figure from the paper."
+
+bitcoin-a-peer-to-peer-electronic-cash-system:
+  src: /images/articles/bitcoin.jpg
+  thumbnail: /images/articles/bitcoin-640.jpg
+  width: 1280
+  height: 720
+  alt: "An open ledger becomes a chain of connected blocks linked to surrounding nodes."
+  caption: "AI-generated editorial illustration of a shared ledger; not a figure from the paper."
+
+in-search-of-an-understandable-consensus-algorithm:
+  src: /images/articles/raft.jpg
+  thumbnail: /images/articles/raft-640.jpg
+  width: 1280
+  height: 720
+  alt: "Three aligned stacks of paper tiles are connected through a red tile in the central stack."
+  caption: "AI-generated editorial illustration of coordinated log replication; not a figure from the paper."

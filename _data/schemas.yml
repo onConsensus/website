@@ -2,6 +2,15 @@
 # This file is documentation for editors and CMS configuration —
 # it is not consumed at build time. Keep in sync with `_config.yml`
 # and any Decap CMS configuration under `/admin/`.
+#
+# Generated article artwork is registered separately in
+# `_data/article_images.yml`, keyed by post or paper slug, so image updates
+# do not change timestamped source bytes or sealed disclosure commitments.
+# Each entry carries src, thumbnail, width, height, alt, and caption.
+# The thumbnail is 640 pixels wide; src is the full 1280 x 720 image.
+# Captions must identify AI-generated editorial illustrations per /standards/.
+# Add a matching path-specific image default in `_config.yml` for social
+# previews. Templates prefer the manifest and retain frontmatter fallbacks.
 
 post:
   required:
@@ -14,9 +23,9 @@ post:
     series: "Slug of an entry in `_series/`."
     tags: "Array of free-form tag strings."
     excerpt: "Plain-text summary used in cards, feeds, and meta description (~155 chars)."
-    featured_image: "Path under `/images/` for the lead photo."
-    featured_caption: "Caption + credit for the featured image."
-    image: "Override for OG / Twitter card image. Falls back to featured_image."
+    featured_image: "Path under `/images/` for the lead image. A matching article_images manifest entry takes precedence."
+    featured_caption: "Caption + credit for the featured image. The article_images caption takes precedence with its artwork."
+    image: "OG / Twitter card image. Artwork for existing articles is supplied through path-specific defaults in `_config.yml`."
     reading_time_override: "Integer minutes. Overrides word-count math."
     canonical_url: "External URL if cross-posted; emits rel=canonical."
     license: "Defaults to CC-BY-SA-4.0."

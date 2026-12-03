@@ -21,19 +21,36 @@ sitemap: true
       chronological, because each paper is answering the one before it.
     {%- endcomment -%}
     {%- assign sorted_papers = site.papers | sort: "year" -%}
-    <ul class="tag-index__list">
+    <ul class="tag-index__list paper-index__list">
       {%- for paper in sorted_papers -%}
-        <li class="tag-index__item">
-          <a class="tag-index__link" href="{{ paper.url | relative_url }}">
-            <span class="tag-index__name">{{ paper.title }}</span>
-            <span class="tag-index__count">{{ paper.year }}</span>
-          </a>
-          {%- if paper.paper_authors and paper.paper_authors.size > 0 -%}
-            <p class="tag-index__byline">{{ paper.paper_authors | join: " · " }}{% if paper.venue %} — {{ paper.venue }}{% endif %}</p>
+        {%- assign paper_art = site.data.article_images[paper.slug] -%}
+        {%- assign paper_image = paper_art.src | default: paper.featured_image -%}
+        <li class="tag-index__item paper-index__item{% if paper_image %} paper-index__item--illustrated{% endif %}">
+          {%- if paper_image -%}
+            <a class="card__media paper-index__media{% if paper_art %} card__media--illustration{% endif %}"
+               href="{{ paper.url | relative_url }}" tabindex="-1" aria-hidden="true">
+              <img src="{{ paper_image | relative_url }}"
+                   {% if paper_art.thumbnail %}srcset="{{ paper_art.thumbnail | relative_url }} 640w, {{ paper_art.src | relative_url }} {{ paper_art.width }}w"
+                   sizes="(min-width: 48em) 16rem, calc(100vw - 2rem)"{% endif %}
+                   alt=""
+                   width="{{ paper_art.width | default: 1280 }}"
+                   height="{{ paper_art.height | default: 720 }}"
+                   loading="lazy"
+                   decoding="async">
+            </a>
           {%- endif -%}
-          {%- if paper.deck -%}
-            <p class="tag-index__desc">{{ paper.deck | strip_newlines }}</p>
-          {%- endif -%}
+          <div class="paper-index__body">
+            <a class="tag-index__link paper-index__link" href="{{ paper.url | relative_url }}">
+              <span class="tag-index__name">{{ paper.title }}</span>
+              <span class="tag-index__count">{{ paper.year }}</span>
+            </a>
+            {%- if paper.paper_authors and paper.paper_authors.size > 0 -%}
+              <p class="tag-index__byline">{{ paper.paper_authors | join: " · " }}{% if paper.venue %} — {{ paper.venue }}{% endif %}</p>
+            {%- endif -%}
+            {%- if paper.deck -%}
+              <p class="tag-index__desc">{{ paper.deck | strip_newlines }}</p>
+            {%- endif -%}
+          </div>
         </li>
       {%- endfor -%}
     </ul>

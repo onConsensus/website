@@ -1,0 +1,52 @@
+{
+  "tool": "Built-in image generation",
+  "generated_on": "2026-12-03",
+  "purpose": "Conceptual editorial illustrations, not technical diagrams or source-paper figures.",
+  "shared_prompt": "Use case: stylized-concept. Asset type: editorial thumbnail and article cover for On Consensus, a learning journal about consensus algorithms. Create one finished landscape illustration, 16:9, preferably 1536 by 864. Style: sophisticated contemporary linocut and risograph editorial art, precise bold ink shapes, restrained fine hatching, subtle tactile print grain, exceptional clarity at thumbnail size. Palette: warm newsprint #f4f1ea, charcoal #1a1a1a, a single restrained oxidized red #b8412e accent. Spacious unified composition, strong focal subject, no border. Keep meaningful objects within the middle 75% width and middle 60% height so a wide crop works. No text, letters, numbers, logo, watermark, captions, charts, equations or UI. Conceptual illustration, never a scientific diagram. ",
+  "images": [
+    {
+      "id": "emergency-multisigs",
+      "subject": "Subject: emergency governance powers. A small group of old-fashioned metal keys arranged in a deliberate semicircle around one heavy central red master switch, with a subtle branching network engraved beneath them. Slight overhead perspective. The keys and switch dominate; the fine network recedes. Convey concentrated authority and the ability to pause an interconnected system, thoughtful and sober, no people, no money, no padlock cliché."
+    },
+    {
+      "id": "folding-schemes",
+      "subject": "Subject: cryptographic folding. Elegant accordion folds of a single continuous paper ribbon, several translucent-looking printed layers narrowing into one compact geometric folded bundle. Charcoal edges and muted rust on one fold, soft engraved shadows create depth. A strong central sculptural origami composition on generous warm paper. Convey accumulation and compression, not a literal mathematical construction. No circuitry, no labels, no floating symbols."
+    },
+    {
+      "id": "protocol-as-literature",
+      "subject": "Subject: critically reading protocol whitepapers. An open technical manuscript with abstract ink line-work but absolutely no legible text, seen in three-quarter view. A single crisp red proofreading pencil bridges its pages, and a small magnifying lens reveals a delicate mechanical network under the paper surface. Strong book silhouette and generous negative space. Analytical and literary, not mystical; no hands, no portraits, no coins."
+    },
+    {
+      "id": "shadow-fork",
+      "subject": "Subject: a blockchain consensus split. A single row of sculptural engraved rectangular ledger blocks branches into two short parallel paths across the composition. One branch is solid charcoal and the other is oxidized red with a soft offset ink shadow, creating a clear fork silhouette. Oblique view, tactile paper ground, no arrows, no numerical timeline or labels. Editorial metaphor of temporary divergence, not reconstruction of a real incident."
+    },
+    {
+      "id": "prover-markets",
+      "subject": "Subject: concentration in cryptographic proof markets. One tall charcoal monolithic computing tower looms over a small scattered cluster of much smaller block-like processors, linked by thin engraved lines across the paper ground. A restrained oxidized red accent on the dominant tower. Deliberately asymmetrical scale, bold clean architectural silhouettes. Convey unequal infrastructure and concentration. No charts, no measurable bar graphs, no money symbols, no real company identity."
+    },
+    {
+      "id": "on-the-wire",
+      "subject": "Subject: a weekly dispatch from the world of distributed systems. A sculptural knot of three taut communication cables meets a small vintage relay module, with several blank paper slips threaded through and one muted red signal pulse represented as a simple solid ink dash. Elegant panoramic still life, telegraph meets modern network, crisp charcoal contours and sparse hatching. No readable headlines, no people, no dates, no logos."
+    },
+    {
+      "id": "coordinated-disclosure",
+      "subject": "Subject: coordinated disclosure and an agreed publication window. A closed cream envelope with a single rust-red wax seal sits at the center, beside a simple unmarked mechanical timer shown only as a blank circular silhouette with one hand. Three fine charcoal threads meet beneath the envelope as a metaphor of coordination. Calm, precise, editorial still life. No names, addresses, dates, numbers, secret text or incident details. No reference to actual operators."
+    },
+    {
+      "id": "pbft",
+      "subject": "Subject: agreement in the presence of an unreliable participant, a conceptual cover for an annotated paper about Practical Byzantine Fault Tolerance. A circle of small sculptural charcoal stones connected by finely engraved threads forms a stable ring; a single irregular oxidized red stone sits slightly out of alignment while the other threads remain a coherent shape. Bold organic-geometric composition with no labels and no count-based claim. Editorial metaphor, not a protocol diagram or real network topology."
+    },
+    {
+      "id": "paxos",
+      "subject": "Subject: reaching agreement through intersecting quorums, a conceptual cover for an annotated paper about Paxos. Two large overlapping translucent-looking ink circles rendered as elegant engraved rings hover over a small stack of blank ballot cards; their shared intersection is oxidized red. Strong restrained central composition, print texture, a few tactile shadows. Geometric editorial metaphor only, no Venn diagram labels, no ballots with marks, no text, no pseudocode."
+    },
+    {
+      "id": "bitcoin",
+      "subject": "Subject: a peer-to-peer shared ledger, a conceptual cover for the Bitcoin paper. A broad open blank ledger transforms along its right edge into a small connected chain of sturdy charcoal cuboid blocks; several fine threads connect the ledger to understated surrounding nodes. One ledger page edge is oxidized red. Refined editorial woodcut on warm paper. No Bitcoin logo, no currency symbols, no gold coins, no price chart, no legible writing."
+    },
+    {
+      "id": "raft",
+      "subject": "Subject: making consensus understandable through replicated logs, a conceptual cover for the Raft paper. Three parallel neat stacks of rectangular paper tiles are aligned side by side; one forward tile in the central stack is oxidized red and connected with two fine curved ink threads to corresponding tiles in its neighboring stacks. Clear balanced sculptural still life with generous negative space. Not a technical algorithm diagram, no arrows, no numbered logs, no text, no river or boat."
+    }
+  ]
+}

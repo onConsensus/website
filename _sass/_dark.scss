@@ -60,6 +60,12 @@
     filter: grayscale(1) contrast(0.95) brightness(1.05);
   }
 
+  // Generated editorial artwork already carries the publication's palette.
+  .article__hero--illustration img,
+  .card__media--illustration img {
+    filter: none;
+  }
+
   // Subtle inversion for code blocks — keep the accent rule on the left.
   pre,
   .highlight {

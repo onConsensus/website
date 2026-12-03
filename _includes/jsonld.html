@@ -30,7 +30,8 @@
   {%- else -%}
     {%- assign article_type = "Article" -%}
   {%- endif -%}
-  {%- assign post_image = page.image | default: page.featured_image -%}
+  {%- assign article_art = site.data.article_images[page.slug] -%}
+  {%- assign post_image = article_art.src | default: page.image | default: page.featured_image -%}
   {%- assign post_description = page.excerpt | default: page.subtitle | default: site.description -%}
 <script type="application/ld+json">
 {
