@@ -32,7 +32,7 @@ Consider a **fictional** three-server deployment. A loses contact with B and C, 
 
 The evidence to request is a partition test with logs from both sides, a description of the authorization or fencing mechanism, and a documented recovery procedure. A successful restart after a clean shutdown tests less than a failure during an ambiguous network partition.
 
-Read next: [Raft's election and commitment rules](/papers/in-search-of-an-understandable-consensus-algorithm/) and [how to read a consensus incident report](/feed/postmortem-shadow-fork-of-march-third/).
+Read next: [Raft's election and commitment rules](/papers/in-search-of-an-understandable-consensus-algorithm/) and [how to read a consensus incident report](/feed/postmortem-shadow-fork-of-march-third).
 
 ## 2. Governance: what does the turnout denominator measure?
 
@@ -60,7 +60,7 @@ For a **fictional** integration, imagine an application replacing its checked de
 
 Useful tests include malformed encodings, boundary values, incompatible serialized data, and values disallowed by the surrounding protocol. Passing a round-trip test for locally generated values establishes much less: those inputs may never exercise the cases an adversary can submit.
 
-The research habit is to trace data from its source through parsing, validation, and final verification. Record the security assumption at each boundary. Our [folding-schemes guide](/feed/folding-schemes-without-romance/) applies the same separation to witnesses, accumulated checks, and final proofs.
+The research habit is to trace data from its source through parsing, validation, and final verification. Record the security assumption at each boundary. Our [folding-schemes guide](/feed/folding-schemes-without-romance) applies the same separation to witnesses, accumulated checks, and final proofs.
 
 ## 4. Emergency powers: what operation can each role execute?
 
@@ -74,7 +74,7 @@ Build a small permission table for the deployment: operation, authorized account
 
 This is an engineering description of authority. It does not establish legal liability, personal motives, or how a court would treat signers. The earlier unlinked court-filing item supplied no reliable basis for those conclusions and has been withdrawn.
 
-Read next: [emergency multisigs, capabilities, and accountability](/feed/quiet-violence-of-emergency-multisigs/).
+Read next: [emergency multisigs, capabilities, and accountability](/feed/quiet-violence-of-emergency-multisigs).
 
 ## 5. Reproducible builds: what did an independent builder compare?
 
@@ -92,7 +92,7 @@ For the next proposal or release you read, write down one claim, its assumptions
 
 **Check your understanding:** Does a reproducible binary prove that failover preserves acknowledged transactions? No. Reproducibility concerns build artifacts. Preserving acknowledged transactions depends on the protocol, implementation, storage behavior, and failure assumptions, which need separate examination.
 
-For a longer reading exercise, use [the whitepaper review guide](/feed/against-the-protocol-as-literature/) to turn these questions into a structured critique. The goal is a conclusion another reader can inspect and reproduce.
+For a longer reading exercise, use [the whitepaper review guide](/feed/against-the-protocol-as-literature) to turn these questions into a structured critique. The goal is a conclusion another reader can inspect and reproduce.
 
 [^conductor]: OP Stack contributors, [`op-conductor` documentation at v1.19.6](https://pkg.go.dev/github.com/ethereum-optimism/optimism@v1.19.6/op-conductor). This is a versioned design reference, not an independent availability measurement or a claim about every deployment.
 [^op-background]: OP Stack contributors, [Derivation specification: Engine Queue](https://specs.optimism.io/protocol/derivation.html#engine-queue), including safe and unsafe heads and finality. Consulted 3 December 2026.
