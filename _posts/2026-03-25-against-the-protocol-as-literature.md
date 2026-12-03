@@ -86,7 +86,7 @@ Technical documents also frame choices. They decide which costs are emphasized, 
 
 The recommendation here is to keep both readings active. Ask what a metaphor makes easy to understand, then ask what it leaves out. A phrase such as “community control” invites questions about proposal rights, voting eligibility, emergency powers, and the ability to exit.
 
-Those questions are not answered by the beauty or awkwardness of the prose. They require inspectable rules and evidence about the actual deployment. Our [guide to emergency multisigs](/feed/quiet-violence-of-emergency-multisigs/) applies that approach to administrative authority.
+Those questions are not answered by the beauty or awkwardness of the prose. They require inspectable rules and evidence about the actual deployment. Our [guide to emergency multisigs](/feed/quiet-violence-of-emergency-multisigs) applies that approach to administrative authority.
 
 ## Make a one-page review before forming a verdict
 
@@ -98,7 +98,7 @@ Finally, distinguish a demonstrated flaw from missing evidence. “The proof ass
 
 **Check your understanding:** If a protocol is proved safe, does that show it always responds quickly? No. A safety result excludes a specified bad outcome under its assumptions. Response time and continued progress need their own arguments and measurements.
 
-For a concrete next step, read [Raft](/papers/in-search-of-an-understandable-consensus-algorithm/) and identify its failure model, commitment rule, and election mechanism. Then use the [incident-reading guide](/feed/postmortem-shadow-fork-of-march-third/) to see how those kinds of distinctions change the interpretation of a real outage report.
+For a concrete next step, read [Raft](/papers/in-search-of-an-understandable-consensus-algorithm/) and identify its failure model, commitment rule, and election mechanism. Then use the [incident-reading guide](/feed/postmortem-shadow-fork-of-march-third) to see how those kinds of distinctions change the interpretation of a real outage report.
 
 [^eip]: Ethereum contributors, [EIP-1: EIP Purpose and Guidelines](https://eips.ethereum.org/EIPS/eip-1), especially proposal types, workflow, and required sections. Living process document, consulted 3 December 2026.
 [^requirements]: Scott Bradner, [RFC 2119: Key words for use in RFCs to Indicate Requirement Levels](https://www.rfc-editor.org/rfc/rfc2119), 1997, sections 1–6.
