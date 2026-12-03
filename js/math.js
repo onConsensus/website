@@ -1,69 +1,109 @@
-/* On Consensus — TeX rendering for pages that opt in with `math: true`.
+/* On Consensus — render kramdown's explicit math markers with local KaTeX.
  *
- * Loaded only where the frontmatter asks for it (see `_includes/head.html`),
- * so the ~300KB of KaTeX never reaches a page that has no equations on it.
+ * Kramdown 2.4's mathjax engine emits \(...\) inline and \[...\] in blocks.
+ * It does not emit .kdmath wrappers. Only those backslash delimiters are
+ * recognized in prose; ordinary dollars and code examples stay untouched.
+ * Older math/tex script nodes and .kdmath wrappers remain supported.
  *
- * Why not KaTeX's auto-render extension:
- *
- *   auto-render walks prose text nodes looking for `$` delimiters. This desk
- *   writes about fee markets, block subsidies and prover economics, so `$` in
- *   running copy is ordinary currency — and auto-render would try to typeset
- *   it. Instead kramdown marks math for us at build time: with
- *   `math_engine: ~` in _config.yml it wraps each expression in
- *   `.kdmath` — a <span> for inline, a <div> for block — keeping the `$$`
- *   delimiters inside. We render exactly those elements and touch nothing
- *   else on the page.
- *
- * Degradation: if KaTeX fails to load, or an expression does not parse, the
- * original TeX stays visible and readable. That is the correct fallback for a
- * publication — a reader who can read `N > 3f` loses nothing.
+ * The source remains readable without JavaScript. If KaTeX is unavailable or
+ * rendering fails, we retain visible TeX. Successful output includes MathML
+ * for assistive technology as well as KaTeX's visual HTML.
  */
 (function () {
   'use strict';
 
-  var nodes = document.querySelectorAll('.kdmath');
-  if (!nodes.length) return;
-
-  if (typeof katex === 'undefined') {
-    // Deferred scripts run in source order and KaTeX is emitted first, so
-    // this should not happen. Leaving the raw TeX in place is a fine outcome
-    // if it ever does.
-    return;
-  }
-
-  Array.prototype.forEach.call(nodes, function (el) {
-    var tex = el.textContent.trim();
-
-    // kramdown keeps the delimiters, but not symmetrically: block math
-    // (a <div>) retains the full `$$…$$`, while inline math (a <span>)
-    // comes back with a single `$…$`. Strip whichever pair is present,
-    // longest first — `$$x$$` must not be mistaken for `$` + `$x$$`.
-    if (tex.length > 3 && tex.slice(0, 2) === '$$' && tex.slice(-2) === '$$') {
-      tex = tex.slice(2, -2).trim();
-    } else if (tex.length > 1 && tex.charAt(0) === '$' && tex.slice(-1) === '$') {
-      tex = tex.slice(1, -1).trim();
-    }
-    if (!tex) return;
-
-    // Trust the element type rather than sniffing the content: kramdown has
-    // already decided block vs inline, and it is the authority on that.
-    var displayMode = el.tagName === 'DIV';
+  function renderInto(element, tex, displayMode) {
+    // Establish a readable fallback before calling a renderer that may fail.
+    element.textContent = tex;
+    if (!window.katex || typeof window.katex.render !== 'function') return;
 
     try {
-      katex.render(tex, el, {
+      window.katex.render(tex, element, {
         displayMode: displayMode,
-        // Render the offending TeX in the accent colour instead of throwing,
-        // so one bad expression cannot blank out a whole article.
+        output: 'htmlAndMathml',
         throwOnError: false,
         errorColor: 'var(--accent)',
         strict: 'ignore'
       });
+      element.setAttribute('data-math-rendered', 'true');
     } catch (err) {
-      // katex.render already handles parse errors under throwOnError:false;
-      // this catches anything structural. Leave the source TeX untouched.
-      if (window.console && console.warn) {
-        console.warn('[math] could not render an expression; leaving TeX as-is.', err);
+      element.textContent = tex;
+      if (window.console && window.console.warn) {
+        window.console.warn('[math] could not render an expression; keeping TeX.', err);
       }
     }
+  }
+
+  function mathElement(tex, displayMode) {
+    // Kramdown may put a display marker inside a paragraph. A span keeps the
+    // HTML valid there; KaTeX's .katex-display supplies the block presentation.
+    var element = document.createElement('span');
+    element.className = 'kdmath';
+    renderInto(element, tex, displayMode);
+    return element;
+  }
+
+  // Compatibility with earlier compiler output. Inert script content needs a
+  // visible replacement even when the KaTeX asset could not load.
+  var legacy = document.querySelectorAll('script[type^="math/tex"], .kdmath:not([data-math-rendered])');
+  Array.prototype.forEach.call(legacy, function (element) {
+    var tex = element.textContent.trim();
+    var isScript = element.tagName === 'SCRIPT';
+    var displayMode = isScript
+      ? /;\s*mode\s*=\s*display/i.test(element.getAttribute('type'))
+      : element.tagName === 'DIV';
+
+    if (!isScript) {
+      if (tex.slice(0, 2) === '$$' && tex.slice(-2) === '$$') {
+        tex = tex.slice(2, -2).trim();
+      } else if (tex.charAt(0) === '$' && tex.slice(-1) === '$') {
+        tex = tex.slice(1, -1).trim();
+      }
+    }
+    if (!tex) return;
+
+    if (isScript) {
+      var replacement = mathElement(tex, displayMode);
+      if (element.id) replacement.id = element.id;
+      element.parentNode.replaceChild(replacement, element);
+    } else {
+      renderInto(element, tex, displayMode);
+    }
+  });
+
+  // No math renderer: kramdown's visible backslash-delimited TeX is already a
+  // usable fallback. Do not hide it inside inert nodes or remove its markers.
+  if (!window.katex || typeof window.katex.render !== 'function' || !document.body) return;
+
+  // Snapshot matching text nodes before replacing any of them. Never enter
+  // scripts, code examples, editable text, or an already-rendered expression.
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      if (!node.parentElement || node.parentElement.closest(
+        'script, style, pre, code, textarea, noscript, svg, math, .katex, .kdmath, [contenteditable]'
+      )) return NodeFilter.FILTER_REJECT;
+      return /\\(?:\(|\[)/.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  var nodes = [];
+  var node;
+  while ((node = walker.nextNode())) nodes.push(node);
+
+  nodes.forEach(function (textNode) {
+    var source = textNode.nodeValue;
+    var expressions = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+    var fragment = document.createDocumentFragment();
+    var position = 0;
+    var match;
+
+    while ((match = expressions.exec(source))) {
+      fragment.appendChild(document.createTextNode(source.slice(position, match.index)));
+      var displayMode = match[2] !== undefined;
+      fragment.appendChild(mathElement(displayMode ? match[2] : match[1], displayMode));
+      position = expressions.lastIndex;
+    }
+    if (!position) return;
+    fragment.appendChild(document.createTextNode(source.slice(position)));
+    textNode.parentNode.replaceChild(fragment, textNode);
   });
 })();
