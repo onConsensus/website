@@ -1,0 +1,13 @@
+{%- assign revision_slug = include.slug | default: page.slug -%}
+{%- assign revision = site.data.research_revisions[revision_slug] -%}
+{%- if revision -%}
+<aside class="research-revision" role="note" aria-label="Research revision status">
+  <p><strong>AI-assisted research draft · <time datetime="{{ revision.date }}">{{ revision.date | date: "%-d %B %Y" }}</time></strong></p>
+  {%- if revision.kind == 'background' -%}
+  <p>This background guide is separate from the sealed article. It does not change its source, verify its reporting, or form part of its cryptographic seal.</p>
+  {%- else -%}
+  <p>This expanded reading guide was prepared with AI assistance and awaits human editorial review. The original byline is retained as an archive record; it does not imply approval of this revision.</p>
+  {%- endif -%}
+  <p><a href="https://github.com/onConsensus/website/blob/{{ revision.original_commit }}/{{ revision.source_path }}" rel="external noopener">{% if revision.kind == 'background' %}Original sealed source{% else %}Read the earlier version{% endif %}</a> · <a href="{{ '/standards/' | relative_url }}">Editorial standards</a></p>
+</aside>
+{%- endif -%}

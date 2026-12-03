@@ -6,15 +6,20 @@
 {%- endcomment -%}
 {%- assign post = include.post | default: page -%}
 {%- assign meth = site.data.methodology[post.slug] -%}
+{%- assign legacy_methodology = site.data.research_revisions[post.slug].legacy_methodology -%}
 {%- if meth and meth.files and meth.files.size > 0 -%}
   <section class="methodology" aria-labelledby="methodology-heading">
-    <h2 class="methodology__heading" id="methodology-heading">Reproduce this</h2>
+    <h2 class="methodology__heading" id="methodology-heading">{% if legacy_methodology %}Legacy benchmark artifacts{% else %}Reproduce this{% endif %}</h2>
+    {%- if legacy_methodology -%}
+    <p class="methodology__intro">These files are preserved from the earlier article for the record. Their measurements lack substantiated provenance and do not support a performance comparison. A matching file hash confirms the downloaded bytes, not the truth of the measurements. Read the limitations in the README before using them.</p>
+    {%- else -%}
     <p class="methodology__intro">
       The data, queries, and scripts behind this article are checked into
       the repository and listed below with their SHA-256 hashes. Recompute
       the hash of any file you download and confirm it matches before
       relying on the contents.
     </p>
+    {%- endif -%}
     <table class="methodology__files">
       <thead>
         <tr>

@@ -1,0 +1,33 @@
+{%- comment -%}
+  Pass already-rendered HTML: {% include article-contents.html content=content %}.
+  Reuse each H2's existing id rather than deriving a second slug. Kramdown
+  writes double-quoted attributes; single-quoted authored ids also work.
+  No ids are introduced here, so this include can appear more than once.
+{%- endcomment -%}
+{%- assign _article_toc_count = 0 -%}
+{%- assign _article_toc_parts = include.content | default: '' | split: '<h2' -%}
+{%- capture _article_toc_links -%}
+  {%- for _article_toc_part in _article_toc_parts offset: 1 -%}
+    {%- assign _article_toc_open = _article_toc_part | split: '>' | first -%}
+    {%- assign _article_toc_id = '' -%}
+    {%- if _article_toc_open contains ' id="' -%}
+      {%- assign _article_toc_id = _article_toc_open | split: ' id="' | last | split: '"' | first -%}
+    {%- elsif _article_toc_open contains " id='" -%}
+      {%- assign _article_toc_id = _article_toc_open | split: " id='" | last | split: "'" | first -%}
+    {%- endif -%}
+    {%- assign _article_toc_heading = _article_toc_part | split: '</h2>' | first | prepend: '<h2' | append: '</h2>' -%}
+    {%- assign _article_toc_text = _article_toc_heading | strip_html | strip -%}
+    {%- if _article_toc_id != '' and _article_toc_text != '' -%}
+      {%- assign _article_toc_count = _article_toc_count | plus: 1 -%}
+      <li><a href="#{{ _article_toc_id | escape_once }}">{{ _article_toc_text | escape_once }}</a></li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if _article_toc_count >= 3 -%}
+  <nav class="article-contents" aria-label="On this page">
+    <details class="article-contents__details" open>
+      <summary>On this page</summary>
+      <ol class="article-contents__list">{{ _article_toc_links }}</ol>
+    </details>
+  </nav>
+{%- endif -%}

@@ -19,6 +19,12 @@ sitemap: false
   {%- if p_ym == _ym -%}{%- assign _posts = _posts | push: p -%}{%- endif -%}
 {%- endfor -%}
 {%- assign _posts = _posts | sort: "date" -%}
+{%- assign _has_math = false -%}
+{%- for p in _posts -%}
+  {%- if p.math or p.content contains 'kdmath' or p.content contains '\(' or p.content contains '\[' -%}
+    {%- assign _has_math = true -%}
+  {%- endif -%}
+{%- endfor -%}
 {%- assign _ym_label = _ym | append: "-01" | date: "%B %Y" -%}
 {%- assign _year = _ym | slice: 0, 4 -%}
 <!doctype html>
@@ -34,6 +40,11 @@ sitemap: false
   {%- endcomment -%}
   <meta name="generator" content="On Consensus broadsheet · build {{ site.github.build_revision | default: 'local' | slice: 0, 7 }}">
   <link rel="stylesheet" href="{{ '/assets/css/broadsheet.css' | relative_url }}">
+  {%- if _has_math -%}
+    <link rel="stylesheet" href="{{ '/assets/katex/katex.min.css' | relative_url }}">
+    <script defer src="{{ '/assets/katex/katex.min.js' | relative_url }}"></script>
+    <script defer src="{{ '/js/math.js' | relative_url }}"></script>
+  {%- endif -%}
 </head>
 <body class="broadsheet" data-month="{{ _ym }}">
 
@@ -64,6 +75,7 @@ sitemap: false
   {%- for p in _posts -%}
     {%- assign s = site.data.sections | where: "slug", p.section | first -%}
     {%- assign a = site.authors | where: "slug", p.author | first -%}
+    {%- assign research_revision = site.data.research_revisions[p.slug] -%}
     <article class="broadsheet__article" id="post-{{ p.slug }}">
       <header class="broadsheet__article-head">
         <p class="broadsheet__article-kicker">{{ s.title | default: p.section | upcase }}</p>
@@ -72,18 +84,33 @@ sitemap: false
           <p class="broadsheet__article-deck">{{ p.subtitle }}</p>
         {%- endif -%}
         <p class="broadsheet__article-byline">
-          By {{ a.name | default: p.author }}
+          {% if research_revision.kind == 'revision' %}Original byline{% else %}By{% endif %} {{ a.name | default: p.author }}
           · <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%-d %B %Y" }}</time>
         </p>
       </header>
-      <div class="broadsheet__article-body">
-        {{ p.content }}
-      </div>
+      {%- comment -%}
+        Keep section headings outside the multicolumn boxes. Chromium can
+        strand a column-spanning H2 at the page foot despite break-after:
+        avoid. The rendered heading and its IDs are preserved unchanged.
+      {%- endcomment -%}
+      {%- assign print_sections = p.content | split: '<h2' -%}
+      {%- for print_section in print_sections -%}
+        {%- if forloop.first -%}
+          <div class="broadsheet__article-body broadsheet__lead">{{ print_section }}</div>
+        {%- else -%}
+          {%- assign print_heading = print_section | split: '</h2>' | first -%}
+          {%- assign print_body = print_section | remove_first: print_heading | remove_first: '</h2>' -%}
+          <section class="broadsheet__section">
+            <h2{{ print_heading }}</h2>
+            <div class="broadsheet__article-body broadsheet__section-body">{{ print_body }}</div>
+          </section>
+        {%- endif -%}
+      {%- endfor -%}
     </article>
   {%- endfor -%}
 
   <footer class="broadsheet__colophon">
-    <p>© {{ _year }} On Consensus contributors. Released under {{ site.license.content }}. Set in IBM Plex Serif and Plex Mono. {{ _ym_label }} edition · build {{ site.github.build_revision | default: 'local' | slice: 0, 7 }} · <a href="{{ site.url }}">{{ site.url }}</a>.</p>
+    <p>© {{ _year }} On Consensus contributors. Released under {{ site.license.content }}. Set in Source Serif 4 and IBM Plex Mono. {{ _ym_label }} edition · build {{ site.github.build_revision | default: 'local' | slice: 0, 7 }} · <a href="{{ site.url }}">{{ site.url }}</a>.</p>
   </footer>
 
 </body>

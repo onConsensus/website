@@ -4,110 +4,106 @@ slug: practical-byzantine-fault-tolerance
 paper_authors: ["Miguel Castro", "Barbara Liskov"]
 venue: "3rd Symposium on Operating Systems Design and Implementation (OSDI '99)"
 year: 1999
-paper_url: "https://pmg.csail.mit.edu/papers/osdi99.pdf"
+paper_url: "https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf"
+pdf_url: "https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf"
 annotator: m-vellum
-annotated: 2026-06-09
-deck: "The paper that moved Byzantine agreement from a complexity result to something you could actually deploy — and set the quorum arithmetic every modern BFT chain still inherits."
+annotated: 2026-12-03
+deck: "A guide to agreement when replicas can lie: authenticated messages, quorum evidence, and preserving history across leadership changes."
 key_results:
-  - "Tolerates $$f$$ Byzantine faults with $$3f+1$$ replicas — and the paper shows $$3f+1$$ is optimal, not merely sufficient."
-  - "Three-phase commit (**pre-prepare → prepare → commit**) provides total order under arbitrary faults; the third phase is what survives view changes."
-  - "Safety holds under **full asynchrony**; only liveness depends on partial synchrony, which is the correct place to put the timing assumption."
-  - "Optimisations — MAC-based authentication instead of public-key signatures on the common path, request batching, tentative execution — bring overhead to roughly 3% over an unreplicated NFS."
+  - "The standard configuration uses $$3f+1$$ replicas to tolerate up to $$f$$ Byzantine faults under its stated model."
+  - "Pre-prepare, prepare, and commit establish an order that remains safe across changes of primary."
+  - "Safety survives arbitrary delay; eventual progress still requires sufficiently timely communication."
+  - "The paper demonstrates a working replicated service; its performance measurements describe that experiment, not a universal overhead."
 tags: [consensus, bft, byzantine, replication, classical]
 math: true
+last_modified_at: 2026-12-03
 ---
 
-Before this paper, Byzantine agreement was something you cited. After it, it
-was something you could run. The word doing the work in the title is
-*practical*, and the measured claim behind it — around 3% overhead over an
-unreplicated system, in a real NFS implementation — is why every
-BFT (Byzantine fault tolerance) blockchain protocol traces its quorum
-arithmetic to here.
+{% include research-revision.html slug="practical-byzantine-fault-tolerance" %}
 
-## Why $$3f+1$$, and why that bound is tight
+## Why crashes are not the whole problem
 
-The number is not a safety margin someone chose. It falls out of a
-requirement that cannot be relaxed.
+A crashed server stops answering. A faulty server can do something more confusing: approve a request for one peer, deny it to another, or invent a response. The name **Byzantine fault** covers arbitrary behavior, including this inconsistency. The foundational Byzantine Generals paper predates PBFT and explains why the communication and authentication model changes what agreement can guarantee.[^generals]
 
-A replica must make progress after hearing from $$N - f$$ others, because $$f$$
-may be crashed and will never answer. So quorums have size $$N - f$$. But the
-$$f$$ silent replicas might merely be slow, and the $$f$$ faulty ones might be
-among those that *did* answer. For any two quorums to agree on history, their
-intersection must contain at least one honest replica:
+PBFT asks how a replicated service can remain correct when some replicas behave this way. Its contribution is a concrete protocol and implementation, with optimizations evaluated through a replicated file service. “Practical” should be read in that historical experimental context, not as a claim that Byzantine replication is inexpensive for every workload.[^pbft]
 
-$$2(N-f) - N > f \;\;\Longrightarrow\;\; N > 3f$$
+For a running example, imagine a shared booking service operated by four organizations. Each replica holds the same reservation state. One organization might become compromised. A client should not receive a false booking result simply because it contacted that organization first.
 
-With $$N = 3f+1$$ any two quorums of size $$2f+1$$ overlap in at least $$f+1$$
-replicas, of which at least one is honest — and one honest witness is enough,
-because an honest replica will not testify to two conflicting histories.
-Crash-fault protocols like [Paxos](/papers/paxos-made-simple/) need only
-$$2f+1$$ because a non-faulty-but-slow replica still tells the truth when it
-speaks; here the overlap has to survive replicas that lie.
+## Define the model before counting votes
 
-## The third phase is the one people delete
+A **replica** is one service copy. A **primary** proposes the order of client requests. A **view** identifies a period with a particular primary. A **certificate** is a collection of authenticated messages supporting a protocol fact; it is evidence to check, not an assertion to trust.[^hotstuff]
 
-Pre-prepare assigns a sequence number. Prepare establishes that a quorum
-agrees on that assignment *within the current view*. It is tempting to stop
-there — after prepare, $$2f+1$$ replicas hold the same ordering, which looks
-sufficient.
+The standard configuration has $$n=3f+1$$ replicas and assumes at most $$f$$ are Byzantine. Replica identities and authentication credentials are established: PBFT does not decide who may create a voting identity. Correct replicas must execute a deterministic service, so equal state and ordered inputs produce equal outputs.[^recovery][^state-machine]
 
-It is not, and the reason is view change. `prepared` is a statement about one
-view only. Without the commit phase, a request could be prepared at some
-replicas, the view could change before others learn of it, and the new primary
-could legitimately assign that sequence number to a different request. Commit
-makes the ordering durable *across* views: a replica that reaches
-`committed-local` knows $$f+1$$ honest replicas hold the same order and will
-carry it into any future view.
+Authentication prevents an adversary from impersonating a correct participant under the cryptographic assumptions. It cannot stop an authorized faulty participant from sending contradictory messages in its own name.[^generals] Nor does counting four identities prove four independent failure domains. If one operator controls three keys, the assumed one-fault limit is already a questionable description of that deployment.
 
-This is why PBFT is $$O(n^2)$$ in messages: prepare and commit are both
-all-to-all. Every leader-based BFT protocol since —
-Tendermint (now CometBFT), HotStuff (which routes the phases through the
-leader) and its descendants — is in some sense an argument about how to
-keep the safety
-property of that third phase while reducing its cost. HotStuff's contribution
-is precisely to linearise it, at the price of an extra phase.
+## Why the quorum contains three out of four
 
-## The optimisations are the actual contribution
+Here is the arithmetic, using two sets of size $$2f+1$$ within a population of $$3f+1$$:
 
-Strip them and PBFT is a clean protocol with unusable constants. The paper's
-engineering is where "practical" is earned:
+$$
+|Q_1\cap Q_2|\geq (2f+1)+(2f+1)-(3f+1)=f+1.
+$$
 
-- **MACs instead of digital signatures on the common path.** Public-key
-  operations dominated 1999 cost budgets. PBFT uses symmetric MAC vectors for
-  ordinary messages and reserves signatures for view changes, where the
-  non-repudiation actually matters. This one change is most of the
-  order-of-magnitude.
-- **Request batching** under load, amortising the three phases.
-- **Tentative execution**, replying after prepare and before commit, cutting
-  latency for the common non-faulty case.
-- **Checkpointing and garbage collection**, without which the log and the
-  view-change message grow unboundedly — the thing that actually kills naive
-  implementations.
+Their overlap therefore contains at least one correct replica when at most $$f$$ are faulty. This is the useful property: conflicting evidence cannot rely entirely on dishonest overlap. The protocol must also specify which messages correct replicas may send; set arithmetic alone does not make a consensus algorithm.[^hotstuff]
 
-## What it does not give you
+For four replicas A, B, C, and D with one possible fault, consider quorums `{A,B,C}` and `{B,C,D}`. Their shared members are B and C. Even if B is dishonest, C remains a correct witness. Compare that with sets of only two: `{A,B}` and `{C,D}` share nobody. Requiring three also leaves room for one silent replica, because the other three can communicate without it.
 
-Two limits are routinely elided when this paper is invoked as a blockchain
-ancestor.
+These numbers are specific to this model. Earlier work already distinguished systems with different timing and authentication assumptions. PBFT did not establish a universal rule that every conceivable Byzantine protocol must always use exactly this threshold.[^generals][^partial]
 
-**It assumes a fixed, known membership.** All $$3f+1$$ replicas are known in
-advance. There is no Sybil resistance here and none is claimed; PBFT answers
-"how do these $$N$$ known parties agree", not "who gets to be a party". That
-second question is what proof-of-work and proof-of-stake exist to answer, and
-[Bitcoin](/papers/bitcoin-a-peer-to-peer-electronic-cash-system/) is best read
-as an attack on it, not on this.
+## Follow a booking through the normal path
 
-**It does not scale to large $$N$$.** Quadratic message complexity and the
-view-change protocol's cost mean PBFT is comfortable in the tens of replicas.
-Every modern deployment that claims "PBFT-based" with hundreds of validators
-has changed something structural — committee sampling, threshold signatures,
-aggregation — and those changes carry their own assumptions that the original
-safety proof does not cover.
+The original protocol's three stages establish an assignment, supporting evidence, and commitment:[^pbft]
 
-## Why it still reads well
+| Stage | Evidence being established |
+| --- | --- |
+| Pre-prepare | The primary assigns a request digest to a sequence number in the current view. |
+| Prepare | Backups exchange matching evidence about that assignment. |
+| Commit | Replicas establish sufficient support to preserve the order across views. |
 
-The fault model is stated first and honestly, safety is separated from
-liveness with the timing assumption confined to the latter, the bound is
-proved optimal, not asserted, and the optimisations are measured
-against a real workload. Twenty-seven years on, the structure of the argument
-is still the template — and a fair number of protocols we cover would be
-improved by copying the structure even where they cannot copy the protocol.
+In the four-replica example, a backup becomes prepared after receiving the request, the primary's matching pre-prepare, and two matching prepares from different backups, including its own where applicable. It commits locally after being prepared and obtaining three matching commits. It executes requests in sequence order. A client normally waits for two matching replies from different replicas: at least one must be correct.[^pbft]
+
+Now suppose D lies to the client and reports that a rejected reservation succeeded. One reply is insufficient. If A, B, and C agree on the correct outcome, D cannot manufacture a second identity's authenticated reply. The client-side rule is part of the service's protection, rather than an optional convenience.
+
+This example assumes the application itself checks that a seat is available. Consensus orders requests; it cannot repair a deterministic application bug that causes every correct replica to allocate the same seat twice.
+
+## What happens when the primary is faulty?
+
+A stalled or equivocating primary can trigger a **view change**. The replacement must recover evidence about earlier requests and checkpoints. It cannot simply start assigning sequence numbers from scratch. Otherwise an already completed booking could disappear when leadership changes.[^recovery]
+
+A **checkpoint** summarizes service state after an agreed prefix of requests. A lagging replica needs authenticated evidence that the recovered state is appropriate. Checkpoints allow old protocol records to be discarded without treating one server's unaudited snapshot as authoritative. The extended work also studies proactive recovery: periodically refreshing replicas so compromise does not accumulate indefinitely, subject to a bounded number of compromised replicas within the recovery window.[^recovery]
+
+The practical question is therefore broader than “can the system elect another primary?” Ask which history the replacement must preserve, how it proves that history, and how a recovering member obtains trustworthy state.
+
+## Safety and liveness during a partition
+
+**Safety** means correct participants do not complete incompatible histories. **Liveness** means requests eventually complete. A useful timing model is **partial synchrony**: communication can be unpredictable for a period, but eventually sufficiently useful delay bounds apply. Dwork, Lynch, and Stockmeyer formalized versions with unknown bounds or bounds that begin holding after an unknown time.[^partial]
+
+For the example, split four replicas into two isolated pairs. Neither side has three responses. Waiting is the expected outcome. If an application requires both sides to continue independently accepting the last seat, it is asking for a different consistency contract.
+
+Restored communication and an effective view-change mechanism can permit progress again. “Safe during delay” does not mean “available during every delay.” The original paper explicitly separates its timing-independent safety argument from the timing conditions needed for liveness.[^pbft]
+
+## Costs, descendants, and boundaries
+
+Exchanging prepare and commit messages among replicas creates substantial communication as the group grows. Later protocols reconsider both the normal path and leadership replacement. HotStuff, for example, targets linear communication and responsiveness after the network becomes synchronous, using a different structure for quorum evidence and view changes.[^hotstuff] That is a specific design comparison, not a claim that every later BFT protocol is interchangeable.
+
+For system design, list authentication, state transfer, recovery, and client behavior alongside application execution and network placement before drawing conclusions from a historical benchmark. PBFT protects agreement within an authenticated group. It does not itself provide open membership or a governance process for replacing operators. Those are additional design questions; calling a system “BFT” does not answer them.
+
+## Check your understanding
+
+**Why not trust one signed reply?** A faulty replica can sign its own lie. With one allowed fault, two matching replies ensure at least one came from a correct replica.
+
+**Does a new primary get to erase uncertain history?** No. It must follow the view-change rules and preserve the evidence required by earlier progress.
+
+**Do three matching votes make any four-server system safe?** No. Authentication, fault bounds, message rules, application behavior, and transitions between views all matter.
+
+## Reading route
+
+Read sections 2–3 of the original paper before section 4's protocol. Draw the four-replica example and count distinct senders at each stage. Then read the recovery extension. Compare [Paxos](/papers/paxos-made-simple/) for a crash-fault model and [Bitcoin](/papers/bitcoin-a-peer-to-peer-electronic-cash-system/) for participation weighted by computational work.
+
+[^pbft]: Miguel Castro and Barbara Liskov, [*Practical Byzantine Fault Tolerance*](https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf), OSDI 1999, especially sections 2–4. MIT-hosted copy of the original paper.
+[^generals]: Leslie Lamport, Robert Shostak, and Marshall Pease, [*The Byzantine Generals Problem*](https://lamport.azurewebsites.net/pubs/byz.pdf), 1982.
+[^state-machine]: Fred B. Schneider, [*Implementing Fault-Tolerant Services Using the State Machine Approach: A Tutorial*](https://www.cs.cornell.edu/fbs/publications/SMSurvey.pdf), 1990.
+[^partial]: Cynthia Dwork, Nancy Lynch, and Larry Stockmeyer, [*Consensus in the Presence of Partial Synchrony*](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf), 1988. The timing model is background for understanding progress, not a claim that every PBFT timeout detail is identical to this paper's protocols.
+[^recovery]: Miguel Castro and Barbara Liskov, [*Practical Byzantine Fault Tolerance and Proactive Recovery*](https://pages.cs.wisc.edu/~remzi/Classes/739/Papers/p398-castro.pdf), ACM Transactions on Computer Systems 20(4), 2002.
+[^hotstuff]: Maofan Yin and colleagues, [*HotStuff: BFT Consensus in the Lens of Blockchain*](https://arxiv.org/abs/1803.05069), 2019 version, model, quorum certificates, and comparison with PBFT.

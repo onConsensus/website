@@ -18,16 +18,16 @@ author:
 #-------------------------------
 # Build Settings
 markdown: kramdown
-# `math_engine: ~` (YAML null) turns off kramdown's own math renderer. It then
-# emits the TeX *with its `$$` delimiters intact* inside `.kdmath` wrappers
-# — `<span>` for inline, `<div>` for block — which `js/math.js` hands to the
-# vendored KaTeX on pages declaring `math: true`.
+# Kramdown 2.4's MathJax engine emits explicit \(...\) / \[...\] markers.
+# This selects the output format, not the MathJax library: `js/math.js`
+# renders those markers with the vendored KaTeX on pages declaring `math: true`.
+# Without JavaScript the TeX stays visible in the document.
 #
 # Note kramdown only ever treats `$$…$$` as math. A single `$…$` is literal
 # text, which is what we want: prose here discusses fee markets and block
 # subsidies, and a renderer that grabbed every `$` would mangle currency.
 kramdown:
-  math_engine: ~
+  math_engine: mathjax
 permalink: /feed/:slug
 sass:
   sass_dir: _sass

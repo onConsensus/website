@@ -10,12 +10,12 @@
  *        a. Clone every `<li>` from that block into the right-hand
  *           marginalia rail (`[data-footnotes-target]` inside
  *           `_includes/footnotes.html`).
- *        b. Wrap the original block in a <details> so it collapses cleanly
- *           on mobile (CSS hides the rail below the marginalia breakpoint
- *           and hides the inline block above it).
+ *        b. Wrap each original block in an open <details>. Inline sources
+ *           remain available at every viewport, with or without a rail.
  *        c. Mount an IntersectionObserver on every footnote *reference* so
  *           the matching rail item is highlighted (`is-active`) as the
- *           reader scrolls past it.
+ *           reader scrolls past it. Citation links reopen collapsed notes
+ *           before the browser follows their original fragment targets.
  *
  *   2. Glossary popovers.  Reads the `#glossary-data` JSON island injected
  *      by `_includes/glossary-data.html`. For every `<dfn data-term="…">`
@@ -47,6 +47,7 @@
 
   function init() {
     setupFootnotes();
+    setupFootnoteNavigation();
     setupGlossary();
     setupReadingProgress();
   }
@@ -55,10 +56,10 @@
   // Helpers.
   // ---------------------------------------------------------------------------
 
-  function cssEscape(s) {
-    if (window.CSS && typeof CSS.escape === 'function') return CSS.escape(s);
-    // Minimal fallback covering the kramdown id alphabet (`fn:1`, `fnref:2`).
-    return String(s).replace(/([\\:.#\[\]\(\)])/g, '\\$1');
+  function fragmentId(hash) {
+    var id = String(hash || '').replace(/^#/, '');
+    try { return decodeURIComponent(id); }
+    catch (_) { return id; }
   }
 
   // ---------------------------------------------------------------------------
@@ -66,101 +67,159 @@
   // ---------------------------------------------------------------------------
 
   function setupFootnotes() {
-    var article = document.querySelector('.article__body');
-    if (!article) return;
+    var articles = document.querySelectorAll('.article__body');
+    var groups = [];
 
-    var source = article.querySelector('.footnotes');
-    if (!source) return;
+    for (var a = 0; a < articles.length; a++) {
+      var article = articles[a];
+      var frame = article.closest('.reading');
+      var rail = frame && frame.querySelector('[data-footnotes-rail]');
+      var target = rail && rail.querySelector('[data-footnotes-target]');
+      var group = target && railGroup(target);
+      var sources = article.querySelectorAll('.footnotes');
 
-    var sourceList = source.querySelector('ol');
-    if (!sourceList || !sourceList.children.length) return;
+      for (var s = 0; s < sources.length; s++) {
+        var source = sources[s];
+        // Nested article bodies belong to their own iteration.
+        if (source.closest('.article__body') !== article) continue;
+        var sourceList = source.querySelector('ol');
+        if (!sourceList || !sourceList.children.length) continue;
 
-    var rail   = document.querySelector('[data-footnotes-rail]');
-    var target = rail && rail.querySelector('[data-footnotes-target]');
-
-    // a. Clone <li> items into the rail. Re-attribute the kramdown id onto a
-    //    `data-fn-for` so we can match it from the IntersectionObserver
-    //    without colliding with the original `id` (which still anchors the
-    //    inline-block accordion).
-    if (target) {
-      var items = sourceList.children;
-      for (var i = 0; i < items.length; i++) {
-        var clone = items[i].cloneNode(true);
-        if (clone.id) {
-          clone.dataset.fnFor = clone.id;
-          clone.removeAttribute('id');
+        if (group) {
+          var items = sourceList.children;
+          var number = parseInt(sourceList.getAttribute('start'), 10) || 1;
+          for (var i = 0; i < items.length; i++) {
+            if (items[i].hasAttribute('value')) number = items[i].value;
+            var id = items[i].id;
+            if (id && !group.items[id]) {
+              var clone = items[i].cloneNode(true);
+              clone.setAttribute('data-fn-for', id);
+              clone.removeAttribute('id');
+              // Preserve each body's numbering when lists share one rail.
+              clone.setAttribute('value', number);
+              // Footnotes can contain authored ids below the list item too.
+              var descendants = clone.querySelectorAll('[id]');
+              for (var d = 0; d < descendants.length; d++) {
+                descendants[d].removeAttribute('id');
+              }
+              var revs = clone.querySelectorAll('.reversefootnote, [role="doc-backlink"]');
+              for (var r = 0; r < revs.length; r++) revs[r].remove();
+              target.appendChild(clone);
+              group.items[id] = clone;
+            }
+            number++;
+          }
+          if (target.children.length) rail.removeAttribute('hidden');
         }
-        // Strip the kramdown back-arrow from the rail clone — there's no
-        // round-trip from the rail to the inline marker.
-        var revs = clone.querySelectorAll('.reversefootnote');
-        for (var r = 0; r < revs.length; r++) revs[r].remove();
-        target.appendChild(clone);
+
+        var details = source.querySelector('details.footnotes-accordion');
+        if (!details) {
+          details = document.createElement('details');
+          details.className = 'footnotes-accordion';
+          var summary = document.createElement('summary');
+          summary.textContent = 'Sources and notes (' + sourceList.children.length + ')';
+          details.appendChild(summary);
+          // Move the list so original reference/backlink ids remain intact.
+          details.appendChild(sourceList);
+          var existingHeading = source.querySelector(':scope > h2, :scope > h3, :scope > h4');
+          if (existingHeading) existingHeading.remove();
+          source.appendChild(details);
+        }
+        details.open = true;
       }
-      if (target.children.length) rail.removeAttribute('hidden');
+
+      if (group) {
+        var refs = article.querySelectorAll('sup[id^="fnref"]');
+        for (var f = 0; f < refs.length; f++) {
+          if (refs[f].closest('.article__body') === article) group.refs.push(refs[f]);
+        }
+      }
     }
 
-    // b. Wrap the original block in a <details> for the mobile accordion.
-    //    Idempotent: bail if a previous run already wrapped it.
-    if (!source.querySelector('details.footnotes-accordion')) {
-      var details = document.createElement('details');
-      details.className = 'footnotes-accordion';
-      var summary = document.createElement('summary');
-      var n = sourceList.children.length;
-      summary.textContent = 'Footnotes (' + n + ')';
-      details.appendChild(summary);
-      // Move (don't clone) the original ol inside the <details>. Existing
-      // `id="fn:N"` anchors are preserved so back-arrow links still work.
-      details.appendChild(sourceList);
-      // Replace any kramdown-emitted heading element with the details.
-      var existingHeading = source.querySelector(':scope > h2, :scope > h3, :scope > h4');
-      if (existingHeading) existingHeading.remove();
-      source.appendChild(details);
+    for (var g = 0; g < groups.length; g++) observeFootnotes(groups[g]);
+
+    function railGroup(target) {
+      for (var g = 0; g < groups.length; g++) {
+        if (groups[g].target === target) return groups[g];
+      }
+      var group = { target: target, refs: [], items: Object.create(null) };
+      var existing = target.querySelectorAll('[data-fn-for]');
+      for (var i = 0; i < existing.length; i++) {
+        group.items[existing[i].getAttribute('data-fn-for')] = existing[i];
+      }
+      groups.push(group);
+      return group;
     }
+  }
 
-    // c. IntersectionObserver — highlight the rail entry whose reference is
-    //    nearest the reading line. Multiple refs can be visible at once; we
-    //    pick the highest in document order so the rail tracks the top of
-    //    the viewport rather than thrashing.
-    if (!('IntersectionObserver' in window) || !target) return;
-
-    var refs = article.querySelectorAll('sup[id^="fnref"]');
-    if (!refs.length) return;
-
-    // Document-order-stable list for tie-breaking.
-    var refsOrdered = Array.prototype.slice.call(refs);
-    var visible = Object.create(null);
+  function observeFootnotes(group) {
+    if (!('IntersectionObserver' in window) || !group.refs.length) return;
+    var visible = [];
 
     var io = new IntersectionObserver(function (entries) {
       for (var i = 0; i < entries.length; i++) {
-        var id = entries[i].target.id;
-        if (entries[i].isIntersecting) visible[id] = true;
-        else delete visible[id];
+        var ref = entries[i].target;
+        var index = visible.indexOf(ref);
+        if (entries[i].isIntersecting && index < 0) visible.push(ref);
+        else if (!entries[i].isIntersecting && index >= 0) visible.splice(index, 1);
       }
       paintActive();
     }, {
-      // A "reading line" band: refs are considered active when they sit in
-      // the upper-middle of the viewport.
       rootMargin: '-20% 0px -55% 0px',
       threshold: 0
     });
 
-    for (var i = 0; i < refsOrdered.length; i++) io.observe(refsOrdered[i]);
+    for (var i = 0; i < group.refs.length; i++) io.observe(group.refs[i]);
 
     function paintActive() {
-      var actives = target.querySelectorAll('li.is-active');
+      var actives = group.target.querySelectorAll('li.is-active');
       for (var i = 0; i < actives.length; i++) actives[i].classList.remove('is-active');
 
-      var pick = null;
-      for (var j = 0; j < refsOrdered.length; j++) {
-        if (visible[refsOrdered[j].id]) { pick = refsOrdered[j]; break; }
+      for (var j = 0; j < group.refs.length; j++) {
+        if (visible.indexOf(group.refs[j]) < 0) continue;
+        // Read the link, not the sup's id: repeated references have distinct
+        // fnref ids but point to the same source note.
+        var link = group.refs[j].querySelector('a[href^="#"]');
+        var note = link && group.items[fragmentId(link.getAttribute('href'))];
+        if (note) note.classList.add('is-active');
+        break;
       }
-      if (!pick) return;
-
-      // `fnref:1` → `fn:1`
-      var fnId = pick.id.replace(/^fnref/, 'fn');
-      var li = target.querySelector('li[data-fn-for="' + cssEscape(fnId) + '"]');
-      if (li) li.classList.add('is-active');
     }
+  }
+
+  function setupFootnoteNavigation() {
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest && event.target.closest(
+        'a.footnote[href^="#"], a.reversefootnote[href^="#"], ' +
+        'a[role="doc-noteref"][href^="#"], a[role="doc-backlink"][href^="#"]'
+      );
+      if (link) revealFootnote(link.getAttribute('href'));
+      // Keep native fragment navigation and keyboard behavior.
+    });
+
+    function revealLocation() {
+      var result = revealFootnote(window.location.hash);
+      if (result && result.opened) result.target.scrollIntoView();
+    }
+    window.addEventListener('hashchange', revealLocation);
+    revealLocation();
+  }
+
+  function revealFootnote(hash) {
+    var target = document.getElementById(fragmentId(hash));
+    if (!target || !(target.closest('.footnotes') || target.matches('sup[id^="fnref"]'))) {
+      return null;
+    }
+    var parent = target.parentElement;
+    var opened = false;
+    while (parent) {
+      if (parent.tagName === 'DETAILS' && !parent.open) {
+        parent.open = true;
+        opened = true;
+      }
+      parent = parent.parentElement;
+    }
+    return { target: target, opened: opened };
   }
 
   // ---------------------------------------------------------------------------

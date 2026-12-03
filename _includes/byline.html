@@ -7,6 +7,7 @@
 {%- endcomment -%}
 
 {%- assign post = include.post | default: page -%}
+{%- assign research_revision = site.data.research_revisions[post.slug] -%}
 {%- assign show_date = include.show_date -%}
 {%- if show_date == nil -%}{%- assign show_date = true -%}{%- endif -%}
 {%- assign show_words = include.show_words -%}
@@ -31,7 +32,7 @@
 
 <p class="byline article__meta" aria-label="Article byline">
   <span class="byline__group">
-    <span class="byline__label">By</span>
+    <span class="byline__label">{% if research_revision.kind == "revision" %}Original byline{% else %}By{% endif %}</span>
     {%- if author -%}
       <a class="byline__author article__byline-author"
          href="{{ author.url | relative_url }}"

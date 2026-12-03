@@ -5,10 +5,10 @@
 # Usage:
 #   cat nova.log sonobe.log arkworks.log hypernova.log | ruby run.rb > measurements.csv
 #
-# The expected per-line input format is the lowest-common-denominator
-# we found across the four upstreams' bench harnesses, after we
-# patched their output formatters to emit a single line per
-# (impl, step_size) measurement:
+# Legacy parser retained for the record; see README.md for limitations.
+# The associated CSV has not been substantiated as benchmark evidence.
+# This script expects lines in the following format; it does not establish
+# that any upstream implementation or benchmark produced those lines:
 #
 #   IMPL=<name> STEP=<n> PROVER=<seconds> WITNESS=<seconds> SNARK=<seconds> CYCLE=<curve> COMMIT=<sha7>
 

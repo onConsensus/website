@@ -1,74 +1,106 @@
 ---
 title: "Against the Protocol as Literature"
-subtitle: "A reply to a fashionable argument about whitepapers, manifestos, and the texts we treat as scripture."
+subtitle: "How to read a whitepaper critically: separate its story, specification, assumptions, and evidence."
 author: k-arnaud
 date: 2026-03-25 09:00:00 +0000
 section: culture
 tags: [criticism, whitepapers, ethos, manifestos]
-excerpt: "There has been a recent vogue for reading whitepapers as literature. The argument is not as flattering to the whitepapers as its proponents seem to think."
+excerpt: "A practical guide to reading protocol documents: identify what is promised, find the assumptions behind it, and ask what evidence would show that it works."
 featured_image: /images/posts/whitepaper-as-literature.svg
-featured_caption: "Marginalia: a copy of the Bitcoin whitepaper, annotated by an unidentified reader. Found online; provenance uncertain. — On Consensus"
+featured_caption: "An editorial illustration about reading protocol documents critically."
 block_height: 884918
 license: CC-BY-SA-4.0
+corrections:
+  - date: 2026-12-03
+    note: "Reframed the essay as a sourced reading guide. Removed unsupported claims about an unnamed recent literary movement and the assertion that literary interpretation necessarily excuses technical falsehood. The earlier text remains in repository history."
+last_modified_at: 2026-12-03
 ---
 
-A small genre has emerged over the last two years of essays that propose to
-read foundational protocol documents — the Bitcoin whitepaper, the Ethereum
-yellow paper, sundry rollup whitepapers — as *literature*. The framing is
-intended to flatter. It is not flattering, and it is not, on closer reading,
-even meant to be.
+{% include research-revision.html slug="against-the-protocol-as-literature" %}
 
-## What the argument actually says
+A protocol document can make an elegant argument and still leave its most important question unanswered: under what conditions does this system work? Reading it well means following both the argument and its limits. You should be able to explain what the system promises, who it trusts, and which evidence supports each promise.
 
-The argument runs roughly as follows. These documents are widely read. They
-are quoted with reverence. They have a recognizable house style — clipped,
-declarative, mathematical, occasionally Latinate. Therefore, the essays
-conclude, we ought to read them as *texts*: with attention to genre, to
-voice, to rhetorical posture.
+No advanced mathematics is required to start. The useful habit is to distinguish a persuasive story from a precise claim, then ask how the claim could be checked.
 
-It is the conclusion that does the political work. To read a whitepaper as
-literature is to release it from the obligation to be true.
+## First, identify the document's job
 
-## Two kinds of literary reading
+“Whitepaper” is an informal label. Treating every document with that label as a complete implementation specification creates confusion. Use this reading guide to classify the material in front of you:
 
-It is worth distinguishing between two ways one might read a whitepaper as
-literature, because the genre conflates them.
+| Document | Question it should help answer | Evidence to look for |
+| --- | --- | --- |
+| Manifesto or vision essay | Why should this system exist? | Explicit goals, values, and acknowledged tradeoffs |
+| Design proposal | How might the system achieve those goals? | Mechanisms, alternatives, assumptions, and unresolved choices |
+| Protocol specification | What exactly should implementations do? | Message formats, state transitions, error behavior, and version rules |
+| Security analysis | Which properties follow under which assumptions? | Definitions, an adversary model, and an argument or proof |
+| Implementation and evaluation | What was built, and how does it behave? | Versioned code, tests, measurements, and reproducible procedures |
 
-The first is **forensic**. One reads a technical document as a literary
-object the way an editor reads a manuscript: looking for what is said and
-what is conspicuously not, where the metaphors are doing analytical work
-and where they are doing concealment. This is a useful posture. We will use
-it again in this magazine.
+These categories can overlap. A document can also succeed at one job while remaining incomplete at another. That is a reason to find its companion material, rather than dismiss it or treat it as sufficient on its own.
 
-The second is **devotional**. One reads a technical document as a literary
-object the way one reads a sacred text: with the assumption that the
-pleasure of the reading is itself the point, and that the document's
-relationship to its claims is a question for somebody else. This is the
-posture the recent essays adopt, even where they would deny it.
+Ethereum Improvement Proposal (EIP) 1 makes a related distinction in a real process: proposals have different types and statuses, and the expected sections include motivation, specification, rationale, and security considerations. A proposal's existence is not evidence that every deployed client implements it.[^eip]
 
-> The forensic reading sharpens the document. The devotional reading
-> dissolves it.
+## Turn promises into questions about assumptions
 
-## Why this matters
+Suppose a proposal promises reliable agreement. Agreement among whom? Can participants crash, restart, or send conflicting messages? Is membership fixed? Can the network delay a message indefinitely? Does the argument count machines, voting weight, or some other resource?
 
-The protocols described in these documents are not literature. They are
-machines that hold money. The texts that describe them are not poems. They
-are specifications, with all the ordinary obligations that specifications
-carry: they should be testable, falsifiable, and accountable to the
-running code.
+Two terms make these questions easier to organize. **Safety** asks whether an unacceptable result can occur, such as two correct replicas committing conflicting values for the same position. **Liveness** asks whether useful progress eventually occurs. A protocol can preserve safety while temporarily losing liveness. The precise definitions belong to the protocol being studied; our [Paxos reading guide](/papers/paxos-made-simple/) develops one example.
 
-Treating them otherwise is not generous. It is a way of insulating their
-authors from the responsibilities that any other engineering document
-would carry. A bridge is not made safer by a beautiful drawing. A protocol
-is not made trustworthy by a beautifully written whitepaper.
+For a first reading, write a three-column note: *promise, assumption, evidence*. Leave a cell blank when the document does not answer your question. An honest blank is more useful than filling it with an attractive inference.
 
-## A modest proposal for reviewers
+For example, a requirement that “most nodes are honest” needs further explanation. Open membership makes the number of identities a different quantity from the number of independent participants. A security argument must explain how it measures influence before a reader can interpret its threshold.
 
-For the reviewer of a forthcoming whitepaper, two questions to keep on the
-desk:
+## Learn how requirements differ from explanations
 
-1. Where does the prose substitute for the proof?
-2. Where does the manifesto substitute for the engineering plan?
+In specifications that adopt the Internet Engineering Task Force's requirement vocabulary, `MUST` marks an absolute requirement, while `SHOULD` allows justified exceptions whose consequences need consideration. RFC 2119 defines those terms; RFC 8174 clarifies their special uppercase usage. Normative requirements can also be written without these keywords.[^requirements][^capitalization]
 
-The honest documents survive the questions. The dishonest ones do not. The
-literary essays we have been reading do not ask either.
+This matters when prose moves between a rule and a rationale. “A node MUST reject an invalid signature” prescribes behavior. “Signatures help protect participants” explains a motivation but does not specify which bytes are signed, which keys are authorized, or how errors are handled.
+
+Read the surrounding text before turning either sentence into a test. A signature check over the wrong message can satisfy an informal slogan while failing the intended security property. Similarly, an example may illustrate one valid message without defining every valid message.
+
+Keep a vocabulary list as you read. If a document uses “confirmed,” “committed,” and “final” interchangeably, check whether it actually defines them that way. Terminology becomes especially consequential when an application decides when it can release goods, display a balance, or acknowledge a write.
+
+## A worked example: the promise of fast recovery
+
+Consider this **fictional** proposal: “If the primary server fails, a backup takes over immediately, so customers never lose a confirmed order.” The sentence combines several different claims.
+
+First, define “confirmed.” Does the primary reply before saving an order, after saving it locally, or after enough replicas have durably recorded it? Second, define “fails.” A server that has stopped and a server separated by a network partition can look identical to its peers. Third, define the takeover rule. Which backup may act, and what stops an isolated former primary from continuing to accept orders?
+
+Imagine three servers, A, B, and C. A accepts order 17 and replies to the customer, but becomes unreachable before B or C records it. B then starts serving customers. If the protocol permits this sequence, the promise about confirmed orders does not follow from the description.
+
+This example does not prove that every backup design loses data. It identifies the missing condition a particular claim needs. The reviewer can now ask for an acknowledgment rule and a recovery procedure, then test whether those rules exclude the problematic execution.
+
+A useful review ends with a concrete question: “Which durable records must exist before the client receives success, and how does a replacement primary recover them?” That question gives an implementer something to answer.
+
+## Understand what formal evidence establishes
+
+A formal model describes selected states and transitions mathematically. A model checker explores behavior within its configured model; a proof establishes a stated result from stated premises. Neither automatically establishes that a deployed binary faithfully implements the model or that every environmental assumption holds.
+
+In their account of formal methods at Amazon Web Services, Chris Newcombe and colleagues describe using TLA+ specifications and model checking to find subtle design errors. Their experience supports treating models as an engineering tool for examining failure sequences, while keeping the distinction between a design and its implementation.[^formal]
+
+When reading such evidence, ask what was modeled, which property was checked, and what was excluded. A result about agreement does not by itself establish privacy, economical operation, or fair access. A benchmark answering “how quickly?” does not replace an argument answering “under what failures?”
+
+The next useful artifact may therefore be a test vector, a model, a proof, an implementation comparison, or an operational experiment. Choose it according to the claim.
+
+## Read the social story as carefully as the mechanism
+
+Technical documents also frame choices. They decide which costs are emphasized, who appears as a trusted participant, and which forms of coordination remain outside the protocol. Literary and political analysis can make those choices visible. It does not inherently weaken technical scrutiny.
+
+The recommendation here is to keep both readings active. Ask what a metaphor makes easy to understand, then ask what it leaves out. A phrase such as “community control” invites questions about proposal rights, voting eligibility, emergency powers, and the ability to exit.
+
+Those questions are not answered by the beauty or awkwardness of the prose. They require inspectable rules and evidence about the actual deployment. Our [guide to emergency multisigs](/feed/quiet-violence-of-emergency-multisigs) applies that approach to administrative authority.
+
+## Make a one-page review before forming a verdict
+
+Record the exact document version and publication status. Summarize its intended problem in your own words, then select two or three consequential promises. For each promise, list its assumptions and the evidence supplied.
+
+Next, construct one ordinary example and one failure example. Trace the relevant messages, decisions, or permissions. Mark the step at which the document becomes ambiguous. Check whether a linked specification resolves that ambiguity before calling it an error.
+
+Finally, distinguish a demonstrated flaw from missing evidence. “The proof assumes eventual message delivery” is an observation about scope. “The implementation violates that assumption in this deployment” needs additional evidence. A careful review can be critical without claiming more than it has established.
+
+**Check your understanding:** If a protocol is proved safe, does that show it always responds quickly? No. A safety result excludes a specified bad outcome under its assumptions. Response time and continued progress need their own arguments and measurements.
+
+For a concrete next step, read [Raft](/papers/in-search-of-an-understandable-consensus-algorithm/) and identify its failure model, commitment rule, and election mechanism. Then use the [incident-reading guide](/feed/postmortem-shadow-fork-of-march-third) to see how those kinds of distinctions change the interpretation of a real outage report.
+
+[^eip]: Ethereum contributors, [EIP-1: EIP Purpose and Guidelines](https://eips.ethereum.org/EIPS/eip-1), especially proposal types, workflow, and required sections. Living process document, consulted 3 December 2026.
+[^requirements]: Scott Bradner, [RFC 2119: Key words for use in RFCs to Indicate Requirement Levels](https://www.rfc-editor.org/rfc/rfc2119), 1997, sections 1–6.
+[^capitalization]: Barry Leiba, [RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words](https://www.rfc-editor.org/rfc/rfc8174.html), 2017, section 2.
+[^formal]: Chris Newcombe et al., [How Amazon Web Services Uses Formal Methods](https://www.amazon.science/publications/how-amazon-web-services-uses-formal-methods), *Communications of the ACM*, 2015; also the [author-hosted abridged text](https://lamport.azurewebsites.net/tla/amazon-excerpt.html).

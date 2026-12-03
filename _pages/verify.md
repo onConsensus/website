@@ -6,58 +6,97 @@ description: How to verify timestamps, sealed embargo commits, and reproducibili
 
 # Verify
 
-Every article on this site is published with primitives that let a
-sufficiently determined reader confirm, without trusting the publisher,
-that what they are reading is what was written and when. None of these
-require an account, an API key, or a wallet. They require a terminal.
-
-The four primitives are, in order of how often you will use them:
-**timestamps**, **on-chain references**, **embargoes**, and
-**reproducibility appendices**.
+Where available, this site publishes source hashes, timestamp proofs,
+on-chain references, sealed commitments, and reproducibility files. These
+records support specific checks about files and their provenance. They do
+not establish that an article's factual claims are true or that a method is
+correct. Read the status attached to each record before relying on it.
 
 ----
 
 ## Timestamps {#timestamps}
 
-Every published post carries an [OpenTimestamps][ots] proof at
-`/timestamps/<slug>.ots` and a SHA-256 of its source markdown. The
-article footer surfaces both, plus the Bitcoin block height the proof
-attests to once the calendar receipts have been upgraded (typically
-within 24 hours of publication).
+The timestamp builder covers Markdown files in `_posts/`. It records the
+SHA-256 of the current source revision and, separately, the digest covered
+by an available [OpenTimestamps][ots] proof. Papers, templates, images, and
+separate research-context files are not automatically covered by a post's
+source hash.
 
-To verify a post yourself:
+A proof is offered in an article footer only when its inspected digest
+matches that source revision. Stamping depends on available tooling and
+calendar services, and independent Bitcoin verification requires further
+evidence. A published post therefore may not yet have a usable proof.
+
+| Footer status | What has been established |
+| --- | --- |
+| Verified against Bitcoin | The proof matches the source, and the builder's Bitcoin verification succeeded. |
+| Matching proof available | The proof's source digest matches; Bitcoin verification has not completed. This can reflect pending calendar confirmation or unavailable verification infrastructure. |
+| Earlier revision's proof retained | The available proof covers different source bytes; it is not offered as a proof for the current revision. |
+| Proof association could not be established | The proof is unreadable, unsupported, or its association cannot currently be checked. |
+| Current revision awaits a proof | No usable proof for this revision is available. |
+| Timestamp processing failed | A processing or archival error prevented the builder from offering a current proof. |
+
+### Check the exact source and its proof
+
+Replace `<file>` and `<slug>` below with the article's repository filename
+and slug. The source is the complete Markdown file, including frontmatter.
+The current repository branch can change, so compare the computed digest
+with the footer and the proof before proceeding.
 
 ```sh
-# 1. Install the OpenTimestamps client (one-time).
-pip install opentimestamps-client
+# Install the client once.
+python3 -m pip install opentimestamps-client
 
-# 2. Pull the post source and its proof.
-curl -O https://raw.githubusercontent.com/onConsensus/onconsensus/main/_posts/<file>.md
-curl -O https://onconsensus.com/timestamps/<slug>.ots
+# Download this revision's source and its matching proof.
+curl -fL -o post.md 'https://raw.githubusercontent.com/onConsensus/website/main/_posts/<file>.md'
+curl -fL -o post.md.ots 'https://onconsensus.com/timestamps/<slug>.ots'
 
-# 3. Verify against a Bitcoin node, or against a public block explorer
-#    using a Bitcoin header you trust.
-ots verify --no-bitcoin <slug>.ots -f <file>.md
+# Inspect the binding without contacting Bitcoin or calendar servers.
+sha256sum post.md
+ots info post.md.ots
+
+# If necessary, ask calendars for available proof upgrades.
+ots upgrade post.md.ots
+
+# Verify using a running, appropriately configured Bitcoin Core node.
+ots verify post.md.ots -f post.md
 ```
 
-A successful verification prints the Bitcoin block height the post
-hash was committed to and the timestamp of that block. That is the
-strongest claim we can make about *when* a piece of writing existed
-in its current form.
+The [official client documentation][ots-client] describes installation,
+configuration, and verification; a pruned Bitcoin Core node is sufficient.
+`ots info` reads the digest and proof structure but does not validate a
+Bitcoin attestation. The client's `--no-bitcoin` option **disables** Bitcoin
+verification; it is not an alternative verification method using a block
+explorer. The [client implementation][ots-source] distinguishes that skipped
+check from successful verification.
 
-> **What exactly is being timestamped?** The proof binds the bytes of
-> the post's source markdown file in `_posts/`, not the rendered HTML
-> the browser displays. This is intentional: the markdown is the
-> canonical artefact (a single, deterministic file), whereas rendered
-> HTML changes whenever the theme, layout, or surrounding site
-> furniture is updated. Verifying against the source means a proof
-> issued today still verifies in five years, even after the site has
-> been redesigned.
+A successful verification supports the existence of the matching data by
+the attestation's time bound. It does not identify an exact writing time,
+author, factual accuracy, or agreement by people mentioned in the text.
+Check the actual command result; the presence of a `.ots` filename or a
+block number alone is insufficient.
 
-> **Why OpenTimestamps and not an L2 calldata anchor?** Because the
-> proof must be readable in fifty years. OpenTimestamps reduces every
-> attestation to a single Bitcoin block header, which is the most
-> durable artefact our infrastructure has produced.
+### Revisions and historical proofs
+
+Editing the source requires checking the proof association again. When the
+builder can inspect a changed revision's old proofs, it archives them under
+`timestamps/history/<slug>/<source-sha256>.ots` before replacement. Distinct
+proof versions for the same source digest receive an additional proof-file
+digest in their archive filename. An unreadable proof or failed archival
+must not be silently overwritten.
+
+Use the matching historical Markdown revision from the
+[website repository][website-repo] when checking an archived proof. Its
+source digest identifies the expected bytes; it is not a Git commit ID.
+Without OpenTimestamps tooling, the builder retains existing files and uses
+previously recorded associations conservatively. It does not turn an old
+proof into evidence for newly edited text.
+
+**Scope of the commitment.** A proof binds the source Markdown bytes, not
+the rendered HTML, the layout, or linked files. Separate research notes can
+therefore change without changing that post's digest. Preserve the original
+source when verifying an earlier revision: a corrected article and its
+older article are different artifacts, each needing its own association.
 
 ----
 
@@ -95,41 +134,40 @@ ancestor marked `data-onchain="off"` opts a section out entirely.
 
 ## Embargoes {#embargoes}
 
-A post can declare `embargo_until: 2026-12-15T14:00:00Z` (or
-`embargo_block: <height>`) in its frontmatter. While the deadline is
-in the future, the build hides the body and renders only the
-**sealed commit**:
+A post can declare `embargo_until: 2026-12-15T14:00:00Z` or an
+`embargo_block` in its frontmatter. Before the declared gates pass, its
+article page displays a sealed commitment instead of the article body:
+title, author, source digest, byte length, and an intent statement. The next
+successful deployment after the gates pass can reveal the body; reaching
+the clock time alone does not redeploy a static site.
 
-- the post title and author
-- the SHA-256 of the post source markdown
-- the byte length of the source
-- a plain-prose intent statement supplied by the author
+**This is display gating, not confidentiality.** Source files tracked in a
+public GitHub repository can be read before the website reveals them.
+Hiding rendered text, publishing a digest, or declaring an embargo does not
+encrypt the source or make it private. A genuinely confidential release
+would need a separate private handling process; this page describes only
+the public commitment mechanism actually implemented here.
 
-After the deadline, the next build (the site rebuilds on an hourly cron)
-reveals the body. A small "Embargo lifted" ribbon then sits above the
-article showing the original sealed sha-256 so a reader can check that
-the published text still hashes to the same value.
-
-To verify after lift:
+The seal record preserves its original source digest and provenance fields.
+After release, compare the exact published Markdown with that original
+record. A changed source is reported as a mismatch rather than silently
+replacing the original commitment.
 
 ```sh
-curl -O https://raw.githubusercontent.com/onConsensus/onconsensus/main/_posts/<file>.md
-sha256sum <file>.md   # must equal the sealed sha printed on the page
+curl -fL -o post.md 'https://raw.githubusercontent.com/onConsensus/website/main/_posts/<file>.md'
+sha256sum post.md
 ```
 
-If the hashes match, the published article is byte-for-byte the same
-piece of writing that was committed under the seal — same body, same
-frontmatter, same date — and you can verify that against any external
-record we made of the seal before the lift.
+A matching digest supports the claim that these bytes match the committed
+source, including its body and frontmatter. To establish that the
+commitment was available before a deadline, also examine a previously
+published record or successfully verified timestamp. A hash newly
+presented after release cannot establish its own earlier publication.
 
-If both `embargo_until` and `embargo_block` are set, *both* gates must
-pass before the embargo lifts. This is the conservative default; the
-common case is to set just one.
-
-> **What this primitive doesn't do.** A sealed commit proves we *did
-> not* substitute a different article after the deadline. It does not
-> prove we wrote the original on a particular date — that's what
-> [timestamps](#timestamps) are for.
+If both `embargo_until` and `embargo_block` are set, both gates must pass.
+An independently displayed research companion is a separate artifact: it
+does not alter the sealed source and does not verify the sealed article's
+reporting.
 
 ----
 
@@ -153,5 +191,9 @@ making a particular promise — the [standards page][rep] spells out
 what that promise is and where it ends.
 
 [ots]: https://opentimestamps.org/
-[onchain-src]: https://github.com/onConsensus/onconsensus/blob/main/js/onchain.js
+[onchain-src]: https://github.com/onConsensus/website/blob/main/js/onchain.js
 [rep]: /standards/
+
+[ots-client]: https://github.com/opentimestamps/opentimestamps-client
+[ots-source]: https://github.com/opentimestamps/opentimestamps-client/blob/master/otsclient/cmds.py
+[website-repo]: https://github.com/onConsensus/website
