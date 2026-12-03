@@ -1,42 +1,41 @@
-# Folding Schemes Without Romance — methodology
+# Folding Schemes Without Romance — legacy artifacts
 
-This directory contains the artefacts cited in
-[Folding Schemes Without Romance](/feed/folding-schemes-without-romance).
-Every file is hashed at build time; the post's "Reproduce this"
-appendix lists the SHA-256 of each file alongside a download link.
+## Status: unverified, retained for the record
 
-## Files
+The 3 December 2026 research revision withdrew the earlier performance
+comparison. This directory preserves its CSV and aggregation script; their
+presence does not establish that the measurements were actually performed
+or that the implementations were comparable.
 
-- `measurements.csv` — constant-factor measurements across four
-  open folding-scheme implementations. One row per (implementation,
-  step-size) pair. All numbers are wall-clock prover seconds on the
-  reference hardware described in the working paper.
-- `run.rb` — the small Ruby driver that aggregated raw measurement
-  output into the CSV. It does not run any cryptographic code; it is
-  a parser for the per-impl logs the working paper enumerates.
+The repository does not supply the supporting working paper, complete
+upstream repository URLs and commit identifiers, raw logs, hardware and
+software environment, circuit definitions, or harness modifications needed
+to substantiate the claimed comparison. The short identifiers in the CSV
+are not enough to reconstruct those missing inputs.
 
-## How to reproduce
+Do not use these values to rank folding schemes, estimate proving costs,
+or describe a measured result. The revised [learning guide](/feed/folding-schemes-without-romance/)
+explains the algorithms and proposes a properly specified benchmarking
+method without relying on this dataset.
 
-1. Clone the four upstream implementations at the commits listed in
-   the working paper appendix.
-2. Run each implementation's bench harness against the step-size set
-   `{2^14, 2^16, 2^18, 2^20}` on hardware comparable to the reference
-   machine.
-3. Concatenate the per-impl logs into a single file, then:
+## Preserved files
 
-   ```sh
-   ruby run.rb < combined.log > measurements.csv
-   ```
+- `measurements.csv` is the earlier, unverified table. Its labels and numbers
+  are preserved as historical material, not endorsed as measurements.
+- `run.rb` parses a particular text format into CSV. It performs no
+  cryptographic work and cannot reproduce or validate a benchmark.
 
-4. Compare the resulting CSV against the published `measurements.csv`.
-   Differences in the constant factors are expected; differences in
-   relative ordering are not.
+A SHA-256 listed on the site establishes file identity only. It does not
+validate the origin, accuracy, or scientific meaning of the contents.
 
-## What this isn't
+## What would be needed for a new comparison
 
-This is not a self-contained reproduction. The cryptographic work
-runs in the upstream implementations; this directory only contains
-the bookkeeping that turned their output into the article's claims.
-The reproducibility promise is therefore: given the upstream commits,
-this driver, and comparable hardware, the relative-ordering result in
-the article should hold.
+A new study should identify exact source revisions, the complete execution
+environment, equivalent computations, security parameters, timing boundaries,
+raw trial data, variance, memory usage, and the commands needed to reproduce
+the experiment. It should separate witness generation, folding, optional
+compression, and verification costs rather than compare incompatible totals.
+
+Any future substantiated dataset should be published as a new, versioned
+study with its own methods and review record. The old table should not be
+silently relabeled as evidence for that study.
