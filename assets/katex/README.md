@@ -26,15 +26,18 @@ first, every browser that can run this site supports it, and a browser stops at
 the first `src` entry it can load — so the absent files are never requested. The
 CSS is left byte-identical to upstream so a version bump is a straight recopy.
 
-`contrib/auto-render.min.js` is **not** vendored. Auto-render scans prose text
-nodes for `$` delimiters, which would mangle ordinary currency in copy — a real
-hazard on a publication that writes about fee markets and block subsidies.
-Instead kramdown marks math explicitly (`math_engine: ~` in `_config.yml`
-emits `.kdmath` wrappers) and `js/math.js` renders only those elements.
+`contrib/auto-render.min.js` is not vendored. Authors write double-dollar
+math in Markdown; kramdown 2.4's explicit `mathjax` engine emits `\(...\)`
+for inline expressions and `\[...\]` for display expressions. The local
+`js/math.js` renderer recognizes those backslash markers in prose and
+converts them with the vendored KaTeX library.
 
-Note kramdown's wrappers are not symmetric: a block `<div class="kdmath">`
-retains the full `$$…$$`, while an inline `<span class="kdmath">` comes back
-with a single `$…$`. `js/math.js` strips whichever pair is present.
+The renderer excludes code, preformatted text, editable fields, and existing
+math output. It does not scan ordinary `$` currency delimiters. Older
+`math/tex` script elements and `.kdmath` wrappers remain supported for
+compatibility, but they are not the current compiler's output. Successful
+rendering includes HTML and MathML; unavailable or failed rendering retains
+readable TeX.
 
 ## Upgrading
 
