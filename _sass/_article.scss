@@ -161,6 +161,8 @@
     border-top: var(--rule-hairline);
   }
 
+  h2[id], h3[id], h4[id] { scroll-margin-top: var(--space-xl); }
+
   // Drop-cap hook — first paragraph of `.article__body` (Reading Experience
   // task wires the Liquid filter that adds `.has-dropcap`).
   > p:first-of-type::first-letter,
@@ -175,6 +177,117 @@
     padding: 0.05em 0.12em 0 0;
     margin-top: 0.05em;
   }
+}
+
+// -----------------------------------------------------------------------------
+// Reading aids. The contents list is rendered by Liquid and its native
+// disclosure stays usable without JavaScript. Revision notes and companion
+// research use the same paper/ink palette as the surrounding article.
+// -----------------------------------------------------------------------------
+
+.article-contents {
+  max-width: var(--measure);
+  margin: var(--space-l) auto var(--space-xl);
+  padding: var(--space-xs) var(--space-m);
+  border: var(--rule-hairline);
+  background: var(--paper-2);
+
+  summary {
+    cursor: pointer;
+    padding-block: var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  summary:focus-visible,
+  a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  a {
+    display: block;
+    padding-block: var(--space-3xs);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible { color: var(--accent); }
+  }
+}
+
+.article-contents__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-l);
+  margin: var(--space-xs) 0 var(--space-2xs);
+  padding-left: 1.5em;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  line-height: 1.5;
+
+  li {
+    min-width: 0;
+    margin: 0;
+    padding-left: 0.2em;
+  }
+
+  li::marker {
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+
+  @media (min-width: 48em) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.research-revision {
+  margin-block: var(--space-l);
+  padding: var(--space-s) var(--space-m);
+  border-left: var(--rule-accent);
+  background: var(--paper-2);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  line-height: 1.6;
+  color: var(--ink-2);
+
+  p { margin: 0; }
+  p + p { margin-top: var(--space-2xs); }
+  > * + * { margin-top: var(--space-2xs); }
+  strong { color: var(--ink); }
+}
+
+.research-revision__label {
+  display: block;
+  margin-bottom: var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.research-background {
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-l);
+  border-top: var(--rule-thick);
+
+  > h2 {
+    margin: 0 0 var(--space-s);
+    font-size: var(--step-2);
+    line-height: var(--lh-snug);
+  }
+}
+
+.research-background__intro {
+  margin: 0 0 var(--space-l);
+  max-width: var(--measure);
+  color: var(--ink-2);
 }
 
 // -----------------------------------------------------------------------------
@@ -259,15 +372,23 @@ a.footnote {
   padding-top: var(--space-l);
   border-top: var(--rule-hairline);
   font-size: var(--step--1);
-  font-family: var(--font-mono);
-  line-height: 1.5;
-  color: var(--muted);
+  font-family: var(--font-body);
+  line-height: 1.65;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
 
   ol { padding-left: 1.5em; }
 
   li + li { margin-top: var(--space-xs); }
+  li[id] { scroll-margin-top: var(--space-xl); }
 
-  li.is-active {
+  li::marker {
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+
+  li.is-active,
+  li:target {
     background: var(--highlight);
     margin-left: -0.5em;
     padding: 0.25em 0.5em;
@@ -280,16 +401,9 @@ a.footnote {
   }
 }
 
-// Desktop: hide the inline kramdown block — its `<li>` items have been
-// cloned into `.reading__rail--footnotes` by `js/reading.js`. We keep them
-// in the source order on mobile (the rail is hidden there) and as a
-// no-script fallback at every viewport.
-@media (min-width: 72em) {
-  .article__body > .footnotes { display: none; }
-}
-
-// Mobile accordion: `js/reading.js` wraps the kramdown `<ol>` in a
-// <details class="footnotes-accordion"> with a "Footnotes (N)" summary.
+// Inline sources remain visible at every width, including papers without
+// a rail and pages with JavaScript disabled. JS optionally wraps the list
+// in an open <details>; the original fragment targets always stay here.
 .footnotes-accordion {
   > summary {
     cursor: pointer;
@@ -319,8 +433,8 @@ a.footnote {
 
 // -----------------------------------------------------------------------------
 // Footnote rail — populated by `js/reading.js` from the kramdown-emitted
-// `<div class="footnotes">` block. Visible only on desktop (the inline block
-// drives the mobile accordion below `--bp-marginalia`).
+// `<div class="footnotes">` block. This optional desktop supplement never
+// replaces the inline sources or their fragment targets.
 // -----------------------------------------------------------------------------
 
 .reading__rail--footnotes {
