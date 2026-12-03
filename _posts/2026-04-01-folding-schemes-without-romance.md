@@ -1,90 +1,228 @@
 ---
 title: "Folding Schemes Without Romance"
-subtitle: "What Nova, SuperNova, and HyperNova actually buy you, and what they don't."
+subtitle: "A practical introduction to Nova, SuperNova, and HyperNova: what they prove, what they save, and what still costs work."
 author: m-vellum
 date: 2026-04-01 09:00:00 +0000
 section: cryptography
 series: notes-on-rollup-centralization
 tags: [zk, folding, nova, supernova, hypernova]
-excerpt: "A working cryptographer's tour of the folding-scheme literature, with attention to the gap between the asymptotic story and the engineering bill."
+excerpt: "Learn how folding supports incremental proofs, how the Nova family differs, and how to compare security assumptions and complete proving costs."
 featured_image: /images/posts/folding-schemes.svg
 featured_caption: "Schematic: instance accumulation under a notional folding scheme, before and after recursion. — On Consensus"
 block_height: 887412
-pgp_signed: true
+pgp_signed: false
 license: CC-BY-SA-4.0
+corrections:
+  - date: 2026-12-03
+    note: "Removed unsupported claims of firsthand benchmark measurements. Existing legacy benchmark files lack the evidence needed to substantiate a performance comparison. Replaced categorical performance and curve comparisons with sourced explanations, an illustrative example, and a reproducible comparison method. Clarified folding soundness, prover work, compression, and zero-knowledge. The prior signature does not attest to this revised text; the signed badge has been removed."
+last_modified_at: 2026-12-03
 ---
 
-A <dfn data-term="folding-scheme">folding scheme</dfn> is the most discussed
-and least understood family of cryptographic constructions of the last three
-years. The discussion is loud because the asymptotic story is genuinely
-beautiful. The understanding is thin because the engineering story is, as
-always, where the cost lives.
+{% include research-revision.html slug="folding-schemes-without-romance" %}
 
-## The asymptotic story, briefly
+A program can run for millions of steps while its result takes one line to
+describe. How can another computer check that result without repeating all
+the work? Folding schemes help build proofs that grow incrementally with a
+computation. Understanding the benefit requires separating the computation,
+the proof, and the machinery used to compress and verify that proof.
 
-A folding scheme takes two instances of a relation and produces a single
-instance whose satisfiability implies the satisfiability of both. The cost
-of folding is, in the strongest constructions, sub-linear in the size of
-the folded instances. The implication, repeated everywhere: you can build
-incrementally verifiable computation without paying for a full SNARK at
-every step. You only need a SNARK at the very end, and only over the final
-folded instance.
+This guide develops those distinctions before discussing performance. Its
+examples are illustrative; it reports no original benchmarks.
 
-This is true. It is also where most of the discussion ends.
+## 1. Begin with the statement and the witness
 
-## The engineering bill
+A **prover** supplies evidence; a **verifier** checks it. The public
+**statement** specifies what is being claimed. A **witness** supplies the
+additional values that make the claim checkable, such as private inputs and
+intermediate execution values. A relation describes which combinations of
+statement and witness are valid.
 
-The engineering bill comes in three line items.
+A **SNARK** is a succinct non-interactive argument of knowledge: a compact
+cryptographic argument that the prover knows a suitable witness. Its
+guarantees depend on the chosen construction and assumptions. **Zero-knowledge**
+adds a separate privacy property: the proof reveals nothing beyond what its
+public statement already reveals. Spartan is one primary example of a family
+of proof systems for arithmetic constraints.[^spartan]
 
-- **Curve choice.** Nova-family schemes want a *cycle* of curves so that
-  scalar arithmetic on one curve can be checked by a circuit over the
-  other. The cycles available to us are not free. The
-  <dfn data-term="pasta-cycle">pasta cycle</dfn> is excellent for proof
-  generation and bad for many existing verifier ecosystems. The
-  <dfn data-term="bn254">bn254</dfn>/grumpkin cycle is the inverse
-  trade-off.
-- **Witness generation.** The folded instance grows in dimensionality, not
-  size. Witness generation for the next fold therefore involves matrix
-  operations whose cost is asymptotically negligible and whose constant
-  factors are not. We have measured constant factors of three to four
-  times the optimistic estimates in three out of four open implementations.[^1]
-- **Final SNARK.** The asymptotic story says you only need one final SNARK.
-  This is true. The size of the final SNARK is, however, a function of the
-  arithmetization used during folding, and that arithmetization is
-  *bigger* than the per-step arithmetization a non-folding scheme would
-  use. The savings are real. They are smaller than the talks suggest.
+For a stateful program, write a step as $$z_{i+1}=F(z_i,w_i)$$. Here $$z_i$$ is
+the current state and $$w_i$$ is that step's additional input. Incrementally
+verifiable computation, or **IVC**, updates evidence as steps execute. The
+recursive claim connects the previous computation with a valid next
+transition, rather than asking the verifier to replay the entire
+history.[^lecture]
 
-> The right way to read every folding-scheme talk is to ask, at each
-> asymptotic claim, *what is the constant factor and at what input size
-> does it dominate?* The answers are usually publishable. They are usually
-> not published.
+## 2. What a fold actually does
 
-## Where folding wins
+A <dfn data-term="folding-scheme">folding scheme</dfn> reduces checking two
+relation instances to checking one accumulated instance. Nova uses **relaxed
+rank-one constraint systems (R1CS)**: arithmetic constraints with extra terms
+that permit the combination. Commitments bind the data before a random
+challenge. The non-interactive construction uses Fiat–Shamir, deriving
+challenges from a hashed transcript. Soundness depends on computational
+assumptions and the challenge model; it is not an unconditional guarantee
+that any satisfiable combination has valid inputs.[^nova]
 
-<aside class="pullquote">
-The savings are real. They are smaller than the talks suggest.
-<cite>The engineering bill</cite>
-</aside>
+Nova's per-step prover work is linear in the step's constraint size. For a
+fixed step shape, the running proof need not grow with the number of completed
+steps. Constant recursion overhead does not mean constant total work.[^nova]
 
-Folding wins clearly and unambiguously when:
+The accumulated relation still needs checking. Optional compression can
+provide a more succinct zero-knowledge argument; folding does not universally
+require one particular final SNARK.[^nova]
 
-1. The per-step computation is small relative to a baseline SNARK.
-2. The number of steps is large.
-3. The verifier ecosystem can accept the curve cycle the prover wants to
-   use.
+## 3. A small execution, with its assumptions exposed
 
-The first two conditions describe a great many real workloads. The third
-is the live political question of the next eighteen months.
+Consider an illustrative account starting at 10 units. Three authorized
+changes are +7, −4, and +2. Its successive balances are 17, 13, and 15. A
+step rule could check authorization, apply the change, and require a
+nonnegative resulting balance.
 
-## Where folding loses
+An incremental prover connects each transition to the preceding state. The
+eventual claim could be: starting from 10, this particular three-operation
+sequence ends at 15 and satisfies every step rule. The verifier needs the
+correct program identity, starting state, final state, and step count bound
+into the intended statement. If the operation sequence matters, its
+commitment must also be bound and checked.
 
-Folding loses, sometimes badly, when the per-step computation is itself
-the size of a small SNARK — which is a not-uncommon situation in the
-rollup setting we have been writing about. The right thing to do in that
-regime is to use a non-folding recursive SNARK over a smaller per-step
-circuit and accept the constant overhead. The folding literature does not
-say this loudly, and it should.
+Why specify all this? Without authorization checks, the prover might prove
+an unauthorized deposit correctly. Without a commitment to the requested
+operations, it might prove a different sequence ending at the same balance.
+Without suitable integer range constraints, finite-field arithmetic might
+not implement the intended accounting rules.
 
-[^1]: The implementations we measured are listed, with versions and
-      commit hashes, in the appendix of our working paper. We are happy
-      to share raw measurement scripts with anyone who wants to argue.
+These are lessons from the example's specification. Folding does not choose
+the right business rules, authenticate outside facts, or repair missing
+constraints. A valid proof of the wrong relation remains the wrong answer.
+
+## 4. Three papers, three design questions
+
+The names describe related research contributions, not a universal ranking
+of products.
+
+| Construction | Main question it addresses | What to examine in an application |
+| --- | --- | --- |
+| Nova[^nova] | How can folding support incremental proofs for repeated computation? | Step size, recursive overhead, and the final verification requirement. |
+| SuperNova[^supernova] | Can different kinds of steps avoid the cost of one large universal circuit? | The actual mix of instructions and how their circuits are selected. |
+| HyperNova[^hypernova] | Can folding support a broader constraint language efficiently? | Constraint representation, commitment scheme, and non-cryptographic work. |
+
+SuperNova formalizes **non-uniform IVC**. In its construction, proving an
+instruction depends on that instruction's circuit rather than a universal
+circuit containing every supported instruction. For example, an occasional
+expensive operation need not force every simple operation through an equally
+large circuit. The benefit depends on the program's instruction mix and
+encoding.[^supernova]
+
+HyperNova uses **customizable constraint systems**, or CCS. CCS can express
+R1CS, Plonkish constraints, and algebraic execution traces within one
+framework.[^ccs] HyperNova's folding construction supports multiple instances
+and reduces a major cryptographic cost to one multi-scalar multiplication,
+or MSM, sized by the number of variables. An MSM combines many elliptic-curve
+points with scalar weights. That result concerns a specific cost component;
+field arithmetic, witness preparation, and memory traffic still require
+attention.[^hypernova]
+
+## 5. Follow the complete engineering bill
+
+An evaluation should account for at least five stages: preparing the
+witness, expressing the computation as constraints, maintaining the
+accumulator, producing any compressed proof, and verifying the delivered
+result. Record memory and data movement alongside elapsed time. A fast
+cryptographic kernel is only one contribution to a usable service.
+
+The Microsoft Nova implementation illustrates why configuration matters. Its
+documented curve cycles include Pallas/Vesta, BN254/Grumpkin, and secp/secq.
+It supports different commitment backends, including Pedersen with an
+inner-product argument and pairing-based alternatives. HyperKZG and Mercury
+require a universal setup; the library also offers different compression
+options.[^implementation] Therefore, “Nova needs no trusted setup” is not an
+adequate description of every configuration available under that name.
+
+MicroNova explicitly studies the final verifier, including verification on
+Ethereum. It combines folding with compression and uses a universal trusted
+setup.[^micronova] Begin with the destination: what can the receiving chain
+or application verify, at what cost, and under which assumptions?
+
+No curve is simply “good for proving, bad for verifying” in every setting.
+Specify the backend, security target, available verifier operations, and
+deployment environment before comparing alternatives.
+
+## 6. Soundness and privacy need their own review
+
+Folding alone does not imply zero-knowledge. HyperNova describes a blinding
+technique, NovaBlindFold, for adding that property. The current Nova library
+documents randomizing an IVC proof before compression.[^hypernova][^implementation]
+An application must identify the actual privacy-preserving construction it
+uses and what remains public. Publishing a proof beside an unencrypted
+private witness defeats the intended confidentiality regardless of the
+proof's mathematical properties.
+
+Implementation details can also change soundness. Nguyen, Boneh, and Setty
+identified a vulnerability in Nova's original implementation over a cycle of
+curves, supplied a modified construction with a security proof, and reported
+that the implementation was updated.[^cycle] This historical result does not
+mean current Nova proofs are broken. It shows why the paper's name alone is
+insufficient to identify the implemented protocol.
+
+For review, record the exact commit, parameters, transcript construction,
+public-input binding, and verification path. Ask which audited code actually
+runs, including the application circuit and any final verifier contract.
+
+## 7. How to make a fair benchmark
+
+The right comparison is an experiment someone else can repeat. A useful
+benchmark report would include:
+
+1. **An identical task.** Specify the program, inputs, number of steps, public
+   outputs, privacy requirements, and security target. Check that both systems
+   prove the same claim.
+2. **A complete configuration.** Publish source commits, compiler flags,
+   curves, commitment backends, setup assumptions, hardware, thread counts,
+   and accelerator use.
+3. **Separate measurements.** Report witness generation, setup or preprocessing,
+   each incremental update, compression, verification, peak memory, and proof
+   size. Mark reusable setup costs explicitly.
+4. **A workload range.** Vary both step size and step count. Include realistic
+   operations rather than relying only on arithmetic microbenchmarks.
+5. **Repeatability.** Publish scripts and raw runs, state warm-up conditions,
+   and report variation and failures alongside typical results.
+
+Suppose, illustratively, one design spends more time preparing a reusable
+setup but less time on every subsequent proof. Whether it is cheaper depends
+on how often that setup is reused. Likewise, compressing after every step and
+compressing only after the final step answer different latency requirements.
+A comparison must state which service it measures.
+
+The site's legacy benchmark CSV and parser do not supply the missing upstream
+identification, complete hardware description, raw logs, and working-paper
+appendix needed to substantiate their comparison. They are unverified
+artifacts, not evidence that folding always wins on small steps or loses on
+large ones. This revision withdraws the earlier claimed measurements.
+
+## 8. Check your understanding and keep reading
+
+- **Does a fixed-size running proof mean constant total proving work?** No.
+  Every additional computation step still requires execution and proving work.
+- **Does a valid folded proof authenticate a sensor reading?** Only if the
+  proved relation includes the required authentication checks and assumptions.
+- **Does “SNARK” automatically mean private?** No. Zero-knowledge must be a
+  property of the construction and its actual use.
+
+Continue with [Prover Markets Against Themselves](/feed/prover-markets-against-themselves)
+to see how proof generation becomes an allocation and incentive problem.
+For a different layer of distributed systems, [the Raft reading
+guide](/papers/in-search-of-an-understandable-consensus-algorithm/) explains
+agreement on an ordered log. Proof validity and consensus address different
+questions that a complete system may need to answer together.
+
+*Research reviewed 3 December 2026. Implementation documentation can change;
+record a version when using it for an engineering decision.*
+
+[^spartan]: Srinath Setty, [*Spartan: Efficient and general-purpose zkSNARKs without trusted setup*](https://eprint.iacr.org/2019/550), CRYPTO 2020. Primary source for succinct arguments over arithmetic constraints and alternative commitment instantiations.
+[^lecture]: Abhiram Kothapalli, [*Nova: Recursive Zero-Knowledge Arguments from Folding Schemes*](https://www.cs.cmu.edu/~theorylunch/abstractsHTML/20240417.html), Carnegie Mellon Theory Lunch, 17 April 2024. Author's explanation of recursive proofs for stateful computation.
+[^nova]: Abhiram Kothapalli, Srinath Setty, and Ioanna Tzialla, [*Nova: Recursive Zero-Knowledge Arguments from Folding Schemes*](https://eprint.iacr.org/2021/370), CRYPTO 2022; revised ePrint version. Folding, IVC, and compression.
+[^supernova]: Abhiram Kothapalli and Srinath Setty, [*SuperNova: Proving universal machine executions without universal circuits*](https://eprint.iacr.org/2022/1758), 2022.
+[^ccs]: Srinath Setty, Justin Thaler, and Riad Wahby, [*Customizable constraint systems for succinct arguments*](https://eprint.iacr.org/2023/552), 2023.
+[^hypernova]: Abhiram Kothapalli and Srinath Setty, [*HyperNova: Recursive arguments for customizable constraint systems*](https://eprint.iacr.org/2023/573), extended CRYPTO 2024 paper. The version reviewed includes the 2026 NovaBlindFold discussion.
+[^implementation]: Microsoft, [Nova implementation and README](https://github.com/microsoft/Nova), consulted 3 December 2026. See curve cycles, commitment schemes, compression, and zero-knowledge notes.
+[^micronova]: Jiaxing Zhao, Srinath Setty, Weidong Cui, and Greg Zaverucha, [*MicroNova: Folding-based arguments with efficient (on-chain) verification*](https://www.microsoft.com/en-us/research/publication/micronova-folding-based-arguments-with-efficient-on-chain-verification/), IEEE Symposium on Security and Privacy 2025.
+[^cycle]: Wilson Nguyen, Dan Boneh, and Srinath Setty, [*Revisiting the Nova Proof System on a Cycle of Curves*](https://eprint.iacr.org/2023/969), 2023. Historical implementation vulnerability, corrected construction, and security analysis.
