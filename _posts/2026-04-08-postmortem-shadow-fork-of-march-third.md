@@ -101,7 +101,7 @@ A remediation statement should identify an owner, a deliverable, and a way to ch
 
 **Check your understanding:** If blocks kept arriving during an incident, must finality have continued? No. Block production and finalization are distinct processes in protocols with explicit finality. Examine both signals and their definitions.
 
-To continue, compare the [Bitcoin guide](/papers/bitcoin-a-peer-to-peer-electronic-cash-system/) with [Raft's commitment rules](/papers/in-search-of-an-understandable-consensus-algorithm/). The [disclosure background](/feed/coordination-disclosure-window/#research-background) explains how reporting and remediation can be coordinated before sensitive technical details are published.
+To continue, compare the [Bitcoin guide](/papers/bitcoin-a-peer-to-peer-electronic-cash-system/) with [Raft's commitment rules](/papers/in-search-of-an-understandable-consensus-algorithm/). The [disclosure background](/feed/coordination-disclosure-window#research-background) explains how reporting and remediation can be coordinated before sensitive technical details are published.
 
 [^consensus]: Ethereum contributors, [Consensus mechanisms](https://ethereum.org/developers/docs/consensus-mechanisms/), definitions and distinction between fork choice and consensus components. Consulted 3 December 2026.
 [^networks]: Ethereum contributors, [Networks](https://ethereum.org/developers/docs/networks/), including shadow forks. Consulted 3 December 2026.
