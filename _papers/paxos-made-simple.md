@@ -6,109 +6,106 @@ venue: "ACM SIGACT News 32(4), pp. 51–58"
 year: 2001
 paper_url: "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf"
 annotator: m-vellum
-annotated: 2026-05-12
-deck: "The paper that made Paxos legible, and in doing so quietly relocated all of the difficulty into the part it does not cover."
-abstract: |
-  The Paxos algorithm, when presented in plain English, is very simple.
+annotated: 2026-12-03
+deck: "How promises, proposal numbers, and overlapping quorums let a group preserve one decision through crashes and delayed messages."
 key_results:
-  - "Single-decree Paxos is **safe under full asynchrony**: no run, however adversarially scheduled, can cause two proposers to have different values chosen."
-  - "Safety rests on one structural fact — any two majorities of acceptors intersect — plus the rule that a proposer must adopt the highest-numbered value already accepted by its quorum."
-  - "Liveness is *not* guaranteed, and cannot be: FLP forbids it. Progress requires a distinguished proposer, which the paper explicitly places outside the algorithm."
+  - "Paxos separates **safety**—preserving a decision—from **liveness**—eventually reaching one."
+  - "A new proposal must respect evidence from earlier proposals; a majority alone is not a complete safety argument."
+  - "Single-value agreement becomes useful for services when combined with an ordered log, recovery, and a stable leader."
 tags: [consensus, paxos, classical, replication]
 math: true
+last_modified_at: 2026-12-03
 ---
 
-The joke about this paper is that it was needed at all. Lamport had already
-published the algorithm in *The Part-Time Parliament* (1998), wrapped in an
-extended allegory about a Greek island's legislature. The allegory did not
-land. *Paxos Made Simple* is the retraction of the joke: eight pages, no
-archaeologists, one sentence of abstract.
+{% include research-revision.html slug="paxos-made-simple" %}
 
-It is worth reading now for a reason that has nothing to do with 1998. Almost
-every consensus protocol in production today is a descendant of the safety
-argument in Section 2, and almost every *outage* in those systems comes from
-Section 3 — the part Lamport declines to specify.
+## What problem are we solving?
 
-## The safety argument is one sentence long
+Imagine three servers managing the last available seat on a train. Two customers request it at almost the same time. Copying requests to every server is insufficient: servers can receive them in different orders. We need a rule that prevents the system from confirming the seat to both customers.
 
-Strip the prose and single-decree Paxos is a quorum-intersection argument.
-Acceptors accept numbered proposals. A value is chosen when a majority accept
-the same numbered proposal. The entire correctness burden falls on one
-constraint on proposers, `P2c`:
+The **state machine approach** runs the same deterministic program on several servers, starting from the same state and processing the same ordered commands. Deterministic means identical inputs produce identical results. Consensus supplies agreement about that order; application rules decide whether a reservation succeeds.[^state-machine]
 
-> For any $$v$$ and $$n$$, if a proposal with value $$v$$ and number $$n$$ is issued,
-> then there is a set $$S$$ consisting of a majority of acceptors such that
-> either (a) no acceptor in $$S$$ has accepted any proposal numbered less than
-> $$n$$, or (b) $$v$$ is the value of the highest-numbered proposal among all
-> proposals numbered less than $$n$$ accepted by the acceptors in $$S$$.
+Lamport first reduces this to one position in the order: choose one proposed value. Keeping that smaller problem in view makes the paper easier to follow. A **log slot** is a numbered position for a command; a **ballot**, or proposal number, identifies an attempt to decide it. Many ballots may concern the same slot.[^moderately]
 
-Clause (b) is the whole algorithm. A proposer is not free to propose its own
-value; if the quorum it polls has already accepted something, it must adopt
-that something. Because any two majorities share at least one acceptor, a
-later proposer cannot miss an earlier chosen value. Since
-$$|S_1| + |S_2| > N$$ for any two majorities of $$N$$ acceptors,
-$$S_1 \cap S_2 \neq \emptyset$$.
+## Vocabulary before the protocol
 
-That is it. The two-phase structure everyone memorises — *prepare/promise*,
-then *accept/accepted* — is the mechanism for discovering (b) safely. The
-prepare phase is a read; the accept phase is a write; the proposal number is a
-logical clock that lets acceptors reject stale writers.
+| Term | Meaning |
+| --- | --- |
+| Proposer | Suggests a value and coordinates an attempt to choose it. |
+| Acceptor | Records promises and accepted proposals. |
+| Learner | Finds out which value was chosen. |
+| Quorum | A set of participants large enough to satisfy the protocol's decision rule. |
+| Accepted | One acceptor recorded a proposal. |
+| Chosen | A proposal obtained the required quorum of acceptances. |
 
-## What the paper deliberately does not solve
+These are roles; one server can perform several. In the basic majority version, a chosen value must remain the value of every later successful proposal for that slot.[^simple]
 
-Section 3 concedes, in about a paragraph, that two proposers can duel
-indefinitely: each preempts the other's prepare phase with a higher number,
-and neither ever reaches an accept. Lamport does not patch this. He notes that
-FLP makes it unpatchable in general and says a *distinguished proposer* must
-be selected — then declines to say how.
+Paxos assumes processes follow the protocol until they stop, and that required state survives recovery. It permits unreliable communication but does not defend against participants inventing votes or deliberately misreporting their records. Adding machines without defining who is an acceptor does not increase the legitimate voting population.[^practical]
 
-This is the honest move, and it is also where the field's real complexity
-went. "Elect a leader" is not a smaller problem than consensus; under
-asynchrony it *is* consensus, with the safety requirement relaxed. Every
-production Paxos deployment therefore contains a second, usually undocumented,
-protocol handling leases, failure detection, and fencing — and that protocol is
-where the incidents come from. The paper is simple because it exported its
-hardest requirement to a footnote.
+## The two phases
 
-## Multi-Paxos is not in this paper
+1. **Prepare and promise.** A proposer selects a unique, higher proposal number. Acceptors that can promise not to accept lower-numbered proposals return their highest previously accepted proposal, if any.
+2. **Propose and accept.** After enough promises, the proposer uses the value of the highest-numbered accepted proposal reported. If none was reported, it may select a new value. Acceptors accept unless a newer promise prevents it. A majority of acceptances chooses the value.[^simple]
 
-Section 3's "implementing a state machine" sketch is four paragraphs, and it
-is the origin of a decade of confusion. It gestures at running an instance per
-log slot, at collapsing the prepare phase across slots once a leader is
-stable, and at the reconfiguration problem. It does not specify any of them.
+The first phase changes future behavior. It is not merely a query asking what happened. The promise prevents an older attempt from completing behind the new proposer's back; the adoption rule preserves decisions that may already exist.[^practical]
 
-Practitioners call the result *Multi-Paxos*, but there is no canonical
-Multi-Paxos to point at — which is exactly the complaint Ongaro and Ousterhout
-[open Raft with](/papers/in-search-of-an-understandable-consensus-algorithm/).
-Two engineers who have both "implemented Paxos" have probably implemented
-different protocols, and the difference usually lives in log compaction,
-membership change, or leader handover: the three areas this paper does not
-cover.
+## Worked example: a new proposer inherits an answer
 
-## How it gets misquoted
+Use three acceptors, A, B, and C. A quorum contains two. For one slot, let `blue` and `red` stand for competing commands. The following is an illustrative execution of the proposal-adoption rule.[^practical]
 
-Two claims travel under this paper's name that it does not make.
+| Step | A | B | C |
+| --- | --- | --- | --- |
+| Proposal 7 is accepted | `(7, blue)` | `(7, blue)` | No accepted proposal |
+| A becomes unreachable | Unreachable | `(7, blue)` | No accepted proposal |
+| Proposal 8 prepares with B and C | — | Reports `(7, blue)` | Reports none |
+| Proposal 8 sends its value | — | Must receive `blue` | Must receive `blue` |
 
-The first is that Paxos is slow. Nothing here implies that. Steady-state
-Multi-Paxos under a stable leader is one round trip to a quorum — the same
-cost as Raft, the same cost as the commit phase of PBFT without the Byzantine
-overhead. The prepare phase is amortised away. What is slow is *leader
-churn*, which is the undocumented part.
+At the first step, two acceptors have accepted the same proposal, so `blue` is chosen. The proposer might crash before telling a learner. That changes who knows the answer, not whether a decision occurred.
 
-The second is that Paxos "tolerates $$f$$ failures with $$2f+1$$ nodes" as though
-that were a Byzantine claim. It is not. Paxos assumes crash-stop or omission
-faults and a non-adversarial network: acceptors may die, messages may be lost,
-delayed, duplicated or reordered, but nothing lies. An acceptor that sends
-different promises to different proposers breaks the safety argument outright.
-For that threat model you need
-[PBFT](/papers/practical-byzantine-fault-tolerance/), $$3f+1$$ replicas, and an
-extra all-to-all round.
+A replacement contacting B and C cannot choose `red` merely because C has no record. B supplies evidence of `blue`, and the highest accepted proposal reported by this quorum is 7. Proposal 8 therefore carries `blue`.
 
-## Why the desk keeps returning to it
+To check the arithmetic yourself, list the possible majorities: `{A,B}`, `{A,C}`, and `{B,C}`. Every pair overlaps. Then ask what would happen if the shared acceptor could forget its history or report a fabricated value. The overlap would still exist, but its protective purpose would disappear. This is why quorum intersection, durable protocol state, and the proposal rules belong in one argument.
 
-The reason to reread *Paxos Made Simple* is not to implement Paxos. It is that
-the paper models a discipline the field lacks: it states its safety property
-precisely, proves it from one structural fact, and then says plainly which
-property it cannot provide and why. Most protocol write-ups we cover invert
-this — extensive liveness benchmarking, gestural safety argument, and no clear
-statement of the fault model at all.
+## Safety does not promise uninterrupted progress
+
+**Safety** means conflicting decisions never occur under the model. **Liveness** means a decision eventually happens. The FLP result shows why a deterministic protocol cannot guarantee termination in every fully asynchronous execution when even one process may crash. A delayed message can be indistinguishable from a failed process; an unfortunate schedule can keep the system undecided.[^flp]
+
+That does not mean useful consensus is impossible or that every execution stalls. It tells us to identify the extra conditions used for progress. In practice, a sufficiently stable proposer and enough reachable acceptors allow work to complete; repeated competing proposals can keep preempting one another. The multi-decree treatment develops these leader and progress mechanisms explicitly.[^moderately]
+
+For a five-acceptor majority system, three responses form a quorum. Two unavailable acceptors still leave three. Three unavailable acceptors leave only two, so new decisions cannot normally proceed. Notice the distinction: insufficient responses explain a pause; they do not, by themselves, produce contradictory decisions. Permanently losing the records that the algorithm relies upon is a different failure.
+
+## From one decision to a service
+
+A service needs a sequence of commands, not one election. Multi-Paxos applies agreement across log slots and lets a stable leader reuse established leadership rather than repeat all setup work for every command. Replicas may learn decisions at different times; they must execute commands in the agreed order.[^moderately]
+
+For the train example, suppose slot 20 contains “reserve for Ada” and slot 21 contains “reserve for Ben.” All replicas can process both commands consistently: the first succeeds, and the second returns “unavailable.” Agreement on commands does not imply every request must succeed. This is a useful way to separate the replication mechanism from the business rule.
+
+The engineering boundary matters. *Paxos Made Live* describes how lost or corrupted persistent state can cause a recovering replica to contradict an earlier promise. Its implementation treats such a replica as non-voting while rebuilding safely. It also makes clear that an algorithm description leaves substantial recovery and operational work to a system implementation.[^live]
+
+Before using a library, ask how it persists promises, restores snapshots, catches up a lagging replica, and changes membership. A new configuration must inherit the old configuration's decisions. Simply replacing the list of addresses is not a reconfiguration protocol.[^practical]
+
+## What later research changes
+
+Majorities are a convenient quorum construction, not the only possible one. *Flexible Paxos* shows that the critical intersection requirement is across the two phases. It permits different quorum sizes for leadership establishment and steady-state acceptance. A smaller acceptance quorum can make normal operation easier while making leadership replacement harder.[^flexible]
+
+That tradeoff gives a practical reading question: which operation must remain available after the failures you expect—continuing under an established leader, or choosing a replacement? “How many failures does it tolerate?” is incomplete without specifying the phase and the failure model.
+
+## Check your understanding
+
+**One acceptor accepted a command. Is it chosen?** No. An individual acceptance does not demonstrate a quorum.
+
+**A new proposer has a higher number. Can it replace an already chosen value?** No. Higher numbers coordinate attempts; the adoption rule carries the chosen value forward.
+
+**A timeout occurred. Does that prove another server failed?** No. It is evidence of missing timely communication, not proof of a crash. Distinguishing delay from failure is central to the progress problem.[^flp]
+
+## Reading route
+
+Read Lamport's sections 2.1–2.2 for the single-value argument, then section 3 for the state-machine sketch. Work through the example above before attempting the invariants in *Paxos Made Moderately Complex*. For another presentation of replicated logs, continue to [Raft](/papers/in-search-of-an-understandable-consensus-algorithm/). To change the failure model from crashes to dishonest participants, read [PBFT](/papers/practical-byzantine-fault-tolerance/).
+
+[^simple]: Leslie Lamport, [*Paxos Made Simple*](https://lamport.azurewebsites.net/pubs/paxos-simple.pdf), 2001, sections 2–3.
+[^state-machine]: Fred B. Schneider, [*Implementing Fault-Tolerant Services Using the State Machine Approach: A Tutorial*](https://www.cs.cornell.edu/fbs/publications/SMSurvey.pdf), 1990.
+[^moderately]: Robbert van Renesse, [*Paxos Made Moderately Complex*, author-hosted draft](https://www.cs.cornell.edu/home/rvr/Paxos/paxos.pdf). The [2015 ACM Computing Surveys version](https://doi.org/10.1145/2673577) is coauthored with Deniz Altinbuken; the linked draft is an earlier presentation.
+[^practical]: David Mazières, [*Paxos Made Practical*](https://www.scs.stanford.edu/~dm/home/papers/paxos.pdf), 2007, proposal protocol, state-machine replication, and group membership.
+[^flp]: Michael J. Fischer, Nancy A. Lynch, and Michael S. Paterson, [*Impossibility of Distributed Consensus with One Faulty Process*](https://groups.csail.mit.edu/tds/papers/Lynch/jacm85.pdf), 1985.
+[^live]: Tushar D. Chandra, Robert Griesemer, and Joshua Redstone, [*Paxos Made Live—An Engineering Perspective*](https://research.google.com/archive/paxos_made_live.pdf), 2007, especially the recovery and disk-corruption discussion.
+[^flexible]: Heidi Howard, Dahlia Malkhi, and Alexander Spiegelman, [*Flexible Paxos: Quorum Intersection Revisited*](https://arxiv.org/abs/1608.06696), 2016.
