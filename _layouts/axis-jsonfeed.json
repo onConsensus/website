@@ -21,6 +21,8 @@ sitemap: false
       {%- assign author = site.authors | where: "slug", post.author | first -%}
       {%- assign section = site.data.sections | where: "slug", post.section | first -%}
       {%- assign permaid = site.data.permaids[post.slug] -%}
+      {%- assign article_art = site.data.article_images[post.slug] -%}
+      {%- assign article_image = article_art.src | default: post.featured_image -%}
       {
         "id": {{ post.url | absolute_url | jsonify }},
         "url": {{ post.url | absolute_url | jsonify }},
@@ -29,6 +31,7 @@ sitemap: false
         {%- elsif post.excerpt %}"summary": {{ post.excerpt | strip_html | strip_newlines | jsonify }},{%- endif %}
         "content_html": {{ post.content | jsonify }},
         "date_published": {{ post.date | date_to_xmlschema | jsonify }},
+        {%- if article_image %}"image": {{ article_image | absolute_url | jsonify }},{%- endif %}
         {%- if post.last_modified_at %}"date_modified": {{ post.last_modified_at | date_to_xmlschema | jsonify }},{%- endif %}
         {%- if author %}"authors": [{ "name": {{ author.name | jsonify }}, "url": {{ author.url | absolute_url | jsonify }} }],{%- endif %}
         "tags": [

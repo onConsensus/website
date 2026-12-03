@@ -28,6 +28,8 @@ sitemap: false
     {%- for post in feed_posts -%}
       {%- assign author = site.authors | where: "slug", post.author | first -%}
       {%- assign section = site.sections | where: "slug", post.section | first -%}
+      {%- assign article_art = site.data.article_images[post.slug] -%}
+      {%- assign article_image = article_art.src | default: post.featured_image -%}
       {
         "id": {{ post.url | absolute_url | jsonify }},
         "url": {{ post.url | absolute_url | jsonify }},
@@ -42,8 +44,8 @@ sitemap: false
         {%- if post.last_modified_at %}
         "date_modified": {{ post.last_modified_at | date_to_xmlschema | jsonify }},
         {%- endif %}
-        {%- if post.featured_image %}
-        "image": {{ post.featured_image | absolute_url | jsonify }},
+        {%- if article_image %}
+        "image": {{ article_image | absolute_url | jsonify }},
         {%- endif %}
         {%- if author %}
         "authors": [

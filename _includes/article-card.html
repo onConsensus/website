@@ -23,10 +23,12 @@
 
 {%- assign section = site.data.sections | where: "slug", post.section | first -%}
 {%- assign author  = site.authors  | where: "slug", post.author  | first -%}
+{%- assign card_art = site.data.article_images[post.slug] -%}
+{%- assign card_image = card_art.src | default: post.featured_image -%}
 
 {%- assign card_class = "card card--" | append: variant -%}
 
-<article class="{{ card_class }}">
+<article class="{{ card_class }}{% if card_image %} card--illustrated{% endif %}">
 
   {%- comment -%}
     Card thumbnail. `width`/`height` are intrinsic-aspect attributes the
@@ -36,13 +38,16 @@
     is the accessible name; the card is wrapped in `<article>` and the
     image link is `aria-hidden`/`tabindex="-1"`.
   {%- endcomment -%}
-  {%- if variant != "dispatch" and post.featured_image -%}
-    <a class="card__media" href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true">
-      <img src="{{ post.featured_image | relative_url }}"
+  {%- if card_image -%}
+    <a class="card__media{% if card_art %} card__media--illustration{% endif %}" href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true">
+      <img src="{{ card_image | relative_url }}"
+           {% if card_art.thumbnail %}srcset="{{ card_art.thumbnail | relative_url }} 640w, {{ card_art.src | relative_url }} {{ card_art.width }}w"
+           sizes="{% if variant == 'lead' %}(min-width: 80em) 76rem, 95vw{% elsif variant == 'dispatch' %}(min-width: 48em) 16rem, 95vw{% else %}(min-width: 80em) 38rem, (min-width: 48em) 45vw, 95vw{% endif %}"{% endif %}
            alt=""
-           width="1280"
-           height="800"
-           loading="lazy"
+           width="{{ card_art.width | default: 1280 }}"
+           height="{{ card_art.height | default: 800 }}"
+           loading="{% if variant == 'lead' %}eager{% else %}lazy{% endif %}"
+           {% if variant == 'lead' %}fetchpriority="high"{% endif %}
            decoding="async">
     </a>
   {%- endif -%}

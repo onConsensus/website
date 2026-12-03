@@ -43,6 +43,11 @@
   margin-top: var(--space-s);
 }
 
+.paper__hero {
+  max-width: var(--measure-narrow);
+  margin: var(--space-l) auto 0;
+}
+
 // -----------------------------------------------------------------------------
 // Bibliographic record
 // -----------------------------------------------------------------------------
@@ -227,4 +232,53 @@ a.paper__tag {
   letter-spacing: var(--tracking-mono);
   color: var(--muted);
   margin: var(--space-3xs) 0 0;
+}
+
+.paper-index__list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-l) 0;
+}
+
+.paper-index__item {
+  display: grid;
+  gap: var(--space-m);
+  padding-block: var(--space-l);
+  border-top: var(--rule-hairline);
+}
+
+.paper-index__media {
+  aspect-ratio: 16 / 9;
+  margin: 0;
+}
+
+.paper-index__body { min-width: 0; }
+
+.paper-index__link {
+  display: flex;
+  gap: var(--space-m);
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: var(--lh-tight);
+  color: var(--ink);
+  text-decoration: none;
+
+  .tag-index__count {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+
+  &:hover,
+  &:focus-visible { color: var(--accent); }
+}
+
+@media (min-width: 48em) {
+  .paper-index__item--illustrated {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    align-items: start;
+  }
 }

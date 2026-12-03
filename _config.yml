@@ -148,6 +148,53 @@ defaults:
       path: "_pages/sections"
     values:
       axis: "section"
+  # Social preview images are defaults so timestamped source stays unchanged.
+  # Keep these paths aligned with _data/article_images.yml; jekyll-seo-tag
+  # reads page.image directly and cannot look up the artwork manifest.
+  - scope:
+      path: "_posts/2026-03-25-against-the-protocol-as-literature.md"
+    values:
+      image: "/images/articles/protocol-as-literature.jpg"
+  - scope:
+      path: "_posts/2026-04-01-folding-schemes-without-romance.md"
+    values:
+      image: "/images/articles/folding-schemes.jpg"
+  - scope:
+      path: "_posts/2026-04-08-postmortem-shadow-fork-of-march-third.md"
+    values:
+      image: "/images/articles/shadow-fork.jpg"
+  - scope:
+      path: "_posts/2026-04-15-prover-markets-against-themselves.md"
+    values:
+      image: "/images/articles/prover-markets.jpg"
+  - scope:
+      path: "_posts/2026-04-22-quiet-violence-of-emergency-multisigs.md"
+    values:
+      image: "/images/articles/emergency-multisigs.jpg"
+  - scope:
+      path: "_posts/2026-04-29-on-the-wire-april-twenty-ninth.md"
+    values:
+      image: "/images/articles/on-the-wire.jpg"
+  - scope:
+      path: "_posts/2026-04-30-coordination-disclosure-window.md"
+    values:
+      image: "/images/articles/coordinated-disclosure.jpg"
+  - scope:
+      path: "_papers/practical-byzantine-fault-tolerance.md"
+    values:
+      image: "/images/articles/pbft.jpg"
+  - scope:
+      path: "_papers/paxos-made-simple.md"
+    values:
+      image: "/images/articles/paxos.jpg"
+  - scope:
+      path: "_papers/bitcoin-a-peer-to-peer-electronic-cash-system.md"
+    values:
+      image: "/images/articles/bitcoin.jpg"
+  - scope:
+      path: "_papers/in-search-of-an-understandable-consensus-algorithm.md"
+    values:
+      image: "/images/articles/raft.jpg"
 
 
 #-------------------------------

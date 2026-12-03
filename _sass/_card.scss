@@ -7,7 +7,7 @@
 //   .card                — standard (used in feed lists)
 //   .card--lead          — hero piece on the front page (large headline)
 //   .card--standard      — index card (default)
-//   .card--dispatch      — short-form link-blog card (no image, mono kicker)
+//   .card--dispatch      — short-form link-blog card (compact image, mono kicker)
 //   .card--horizontal    — image-left, copy-right (used in latest column)
 // =============================================================================
 
@@ -41,6 +41,15 @@
   &:focus-visible img {
     filter: grayscale(0.6) contrast(1.05);
     transform: scale(1.015);
+  }
+}
+
+.card__media--illustration {
+  img,
+  &:hover img,
+  &:focus-visible img {
+    filter: none;
+    transform: none;
   }
 }
 
@@ -140,7 +149,7 @@
 }
 
 // -----------------------------------------------------------------------------
-// Variant: dispatch — link-blog, no image, mono headline.
+// Variant: dispatch — link-blog, compact image and mono headline.
 // -----------------------------------------------------------------------------
 
 .card--dispatch {
@@ -162,7 +171,16 @@
     }
   }
 
-  .card__media { display: none; }
+  .card__media { aspect-ratio: 16 / 9; }
+
+  @media (min-width: 48em) {
+    &.card--illustrated {
+      display: grid;
+      grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-m);
+    }
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -208,6 +226,11 @@
 // -----------------------------------------------------------------------------
 // Card grid wrapper for index pages.
 // -----------------------------------------------------------------------------
+
+// Preserve complete editorial illustrations, including the wide lead slot.
+.card .card__media--illustration {
+  aspect-ratio: 16 / 9;
+}
 
 .card-grid {
   display: grid;
