@@ -75,6 +75,11 @@ jobs:
       - name: Jekyll build
         run: bundle exec jekyll build --trace
 
+      - name: Check embargo boundaries in rendered pages and feeds
+        run: |
+          bundle exec ruby scripts/assert_embargo.rb --self-test
+          bundle exec ruby scripts/assert_embargo.rb _site
+
       - name: Upload site artifact
         uses: actions/upload-artifact@v4
         with:
