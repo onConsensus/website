@@ -36,6 +36,7 @@ layout: default
 {%- endcomment -%}
 
 {%- assign annotator = site.authors | where: "slug", page.annotator | first -%}
+{%- assign research_revision = site.data.research_revisions[page.slug] -%}
 
 <article class="paper container container--wide">
 
@@ -49,12 +50,13 @@ layout: default
     <div class="paper__byline byline">
       {%- if annotator -%}
         <span class="byline__group">
-          <span class="byline__label">Annotated by</span>
+          <span class="byline__label">{% if research_revision %}Original annotation{% else %}Annotated by{% endif %}</span>
           <a class="byline__author" href="{{ annotator.url | relative_url }}">{{ annotator.name }}</a>
         </span>
       {%- endif -%}
       {%- if page.annotated -%}
         <span class="byline__group">
+          {% if research_revision %}<span class="byline__label">Research revised</span>{% endif %}
           <time datetime="{{ page.annotated }}">{{ page.annotated | date: "%-d %B %Y" }}</time>
         </span>
       {%- endif -%}
@@ -162,8 +164,9 @@ layout: default
   {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
   {%- if content and content != "" -%}
     <section class="paper__notes" aria-labelledby="paper-notes-heading">
-      <h2 class="paper__notes-heading" id="paper-notes-heading">Desk notes</h2>
-      <div class="paper__body article__body container--measure">
+      <h2 class="paper__notes-heading" id="paper-notes-heading">{% if research_revision %}Reading guide{% else %}Desk notes{% endif %}</h2>
+      {% include article-contents.html content=content %}
+      <div class="paper__body article__body container container--measure">
         {{ content }}
       </div>
     </section>
