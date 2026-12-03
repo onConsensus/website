@@ -15,6 +15,7 @@ corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims about Q1 2026 prover counts, 60–75% market shares, competitive hardware costs, universal payment rules, and an unavailable appendix. Replaced them with documented protocol examples, explicitly hypothetical calculations, and a method for studying participation and concentration. Boundless is identified as a historical design following its November 2026 retirement announcement. This revision does not report an empirical market-share survey."
 last_modified_at: 2026-12-03
+math: true
 ---
 
 {% include research-revision.html slug="prover-markets-against-themselves" %}
