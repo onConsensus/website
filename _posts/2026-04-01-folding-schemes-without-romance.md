@@ -16,6 +16,7 @@ corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims of firsthand benchmark measurements. Existing legacy benchmark files lack the evidence needed to substantiate a performance comparison. Replaced categorical performance and curve comparisons with sourced explanations, an illustrative example, and a reproducible comparison method. Clarified folding soundness, prover work, compression, and zero-knowledge. The prior signature does not attest to this revised text; the signed badge has been removed."
 last_modified_at: 2026-12-03
+math: true
 ---
 
 {% include research-revision.html slug="folding-schemes-without-romance" %}
