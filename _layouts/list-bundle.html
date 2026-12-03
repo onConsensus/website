@@ -17,6 +17,12 @@ sitemap: false
 {%- assign _list = site.lists | where: "slug", page.list_slug | first -%}
 {%- assign curator = site.authors | where: "slug", _list.curator | first -%}
 {% include axis-posts.html axis="list" axis_value=page.list_slug %}
+{%- assign _has_math = false -%}
+{%- for p in axis_posts -%}
+  {%- if p.math or p.content contains 'kdmath' or p.content contains '\(' or p.content contains '\[' -%}
+    {%- assign _has_math = true -%}
+  {%- endif -%}
+{%- endfor -%}
 <!doctype html>
 <html lang="{{ site.lang | default: 'en' }}">
 <head>
@@ -24,6 +30,11 @@ sitemap: false
   <title>{{ _list.title }} — On Consensus reading list</title>
   <meta name="generator" content="On Consensus list bundle · build {{ site.github.build_revision | default: 'local' | slice: 0, 7 }}">
   <link rel="stylesheet" href="{{ '/assets/css/list-bundle.css' | relative_url }}">
+  {%- if _has_math -%}
+    <link rel="stylesheet" href="{{ '/assets/katex/katex.min.css' | relative_url }}">
+    <script defer src="{{ '/assets/katex/katex.min.js' | relative_url }}"></script>
+    <script defer src="{{ '/js/math.js' | relative_url }}"></script>
+  {%- endif -%}
 </head>
 <body class="list-bundle" data-list="{{ _list.slug }}">
 
