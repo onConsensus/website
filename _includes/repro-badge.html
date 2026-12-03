@@ -4,12 +4,13 @@
 {%- endcomment -%}
 {%- assign post = include.post | default: page -%}
 {%- assign meth = site.data.methodology[post.slug] -%}
+{%- assign legacy_methodology = site.data.research_revisions[post.slug].legacy_methodology -%}
 {%- if meth and meth.files and meth.files.size > 0 -%}
   <a class="repro-badge"
      href="#methodology-heading"
-     title="This article ships its data and code; jump to the appendix.">
+     title="{% if legacy_methodology %}These earlier artifacts have not been substantiated; read the limitations.{% else %}This article ships its data and code; jump to the appendix.{% endif %}">
     <span class="repro-badge__dot" aria-hidden="true">●</span>
-    Reproducibility: data + code
+    {% if legacy_methodology %}Legacy artifacts · unverified{% else %}Reproducibility: data + code{% endif %}
     <span class="repro-badge__count">({{ meth.files.size }})</span>
   </a>
 {%- endif -%}
