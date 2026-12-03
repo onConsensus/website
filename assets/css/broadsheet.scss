@@ -7,6 +7,39 @@
 
 @charset "utf-8";
 
+// Use the same local text faces as the site. A family name alone silently
+// fell back to host fonts in CI, making the printed colophon inaccurate.
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  src: url("../fonts/source-serif-4-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 400;
+  src: url("../fonts/source-serif-4-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 600;
+  src: url("../fonts/source-serif-4-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  src: url("../fonts/ibm-plex-mono-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 700;
+  src: url("../fonts/ibm-plex-mono-700.woff2") format("woff2");
+}
+
 // ----- Page metrics ---------------------------------------------------------
 @page {
   size: 297mm 420mm;            // A3 — broadsheet feel without going tabloid
@@ -22,7 +55,7 @@
 html, body {
   background: #fff;
   color: #000;
-  font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
   font-size: 9.5pt;
   line-height: 1.38;
   margin: 0;
@@ -55,7 +88,7 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
 .broadsheet__strap   { margin-top: 2mm; color: #333; }
 
 .broadsheet__wordmark {
-  font-family: "IBM Plex Serif", Georgia, serif;
+  font-family: "Source Serif 4", Georgia, serif;
   font-weight: 700;
   font-size: 64pt;
   letter-spacing: -0.02em;
@@ -78,7 +111,7 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
   page-break-inside: avoid;
 
   h2 {
-    font-family: "IBM Plex Serif", serif;
+    font-family: "Source Serif 4", serif;
     font-weight: 700;
     font-size: 14pt;
     margin: 0 0 3mm;
@@ -136,7 +169,7 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
 }
 
 .broadsheet__article-title {
-  font-family: "IBM Plex Serif", serif;
+  font-family: "Source Serif 4", serif;
   font-weight: 700;
   font-size: 30pt;
   line-height: 1.05;
@@ -174,8 +207,13 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
 
   p { margin: 0 0 2mm; orphans: 3; widows: 3; }
 
-  p:first-of-type::first-letter {
-    font-family: "IBM Plex Serif", serif;
+  &.broadsheet__lead > p:first-of-type {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  &.broadsheet__lead > p:first-of-type::first-letter {
+    font-family: "Source Serif 4", serif;
     font-weight: 700;
     float: left;
     font-size: 38pt;
@@ -185,7 +223,7 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
   }
 
   h2, h3, h4 {
-    font-family: "IBM Plex Serif", serif;
+    font-family: "Source Serif 4", serif;
     font-weight: 700;
     break-after: avoid;
     page-break-after: avoid;
@@ -198,6 +236,44 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
     border-top: 0.5pt solid #000;
     padding-top: 2mm;
   }
+
+  .research-revision {
+    column-span: all;
+    border: 0.5pt solid #888;
+    padding: 2mm 3mm;
+    margin-bottom: 4mm;
+    text-align: left;
+    font-size: 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+
+    p { margin-bottom: 1mm; }
+    p:last-child { margin-bottom: 0; }
+  }
+
+  table {
+    column-span: all;
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 3mm;
+    text-align: left;
+    hyphens: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  th, td {
+    padding: 1.5mm 2mm;
+    border-bottom: 0.25pt solid #aaa;
+    vertical-align: top;
+  }
+
+  th { border-bottom: 0.5pt solid #000; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+
+  .katex { font-size: 1em; }
+  .katex-display { margin: 2mm 0; }
+  div.kdmath { column-span: all; break-inside: avoid; }
 
   h3 {
     font-size: 10pt;
@@ -253,9 +329,27 @@ a { color: #000; text-decoration: underline; word-wrap: break-word; }
     font-size: 8pt;
     column-count: 2;
     column-gap: 5mm;
+    text-align: left;
     ol { padding-left: 4mm; margin: 0; }
-    li { margin-bottom: 1mm; }
+    li { margin-bottom: 1.5mm; break-inside: avoid; page-break-inside: avoid; }
+    p { margin: 0; }
   }
+}
+
+.broadsheet__section > h2 {
+  font-family: "Source Serif 4", serif;
+  font-weight: 700;
+  font-size: 14pt;
+  margin: 4mm 0 2mm;
+  border-top: 0.5pt solid #000;
+  padding-top: 2mm;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.broadsheet__section-body {
+  break-before: avoid;
+  page-break-before: avoid;
 }
 
 // ----- Colophon -------------------------------------------------------------
