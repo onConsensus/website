@@ -93,3 +93,6 @@ jobs:
         # `second`. Catches silent regressions that the static repo
         # state alone wouldn't surface.
         run: ruby scripts/test_validator.rb
+
+      - name: Test source-to-timestamp association
+        run: ruby scripts/test_timestamps.rb
