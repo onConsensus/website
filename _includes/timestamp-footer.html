@@ -1,47 +1,59 @@
 {%- comment -%}
-  timestamp-footer.html — OpenTimestamps proof affordance, rendered in
-  the article footer. Reads `site.data.timestamps[page.slug]` produced by
-  `scripts/build_timestamps.rb`.
-
-  Three render states match the underlying attestation lifecycle:
-    · verified  — proof committed to a Bitcoin block; show block + date.
-    · pending   — proof file exists, calendar receipts not yet attested.
-    · unstamped — sha is recorded but no .ots yet (first build window).
+  Source hashes and proof hashes are separate. Never offer a proof for a
+  different revision, an unknown association, or an uninspected legacy file.
+  `pending` means Bitcoin verification has not completed; it does not imply
+  that a calendar receipt will necessarily become a verified attestation.
 {%- endcomment -%}
 {%- assign post = include.post | default: page -%}
 {%- assign ts = site.data.timestamps[post.slug] -%}
 {%- if ts -%}
   {%- assign sha_short = ts.sha256 | slice: 0, 16 -%}
-  <div class="timestamp-footer" data-status="{{ ts.status }}">
-    <span class="timestamp-footer__label">Timestamped</span>
-    <code class="timestamp-footer__hash" title="SHA-256 of the post source markdown">
+  {%- assign proof_matches = false -%}
+  {%- if ts.proof_hash_checked and ts.proof_sha256 == ts.sha256 and ts.ots_present -%}
+    {%- assign proof_matches = true -%}
+  {%- endif -%}
+  <div class="timestamp-footer" data-status="{{ ts.status | escape }}">
+    <span class="timestamp-footer__label">Source SHA-256</span>
+    <code class="timestamp-footer__hash" title="SHA-256 of this revision's complete post source Markdown: {{ ts.sha256 | escape }}">
       {{ sha_short }}…
     </code>
-    {%- if ts.status == 'verified' and ts.block_height -%}
+    {%- if ts.status == 'verified' and proof_matches and ts.block_height -%}
       <span class="timestamp-footer__attest">
-        · Bitcoin block
+        · Verified against Bitcoin block
         <span data-onchain-block>{{ ts.block_height }}</span>
         {%- if ts.attested_at -%}
           ·
-          <time datetime="{{ ts.attested_at }}">
+          <time datetime="{{ ts.attested_at | escape }}">
             {{ ts.attested_at | date: "%-d %b %Y" }}
           </time>
         {%- endif -%}
       </span>
-    {%- elsif ts.status == 'pending' -%}
+    {%- elsif ts.status == 'stale' -%}
+      <span class="timestamp-footer__attest timestamp-footer__attest--unstamped">
+        · Earlier revision's proof retained; current revision awaits a proof
+      </span>
+    {%- elsif proof_matches -%}
       <span class="timestamp-footer__attest timestamp-footer__attest--pending">
-        · Bitcoin attestation pending
+        · Matching proof available; Bitcoin verification not completed
+      </span>
+    {%- elsif ts.status == 'invalid' or ts.status == 'unknown' -%}
+      <span class="timestamp-footer__attest timestamp-footer__attest--unstamped">
+        · Proof association could not be established
+      </span>
+    {%- elsif ts.status == 'error' -%}
+      <span class="timestamp-footer__attest timestamp-footer__attest--unstamped">
+        · Timestamp processing failed; no current proof offered
       </span>
     {%- else -%}
       <span class="timestamp-footer__attest timestamp-footer__attest--unstamped">
-        · awaiting first stamp
+        · Current revision awaits a proof
       </span>
     {%- endif -%}
-    {%- if ts.ots_present -%}
+    {%- if proof_matches -%}
       <a class="timestamp-footer__download"
          href="{{ ts.ots_path | relative_url }}"
          download
-         rel="external">Download .ots</a>
+         rel="external">Download matching .ots</a>
     {%- endif -%}
     <a class="timestamp-footer__verify"
        href="{{ '/verify/' | relative_url }}#timestamps">Verify</a>
