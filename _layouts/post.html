@@ -216,6 +216,8 @@ layout: default
 
       {% include series-banner.html %}
 
+      {% include article-contents.html content=content %}
+
       <div class="article__body" itemprop="articleBody">
         {{ content }}
       </div>
@@ -281,7 +283,7 @@ layout: default
         <section class="article__corrections" aria-labelledby="corrections-heading">
           <h2 class="article__corrections-heading" id="corrections-heading">Corrections</h2>
           <ol>
-            {%- for c in page.corrections -%}
+            {%- for c in page.corrections reversed -%}
               <li>
                 <time datetime="{{ c.date }}">{{ c.date }}</time>
                 — {{ c.note }}
@@ -292,6 +294,20 @@ layout: default
       {%- endif -%}
 
       {%- endif -%}{%- comment -%} end !embargoed {%- endcomment -%}
+
+      {%- assign research_revision = site.data.research_revisions[page.slug] -%}
+      {%- if research_revision.context_include -%}
+        <section class="research-background" aria-labelledby="research-background">
+          <h2 id="research-background">Research background</h2>
+          {% include research-revision.html slug=page.slug %}
+          {%- capture background_source -%}{% include {{ research_revision.context_include }} %}{%- endcapture -%}
+          {%- assign background_html = background_source | markdownify -%}
+          {% include article-contents.html content=background_html %}
+          <div class="article__body research-background__body">
+            {{ background_html }}
+          </div>
+        </section>
+      {%- endif -%}
 
       {%- comment -%}
         Citation block — BibTeX / RIS / Hayagriva / plain-text exports.
