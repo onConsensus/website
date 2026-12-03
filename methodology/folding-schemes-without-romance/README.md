@@ -14,7 +14,7 @@ to substantiate the claimed comparison. The short identifiers in the CSV
 are not enough to reconstruct those missing inputs.
 
 Do not use these values to rank folding schemes, estimate proving costs,
-or describe a measured result. The revised [learning guide](/feed/folding-schemes-without-romance/)
+or describe a measured result. The revised [learning guide](/feed/folding-schemes-without-romance)
 explains the algorithms and proposes a properly specified benchmarking
 method without relying on this dataset.
 
