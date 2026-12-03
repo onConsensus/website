@@ -125,10 +125,10 @@ $$
 
 A single `$…$` is deliberately *not* maths: this desk writes about fee markets
 and block subsidies, and `$` in prose is currency. kramdown marks the maths at
-build time (`math_engine: ~`) and `js/math.js` renders only those elements —
-KaTeX's auto-render extension is not vendored, precisely because it would scan
-prose and typeset the currency. If KaTeX fails to load, the source TeX stays
-visible and readable.
+build time with explicit backslash delimiters (`math_engine: mathjax`),
+and `js/math.js` renders those expressions with local KaTeX. The renderer
+excludes code examples and does not scan ordinary dollar signs. If KaTeX
+fails to load, the source TeX stays visible and readable.
 
 ## Decap CMS — `/admin/`
 
