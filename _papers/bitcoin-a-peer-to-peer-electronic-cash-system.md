@@ -6,100 +6,110 @@ venue: "Self-published white paper, bitcoin.org"
 year: 2008
 paper_url: "https://bitcoin.org/bitcoin.pdf"
 annotator: k-arnaud
-annotated: 2026-06-23
-deck: "Nine pages that solved a problem the consensus literature had ruled out, by quietly changing what counts as agreement."
+annotated: 2026-12-03
+deck: "Why signatures cannot stop double spending on their own, how computational work orders competing histories, and what confirmations actually establish."
 key_results:
-  - "Replaces a **known, fixed validator set** with an open one weighted by computational work — the Sybil problem the classical literature had assumed away."
-  - "Substitutes **probabilistic finality** for the deterministic finality of BFT: confirmation confidence rises with depth but never reaches certainty."
-  - "Section 11 models an attacker's catch-up as a random walk and shows failure probability decays exponentially in confirmations $$z$$, given honest majority hashpower."
-  - "The security argument is **economic, not fault-tolerant**: it assumes a rational majority, not a bounded number of arbitrary faults."
+  - "Bitcoin combines transaction validation with a chain-selection rule weighted by computational work."
+  - "Creating extra identities does not by itself create extra proof-of-work influence."
+  - "Settlement confidence depends on confirmation depth and explicit assumptions about adversarial hashpower and communication."
+  - "Incentives encourage participation, but the security model must also consider malicious behavior and network attacks."
 tags: [consensus, bitcoin, proof-of-work, nakamoto, classical]
 math: true
+last_modified_at: 2026-12-03
 ---
 
-The most useful way to read this paper in 2026 is as a document that solves a
-*different* problem from the one it is usually filed under, and gets its
-strength from the substitution.
+{% include research-revision.html slug="bitcoin-a-peer-to-peer-electronic-cash-system" %}
 
-[PBFT](/papers/practical-byzantine-fault-tolerance/) answers: given $$3f+1$$
-known replicas, how do they agree despite $$f$$ liars? That question presumes
-someone has already decided who the replicas are. Nakamoto attacks the
-presumption. The contribution is not a better agreement protocol — by every
-classical metric it is a worse one — it is a membership rule that does not
-need an administrator.
+## The double-spending problem
 
-## What was actually traded away
+A digital signature can show that someone authorized a payment. It cannot show that the same person did not authorize a conflicting payment elsewhere. Nakamoto's paper proposes a shared transaction history without a central party deciding which conflicting spend counts.[^whitepaper]
 
-Three things, and all three are still the live design axes.
+Imagine a payment instruction copied into two envelopes. Both envelopes can contain an authentic signature. The difficulty is establishing a consistent history of what has already been spent. This is the consensus question underneath the currency: how can participants agree on an order when participation is open and messages take time to spread?
 
-**Deterministic finality becomes probabilistic.** PBFT commits: once
-`committed-local`, the ordering is final, full stop. Bitcoin never commits.
-A block six deep is overwhelmingly likely to be permanent and is *not*
-guaranteed to be. Section 11 gives the model: an attacker with a fraction $$q$$
-of hashpower trying to catch up from $$z$$ blocks behind is a random walk with
-negative drift, and for $$q < 0.5$$ the success probability decays exponentially
-in $$z$$. "Six confirmations" is a risk threshold, not a state transition.
+The paper is a compact design proposal, not a complete specification of today's Bitcoin software. Read it for the relationship between ownership, ordering, proof of work, and incentives. Use implementation documentation and later research to examine the details and limitations.
 
-**A bounded-fault assumption becomes an economic one.**
-BFT (Byzantine fault tolerance) tolerates $$f$$ arbitrary faults with no
-assumption about *why* a replica misbehaves. Bitcoin
-assumes the honest majority is honest because deviating is unprofitable. That
-is a strictly weaker guarantee against a well-funded adversary who does not
-care about profit, and a strictly stronger one against the open-membership
-problem, which BFT cannot address at all.
+## Start with an unspent output
 
-**Message complexity falls out of the design.** PBFT's all-to-all rounds are
-$$O(n^2)$$ and cap $$n$$ in the tens. Gossip plus longest-chain is closer to
-$$O(n)$$ and admits an unbounded, unknown, churning participant set. This is the
-purchase the other two trades pay for.
+Bitcoin transactions consume earlier **unspent transaction outputs**, or **UTXOs**, and create new outputs. An input identifies the previous transaction and output being spent; spending conditions determine whether the attempted spend is authorized. A wallet balance represents value held across outputs, rather than a single balance field in a global account record.[^transactions]
 
-## It does not solve the Byzantine Generals Problem
+Consider this invented example:
 
-This is the most persistent misattribution in the field, and Nakamoto's own
-early mailing-list remarks helped it along.
+| Item | Amount |
+| --- | ---: |
+| An existing output Alice can spend | 50,000 satoshis |
+| New output paying Bob | 30,000 satoshis |
+| New output returning change to Alice | 19,000 satoshis |
+| Difference available as transaction fee | 1,000 satoshis |
 
-The classical result requires agreement among a *known* set of generals with
-deterministic termination. Bitcoin provides none of that: membership is open
-and unknown, and agreement is probabilistic and never terminates — the chain
-can always reorganise. What it provides is a way for an open population to
-converge on a shared history with high probability under an honest-majority
-assumption. Genuinely valuable, genuinely not the classical problem, and the
-conflation is what produces claims that Bitcoin "beat" a known impossibility
-result. It did not; it changed the question.
+The arithmetic is $$50{,}000=30{,}000+19{,}000+1{,}000$$. Suppose Alice also signs another transaction spending that same original output to Carol. Each can satisfy the spending conditions considered separately against the earlier state; both cannot coexist as accepted spends of the same output in one valid history.[^transactions]
 
-## Where the analysis is thinner than its reputation
+This separates two checks: **authorization** asks whether a spend satisfies its conditions; **ordering** determines which competing spend appears in the accepted history. The example does not require either recipient to forge a signature.
 
-Section 11 is a clean piece of work with a narrow scope, and the gap between
-its scope and its citation is wide.
+## What miners do, and what they cannot decide
 
-It models one attack: a miner with $$q < 0.5$$ attempting a private-chain
-double-spend, against a network of otherwise honest miners. It assumes block
-discovery is Poisson, mining is independent, propagation is instantaneous, and
-hashpower is exogenous — not itself a strategic response to the reward.
+A miner constructs a candidate block and searches for a block-header hash meeting a target. Each hash attempt is another trial; finding a qualifying result is expensive in expectation, while checking it is straightforward. Mining software changes the nonce and, as needed, other candidate data to obtain more trials.[^mining]
 
-Relax any of those and the picture moves. Selfish mining (Eyal and Sirer,
-2014) shows a miner with materially less than 50% can gain by strategically
-withholding blocks, because propagation is *not* instantaneous. Pool
-formation makes "hashpower distribution" a governance variable, not a
-constant. Fee-market dynamics as the subsidy declines introduce incentives the
-1% honest-majority framing does not model. None of this refutes Section 11;
-all of it lies outside the model, and the paper is regularly cited as though
-it covered them.
+An illustrative lottery makes the distinction concrete. If a toy target accepts one out of every 1,000 equally likely hash outputs, each independent attempt succeeds with probability $$1/1000$$. The expected number of attempts is 1,000, but a miner might succeed on the first attempt or after many more. This is an expectation, not evidence that exactly 1,000 trials were performed.
 
-## The part that aged best
+Proof of work makes influence depend on a resource rather than the number of claimed identities. Splitting the same mining equipment among a hundred names does not multiply its aggregate hash rate.[^whitepaper]
 
-Not the proof-of-work. The *incentive* section.
+A **full node** independently checks blocks against its consensus rules. Work does not authorize an otherwise invalid block. When choosing among valid competing histories, the relevant comparison is cumulative work, not simply the number of block objects. “Longest chain” is therefore shorthand that can mislead when difficulty differs.[^blockchain]
 
-Earlier distributed systems papers, this desk's other three annotations
-included, treat participation as given: replicas replicate because that is
-what replicas do. Nakamoto asks why anyone runs a node at all, and answers
-with block subsidy plus fees — an argument about motive, not correctness.
-Mechanism design belongs inside the protocol specification, not adjacent to
-it.
+## Worked example: two valid tips
 
-That framing is now assumed everywhere. Every staking design, every
-sequencer-decentralisation proposal, every [prover
-market](/feed/prover-markets-against-themselves) we cover is arguing about
-the same thing: not whether the protocol is safe if participants follow it,
-but whether anyone will. Nine pages, and the durable idea turned out to be the
-economics, not the hashcash.
+Assume nodes agree through block H. Two miners independently produce valid children, X and Y, before hearing about the other result. For this example, both blocks satisfy the same difficulty target.
+
+| Observation | Local view |
+| --- | --- |
+| Some nodes receive X first | Their current chain ends H → X. |
+| Others receive Y first | Their current chain ends H → Y. |
+| A new block Z extends X | H → X → Z has more work than H → Y. |
+| Nodes validate the stronger branch | They can reorganize onto the branch through X. |
+
+The example illustrates an ordinary temporary fork; disagreement near the tip does not alone prove an attack. Transactions found only in Y must be reconsidered against the selected history. A transaction conflicting with one accepted on the stronger branch cannot simply be copied into it.[^blockchain]
+
+Now imagine Bob's payment was in Y and a conflicting spend was in X. Learning that a payment appeared in one valid block was not the same as establishing durable settlement. This is why confirmation depth matters to the interpretation of a payment.
+
+## What confirmations mean
+
+**Confirmations** count the payment's containing block and the blocks after it in the selected chain. More depth means an alternative history must overcome more accumulated work. The whitepaper models an attacker's attempt to catch up and shows how its probability depends on the attacker's share of hashing power and the honest chain's lead.[^whitepaper]
+
+A confirmation count is not a universal safety percentage. The model needs assumptions about the adversary, mining behavior, and communication. Nor is a familiar fixed count a mathematical point after which reversal becomes impossible.
+
+Later *Bitcoin Backbone* research makes related properties explicit. **Common prefix** concerns agreement after ignoring a recent suffix of blocks. **Chain quality** concerns how much of the chain is contributed by honest participants. Its ledger results distinguish **persistence**, preserving sufficiently settled transactions, from **liveness**, eventually including appropriate transactions, under a specified hashpower and network model.[^backbone]
+
+These definitions improve the reading question. Instead of asking whether every participant has the identical tip at every instant, ask how large a recent region can remain uncertain, how the uncertainty shrinks, and which assumptions support that conclusion. This is a different contract from a committee protocol's explicit commit certificate.
+
+## Incentives are not a substitute for an adversary model
+
+The whitepaper discusses rewards and fees as reasons to contribute work. That incentive argument is distinct from assuming an attacker has bounded resources. An attacker may value causing failures more than revenue; a security analysis must still describe what that attacker can do.[^whitepaper]
+
+Eyal and Sirer's selfish-mining research studies strategic block withholding that can give a coalition more revenue than its hashpower share would suggest under its model. The profitability threshold depends on assumptions including how honest miners choose between competing branches. This result challenges a simple “following the protocol is always individually optimal” story; it is not a proof that any small miner can deterministically reverse arbitrary payments.[^selfish]
+
+Keep three questions separate when comparing claims: Can an attacker make money by deviating? Can it censor transactions? Can it replace a particular accepted history? A threshold answering one question does not automatically answer the others.
+
+## Network access is part of the security boundary
+
+Heilman and colleagues' eclipse-attack research examines an adversary monopolizing a victim node's peer connections. Controlling what the victim hears can support attacks on mining and payment confirmation. Their 2015 study concerns a particular protocol implementation and proposed countermeasures; it should not be presented as a current exploit report.[^eclipse]
+
+The enduring lesson is about assumptions. A recipient isolated from honest information is not in the same situation as a well-connected recipient observing competing work. “The attacker has less than half the global hash rate” is therefore insufficient as a complete account of every recipient's security. Backbone analyses likewise relate allowable adversarial power to network conditions.[^backbone]
+
+## Check your understanding
+
+**Can valid signatures appear on two conflicting spends?** Yes. Authorization alone does not establish that an output remains unspent in the selected history.
+
+**Can extra proof of work make an invalid spend valid?** No. Full nodes apply validity rules before selecting a chain among acceptable candidates.
+
+**Does the selfish-mining result mean every minority attacker can always rewrite history?** No. Revenue advantages under a strategy and successful transaction reversal are different claims.
+
+## Reading route
+
+Read the whitepaper's transaction and network sections before its calculations. Recreate the two-tip example, then identify every assumption you would need for a confirmation-risk estimate. Continue to the Backbone paper for formal properties. Compare [PBFT](/papers/practical-byzantine-fault-tolerance/) for authenticated committees and [Paxos](/papers/paxos-made-simple/) for agreement under crash failures; compare their models before comparing their performance.
+
+[^whitepaper]: Satoshi Nakamoto, [*Bitcoin: A Peer-to-Peer Electronic Cash System*](https://bitcoin.org/bitcoin.pdf), 2008, especially sections 1, 4, 6, and 11.
+[^transactions]: Bitcoin developer documentation, [Transactions](https://developer.bitcoin.org/devguide/transactions.html), input/output model and spending conditions. The numerical payment example above is illustrative.
+[^mining]: Bitcoin developer documentation, [Mining](https://developer.bitcoin.org/devguide/mining.html), block construction and header hashing. The toy probability example uses an invented target.
+[^blockchain]: Bitcoin developer documentation, [Block Chain](https://developer.bitcoin.org/devguide/block_chain.html), independent validation, proof of work, and competing branches.
+[^backbone]: Juan Garay, Aggelos Kiayias, and Nikos Leonardos, [*The Bitcoin Backbone Protocol: Analysis and Applications*](https://eprint.iacr.org/2014/765), EUROCRYPT 2015, with later author revisions available through the linked record. Its guarantees apply to the specified analytical model.
+[^selfish]: Ittay Eyal and Emin Gün Sirer, [*Majority Is Not Enough: Bitcoin Mining Is Vulnerable*](https://www.cs.cornell.edu/~ie53/publications/btcProcFC.pdf), Financial Cryptography 2014.
+[^eclipse]: Ethan Heilman, Alison Kendler, Aviv Zohar, and Sharon Goldberg, [*Eclipse Attacks on Bitcoin's Peer-to-Peer Network*](https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/heilman), USENIX Security 2015.
