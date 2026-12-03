@@ -1,22 +1,8 @@
 name: timestamps
 
-# Persistent OpenTimestamps anchoring.
-#
-# `build-check.yml` only validates the site for each push/PR; its
-# generated `.ots` files vanish with the runner. This workflow is the
-# *durable* anchor: it stamps every post that lacks a proof, upgrades
-# pending proofs once a Bitcoin block confirms the calendar
-# attestations (typically 3–6 hours after the initial stamp), and
-# commits the `.ots` files plus the refreshed `_data/timestamps.yml`
-# back to `main`. GitHub Pages then serves them at
-# `/timestamps/<slug>.ots` so any reader can run
-#   ots verify _posts/<slug>.md
-# offline.
-#
-# Triggers:
-#   - push to _posts/  → stamp the new posts immediately
-#   - 3-hourly cron    → upgrade pending proofs as Bitcoin confirms
-#   - manual dispatch  → re-stamp on demand
+# Preserve proofs for earlier source revisions, stamp current revisions, and
+# refresh available calendar attestations. Bitcoin verification still needs
+# a trusted Bitcoin node; an upgraded file alone is not a verified timestamp.
 
 on:
   push:
@@ -24,24 +10,47 @@ on:
     paths:
       - "_posts/**"
       - "scripts/build_timestamps.rb"
+      - "scripts/test_timestamps.rb"
+      - ".github/workflows/timestamps.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/build_timestamps.rb"
+      - "scripts/test_timestamps.rb"
+      - "_includes/timestamp-footer.html"
+      - ".github/workflows/timestamps.yml"
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  # One stamping run at a time — prevents two cron invocations from
-  # racing on the same `.ots` files and producing a merge conflict
-  # against themselves.
-  group: timestamps-main
+  group: timestamps-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Timestamp revision regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+      - name: Check proof association and archival failures
+        run: ruby scripts/test_timestamps.rb
+
   stamp:
     name: Stamp + upgrade OpenTimestamps proofs
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -60,38 +69,56 @@ jobs:
           python3 -m pip install --quiet --user opentimestamps-client
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Stamp new posts and upgrade pending proofs
+      - name: Stamp current revisions and upgrade pending proofs
         run: |
-          set -e
-          # First pass: `ots stamp` any post that does not yet have a
-          # `.ots` neighbour. The script writes proofs adjacent to the
-          # source markdown (`_posts/<slug>.md.ots`) and copies them
-          # into `timestamps/<slug>.ots` for public serving.
+          set -euo pipefail
+          # The builder inspects actual proof digests and archives old variants
+          # before replacing a canonical or public proof for an edited source.
           ruby scripts/build_timestamps.rb
 
-          # Second pass: try to upgrade every pending proof. `ots
-          # upgrade` is a no-op until at least one calendar's
-          # attestation is in a confirmed Bitcoin block; once it is,
-          # the `.ots` file becomes self-contained and verifiable
-          # offline forever.
+          # Upgrading can add a Bitcoin attestation; it does not itself verify
+          # that attestation against a Bitcoin node.
           shopt -s nullglob
-          for f in _posts/*.md.ots; do
-            ots upgrade "$f" || true
+          for proof in _posts/*.md.ots; do
+            ots upgrade "$proof" || true
           done
-          # Refresh the data file with new statuses after upgrades.
           ruby scripts/build_timestamps.rb
 
-      - name: Commit refreshed proofs
+      - name: Commit refreshed proofs and archives
         run: |
-          set -e
-          git config user.name  "onconsensus-timestamps[bot]"
+          set -euo pipefail
+          git config user.name "onconsensus-timestamps[bot]"
           git config user.email "timestamps@onconsensus.com"
-          # Track only the artefacts this job is allowed to touch.
-          git add _posts/*.md.ots timestamps/*.ots _data/timestamps.yml 2>/dev/null || true
+          stage_timestamp_artifacts() {
+            # Include deletions and nested archives without relying on shell
+            # globs that may match no files. Ignore unrelated source changes.
+            while IFS= read -r -d '' artifact; do
+              case "$artifact" in
+                _posts/*.md.ots|timestamps/*.ots|_data/timestamps.yml)
+                  git add -A -- "$artifact"
+                  ;;
+              esac
+            done < <(git ls-files --modified --deleted --others --exclude-standard --deduplicate -z)
+            # This tracked diagnostic file contains the current run time.
+            # Keep it from forcing empty scheduled commits or blocking rebase.
+            git restore --worktree -- _data/timestamps-meta.yml
+          }
+          stage_timestamp_artifacts
           if git diff --cached --quiet; then
             echo "[timestamps] no changes to commit"
             exit 0
           fi
-          git commit -m "timestamps: stamp + upgrade proofs [skip ci]"
-          # Retry once on push race (cron + push collision).
-          git push origin HEAD:main || (git pull --rebase origin main && git push origin HEAD:main)
+          git commit -m "timestamps: preserve revisions and refresh proofs [skip ci]"
+          if git push origin HEAD:main; then
+            exit 0
+          fi
+          # A human push can change source bytes while stamping runs. Rebase
+          # normally (stop on conflicts), then recompute every association so
+          # the retry cannot publish a manifest for the pre-rebase revision.
+          git pull --rebase origin main
+          ruby scripts/build_timestamps.rb
+          stage_timestamp_artifacts
+          if ! git diff --cached --quiet; then
+            git commit -m "timestamps: refresh associations after rebase [skip ci]"
+          fi
+          git push origin HEAD:main
