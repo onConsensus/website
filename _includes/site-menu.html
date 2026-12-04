@@ -1,0 +1,100 @@
+{%- comment -%}
+  site-menu.html — the phone Menu sheet (< 48em).
+
+  Rendered once, straight after the masthead, so js/menu.js can make the rest
+  of the page inert while it is open. Every destination in the desktop
+  masthead (six desks, Papers, Glossary, search, Follow) is reachable here,
+  plus the reference shelf that otherwise lives only in the footer.
+
+  Without JavaScript the sheet opens through `:target` (the Menu link points
+  at #site-menu) and Close links back to #main. With JavaScript it becomes a
+  modal dialog: focus moves to Close, Tab stays inside, Escape closes, and
+  focus returns to the Menu control. The appearance controls need script to
+  persist, so they stay hidden until js/menu.js reveals them.
+
+  Expects `now_iso`, `latest_height` and `post_count` from masthead.html.
+{%- endcomment -%}
+<div class="site-menu" id="site-menu" role="dialog" aria-modal="true"
+     aria-labelledby="site-menu-title" data-site-menu>
+  <div class="site-menu__head">
+    <h2 class="site-menu__title" id="site-menu-title">Menu</h2>
+    <a class="site-menu__close" href="#main" data-menu-close>
+      <span>Close</span>
+      <svg class="masthead__bar-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <path d="M4 4l12 12M16 4 4 16" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      </svg>
+    </a>
+  </div>
+
+  <div class="site-menu__body">
+    <form class="site-menu__search" role="search"
+          action="{{ '/search/' | relative_url }}" method="get">
+      <label class="site-menu__label" for="site-menu-q">Search the archive</label>
+      <div class="site-menu__search-row">
+        <input class="site-menu__search-input" id="site-menu-q" name="q"
+               type="search" inputmode="search" enterkeyhint="search"
+               autocomplete="off" autocorrect="off" spellcheck="false"
+               placeholder="Title, byline, tag, phrase">
+        <button class="site-menu__search-submit" type="submit">Search</button>
+      </div>
+    </form>
+
+    <nav class="site-menu__group" aria-labelledby="site-menu-desks">
+      <h3 class="site-menu__heading" id="site-menu-desks">Desks</h3>
+      <ul class="site-menu__list site-menu__list--desks">
+        {%- for section in site.data.sections -%}
+          {%- assign section_url = '/sections/' | append: section.slug | append: '/' -%}
+          <li>
+            <a class="site-menu__link" href="{{ section_url | relative_url }}"
+               {% if page.section == section.slug or page.url == section_url %}aria-current="page"{% endif %}>
+              <span class="site-menu__link-title">{{ section.title }}</span>
+              {%- if section.blurb -%}
+                <span class="site-menu__link-note">{{ section.blurb }}</span>
+              {%- endif -%}
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </nav>
+
+    <nav class="site-menu__group" aria-labelledby="site-menu-library">
+      <h3 class="site-menu__heading" id="site-menu-library">Library</h3>
+      <ul class="site-menu__list site-menu__list--library">
+        <li><a class="site-menu__link" href="{{ '/papers/' | relative_url }}" {% if page.url contains '/papers/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Papers</span><span class="site-menu__link-note">Annotated foundational literature</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/glossary/' | relative_url }}" {% if page.url contains '/glossary/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Glossary</span><span class="site-menu__link-note">{{ site.data.glossary | size }} defined terms</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/lists/' | relative_url }}" {% if page.url contains '/lists/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Reading lists</span><span class="site-menu__link-note">Curated paths through the archive</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/feed/' | relative_url }}" {% if page.url == '/feed/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">All articles</span><span class="site-menu__link-note">{{ post_count }} published</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/series/' | relative_url }}" {% if page.url contains '/series/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Series</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/authors/' | relative_url }}" {% if page.url == '/authors/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Editors</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/corrections/' | relative_url }}" {% if page.url == '/corrections/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Corrections</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/standards/' | relative_url }}" {% if page.url == '/standards/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Standards</span></a></li>
+      </ul>
+    </nav>
+
+    <section class="site-menu__group" aria-labelledby="site-menu-appearance"
+             data-requires-js hidden>
+      <h3 class="site-menu__heading" id="site-menu-appearance">Appearance</h3>
+      <fieldset class="site-menu__theme" data-theme-control>
+        <legend class="visually-hidden">Colour theme</legend>
+        <label class="site-menu__choice"><input type="radio" name="oc-theme" value="auto" checked><span>System</span></label>
+        <label class="site-menu__choice"><input type="radio" name="oc-theme" value="light"><span>Light</span></label>
+        <label class="site-menu__choice"><input type="radio" name="oc-theme" value="dark"><span>Dark</span></label>
+      </fieldset>
+    </section>
+
+    <section class="site-menu__group" aria-labelledby="site-menu-follow">
+      <h3 class="site-menu__heading" id="site-menu-follow">Follow</h3>
+      <p class="site-menu__follow">
+        <a href="{{ '/feed.xml' | relative_url }}" rel="alternate" type="application/atom+xml">Everything · Atom</a>
+        <a href="{{ '/feed.json' | relative_url }}" rel="alternate" type="application/feed+json">JSON Feed</a>
+        <a href="{{ '/standards/#feeds' | relative_url }}">Per-desk, tag &amp; list feeds →</a>
+      </p>
+    </section>
+
+    <p class="site-menu__dateline">
+      <time datetime="{{ now_iso }}">{{ now_iso }}</time>
+      <span>Block ≈ {{ latest_height | default: '—' }}</span>
+      <span>Ed. {{ post_count }}</span>
+    </p>
+  </div>
+</div>

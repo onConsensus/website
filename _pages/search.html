@@ -25,22 +25,57 @@ excerpt_separator: ""
     <p class="page-article__deck article__deck">{{ page.description }}</p>
   </header>
 
+  {%- comment -%}
+    A native GET form: without JavaScript it submits `/search/?q=…&in=…`.
+    With JavaScript (js/search.js) results render live, the filter counts
+    update, and the URL is kept in step so a result set can be shared.
+    `in` is a desk slug, `papers`, or empty for everything.
+  {%- endcomment -%}
   <form class="search__form" role="search"
         action="{{ '/search/' | relative_url }}" method="get"
-        aria-labelledby="search-heading">
-    <label class="visually-hidden" for="search-input">Search the archive</label>
-    <input class="search__input"
-           id="search-input"
-           name="q"
-           type="search"
-           inputmode="search"
-           autocomplete="off"
-           autocorrect="off"
-           spellcheck="false"
-           placeholder="Title, byline, tag, phrase…"
-           data-search-input
-           autofocus>
-    <button class="search__submit button" type="submit">Search</button>
+        aria-labelledby="search-heading" data-search-form>
+    <div class="search__field">
+      <label class="search__label" for="search-input">Search the archive</label>
+      <div class="search__row">
+        <input class="search__input"
+               id="search-input"
+               name="q"
+               type="search"
+               inputmode="search"
+               enterkeyhint="search"
+               autocomplete="off"
+               autocorrect="off"
+               spellcheck="false"
+               placeholder="Title, byline, tag, phrase…"
+               aria-describedby="search-status"
+               data-search-input
+               autofocus>
+        <button class="search__clear" type="button" data-search-clear hidden>
+          Clear<span class="visually-hidden"> search</span>
+        </button>
+        <button class="search__submit button" type="submit">Search</button>
+      </div>
+    </div>
+
+    <fieldset class="search__filters" data-search-filters>
+      <legend class="search__label">Filter</legend>
+      <div class="search__chips">
+        <label class="search__chip">
+          <input type="radio" name="in" value="" checked>
+          <span>All <span class="search__chip-count" data-count=""></span></span>
+        </label>
+        {%- for section in site.data.sections -%}
+          <label class="search__chip">
+            <input type="radio" name="in" value="{{ section.slug }}">
+            <span>{{ section.title }} <span class="search__chip-count" data-count="{{ section.slug }}"></span></span>
+          </label>
+        {%- endfor -%}
+        <label class="search__chip">
+          <input type="radio" name="in" value="papers">
+          <span>Papers <span class="search__chip-count" data-count="papers"></span></span>
+        </label>
+      </div>
+    </fieldset>
   </form>
 
   <p class="search__status"
@@ -48,12 +83,25 @@ excerpt_separator: ""
      data-search-status
      role="status"
      aria-live="polite">
-    Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %}.
+    Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %}.
   </p>
 
   <section class="search__results" aria-label="Search results">
     <ol class="search__results-list" id="search-results" data-search-results></ol>
   </section>
+
+  {%- comment -%} Empty-state routes, shown by js/search.js when nothing matches. {%- endcomment -%}
+  <nav class="search__empty" aria-label="Browse instead" data-search-empty hidden>
+    <p class="search__empty-lede">Try a broader term, another filter, or browse:</p>
+    <ul class="search__empty-links">
+      {%- for section in site.data.sections -%}
+        <li><a href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">{{ section.title }}</a></li>
+      {%- endfor -%}
+      <li><a href="{{ '/papers/' | relative_url }}">Papers</a></li>
+      <li><a href="{{ '/glossary/' | relative_url }}">Glossary</a></li>
+      <li><a href="{{ '/lists/' | relative_url }}">Reading lists</a></li>
+    </ul>
+  </nav>
 
   <noscript>
     <p class="search__noscript">

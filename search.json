@@ -14,15 +14,23 @@ permalink: /search.json
   their deadline passes; see `_includes/visible-posts.html`.
 {%- endcomment -%}
 {% include visible-posts.html %}
+{%- comment -%}
+  `type` and `desk` drive the filters on /search/ (`in=<desk slug>` or
+  `in=papers`). Papers are annotations of external literature, so they are
+  indexed with their annotator as `author` and their deck as excerpt.
+{%- endcomment -%}
+{%- assign search_papers = site.papers | sort: "year" -%}
 {%- for post in visible_posts -%}
   {%- assign author = site.authors | where: "slug", post.author | first -%}
   {%- assign author_name = author.name | default: post.author | default: "" -%}
-  {%- assign section_obj = site.sections | where: "slug", post.section | first -%}
+  {%- assign section_obj = site.data.sections | where: "slug", post.section | first -%}
   {%- assign section_title = section_obj.title | default: post.section | default: "" -%}
+  {%- assign art = site.data.article_images[post.slug] -%}
   {%- capture excerpt_raw -%}
     {%- if post.excerpt -%}{{ post.excerpt }}{%- else -%}{{ post.content | strip_html | normalize_whitespace | truncatewords: 40 }}{%- endif -%}
   {%- endcapture -%}
   {
+    "type":    "article",
     "title":   {{ post.title    | strip_html | normalize_whitespace | jsonify }},
     "url":     {{ post.url      | relative_url | jsonify }},
     "section": {{ section_title | jsonify }},
@@ -31,7 +39,26 @@ permalink: /search.json
     "date":    {{ post.date     | date: "%Y-%m-%d" | jsonify }},
     "date_long": {{ post.date   | date: "%-d %B %Y" | jsonify }},
     "excerpt": {{ excerpt_raw   | strip_html | normalize_whitespace | jsonify }},
+    "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
     "tags":    {{ post.tags     | default: empty | jsonify }}
+  }{%- unless forloop.last and search_papers.size == 0 -%},{%- endunless -%}
+{%- endfor -%}
+{%- for paper in search_papers -%}
+  {%- assign annotator = site.authors | where: "slug", paper.annotator | first -%}
+  {%- assign art = site.data.article_images[paper.slug] -%}
+  {
+    "type":    "paper",
+    "title":   {{ paper.title | strip_html | normalize_whitespace | jsonify }},
+    "url":     {{ paper.url | relative_url | jsonify }},
+    "section": "Papers",
+    "section_slug": "papers",
+    "author":  {{ annotator.name | default: "" | jsonify }},
+    "paper_authors": {{ paper.paper_authors | default: empty | join: ", " | jsonify }},
+    "date":    {{ paper.annotated | date: "%Y-%m-%d" | jsonify }},
+    "date_long": {% if paper.year %}{{ paper.year | append: "" | jsonify }}{% else %}""{% endif %},
+    "excerpt": {{ paper.deck | default: "" | strip_html | normalize_whitespace | jsonify }},
+    "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
+    "tags":    {{ paper.tags | default: empty | jsonify }}
   }{%- unless forloop.last -%},{%- endunless -%}
 {%- endfor -%}
 ]

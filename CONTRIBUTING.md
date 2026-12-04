@@ -25,6 +25,10 @@ For the full architectural picture, read `replit.md`.
    from the repository root. Use `bundle exec jekyll serve` to inspect the
    affected routes with real content. Capture the desktop and mobile views
    that show the change, including any menu or search state being changed.
+   For layout changes, also run `node tests/mobile/check_mobile.js` against
+   that server (`BASE_URL` defaults to `http://127.0.0.1:4000`). It checks
+   page overflow from 320px to 1440px, the phone type scale, Menu keyboard
+   behaviour and search.
 4. Commit and push the topic branch. In GitHub open a **draft pull request**
    with base `onConsensus/website:main` and the topic branch as head.
    Include the related issue, affected routes, screenshots and checks run.

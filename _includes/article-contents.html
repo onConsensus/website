@@ -30,4 +30,10 @@
       <ol class="article-contents__list">{{ _article_toc_links }}</ol>
     </details>
   </nav>
+  {%- comment -%}
+    Phones start with the contents collapsed to a single 44px row so the
+    article opening stays in view. Inline and synchronous so the list never
+    renders open and then jumps shut; without JS it simply stays open.
+  {%- endcomment -%}
+  <script>(function(n){if(n&&window.matchMedia&&matchMedia('(max-width: 47.99em)').matches){var d=n.querySelector('details');if(d)d.open=false}})(document.currentScript&&document.currentScript.previousElementSibling)</script>
 {%- endif -%}

@@ -9,7 +9,44 @@
 {%- assign latest_height = visible_posts | map: "block_height" | compact | first -%}
 {%- assign post_count = visible_posts | size -%}
 
-<header class="masthead page__masthead" role="banner">
+{%- assign is_home = false -%}
+{%- if page.layout == 'home' or page.url == '/' -%}{%- assign is_home = true -%}{%- endif -%}
+
+<header class="masthead page__masthead{% if is_home %} masthead--home{% endif %}" role="banner" data-masthead>
+
+  {%- comment -%}
+    Phone bar (< 48em). A 56px sticky row: Menu, wordmark, Search. The
+    broadsheet masthead below is hidden at that width; everything it carries
+    (desks, reference pages, search, Follow, the dateline) moves into the
+    Menu sheet that follows this header.
+
+    Menu is a link to the sheet's fragment so it still opens without
+    JavaScript (`:target`); js/menu.js upgrades it to a modal dialog with
+    focus management. Search is a plain link to the native GET /search/ form.
+    On the front page the large wordmark lives in the home layout, so the
+    bar's wordmark only appears once that one scrolls away.
+  {%- endcomment -%}
+  <div class="masthead__bar">
+    <a class="masthead__bar-button" href="#site-menu"
+       aria-controls="site-menu" data-menu-open>
+      <svg class="masthead__bar-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <path d="M2 5h16M2 10h16M2 15h16" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      </svg>
+      <span>Menu</span>
+    </a>
+    <a class="masthead__bar-wordmark" href="{{ '/' | relative_url }}" rel="home"
+       {% if is_home %}data-bar-wordmark{% endif %}>{{ site.title }}</a>
+    <a class="masthead__bar-button masthead__bar-button--search"
+       href="{{ '/search/' | relative_url }}"
+       {% if page.url == '/search/' %}aria-current="page"{% endif %}>
+      <svg class="masthead__bar-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12.6 12.6 18 18" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      </svg>
+      <span>Search</span>
+    </a>
+  </div>
+
   <div class="masthead__inner">
 
     {%- comment -%} Top dateline strip — ISO date · block height · edition number. {%- endcomment -%}
@@ -145,3 +182,5 @@
 
   </div>
 </header>
+
+{% include site-menu.html %}

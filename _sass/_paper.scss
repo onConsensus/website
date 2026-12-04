@@ -242,6 +242,7 @@ a.paper__tag {
 
 .paper-index__item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   // an implicit auto track grows to the longest word
   gap: var(--space-m);
   padding-block: var(--space-l);
   border-top: var(--rule-hairline);
@@ -264,6 +265,11 @@ a.paper__tag {
   line-height: var(--lh-tight);
   color: var(--ink);
   text-decoration: none;
+
+  .tag-index__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
   .tag-index__count {
     flex-shrink: 0;

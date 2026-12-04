@@ -31,6 +31,7 @@
 
 // 4 — Components
 @import "masthead";        // site header + footer/colophon
+@import "menu";            // phone bar (< 48em) + Menu sheet
 @import "card";            // article cards (lead / standard / dispatch / horizontal)
 @import "article";         // long-form article shell
 @import "paper";           // annotated-paper record + desk notes
@@ -46,6 +47,7 @@
 @import "onchain";         // on-chain link clusters, timestamp footer, embargo seal, methodology
 
 // 5 — Modes & utilities (must remain last for cascade reasons)
+@import "mobile";          // phone layout for home, article, search (< 48em)
 @import "dark";            // prefers-color-scheme + [data-theme="dark"]
 @import "print";           // print-only overrides
 @import "utilities";       // single-purpose helpers

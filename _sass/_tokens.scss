@@ -122,4 +122,41 @@
   --z-overlay:  500;
   --z-modal:    1000;
   --z-toast:    1500;
+
+  // ---------------------------------------------------------------------------
+  // Compact header (phone) — the sticky bar and its 44px primary controls.
+  // ---------------------------------------------------------------------------
+  --bar-h:      3.5rem;    // 56px sticky bar under 48em
+  --tap:        2.75rem;   // 44px comfort target for primary controls
+}
+
+// -----------------------------------------------------------------------------
+// Phone scale (< 48em / 768px). The desktop clamps above are tuned for a
+// broadsheet measure; on a phone they produce an ~82px wordmark and a ~66px
+// article title. These overrides give phones their own hierarchy, in rem so
+// they still follow the reader's root text size:
+//   wordmark (home) 46px · article title 36px · section heading 26px ·
+//   card title / deck 21px · body 18px / 1.65 · labels ≥ 11.5px.
+// Gutters are 20px, and 16px below 360px.
+// -----------------------------------------------------------------------------
+@media screen and (max-width: 47.99em) {
+  :root {
+    --step--2: 0.75rem;      // 12px mono labels (spec floor 11.5px)
+    --step--1: 0.875rem;     // 14px
+    --step-0:  1.125rem;     // 18px body
+    --step-1:  1.1875rem;    // 19px
+    --step-2:  1.3125rem;    // 21px card title / deck
+    --step-3:  1.3125rem;    // 21px h4
+    --step-4:  1.4375rem;    // 23px h3
+    --step-5:  1.625rem;     // 26px h2 / lead headline
+    --step-6:  2.25rem;      // 36px h1 / article title
+    --step-7:  2.875rem;     // 46px home wordmark
+    --gutter:  1.25rem;      // 20px
+  }
+}
+
+@media screen and (max-width: 22.49em) {
+  :root {
+    --gutter: 1rem;          // 16px below 360px
+  }
 }

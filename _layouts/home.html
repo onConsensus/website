@@ -33,6 +33,25 @@ layout: default
 
 <div class="home">
 
+  {%- comment -%}
+    Phone masthead (< 48em only). The sticky bar carries Menu and Search;
+    this block gives the front page its full 46px wordmark, the tagline and
+    the dateline. js/menu.js watches `data-home-wordmark` to reveal the
+    bar's compact wordmark once this one scrolls away.
+  {%- endcomment -%}
+  {%- assign home_latest_height = visible_posts | map: "block_height" | compact | first -%}
+  <header class="home__masthead container">
+    <p class="home__dateline">
+      <time datetime="{{ site.time | date: '%Y-%m-%d' }}">{{ site.time | date: "%Y-%m-%d" }}</time>
+      <span>Block ≈ {{ home_latest_height | default: '—' }}</span>
+      <span>Ed. {{ visible_posts | size }}</span>
+    </p>
+    <p class="home__wordmark" data-home-wordmark>{{ site.title }}</p>
+    {%- if site.tagline -%}
+      <p class="home__tagline">{{ site.tagline }}</p>
+    {%- endif -%}
+  </header>
+
   {%- comment -%} ── 1. LEAD ── {%- endcomment -%}
   {%- if featured_post -%}
     <section class="home__lead container container--wide" aria-labelledby="home-lead-title">
@@ -55,13 +74,59 @@ layout: default
         <h2 class="home__section-title" id="home-latest-title">Latest</h2>
         <a class="home__section-more" href="{{ '/feed/' | relative_url }}">All articles →</a>
       </header>
-      <div class="card-grid card-grid--3">
+      <div class="card-grid card-grid--3 card-grid--latest">
         {%- for post in latest_posts -%}
           {% include article-card.html post=post variant="standard" %}
         {%- endfor -%}
       </div>
     </section>
   {%- endif -%}
+
+  {%- comment -%}
+    ── START LEARNING ── (< 48em only)
+    Entry points for a newcomer, built from the real collections: each
+    editor-curated reading list, the annotated papers and the glossary.
+    At desktop width these destinations already sit in the masthead rail.
+  {%- endcomment -%}
+  {%- assign learn_lists = site.lists | sort: "last_revised" | reverse -%}
+  {%- assign learn_papers = site.papers | sort: "year" -%}
+  <section class="home__learn container" aria-labelledby="home-learn-title">
+    <header class="home__section-head">
+      <h2 class="home__section-title" id="home-learn-title">Start learning</h2>
+    </header>
+    <ol class="learn-paths">
+      {%- for list in learn_lists -%}
+        {%- assign curator = site.authors | where: "slug", list.curator | first -%}
+        <li class="learn-path">
+          <p class="learn-path__kind">Reading list · {{ list.entries | size }} readings</p>
+          <h3 class="learn-path__title"><a href="{{ list.url | relative_url }}">{{ list.title }}</a></h3>
+          {%- if list.description -%}
+            <p class="learn-path__note">{{ list.description | strip_newlines | truncatewords: 22 }}</p>
+          {%- endif -%}
+          {%- if curator -%}
+            <p class="learn-path__meta">Curated by {{ curator.name }}</p>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+      {%- if learn_papers.size > 0 -%}
+        <li class="learn-path">
+          <p class="learn-path__kind">Annotated papers · {{ learn_papers | size }} guides</p>
+          <h3 class="learn-path__title"><a href="{{ '/papers/' | relative_url }}">The foundational literature, annotated</a></h3>
+          <ul class="learn-path__items">
+            {%- for paper in learn_papers -%}
+              <li><a href="{{ paper.url | relative_url }}">{{ paper.title }}</a>{% if paper.year %} <span>{{ paper.year }}</span>{% endif %}</li>
+            {%- endfor -%}
+          </ul>
+        </li>
+      {%- endif -%}
+      {%- if site.data.glossary -%}
+        <li class="learn-path">
+          <p class="learn-path__kind">Glossary · {{ site.data.glossary | size }} terms</p>
+          <h3 class="learn-path__title"><a href="{{ '/glossary/' | relative_url }}">Look up a term before you read</a></h3>
+        </li>
+      {%- endif -%}
+    </ol>
+  </section>
 
   {%- comment -%} ── 3. BY SECTION ── {%- endcomment -%}
   {%- assign primary_sections = site.data.sections | where_exp: "s", "s.slug != 'dispatches'" -%}

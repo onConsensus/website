@@ -1,0 +1,98 @@
+{%- comment -%}
+  continue-learning.html — end-of-page routes onward, built from real data.
+
+  On a post:
+    · back to the article's desk;
+    · every reading list that includes this article, with its position in
+      the list and the next *visible* reading (embargoed entries are skipped
+      so no held title leaks here);
+    · the glossary.
+  On a paper:
+    · the next annotated paper by publication year, and the papers index;
+    · the glossary.
+
+  The related-article cards (related.html) follow this block on posts.
+{%- endcomment -%}
+{% include visible-posts.html %}
+{%- assign cl_section = site.data.sections | where: "slug", page.section | first -%}
+{%- assign cl_is_paper = false -%}
+{%- if page.collection == "papers" -%}{%- assign cl_is_paper = true -%}{%- endif -%}
+
+<nav class="continue" aria-labelledby="continue-title">
+  <h2 class="continue__title" id="continue-title">Continue learning</h2>
+  <ul class="continue__list">
+    {%- if cl_section -%}
+      <li class="continue__item">
+        <a class="continue__link" href="{{ '/sections/' | append: cl_section.slug | append: '/' | relative_url }}">
+          <span class="continue__kind">Back to the desk</span>
+          <span class="continue__name">{{ cl_section.title }}</span>
+          {%- if cl_section.blurb -%}<span class="continue__note">{{ cl_section.blurb }}</span>{%- endif -%}
+        </a>
+      </li>
+    {%- endif -%}
+
+    {%- unless cl_is_paper -%}
+      {%- for list in site.lists -%}
+        {%- assign cl_slugs = list.entries | map: "slug" -%}
+        {%- unless cl_slugs contains page.slug -%}{%- continue -%}{%- endunless -%}
+        {%- assign cl_pos = 0 -%}
+        {%- assign cl_next = nil -%}
+        {%- assign cl_found = false -%}
+        {%- for entry in list.entries -%}
+          {%- if cl_found -%}
+            {%- assign cl_candidate = visible_posts | where: "slug", entry.slug | first -%}
+            {%- if cl_candidate -%}{%- assign cl_next = cl_candidate -%}{%- break -%}{%- endif -%}
+          {%- elsif entry.slug == page.slug -%}
+            {%- assign cl_pos = forloop.index -%}
+            {%- assign cl_found = true -%}
+          {%- endif -%}
+        {%- endfor -%}
+        <li class="continue__item">
+          <a class="continue__link" href="{{ list.url | relative_url }}">
+            <span class="continue__kind">Reading list · {{ cl_pos }} of {{ list.entries | size }}</span>
+            <span class="continue__name">{{ list.title }}</span>
+          </a>
+          {%- if cl_next -%}
+            <a class="continue__next" href="{{ cl_next.url | relative_url }}">
+              <span class="continue__kind">Next on this path</span>
+              <span class="continue__name">{{ cl_next.title }}</span>
+            </a>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    {%- endunless -%}
+
+    {%- if cl_is_paper -%}
+      {%- assign cl_papers = site.papers | sort: "year" -%}
+      {%- assign cl_next_paper = nil -%}
+      {%- for p in cl_papers -%}
+        {%- if p.url == page.url -%}
+          {%- assign cl_next_index = forloop.index -%}
+          {%- if forloop.last -%}{%- assign cl_next_paper = cl_papers.first -%}{%- else -%}{%- assign cl_next_paper = cl_papers[cl_next_index] -%}{%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if cl_next_paper and cl_next_paper.url != page.url -%}
+        <li class="continue__item">
+          <a class="continue__link" href="{{ cl_next_paper.url | relative_url }}">
+            <span class="continue__kind">Next annotated paper{% if cl_next_paper.year %} · {{ cl_next_paper.year }}{% endif %}</span>
+            <span class="continue__name">{{ cl_next_paper.title }}</span>
+          </a>
+        </li>
+      {%- endif -%}
+      <li class="continue__item">
+        <a class="continue__link" href="{{ '/papers/' | relative_url }}">
+          <span class="continue__kind">Library</span>
+          <span class="continue__name">All {{ site.papers | size }} annotated papers</span>
+        </a>
+      </li>
+    {%- endif -%}
+
+    <li class="continue__item">
+      <a class="continue__link" href="{{ '/glossary/' | relative_url }}">
+        <span class="continue__kind">Reference</span>
+        <span class="continue__name">Glossary</span>
+        <span class="continue__note">{{ site.data.glossary | size }} terms used across the archive</span>
+      </a>
+    </li>
+  </ul>
+</nav>

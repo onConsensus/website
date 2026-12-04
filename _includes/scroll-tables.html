@@ -1,0 +1,9 @@
+{%- comment -%}
+  scroll-tables.html — print rendered HTML with every <table> wrapped in a
+  focusable, labelled region that scrolls horizontally on its own
+  (`.table-scroll`, _sass/_mobile.scss). Wide ledgers then stay usable at
+  320px without widening the page, and it works without JavaScript.
+
+  Usage: {% include scroll-tables.html html=content %}
+{%- endcomment -%}
+{{ include.html | replace: '<table', '<div class="table-scroll" role="region" tabindex="0" aria-label="Table, scrolls sideways"><table' | replace: '</table>', '</table></div>' }}
