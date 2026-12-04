@@ -106,8 +106,8 @@ Fingerprint: 9F4E 22B7 1A0C 5E84 D3F6  8B71 4E20 9C5A 6F0D 33E1
 
 (*Fingerprint above is illustrative; the live key lives at
 [/.well-known/openpgpkey/onconsensus.com/](/.well-known/openpgpkey/onconsensus.com/) and on
-[keys.openpgp.org](https://keys.openpgp.org). Editors' personal
-keys are listed on their author pages.*)
+[keys.openpgp.org](https://keys.openpgp.org). Individual authors’
+profiles list a personal fingerprint where one is available.*)
 
 ## Licensing
 
@@ -139,4 +139,7 @@ toolchain: the Jekyll, Ruby, GitHub Pages, kramdown, and Rouge
 maintainers. Inspirations: *The Baffler*, *n+1*, *The London Review of
 Books*, the printers of the underground press of every century.
 
-— *The editors. Set in Source Serif 4 and Newsreader. Built {{ site.time | date: "%-d %B %Y" }}.*
+The masthead was corrected on 4 December 2026 to identify
+[Guillaume Lauzier](/authors/) as the publication’s sole current editor.
+
+*Set in Source Serif 4 and Newsreader. Built {{ site.time | date: "%-d %B %Y" }}.*
