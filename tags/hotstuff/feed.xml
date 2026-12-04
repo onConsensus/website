@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: tag
+axis_value: hotstuff
+permalink: "/tags/hotstuff/feed.xml"
+axis_archive_url: "/tags/hotstuff/"
+---
