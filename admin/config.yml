@@ -98,8 +98,8 @@ collections:
       - { name: featured_image, label: Featured image, widget: image, required: false, hint: "Lead photo. Path under /images/." }
       - { name: featured_caption, label: Featured caption, widget: string, required: false, hint: "Caption + credit for the lead image." }
       - { name: image, label: OG / Twitter card image, widget: image, required: false, hint: "Optional override. Falls back to the featured image." }
-      - { name: featured, label: Home-page lead?, widget: boolean, default: false, hint: "Exactly one post should carry this." }
-      - { name: pgp_signed, label: PGP-signed?, widget: boolean, default: false, hint: "If true, the matching /signatures/<slug>.sig is rendered inline." }
+      - { name: featured, label: "Home-page lead?", widget: boolean, default: false, hint: "Exactly one post should carry this." }
+      - { name: pgp_signed, label: "PGP-signed?", widget: boolean, default: false, hint: "If true, the matching /signatures/<slug>.sig is rendered inline." }
       - { name: block_height, label: Block height at publish, widget: number, value_type: int, required: false, min: 0 }
       - { name: license, label: License, widget: select, default: "CC-BY-SA-4.0", options: ["CC-BY-SA-4.0", "CC-BY-4.0", "CC0-1.0", "All rights reserved"] }
       - { name: canonical_url, label: Canonical URL, widget: string, required: false, hint: "External URL if cross-posted." }
@@ -130,6 +130,7 @@ collections:
     fields:
       - { name: name, label: Display name, widget: string }
       - { name: slug, label: Slug, widget: string, hint: "Must equal the filename without .md." }
+      - { name: editor, label: Current masthead editor, widget: boolean, required: false, default: false }
       - { name: bio, label: Bio, widget: text, required: false }
       - { name: avatar, label: Avatar, widget: image, required: false }
       - { name: pgp_fingerprint, label: PGP fingerprint, widget: string, required: false, hint: "Long-form, surfaced on the author page." }

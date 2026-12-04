@@ -5,7 +5,7 @@ description: |
   An ongoing investigation into the centralizing pressures inside the
   optimistic and zero-knowledge rollup ecosystems — sequencer markets,
   prover concentration, and the governance tendons that bind them.
-editor: m-vellum
+editor: guillaume-lauzier
 status: open
 started: 2026-02-01
 cover: /images/series/rollup-centralization.svg

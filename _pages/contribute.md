@@ -51,12 +51,10 @@ length and reporting depth. The current rate card is published
 under the masthead at [/authors/](/authors/) and on the editorial
 GitHub repository.
 
-**Editorial process.** First read by the section editor; second
-read by a different editor; line edit; fact check (we do our own —
-contributors who do not enjoy the fact-check process are not the
-right fit). The author signs the piece off in writing before
-publication. We do not publish under contributor bylines without
-contributor approval of the final text.
+**Editorial process.** The publication’s editor reviews pitches across
+all six desks. The [publishing standards](/standards/#publishing) require
+a second editorial review, a line edit and a fact-check. The author must
+approve the final text in writing before publication.
 
 **Ownership and licence.** Authors retain copyright. We publish
 under [CC-BY-SA-4.0](/colophon/#licensing) by default. Authors who

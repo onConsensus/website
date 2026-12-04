@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: author
+axis_value: guillaume-lauzier
+permalink: "/authors/guillaume-lauzier/feed.json"
+axis_archive_url: "/guillaume-lauzier/"
+---

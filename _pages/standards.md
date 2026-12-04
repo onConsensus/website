@@ -6,8 +6,8 @@ description: "The procedural rules On Consensus operates by — who can publish,
 image: '/images/h2.png'
 kicker: "Editorial constitution"
 sitemap: true
-version: "1.0"
-last_revised: 2026-04-29
+version: "1.0.1"
+last_revised: 2026-12-04
 ---
 
 <p class="article__deck">
@@ -42,23 +42,18 @@ last_revised: 2026-04-29
   </header>
   <div class="ethos__principle-body article__body" markdown="1">
 
-Three classes of contributor publish under the masthead.
+**Editor.** [Guillaume Lauzier](/authors/) currently has editorial
+responsibility for all six desks. The editor must keep a current
+[disclosures](#conflicts) record and follow the recusal rules below.
 
-**Editors** are listed on the [masthead](/authors/) and have signing
-authority on their desk. They commit to keeping a current
-[disclosures](#conflicts) record and to the recusal rules below.
+**Contributors.** Writers who contribute regularly must maintain the
+same disclosures. Guest contributors may write a single piece or a short
+series under editorial supervision, with disclosures recorded against
+the piece.
 
-**Contributing editors** publish regularly but do not run a desk. They
-maintain the same disclosures.
-
-**Guest contributors** publish a single piece (or a short series) under
-the editorial supervision of the relevant desk editor. Their disclosures
-are recorded against the piece.
-
-In every class, a piece is published only after a second editor has
-read it end to end, checked sourcing, and signed off. We do not
-self-publish into the feed without that second pair of eyes — even the
-founding editor's pieces clear that bar.
+Publication requires an independent second editorial review. The reviewing
+editor must read the piece end to end, check its sources and sign off. This
+requirement also applies to the publication editor’s own writing.
 
   </div>
 </article>
@@ -98,7 +93,7 @@ allowed; substantive edits are paraphrased.
   </header>
   <div class="ethos__principle-body article__body" markdown="1">
 
-Every editor maintains a public **disclosures** record listing
+The editor must maintain a public **disclosures** record listing
 employer, financial holdings, grants, advisory roles, paid outside
 writing in the last twelve months, and standing recusals. Disclosures
 are reviewed at minimum every six months and on any material change.
@@ -254,7 +249,7 @@ reader at one of those URLs.
 links to the per-value feed:
 
 - [Sections](/sections/) — one feed per desk (research, governance, &c.).
-- [Editors](/authors/) — one feed per byline; useful for following a single editor across desks.
+- [Authors](/authors/) — follow a writer’s byline across desks.
 - [Series](/series/) — one feed per running thread.
 - [Tags](/tags/) — one feed per topic. If you only want to read about, say, *folding schemes* or *fork choice*, this is the right axis.
 - [Glossary](/glossary/) — one feed per term. New piece touches that concept, the entry's feed updates.

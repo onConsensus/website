@@ -21,35 +21,35 @@
 - slug: governance
   title: Governance
   blurb: "DAOs, slashing, voting, and the politics of protocols."
-  editor: k-arnaud
+  editor: guillaume-lauzier
   accent: "#B8412E"
 
 - slug: research
   title: Research
   blurb: "Original analysis and notes from the academic edge."
-  editor: m-vellum
+  editor: guillaume-lauzier
   accent: "#7A5C3F"
 
 - slug: development
   title: Development
   blurb: "Implementation reports, post-mortems, and notes from node operators."
-  editor: r-okafor
+  editor: guillaume-lauzier
   accent: "#3F5C7A"
 
 - slug: cryptography
   title: Cryptography
   blurb: "Primitives, proofs, and the math underneath the chains."
-  editor: m-vellum
+  editor: guillaume-lauzier
   accent: "#3F7A5C"
 
 - slug: culture
   title: Culture
   blurb: "The people, the prose, and the politics of decentralization."
-  editor: k-arnaud
+  editor: guillaume-lauzier
   accent: "#7A3F5C"
 
 - slug: dispatches
   title: Dispatches
   blurb: "Short-form link-blog. On the wire."
-  editor: r-okafor
+  editor: guillaume-lauzier
   accent: "#5C5C5C"

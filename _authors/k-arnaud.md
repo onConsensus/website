@@ -2,7 +2,7 @@
 name: K. Arnaud
 slug: k-arnaud
 bio: |
-  Founding editor of On Consensus. Writes on protocol governance and the
+  Writes on protocol governance and the
   political economy of distributed systems. Previously a research fellow at
   the Centre for Decentralized Governance Studies.
 avatar: /images/authors/k-arnaud.svg
@@ -15,7 +15,7 @@ links:
   github: https://github.com/karnaud
   website: https://karnaud.example
 disclosures:
-  employer: "On Consensus (founding editor, full-time)"
+  employer: "On Consensus (full-time)"
   holdings:
     - "ETH (position greater than 1% of personal portfolio)"
     - "OP, ARB (small positions, less than $5,000 USD-equivalent each)"
@@ -26,8 +26,8 @@ disclosures:
   paid_writing:
     - "The Defiant — single guest column, March 2023 (predates joining On Consensus)"
   recusals:
-    - "Coverage of the Ethereum Foundation: handled by another editor."
-    - "Any DAO in which the editor's holdings exceed 1% of personal portfolio."
+    - "Coverage of the Ethereum Foundation."
+    - "Any DAO in which the author’s holdings exceed 1% of their personal portfolio."
   last_reviewed: 2026-04-15
 ---
-Founding editor. Reads too many governance forum threads so you don't have to.
+Reads too many governance forum threads so you don't have to.

@@ -71,10 +71,10 @@ sitemap: true
   <section class="ethos__sections" aria-labelledby="ethos-sections-heading">
     <h2 class="ethos__sections-heading" id="ethos-sections-heading">The desks</h2>
     <p>
-      Each section runs on the same principles, with a standing editor
-      responsible for sign-off. Pitches go to the section editor; corrections
-      go to the editor of the affected piece. The
-      <a href="/authors/">masthead</a> has full contact details.
+      These principles apply across all six desks. The
+      <a href="{{ '/authors/' | relative_url }}">masthead</a> lists the current
+      editor. For pitches and corrections, see
+      <a href="{{ '/contribute/' | relative_url }}">how to contribute</a>.
     </p>
     <dl class="ethos__sections-list">
       {%- for section in site.data.sections -%}
@@ -86,7 +86,7 @@ sitemap: true
         </dt>
         <dd>
           {{ section.blurb }}
-          {%- if editor -%}
+          {% if editor %}
             Edited by
             <a href="{{ editor.url | relative_url }}">{{ editor.name }}</a>.
           {%- endif -%}

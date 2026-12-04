@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: author
+axis_value: guillaume-lauzier
+permalink: "/authors/guillaume-lauzier/feed.atom"
+axis_archive_url: "/guillaume-lauzier/"
+---
