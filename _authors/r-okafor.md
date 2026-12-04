@@ -22,7 +22,7 @@ disclosures:
   advisory: []
   paid_writing: []
   recusals:
-    - "Prior employer (a node-operator startup): handled by another editor for at least 24 months following separation."
+    - "Coverage of a prior employer (a node-operator startup) for at least 24 months following separation."
   last_reviewed: 2026-04-22
 ---
 Reports from where the code actually runs.
