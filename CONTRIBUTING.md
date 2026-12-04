@@ -9,7 +9,12 @@ For the full architectural picture, read `replit.md`.
 
 ## Implement a Claude Design handoff
 
-1. Open the finished design in Claude Design and hand it off to Claude Code.
+1. Open the finished design from **Artifacts** in the Claude workspace that owns it.
+   Open the design title menu, choose **Hand off to Claude Code**, then **Copy prompt**.
+   If a shared link shows **Can view**, reopen the design from that workspace’s Artifacts list.
+   Paste the handoff into a repository-connected Claude Code session. Keep the generated
+   design link in that private session. For revisions to an open PR, use the existing
+   coding session and ask it to update the same branch and PR.
    In the repository picker, enter the full name **onConsensus/website**.
    Searching for the organization alone can return zero results. Select
    that repository and use `main` as the base. Include the design handoff and the related issue
