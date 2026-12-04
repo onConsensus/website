@@ -2,7 +2,7 @@
 name: M. Vellum
 slug: m-vellum
 bio: |
-  Cryptographer and contributing editor. Spent a decade implementing
+  Cryptographer. Spent a decade implementing
   zero-knowledge protocols at three different companies that no longer exist.
   Writes the *Notes on Rollup Centralization* series.
 avatar: /images/authors/m-vellum.svg
@@ -14,7 +14,7 @@ links:
   nostr: npub1mvellum0000000000000000000000000000000000000000000000000000
   github: https://github.com/mvellum
 disclosures:
-  employer: "On Consensus (contributing editor, freelance)"
+  employer: "On Consensus (freelance)"
   holdings:
     - "BTC (modest, less than 1% of personal portfolio)"
     - "ETH (modest, less than 1% of personal portfolio)"
