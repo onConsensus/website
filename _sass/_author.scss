@@ -154,6 +154,10 @@
   }
 }
 
+.author-head > :only-child {
+  grid-column: 1 / -1;
+}
+
 .author-head__avatar {
   width: 9rem;
   height: 9rem;
