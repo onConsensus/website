@@ -95,6 +95,7 @@ TYPES = {
   'author' => {
     'name'                    => :nonempty_string,
     'slug'                    => :nonempty_string,
+    'editor'                  => :bool,
     'bio'                     => :nonempty_string,
     'avatar'                  => :nonempty_string,
     'pgp_fingerprint'         => :pgp_fingerprint,
