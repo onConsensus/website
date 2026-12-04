@@ -276,8 +276,8 @@ under no-JS / `prefers-reduced-motion`.
   `_sass/`, `js/`, configs, the GitHub Actions workflows). README's
   *Licensing* section restates it. `CODE_OF_CONDUCT.md` (Contributor
   Covenant 2.1, with publication-specific clauses) lives at the repo root.
-- **`_config.yml` adjustments.** Added `repository: "onConsensus/onconsensus"`
-  (required by the `github-pages` gem when not run inside a git remote);
+- **`_config.yml` adjustments.** Set the canonical GitHub `repository`
+  for the `github-pages` gem to use when a git remote is unavailable;
   `include: [.well-known]` so WKD ships; excluded the new top-level docs
   (`LICENSE*`, `CODE_OF_CONDUCT.md`) from the build.
 - **WKD scaffold.** `.well-known/openpgpkey/onconsensus.com/` carries a
