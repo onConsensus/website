@@ -107,6 +107,13 @@
   <link rel="preload" as="font" type="font/woff2"
         href="{{ '/assets/fonts/ibm-plex-mono-400.woff2' | relative_url }}" crossorigin>
 
+  {%- comment -%}
+    Appearance preference, applied before the stylesheet so a reader who
+    chose Light or Dark in the Menu sheet never sees the other palette flash.
+    The control itself lives in _includes/site-menu.html / js/menu.js.
+  {%- endcomment -%}
+  <script>try{var t=localStorage.getItem('oc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+
   {%- comment -%} Compiled stylesheet — assets/css/main.scss → /assets/css/main.css {%- endcomment -%}
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
 
@@ -126,6 +133,12 @@
   {%- endif -%}
   <script defer src="{{ '/js/search.js' | relative_url }}"
           data-search-index="{{ '/search.json' | relative_url }}"></script>
+
+  {%- comment -%}
+    Phone Menu sheet (dialog behaviour, focus return) and the appearance
+    control. Small and site-wide; the sheet still opens without it.
+  {%- endcomment -%}
+  <script defer src="{{ '/js/menu.js' | relative_url }}"></script>
 
   {%- comment -%}
     TeX rendering, opt-in per page via `math: true`. KaTeX is vendored under

@@ -1,0 +1,405 @@
+// =============================================================================
+// _menu.scss
+// Phone chrome (< 48em): the 56px sticky bar and the full-screen Menu sheet.
+// At 48em and wider both are hidden and the broadsheet masthead in
+// _masthead.scss is unchanged.
+// =============================================================================
+
+.masthead__bar,
+.site-menu {
+  display: none;
+}
+
+.masthead__bar-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+}
+
+@media screen and (max-width: 47.99em) {
+  // Anchor targets (contents, footnotes, citations) land below the bar.
+  html {
+    scroll-padding-top: calc(var(--bar-h) + var(--space-s));
+  }
+
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    padding: 0;
+    border-bottom: var(--rule-hairline);
+    background: var(--paper);
+  }
+
+  // Everything the broadsheet masthead carries moves into the Menu sheet.
+  .masthead__inner {
+    display: none;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bar — Menu · wordmark · Search. The two controls share the slack equally
+  // so the wordmark stays centred. With very large text the row wraps
+  // (Search drops below) instead of widening the page.
+  // ---------------------------------------------------------------------------
+  .masthead__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--space-2xs);
+    min-height: var(--bar-h);
+    padding-inline: calc(var(--gutter) - var(--space-2xs));
+  }
+
+  .masthead__bar > .masthead__bar-button {
+    flex: 1 0 0%;
+  }
+
+  .masthead__bar-button,
+  .site-menu__close {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-2xs);
+    min-width: var(--tap);
+    min-height: var(--tap);
+    padding-inline: var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded="true"],
+    &[aria-current="page"] {
+      color: var(--accent);
+    }
+  }
+
+  .masthead__bar-button--search {
+    justify-content: flex-end;
+  }
+
+  .masthead__bar-wordmark {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;          // 24px
+    font-size: min(1.5rem, 7.5vw);  // never wider than a narrow screen allows
+    line-height: 1;
+    flex: 0 1 auto;
+    min-width: 0;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--ink);
+      text-decoration: none;
+    }
+  }
+
+  // Front page: the 46px wordmark is in the page; the bar's copy waits until
+  // that one scrolls away (js/menu.js). `visibility` also drops it from the
+  // tab order while hidden.
+  .has-home-wordmark [data-bar-wordmark]:not(.is-revealed) {
+    visibility: hidden;
+  }
+
+  // Below 360px the labels collapse to icons; the names stay for assistive
+  // technology.
+  @media screen and (max-width: 22.49em) {
+    .masthead__bar-button span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .masthead__bar-button {
+      justify-content: center;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Menu sheet — full screen, scrolls internally, safe-area aware.
+  // ---------------------------------------------------------------------------
+  html:not(.has-js) .site-menu:target,
+  .site-menu.is-open {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    height: 100dvh;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .is-menu-open,
+  .is-menu-open body {
+    overflow: hidden;
+  }
+
+  .site-menu__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    min-height: var(--bar-h);
+    padding-inline: var(--gutter) calc(var(--gutter) - var(--space-2xs));
+    padding-top: env(safe-area-inset-top, 0px);
+    border-bottom: var(--rule-thick);
+    flex: 0 0 auto;
+  }
+
+  .site-menu__title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .site-menu__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--space-m) var(--gutter)
+             calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-menu__label,
+  .site-menu__heading {
+    display: block;
+    margin: 0 0 var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-weight: 500;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .site-menu__search-row {
+    display: flex;
+    gap: var(--space-2xs);
+  }
+
+  .site-menu__search-input {
+    appearance: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0 var(--space-xs);
+    border: var(--rule-hairline);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 1rem;            // 16px: no iOS focus zoom
+
+    &:focus {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      border-color: var(--accent);
+    }
+
+    &::placeholder { color: var(--muted); }
+  }
+
+  .site-menu__search-submit {
+    flex: 0 0 auto;
+    min-height: var(--tap);
+    padding: 0 var(--space-s);
+    border: var(--rule-hairline);
+    border-radius: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+  }
+
+  .site-menu__group {
+    margin-top: var(--space-l);
+
+    &[hidden] { display: none; }
+  }
+
+  .site-menu__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule-hairline);
+
+    li {
+      margin: 0;
+      border-bottom: var(--rule-hairline);
+    }
+
+    li + li { margin-top: 0; }
+  }
+
+  .site-menu__list--library {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-s);
+  }
+
+  .site-menu__link {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.125rem;
+    min-height: var(--tap);
+    padding: var(--space-2xs) 0;
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--accent);
+    }
+
+    &[aria-current="page"] .site-menu__link-title {
+      color: var(--accent);
+
+      &::after {
+        content: " ·  current";
+        font-family: var(--font-mono);
+        font-size: var(--step--2);
+        font-weight: 400;
+        letter-spacing: var(--tracking-mono);
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+    }
+  }
+
+  .site-menu__link-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  .site-menu__list--library .site-menu__link-title {
+    font-size: var(--step-0);
+  }
+
+  .site-menu__link-note {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  .site-menu__theme {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border: var(--rule-hairline);
+  }
+
+  .site-menu__choice {
+    position: relative;
+    display: flex;
+    min-height: var(--tap);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    cursor: pointer;
+
+    & + & { border-left: var(--rule-hairline); }
+
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    span {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+    }
+
+    input:checked + span {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    input:focus-visible + span {
+      outline: var(--focus-ring);
+      outline-offset: -4px;
+    }
+  }
+
+  .site-menu__follow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-m);
+    margin: 0;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--tap);
+      font-family: var(--font-mono);
+      font-size: var(--step--1);
+      letter-spacing: var(--tracking-mono);
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+
+      &:hover,
+      &:focus-visible { color: var(--accent); }
+    }
+  }
+
+  .site-menu__dateline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs) var(--space-s);
+    margin: var(--space-l) 0 0;
+    padding-top: var(--space-s);
+    border-top: var(--rule-hairline);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}

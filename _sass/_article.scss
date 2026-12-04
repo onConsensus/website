@@ -648,3 +648,84 @@ a.footnote {
 @media (prefers-reduced-motion: reduce) {
   .reading-progress { display: none; }
 }
+
+// -----------------------------------------------------------------------------
+// Continue learning — end-of-page routes (desk, reading-list position and next
+// reading, next paper, glossary). Rendered by _includes/continue-learning.html.
+// -----------------------------------------------------------------------------
+
+.continue {
+  margin: var(--space-2xl) 0 var(--space-xl);
+  padding-top: var(--space-s);
+  border-top: var(--rule-thick);
+}
+
+.continue__title {
+  margin: 0 0 var(--space-s);
+  font-size: var(--step-3);
+}
+
+.continue__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 48em) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.continue__item {
+  margin: 0;
+  border-bottom: var(--rule-hairline);
+
+  & + & { margin-top: 0; }
+}
+
+.continue__link,
+.continue__next {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: var(--tap);
+  padding: var(--space-xs) 0;
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+  }
+}
+
+.continue__next {
+  margin-left: var(--space-s);
+  padding-left: var(--space-s);
+  border-left: var(--rule-accent);
+  padding-block: var(--space-2xs);
+  margin-bottom: var(--space-xs);
+}
+
+.continue__kind {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.continue__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  line-height: 1.25;
+}
+
+.continue__note {
+  font-size: var(--step--1);
+  line-height: 1.4;
+  color: var(--muted);
+}

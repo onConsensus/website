@@ -219,7 +219,7 @@ layout: default
       {% include article-contents.html content=content %}
 
       <div class="article__body" itemprop="articleBody">
-        {{ content }}
+        {% include scroll-tables.html html=content %}
       </div>
 
       {%- comment -%}
@@ -304,7 +304,7 @@ layout: default
           {%- assign background_html = background_source | markdownify -%}
           {% include article-contents.html content=background_html %}
           <div class="article__body research-background__body">
-            {{ background_html }}
+            {% include scroll-tables.html html=background_html %}
           </div>
         </section>
       {%- endif -%}
@@ -365,6 +365,7 @@ layout: default
   </div>
 
   <div class="container container--measure-wide">
+    {% include continue-learning.html %}
     {% include related.html limit=3 %}
   </div>
 

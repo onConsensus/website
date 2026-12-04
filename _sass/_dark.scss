@@ -30,8 +30,10 @@
   --focus-ring:    2px solid var(--accent);
 }
 
+// `:not([data-theme="light"])` so the Light choice in the Menu sheet can
+// pin the paper palette on a device that prefers dark.
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     @include dark-tokens;
   }
 }

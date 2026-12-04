@@ -48,7 +48,13 @@
   });
 
   // ---------------------------------------------------------------------------
-  // 2. /search/ page — Lunr index + live results.
+  // 2. /search/ page — Lunr index, filters and live results.
+  //
+  // States: loading index → ready (prompt) → results | no matches | error.
+  // Filters are the native `in` radios of the GET form (desk slug, `papers`,
+  // or empty). Each filter shows how many of the current matches it holds;
+  // with an empty query that is how many indexed records it holds.
+  // The URL is kept in step (`?q=…&in=…`) with history.replaceState.
   // ---------------------------------------------------------------------------
 
   var pageInput   = document.getElementById('search-input');
@@ -56,13 +62,21 @@
   var statusEl    = document.getElementById('search-status');
   if (!pageInput || !resultsEl || !statusEl) return; // not on /search/
 
+  var form        = pageInput.form;
+  var clearBtn    = document.querySelector('[data-search-clear]');
+  var emptyEl     = document.querySelector('[data-search-empty]');
+  var filterEls   = form ? form.querySelectorAll('input[name="in"]') : [];
+  var countEls    = document.querySelectorAll('[data-count]');
+
   var script      = document.currentScript ||
                     document.querySelector('script[data-search-index]');
   var indexUrl    = (script && script.getAttribute('data-search-index')) || '/search.json';
 
   var idx         = null;   // built lunr index
   var docs        = null;   // raw records, keyed by url
-  var pendingQuery = null;  // query typed before index finished loading
+  var order       = [];     // records in index order (newest articles first)
+  var ready       = false;
+  var failed      = false;
 
   function setStatus(text) {
     statusEl.textContent = text;
@@ -77,68 +91,98 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderEmpty() {
-    resultsEl.innerHTML = '';
+  function currentFilter() {
+    for (var i = 0; i < filterEls.length; i++) {
+      if (filterEls[i].checked) return filterEls[i].value;
+    }
+    return '';
   }
 
-  function renderResults(query, hits) {
-    if (!hits.length) {
-      resultsEl.innerHTML = '';
-      setStatus('No matches for “' + query + '”.');
-      return;
-    }
-    setStatus(hits.length + ' result' + (hits.length === 1 ? '' : 's') +
-              ' for “' + query + '”.');
-
-    var html = '';
-    for (var i = 0; i < hits.length; i++) {
-      var doc = hits[i];
-      if (!doc) continue;
-      var tagsHtml = '';
-      if (doc.tags && doc.tags.length) {
-        tagsHtml = '<ul class="search__hit-tags">';
-        for (var t = 0; t < doc.tags.length; t++) {
-          tagsHtml += '<li>#' + escapeHtml(doc.tags[t]) + '</li>';
-        }
-        tagsHtml += '</ul>';
+  function filterLabel(value) {
+    for (var i = 0; i < filterEls.length; i++) {
+      if (filterEls[i].value === value) {
+        var label = filterEls[i].closest('label');
+        var text = label ? label.textContent.replace(/\d+/g, '') : value;
+        return text.replace(/\s+/g, ' ').trim();
       }
-      html +=
-        '<li class="search__hit">' +
-          '<a class="search__hit-link" href="' + escapeHtml(doc.url) + '">' +
+    }
+    return value;
+  }
+
+  function setFilter(value) {
+    for (var i = 0; i < filterEls.length; i++) {
+      filterEls[i].checked = filterEls[i].value === value;
+    }
+  }
+
+  function matchesFilter(doc, filter) {
+    if (!filter) return true;
+    return doc.section_slug === filter;
+  }
+
+  function syncUrl(query, filter) {
+    if (!window.history || !history.replaceState) return;
+    var params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (filter) params.set('in', filter);
+    var qs = params.toString();
+    history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
+  }
+
+  function renderCounts(pool) {
+    var counts = { '': pool.length };
+    for (var i = 0; i < pool.length; i++) {
+      var key = pool[i].section_slug || '';
+      if (key) counts[key] = (counts[key] || 0) + 1;
+    }
+    for (var j = 0; j < countEls.length; j++) {
+      var key2 = countEls[j].getAttribute('data-count');
+      var n = counts[key2] || 0;
+      countEls[j].textContent = ready ? String(n) : '';
+      var chip = countEls[j].closest('label');
+      if (chip) chip.classList.toggle('is-empty', ready && n === 0);
+    }
+  }
+
+  function hitHtml(doc) {
+    var tagsHtml = '';
+    if (doc.tags && doc.tags.length) {
+      tagsHtml = '<ul class="search__hit-tags">';
+      for (var t = 0; t < doc.tags.length; t++) {
+        tagsHtml += '<li>#' + escapeHtml(doc.tags[t]) + '</li>';
+      }
+      tagsHtml += '</ul>';
+    }
+    var kind = doc.type === 'paper' ? 'Annotated paper' : doc.section;
+    var byline = doc.type === 'paper' && doc.paper_authors ? doc.paper_authors : doc.author;
+    return '<li class="search__hit' + (doc.thumbnail ? ' search__hit--thumb' : '') + '">' +
+        '<a class="search__hit-link" href="' + escapeHtml(doc.url) + '">' +
+          '<div class="search__hit-text">' +
             '<p class="search__hit-meta">' +
-              (doc.section ? '<span class="search__hit-section">' + escapeHtml(doc.section) + '</span>' : '') +
-              (doc.date ? '<time datetime="' + escapeHtml(doc.date) + '">' + escapeHtml(doc.date_long || doc.date) + '</time>' : '') +
-              (doc.author ? '<span class="search__hit-author">' + escapeHtml(doc.author) + '</span>' : '') +
+              (kind ? '<span class="search__hit-section">' + escapeHtml(kind) + '</span>' : '') +
+              (doc.date_long ? '<span>' + escapeHtml(doc.date_long) + '</span>' : '') +
+              (byline ? '<span class="search__hit-author">' + escapeHtml(byline) + '</span>' : '') +
             '</p>' +
             '<h2 class="search__hit-title">' + escapeHtml(doc.title) + '</h2>' +
             (doc.excerpt ? '<p class="search__hit-excerpt">' + escapeHtml(doc.excerpt) + '</p>' : '') +
             tagsHtml +
-          '</a>' +
-        '</li>';
-    }
-    resultsEl.innerHTML = html;
+          '</div>' +
+          (doc.thumbnail ? '<img class="search__hit-thumb" src="' + escapeHtml(doc.thumbnail) + '" alt="" loading="lazy" decoding="async" width="96" height="72">' : '') +
+        '</a>' +
+      '</li>';
   }
 
-  function runQuery(raw) {
-    var query = (raw || '').trim();
-    if (!query) {
-      renderEmpty();
-      setStatus('Type to search the archive.');
-      return;
-    }
-    if (!idx) {
-      pendingQuery = query;
-      setStatus('Loading index…');
-      return;
-    }
-
+  function lunrSearch(query) {
     var hits = [];
     try {
-      // Default Lunr query: AND across terms, with title/tags weighted in the index.
+      // Default Lunr query: OR across terms, title/tags weighted in the index.
       hits = idx.search(query);
     } catch (_) {
-      // Lunr throws on bare special characters (`:`, `*`, etc). Fall back to a
-      // forgiving wildcard query built from each whitespace-split term.
+      hits = [];
+    }
+    if (!hits.length) {
+      // Forgiving retry for partial words ("cons" → consensus) and bare
+      // special characters that make Lunr's parser throw.
       try {
         var safe = query
           .replace(/[:~^*+\-]/g, ' ')
@@ -151,13 +195,61 @@
         hits = [];
       }
     }
-
     var resolved = [];
     for (var i = 0; i < hits.length; i++) {
       var doc = docs[hits[i].ref];
       if (doc) resolved.push(doc);
     }
-    renderResults(query, resolved);
+    return resolved;
+  }
+
+  function run() {
+    var query = (pageInput.value || '').trim();
+    var filter = currentFilter();
+    if (clearBtn) clearBtn.hidden = !(query || filter);
+    syncUrl(query, filter);
+
+    if (failed) return;
+    if (!ready) {
+      setStatus('Loading the search index…');
+      return;
+    }
+
+    // With no query the pool is the whole index: the filter counts say how
+    // much each desk holds (never zero for a desk with records), and a
+    // chosen filter browses everything in it. Results stay hidden until a
+    // term or filter is chosen — see the browse prompt below.
+    var pool = query ? lunrSearch(query) : order.slice();
+    renderCounts(pool);
+
+    var shown = [];
+    for (var i = 0; i < pool.length; i++) {
+      if (matchesFilter(pool[i], filter)) shown.push(pool[i]);
+    }
+
+    if (!query && !filter) {
+      resultsEl.innerHTML = '';
+      if (emptyEl) emptyEl.hidden = true;
+      setStatus('Indexed ' + order.length + ' articles and papers. Type to search, or pick a filter to browse.');
+      return;
+    }
+
+    var where = filter ? ' in ' + filterLabel(filter) : '';
+    if (!shown.length) {
+      resultsEl.innerHTML = '';
+      if (emptyEl) emptyEl.hidden = false;
+      setStatus(query
+        ? 'No matches for “' + query + '”' + where + (filter && pool.length ? ' — ' + pool.length + ' in other filters.' : '.')
+        : 'Nothing filed' + where + ' yet.');
+      return;
+    }
+
+    if (emptyEl) emptyEl.hidden = true;
+    var html = '';
+    for (var j = 0; j < shown.length; j++) html += hitHtml(shown[j]);
+    resultsEl.innerHTML = html;
+    setStatus(shown.length + ' result' + (shown.length === 1 ? '' : 's') +
+              (query ? ' for “' + query + '”' : '') + where + '.');
   }
 
   function debounce(fn, wait) {
@@ -171,6 +263,7 @@
 
   function buildIndex(records) {
     docs = Object.create(null);
+    order = [];
 
     idx = lunr(function () {
       this.ref('url');
@@ -187,46 +280,68 @@
         var r = records[i];
         if (!r || !r.url) continue;
         docs[r.url] = r;
+        order.push(r);
         this.add({
           url:     r.url,
           title:   r.title   || '',
           tags:    (r.tags   || []).join(' '),
           section: r.section || '',
-          author:  r.author  || '',
+          author:  [r.author || '', r.paper_authors || ''].join(' '),
           excerpt: r.excerpt || ''
         });
       }
     });
   }
 
-  function readQueryFromUrl() {
+  function readParams() {
     try {
       var params = new URLSearchParams(window.location.search);
-      return params.get('q') || '';
+      return { q: params.get('q') || '', filter: params.get('in') || '' };
     } catch (_) {
-      return '';
+      return { q: '', filter: '' };
     }
   }
 
   function bootstrap() {
-    var initial = readQueryFromUrl();
-    if (initial) pageInput.value = initial;
+    var initial = readParams();
+    if (initial.q) pageInput.value = initial.q;
+    if (initial.filter) setFilter(initial.filter);
 
-    pageInput.addEventListener('input', debounce(function (e) {
-      runQuery(e.target.value);
-    }, 120));
+    // Arriving with a query on a phone: show the results rather than raising
+    // the keyboard over them.
+    if ((initial.q || initial.filter) && window.matchMedia &&
+        matchMedia('(max-width: 47.99em)').matches &&
+        document.activeElement === pageInput) {
+      pageInput.blur();
+    }
+
+    pageInput.addEventListener('input', debounce(run, 120));
+
+    for (var i = 0; i < filterEls.length; i++) {
+      filterEls[i].addEventListener('change', run);
+    }
 
     // Submitting the form on the search page itself shouldn't reload — we are
-    // already here, just run the query.
-    var form = pageInput.form;
+    // already here, just run the query (and drop the phone keyboard).
     if (form) {
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        runQuery(pageInput.value);
+        run();
+        if (window.matchMedia && matchMedia('(max-width: 47.99em)').matches) pageInput.blur();
       });
     }
 
-    setStatus('Loading index…');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        pageInput.value = '';
+        setFilter('');
+        run();
+        pageInput.focus();
+      });
+    }
+
+    setStatus('Loading the search index…');
+    run();
     fetch(indexUrl, { credentials: 'omit' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -234,16 +349,14 @@
       })
       .then(function (records) {
         buildIndex(records);
-        setStatus('Indexed ' + records.length + ' article' +
-                  (records.length === 1 ? '' : 's') + '. Type to search.');
-        if (pendingQuery !== null) {
-          var q = pendingQuery; pendingQuery = null; runQuery(q);
-        } else if (initial) {
-          runQuery(initial);
-        }
+        ready = true;
+        run();
       })
       .catch(function (err) {
-        setStatus('Could not load search index (' + err.message + ').');
+        failed = true;
+        setStatus('Search could not load its index (' + err.message + '). ' +
+                  'Browse the desks below, or try again later.');
+        if (emptyEl) emptyEl.hidden = false;
       });
   }
 
@@ -261,7 +374,9 @@
     setTimeout(function () {
       if (typeof lunr === 'undefined') {
         clearInterval(wait);
-        setStatus('Search engine failed to load.');
+        failed = true;
+        setStatus('Search engine failed to load. Browse the desks below instead.');
+        if (emptyEl) emptyEl.hidden = false;
       }
     }, 5000);
   } else {

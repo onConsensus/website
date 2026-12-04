@@ -14,7 +14,12 @@
 
 .masthead__inner {
   display: grid;
-  grid-template-columns: 1fr;
+  // `minmax(0, 1fr)`, not `1fr`: a bare `1fr` track has an automatic minimum
+  // equal to its widest child's min-content width. The non-wrapping section
+  // rail and toolbar made that ~950px on phones and ~1320px at desktop
+  // widths, widening the whole document. With a zero minimum the rail
+  // scrolls inside its own box instead.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-s);
   width: 100%;
   max-width: var(--container-wide);
@@ -68,8 +73,13 @@
 // Wordmark — Newsreader display, set in heavy weight, small accent rule below.
 // -----------------------------------------------------------------------------
 
+.masthead__inner > * {
+  min-width: 0;
+}
+
 .masthead__wordmark {
   display: block;
+  overflow-wrap: break-word;
   margin: var(--space-m) 0 var(--space-xs);
   font-family: var(--font-display);
   font-weight: 700;
@@ -121,6 +131,13 @@
   overflow-x: auto;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
+  // Scroll shadows make the local scroll discoverable: an edge darkens only
+  // where more desks are hidden (between 768px and ~1280px).
+  background:
+    linear-gradient(to right, var(--paper) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left,  var(--paper) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, rgba(0, 0, 0, 0.16), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left,  rgba(0, 0, 0, 0.16), transparent) right / 0.75rem 100% no-repeat scroll;
 }
 
 .masthead__nav-item {
@@ -170,10 +187,12 @@
 
 .masthead__tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-s);
   margin-left: auto;
   padding: var(--space-2xs) var(--space-s);
+  min-width: 0;
 }
 
 .masthead__tool {
@@ -300,13 +319,32 @@
     align-items: stretch;
   }
 
+  // The rail keeps its own horizontal scroll (rather than `visible`) so that
+  // between 1024px and ~1180px, where eight desks plus the toolbar do not
+  // quite fit, the rail scrolls locally instead of pushing the page wider.
   .masthead__nav-list {
     flex: 1 1 auto;
-    overflow-x: visible;
+    min-width: 0;
   }
 
   .masthead__tools {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
     border-left: var(--rule-hairline);
+  }
+
+  // Search keeps its resting 14ch width on focus: a stable width keeps the
+  // toolbar from shoving the rail (and, before this fix, the page) sideways.
+  .masthead__search-input,
+  .masthead__search-input:focus {
+    width: 14ch;
+  }
+
+  // Slightly tighter cells so all eight destinations and the toolbar fit
+  // inside the 1280px container. Previously the row was ~76px wider than the
+  // container and spilled into the right margin.
+  .masthead__nav-link {
+    padding-inline: 0.6875rem;
   }
 }
 
