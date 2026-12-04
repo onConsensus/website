@@ -16,9 +16,18 @@ description: Editorial responsibility and article bylines at On Consensus.
   {%- assign editors = site.authors | where: "editor", true -%}
   <section aria-labelledby="editors">
     <h2 id="editors">Current editor{% if editors.size != 1 %}s{% endif %}</h2>
-    <ul>
+    <ul class="masthead-editors">
       {%- for editor in editors -%}
-        <li><a href="{{ editor.url | relative_url }}">{{ editor.name }}</a></li>
+        <li>
+          <a class="masthead-editors__profile" href="{{ editor.url | relative_url }}">
+            {%- if editor.avatar -%}
+              <img class="author-card__avatar editor-portrait"
+                   src="{{ editor.avatar | relative_url }}"
+                   alt="" width="72" height="72" decoding="async">
+            {%- endif -%}
+            <span>{{ editor.name }}</span>
+          </a>
+        </li>
       {%- endfor -%}
     </ul>
   </section>

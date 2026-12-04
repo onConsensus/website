@@ -199,6 +199,21 @@
 // Authors index — grid of author tiles at /authors.
 // -----------------------------------------------------------------------------
 
+.masthead-editors {
+  list-style: none;
+  padding: 0;
+}
+
+.masthead-editors__profile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.editor-portrait {
+  filter: none;
+}
+
 .authors-grid {
   display: grid;
   grid-template-columns: 1fr;
