@@ -24,7 +24,8 @@
 //      Escape closes, focus returns to Menu; closes past the breakpoint.
 //   4. Search: native GET form; live results; desk/papers filters; empty
 //      state; on a fresh /search/ and after Clear, filter counts match the
-//      whole index (none 0) under the browse prompt.
+//      whole index (empty only where a category has no records) under the
+//      browse prompt.
 //   5. Desktop (≥ 768px): phone bar hidden, broadsheet masthead shown.
 // Also: 200% default text size (CDP Page.setFontSizes), landscape phones and
 // print emulation at A4 width.
@@ -324,8 +325,9 @@ async function px(page, selector, prop) {
 
   // 4. Search ---------------------------------------------------------------
   // Browse state (fresh /search/, and again after Clear): every filter chip
-  // counts the whole index — matching /search.json, never 0 for a desk with
-  // records — and the browse prompt shows until a term or filter is chosen.
+  // counts the whole index, matching /search.json, and is marked empty only
+  // when its category has no records; the browse prompt shows until a term
+  // or filter is chosen.
   async function checkBrowseState(page, when) {
     await page.waitForFunction(() => /Indexed \d+/.test(document.getElementById('search-status').textContent));
     const expected = await page.evaluate(async () => {
@@ -340,10 +342,17 @@ async function px(page, selector, prop) {
       empty: el.classList.contains('is-empty'),
     })));
     check(chips.length > 1, `${when}: filter chips present (${chips.length})`);
+    // The index must hold real records, and at least one category chip must
+    // count some, or every comparison below would pass on zeros.
+    const filed = chips.filter((c) => c.value && (expected[c.value] || 0) > 0).length;
+    check(expected[''] > 0 && filed > 0,
+      `${when}: index has records (${expected['']}) in at least one category (${filed})`);
+    // Each chip shows its index count; only a category with no records may
+    // be marked empty, so a desk with nothing filed yet still passes.
     for (const c of chips) {
       const want = expected[c.value] || 0;
-      check(c.count === String(want) && want > 0 && !c.empty,
-        `${when}: chip "${c.value || 'all'}" counts ${want} (shows ${c.count}${c.empty ? ', is-empty' : ''})`);
+      check(c.count === String(want) && c.empty === (want === 0),
+        `${when}: chip "${c.value || 'all'}" counts ${want}${want ? '' : ' (is-empty)'} (shows ${c.count}${c.empty ? ', is-empty' : ''})`);
     }
     const state = await page.evaluate(() => ({
       hits: document.querySelectorAll('.search__hit').length,
