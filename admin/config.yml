@@ -11,7 +11,7 @@
 
 backend:
   name: github
-  repo: onConsensus/onconsensus
+  repo: onConsensus/website
   branch: main
   # Use the Decap-hosted OAuth gateway by default. Override `base_url` (and
   # `auth_endpoint`) in a fork to point at your own Cloudflare Worker proxy

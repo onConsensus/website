@@ -165,7 +165,7 @@ The repo ships configured to use Decap's hosted OAuth gateway via
 3. Visit `https://onconsensus.com/admin/`. The login button hands off
    to Netlify's gateway, which hands off to GitHub, then back. Decap
    is gated by repository write permission — invite editors to the
-   `onConsensus/onconsensus` repo and they can sign in.
+   `onConsensus/website` repo and they can sign in.
 
 This is the lowest-overhead path. The only Netlify dependency is the
 OAuth proxy.
@@ -191,7 +191,7 @@ single Cloudflare Worker is enough.
    ```yaml
    backend:
      name: github
-     repo: onConsensus/onconsensus
+     repo: onConsensus/website
      branch: main
      base_url: https://oauth.onconsensus.com
      auth_endpoint: auth
@@ -245,7 +245,8 @@ reuse.
 - Read the [Code of Conduct](./CODE_OF_CONDUCT.md).
 - File a pitch via the **Pitch** issue template.
 - File a correction via the **Correction** issue template.
-- Open a pull request with the new-post checklist filled in.
+- For a new post, open a pull request with the new-post checklist filled in.
+- For a UI change, follow the [Claude Design handoff](CONTRIBUTING.md#implement-a-claude-design-handoff).
 - Pitches and corrections that go nowhere because nobody could fact-check
   them go nowhere.
 

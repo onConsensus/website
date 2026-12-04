@@ -1,11 +1,34 @@
 # Contributing
 
 Thanks for helping keep *On Consensus* sharp. This document covers
-the editorial workflows that aren't obvious from `README.md`.
+design contributions and editorial workflows.
 
 For the full architectural picture, read `replit.md`.
 
 ---
+
+## Implement a Claude Design handoff
+
+1. Open the finished design in Claude Design and hand it off to Claude Code.
+   In the repository picker, enter the full name **onConsensus/website**.
+   Searching for the organization alone can return zero results. Select
+   that repository and use `main` as the base. Include the design handoff and the related issue
+   in the same coding task so the implementer can inspect both. An exported
+   design bundle also works as a reference in a local checkout.
+2. Create a topic branch from current `main`. Implement the design on the
+   existing Jekyll routes. Shared markup lives in `_includes/`, article
+   and paper templates in `_layouts/`, and typography and layout rules in
+   `_sass/` with `assets/css/main.scss` as the entry point. Use `js/`
+   for interaction and render articles, citations and images from the existing
+   collections and data.
+3. Run `bundle install` and `JEKYLL_ENV=production bundle exec jekyll build`
+   from the repository root. Use `bundle exec jekyll serve` to inspect the
+   affected routes with real content. Capture the desktop and mobile views
+   that show the change, including any menu or search state being changed.
+4. Commit and push the topic branch. In GitHub open a **draft pull request**
+   with base `onConsensus/website:main` and the topic branch as head.
+   Include the related issue, affected routes, screenshots and checks run.
+   Return the GitHub PR URL with the handoff so reviewers can open the diff.
 
 ## Audio editions: the pronunciation lexicon
 
