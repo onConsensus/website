@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: list
+axis_value: advanced-consensus-and-coordination
+permalink: "/lists/advanced-consensus-and-coordination/feed.json"
+axis_archive_url: "/lists/advanced-consensus-and-coordination/"
+---

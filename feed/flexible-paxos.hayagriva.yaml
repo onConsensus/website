@@ -1,0 +1,9 @@
+lauzier2026why:
+  type: web
+  title: "Why a Smaller Paxos Write Quorum Makes Failover Harder"
+  author: "Guillaume Lauzier"
+  date: 2026-12-05
+  publisher: "On Consensus"
+  url: https://onconsensus.com/feed/flexible-paxos
+  serial-number:
+    oc: oc:2026/0017

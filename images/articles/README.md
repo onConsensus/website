@@ -1,7 +1,7 @@
 # Article illustrations
 
-Seventeen original AI-generated editorial illustrations cover the thirteen posts
-and four annotated papers in this repository. Generated on 3–4 December 2026 with
+Twenty-three original AI-generated editorial illustrations cover the nineteen posts
+and four annotated papers in this repository. Generated on 3–5 December 2026 with
 the built-in image-generation tool. The shared art direction uses warm paper,
 charcoal ink, restrained oxidized red, and engraved print textures.
 
@@ -62,3 +62,9 @@ information. Its article hero remains inside the existing embargo gate.
 prompt for each illustration. Concatenate `shared_prompt` with an image's
 `subject` to reproduce its brief. Image generation is nondeterministic; a rerun
 will produce a new interpretation rather than an identical file.
+| `flexible-paxos` | Why a Smaller Paxos Write Quorum Makes Failover Harder |
+| `leaderless-dependencies` | When Leaderless Consensus Has to Wait |
+| `consensus-transaction-commit` | Who Can Decide a Transaction After the Coordinator Fails? |
+| `distributed-snapshots` | Where the Missing Message Goes in a Distributed Snapshot |
+| `invariant-confluence` | Which Writes Need Agreement? |
+| `dag-consensus` | How a DAG Becomes an Ordered Log |

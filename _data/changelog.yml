@@ -2,7 +2,7 @@
 against-the-protocol-as-literature:
 - sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
   short: 8a1d1c8
-  date: '2026-12-04T23:50:36+00:00'
+  date: '2026-12-05T02:50:36+03:00'
   subject: Add six researched Guillaume Lauzier articles and deepen the learning library
   url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
 - sha: fe424ff183a28c9024fa4c5a1bf6e8ba11e129c0
@@ -18,7 +18,7 @@ against-the-protocol-as-literature:
 folding-schemes-without-romance:
 - sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
   short: 8a1d1c8
-  date: '2026-12-04T23:50:36+00:00'
+  date: '2026-12-05T02:50:36+03:00'
   subject: Add six researched Guillaume Lauzier articles and deepen the learning library
   url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
 - sha: 40773c9bb315ed9bd5811bf7854f4773f317aac3
@@ -39,7 +39,7 @@ folding-schemes-without-romance:
 postmortem-shadow-fork-of-march-third:
 - sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
   short: 8a1d1c8
-  date: '2026-12-04T23:50:36+00:00'
+  date: '2026-12-05T02:50:36+03:00'
   subject: Add six researched Guillaume Lauzier articles and deepen the learning library
   url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
 - sha: 455c18fb1011e22917bba8d3af23c065c92d58f1
@@ -60,7 +60,7 @@ postmortem-shadow-fork-of-march-third:
 prover-markets-against-themselves:
 - sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
   short: 8a1d1c8
-  date: '2026-12-04T23:50:36+00:00'
+  date: '2026-12-05T02:50:36+03:00'
   subject: Add six researched Guillaume Lauzier articles and deepen the learning library
   url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
 - sha: 54c1058b7ad6ccd6b3aa73631ffc7de5de3b9a1e
@@ -81,7 +81,7 @@ prover-markets-against-themselves:
 quiet-violence-of-emergency-multisigs:
 - sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
   short: 8a1d1c8
-  date: '2026-12-04T23:50:36+00:00'
+  date: '2026-12-05T02:50:36+03:00'
   subject: Add six researched Guillaume Lauzier articles and deepen the learning library
   url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
 - sha: bac0207c32ecd4f50df80fb7c7e2c1c3ee7f26d1
@@ -102,7 +102,7 @@ quiet-violence-of-emergency-multisigs:
 on-the-wire-april-twenty-ninth:
 - sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
   short: 8a1d1c8
-  date: '2026-12-04T23:50:36+00:00'
+  date: '2026-12-05T02:50:36+03:00'
   subject: Add six researched Guillaume Lauzier articles and deepen the learning library
   url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
 - sha: 3ada04f57d7ca48d72efa55ed026a099c646ca51
@@ -127,3 +127,9 @@ making-reads-correct-in-a-replicated-system: []
 transaction-ordering-mev-and-fairness: []
 what-a-quorum-certificate-proves: []
 why-consensus-can-be-safe-yet-stop: []
+consensus-transaction-commit: []
+dag-consensus: []
+distributed-snapshots: []
+flexible-paxos: []
+invariant-confluence: []
+leaderless-dependencies: []

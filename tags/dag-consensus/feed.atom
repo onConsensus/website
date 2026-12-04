@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: tag
+axis_value: dag-consensus
+permalink: "/tags/dag-consensus/feed.atom"
+axis_archive_url: "/tags/dag-consensus/"
+---
