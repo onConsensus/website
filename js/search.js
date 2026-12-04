@@ -52,7 +52,8 @@
   //
   // States: loading index → ready (prompt) → results | no matches | error.
   // Filters are the native `in` radios of the GET form (desk slug, `papers`,
-  // or empty). Each filter shows how many of the current matches it holds.
+  // or empty). Each filter shows how many of the current matches it holds;
+  // with an empty query that is how many indexed records it holds.
   // The URL is kept in step (`?q=…&in=…`) with history.replaceState.
   // ---------------------------------------------------------------------------
 
@@ -214,8 +215,11 @@
       return;
     }
 
-    // With no query, a chosen filter browses everything in it.
-    var pool = query ? lunrSearch(query) : (filter ? order.slice() : []);
+    // With no query the pool is the whole index: the filter counts say how
+    // much each desk holds (never zero for a desk with records), and a
+    // chosen filter browses everything in it. Results stay hidden until a
+    // term or filter is chosen — see the browse prompt below.
+    var pool = query ? lunrSearch(query) : order.slice();
     renderCounts(pool);
 
     var shown = [];

@@ -1,11 +1,18 @@
 #!/usr/bin/env node
-// check_mobile.js — phone layout acceptance checks against a running build.
+// check_mobile.js — phone layout acceptance checks against a built site.
 //
-//   bundle exec jekyll serve            # or any server for _site/
+//   JEKYLL_ENV=production bundle exec jekyll build
+//   node tests/mobile/check_mobile.js                # serves _site/ itself
 //   BASE_URL=http://127.0.0.1:4000 node tests/mobile/check_mobile.js
 //
-// Needs Playwright's Chromium (`require('playwright')`, falling back to
-// `@playwright/test`). Checks, on real routes:
+// With no BASE_URL the script serves _site/ on a loopback port, resolving
+// extensionless URLs to `.html` the way GitHub Pages does. Set BASE_URL to
+// test another server (`bundle exec jekyll serve`, a preview deploy).
+//
+// Needs Playwright (`require('playwright')`, falling back to
+// `@playwright/test`) and its Chromium; see CONTRIBUTING.md for the pinned
+// install. CHROMIUM_PATH launches an already-installed Chromium instead of
+// Playwright's own download. Checks, on real routes:
 //   1. No document-level horizontal overflow (scrollWidth ≤ clientWidth + 1)
 //      at 320–1440px, including with the Menu open, search focused and
 //      disclosures expanded.
@@ -16,16 +23,60 @@
 //   3. Menu sheet: opens as a modal dialog, focus moves in, Tab stays in,
 //      Escape closes, focus returns to Menu; closes past the breakpoint.
 //   4. Search: native GET form; live results; desk/papers filters; empty
-//      state.
+//      state; on a fresh /search/ and after Clear, filter counts match the
+//      whole index (none 0) under the browse prompt.
 //   5. Desktop (≥ 768px): phone bar hidden, broadsheet masthead shown.
 // Also: 200% default text size (CDP Page.setFontSizes), landscape phones and
 // print emulation at A4 width.
 // Exits non-zero on any failure.
 
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (_) { ({ chromium } = require('@playwright/test')); }
 
-const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4000').replace(/\/+$/, '');
+const SITE = path.resolve(__dirname, '..', '..', '_site');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8', '.json': 'application/json',
+  '.xml': 'application/xml', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
+  '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
+  '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.pdf': 'application/pdf',
+};
+
+// Static server for _site/: `/a/` → a/index.html, `/a/b` → a/b.html (as on
+// GitHub Pages), anything else → 404.html with status 404.
+function serveSite(root) {
+  if (!fs.existsSync(path.join(root, 'index.html'))) {
+    throw new Error(`no built site at ${root}; run \`JEKYLL_ENV=production bundle exec jekyll build\` first, or set BASE_URL`);
+  }
+  const resolveFile = (urlPath) => {
+    const fp = path.normalize(path.join(root, urlPath));
+    if (fp !== root && !fp.startsWith(root + path.sep)) return null;
+    for (const c of [fp, path.join(fp, 'index.html'), fp + '.html']) {
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    }
+    return null;
+  };
+  const server = http.createServer((req, res) => {
+    let urlPath;
+    try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (_) { urlPath = '/'; }
+    let fp = resolveFile(urlPath);
+    let status = 200;
+    if (!fp) { fp = path.join(root, '404.html'); status = 404; }
+    res.writeHead(status, { 'content-type': MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream' });
+    fs.createReadStream(fp).pipe(res);
+  });
+  return new Promise((resolve, reject) => {
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+let BASE = (process.env.BASE_URL || '').replace(/\/+$/, '');
 const ROUTES = [
   '/',
   '/feed/',
@@ -63,7 +114,13 @@ async function px(page, selector, prop) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  let server = null;
+  if (!BASE) {
+    server = await serveSite(SITE);
+    BASE = `http://127.0.0.1:${server.address().port}`;
+  }
+  console.log(`Checking ${BASE}${server ? ' (serving _site/)' : ''}`);
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
   // 1. Overflow matrix ------------------------------------------------------
   for (const w of WIDTHS) {
@@ -266,6 +323,46 @@ async function px(page, selector, prop) {
   }
 
   // 4. Search ---------------------------------------------------------------
+  // Browse state (fresh /search/, and again after Clear): every filter chip
+  // counts the whole index — matching /search.json, never 0 for a desk with
+  // records — and the browse prompt shows until a term or filter is chosen.
+  async function checkBrowseState(page, when) {
+    await page.waitForFunction(() => /Indexed \d+/.test(document.getElementById('search-status').textContent));
+    const expected = await page.evaluate(async () => {
+      const records = await (await fetch('/search.json')).json();
+      const counts = { '': records.length };
+      for (const r of records) if (r.section_slug) counts[r.section_slug] = (counts[r.section_slug] || 0) + 1;
+      return counts;
+    });
+    const chips = await page.$$eval('.search__chip', (els) => els.map((el) => ({
+      value: el.querySelector('input').value,
+      count: el.querySelector('[data-count]').textContent,
+      empty: el.classList.contains('is-empty'),
+    })));
+    check(chips.length > 1, `${when}: filter chips present (${chips.length})`);
+    for (const c of chips) {
+      const want = expected[c.value] || 0;
+      check(c.count === String(want) && want > 0 && !c.empty,
+        `${when}: chip "${c.value || 'all'}" counts ${want} (shows ${c.count}${c.empty ? ', is-empty' : ''})`);
+    }
+    const state = await page.evaluate(() => ({
+      hits: document.querySelectorAll('.search__hit').length,
+      empty: !document.querySelector('[data-search-empty]').hidden,
+      status: document.getElementById('search-status').textContent,
+      checked: (document.querySelector('input[name="in"]:checked') || {}).value,
+    }));
+    check(state.hits === 0 && !state.empty && /Type to search/.test(state.status),
+      `${when}: browse prompt, no results (${state.hits} hits, "${state.status}")`);
+    check(!state.checked, `${when}: "All" filter selected (${state.checked})`);
+  }
+
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(BASE + '/search/', { waitUntil: 'networkidle' });
+    await checkBrowseState(page, 'fresh /search/');
+    await page.close();
+  }
+
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(BASE + '/search/?q=consensus', { waitUntil: 'networkidle' });
@@ -285,6 +382,8 @@ async function px(page, selector, prop) {
     await page.click('[data-search-clear]');
     await page.waitForTimeout(150);
     check(await page.$eval('#search-input', (el) => el.value === ''), 'Clear empties the query');
+    check(!/[?&](q|in)=/.test(page.url()), `Clear drops q and in from the URL (${page.url()})`);
+    await checkBrowseState(page, 'after Clear');
     await page.goto(BASE + '/search/?in=governance', { waitUntil: 'networkidle' });
     await page.waitForSelector('.search__hit');
     check(await page.$$eval('.search__hit-section', (els) => els.every((e) => e.textContent === 'Governance')), 'desk filter browses a desk');
@@ -304,6 +403,7 @@ async function px(page, selector, prop) {
   }
 
   await browser.close();
+  if (server) server.close();
   console.log(`\n${passes} passed, ${failures.length} failed`);
   process.exit(failures.length ? 1 : 0);
 })().catch((err) => { console.error(err); process.exit(2); });

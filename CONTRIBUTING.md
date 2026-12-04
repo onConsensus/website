@@ -21,14 +21,41 @@ For the full architectural picture, read `replit.md`.
    `_sass/` with `assets/css/main.scss` as the entry point. Use `js/`
    for interaction and render articles, citations and images from the existing
    collections and data.
-3. Run `bundle install` and `JEKYLL_ENV=production bundle exec jekyll build`
-   from the repository root. Use `bundle exec jekyll serve` to inspect the
-   affected routes with real content. Capture the desktop and mobile views
-   that show the change, including any menu or search state being changed.
-   For layout changes, also run `node tests/mobile/check_mobile.js` against
-   that server (`BASE_URL` defaults to `http://127.0.0.1:4000`). It checks
-   page overflow from 320px to 1440px, the phone type scale, Menu keyboard
-   behaviour and search.
+3. Build and check the site from the repository root. You need Ruby 3.2
+   with Bundler and Node 20, the versions the workflows use. Install the
+   gems into `vendor/bundle` as CI does, then build:
+
+   ```bash
+   bundle config set --local path vendor/bundle
+   bundle install
+   JEKYLL_ENV=production bundle exec jekyll build
+   ```
+
+   Use `bundle exec jekyll serve` to inspect the affected routes with real
+   content. Capture the desktop and mobile views that show the change,
+   including any menu or search state being changed.
+
+   For layout changes, also run the mobile check. Install Playwright at the
+   version pinned in `.github/workflows/broadsheet-vrt.yml`, without adding
+   a `package.json` (`node_modules/` is ignored), then download its
+   Chromium. On Linux, `--with-deps` installs the system libraries with
+   `sudo`; drop it on macOS or when they are already present.
+
+   ```bash
+   npm install --no-save --no-package-lock playwright@1.62.1
+   npx playwright install --with-deps chromium
+   node tests/mobile/check_mobile.js
+   ```
+
+   The check serves the built `_site/` itself on a loopback port, resolving
+   extensionless article URLs to `.html` as GitHub Pages does, so run the
+   build first. To check another server instead, such as
+   `bundle exec jekyll serve` or a preview deploy, set
+   `BASE_URL=http://127.0.0.1:4000`. Where the browser download is blocked
+   but a Chromium is already installed, point `CHROMIUM_PATH` at it. The
+   check covers page overflow from 320px to 1440px, the phone type scale,
+   Menu keyboard behaviour, and search filters and counts. It exits
+   non-zero on any failure.
 4. Commit and push the topic branch. In GitHub open a **draft pull request**
    with base `onConsensus/website:main` and the topic branch as head.
    Include the related issue, affected routes, screenshots and checks run.
