@@ -77,6 +77,36 @@
       "id": "transaction-ordering",
       "generated_on": "2026-12-04",
       "subject": "Subject: transaction ordering, fairness, and who controls the queue. A calm panoramic arrangement of blank charcoal-edged rectangular tickets entering a narrow mechanical gate in a single queue; one restrained oxidized-red ticket appears near the gate, and a few angled tickets suggest competing arrivals. Precise contemporary linocut on warm paper. No hands, people, money, logos, text, arrows, measurable diagrams, or implied real incident."
+    },
+    {
+      "id": "flexible-paxos",
+      "generated_on": "2026-12-05",
+      "prompt": "Wide horizontal 16:9 conceptual editorial illustration for the On Consensus research journal. Vintage technically precise linocut engraving on warm ivory paper, charcoal black ink with a single muted oxidized vermilion accent, negative space, bold silhouette, tactile woodcut marks, restrained editorial printmaking. Center the composition so it reads at 320px, full bleed, no border. Absolutely no text, symbols resembling writing, numbers, captions, logos, UI, or diagram labels. Subject: A small pair of steel punches and a broad comb-shaped gauge both meeting the same copper plate on a printmaker's workbench."
+    },
+    {
+      "id": "leaderless-dependencies",
+      "generated_on": "2026-12-05",
+      "prompt": "Wide horizontal 16:9 conceptual editorial illustration for the On Consensus research journal. Vintage technically precise linocut engraving on warm ivory paper, charcoal black ink with a single muted oxidized vermilion accent, negative space, bold silhouette, tactile woodcut marks, restrained editorial printmaking. Center the composition so it reads at 320px, full bleed, no border. Absolutely no text, symbols resembling writing, numbers, captions, logos, UI, or diagram labels. Subject: Two spools of dark and burnt-red cord on a flat workbench, strands crossing and looping into one knot before continuing independently."
+    },
+    {
+      "id": "consensus-transaction-commit",
+      "generated_on": "2026-12-05",
+      "prompt": "Wide horizontal 16:9 conceptual editorial illustration for the On Consensus research journal. Vintage technically precise linocut engraving on warm ivory paper, charcoal black ink with a single muted oxidized vermilion accent, negative space, bold silhouette, tactile woodcut marks, restrained editorial printmaking. Center the composition so it reads at 320px, full bleed, no border. Absolutely no text, symbols resembling writing, numbers, captions, logos, UI, or diagram labels. Subject: A bookbinder holding two open ledgers with a single loose red receipt between them at the moment before the binding closes."
+    },
+    {
+      "id": "distributed-snapshots",
+      "generated_on": "2026-12-05",
+      "prompt": "Wide horizontal 16:9 conceptual editorial illustration for the On Consensus research journal. Vintage technically precise linocut engraving on warm ivory paper, charcoal black ink with a single muted oxidized vermilion accent, negative space, bold silhouette, tactile woodcut marks, restrained editorial printmaking. Center the composition so it reads at 320px, full bleed, no border. Absolutely no text, symbols resembling writing, numbers, captions, logos, UI, or diagram labels. Subject: Two riverbanks with small dock warehouses and a solitary red parcel traveling between them in a ferry, seen from a high angle."
+    },
+    {
+      "id": "invariant-confluence",
+      "generated_on": "2026-12-05",
+      "prompt": "Wide horizontal 16:9 conceptual editorial illustration for the On Consensus research journal. Vintage technically precise linocut engraving on warm ivory paper, charcoal black ink with a single muted oxidized vermilion accent, negative space, bold silhouette, tactile woodcut marks, restrained editorial printmaking. Center the composition so it reads at 320px, full bleed, no border. Absolutely no text, symbols resembling writing, numbers, captions, logos, UI, or diagram labels. Subject: A finite set of brass theater tokens divided between two distinctive small wooden ticket drawers, one copper token mid-transfer against the warm cream paper."
+    },
+    {
+      "id": "dag-consensus",
+      "generated_on": "2026-12-05",
+      "prompt": "Wide horizontal 16:9 conceptual editorial illustration for the On Consensus research journal. Vintage technically precise linocut engraving on warm ivory paper, charcoal black ink with a single muted oxidized vermilion accent, negative space, bold silhouette, tactile woodcut marks, restrained editorial printmaking. Center the composition so it reads at 320px, full bleed, no border. Absolutely no text, symbols resembling writing, numbers, captions, logos, UI, or diagram labels. Subject: Layers of overlapping dispatch envelopes on a sorting desk with red threads linking a few earlier envelopes, forming a woven fan of correspondence."
     }
   ]
 }

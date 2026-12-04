@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: flexible-paxos
+permalink: "/glossary/flexible-paxos/feed.atom"
+axis_archive_url: "/glossary/flexible-paxos/"
+---

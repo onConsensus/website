@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: tag
+axis_value: state-machine-replication
+permalink: "/tags/state-machine-replication/feed.xml"
+axis_archive_url: "/tags/state-machine-replication/"
+---

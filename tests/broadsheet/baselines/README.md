@@ -11,10 +11,10 @@ node scripts/render_print.js --png YYYY-MM
 against the corresponding `_site/print/YYYY-MM/index.html`, then
 rasterised at 120 dpi via `pdftoppm`.
 
-The April and December 2026 fixtures were refreshed for the research expansion
-dated 4 December 2026. April contains sixteen pages of expanded articles.
-December contains seventeen pages covering the six new Guillaume Lauzier
-articles. Both were rendered with Playwright 1.62.1 and its pinned Chromium
+The April 2026 fixture contains sixteen pages of expanded articles. The December
+fixture was refreshed for the 5 December edition and contains twenty-nine pages
+covering both six-article collections by Guillaume Lauzier. The baselines were
+rendered with Playwright 1.62.1 and its pinned Chromium
 151.0.7922.34, with the resulting PDF text checked against the HTML edition.
 
 The `broadsheet-vrt` GitHub Actions workflow diffs the freshly

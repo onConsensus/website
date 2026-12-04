@@ -1,0 +1,9 @@
+lauzier2026who:
+  type: web
+  title: "Who Can Decide a Transaction After the Coordinator Fails?"
+  author: "Guillaume Lauzier"
+  date: 2026-12-05
+  publisher: "On Consensus"
+  url: https://onconsensus.com/feed/consensus-transaction-commit
+  serial-number:
+    oc: oc:2026/0014

@@ -150,3 +150,57 @@ transaction-ordering-mev-and-fairness:
   height: 720
   alt: "A line of blank tickets, including one red ticket, approaches a narrow mechanical gate."
   caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."
+
+flexible-paxos:
+  src: /images/articles/flexible-paxos.jpg
+  thumbnail: /images/articles/flexible-paxos-640.jpg
+  small: /images/articles/flexible-paxos-320.jpg
+  width: 1280
+  height: 720
+  alt: "Steel punches and a comb-shaped gauge touch a single copper plate."
+  caption: "AI-generated editorial illustration."
+
+leaderless-dependencies:
+  src: /images/articles/leaderless-dependencies.jpg
+  thumbnail: /images/articles/leaderless-dependencies-640.jpg
+  small: /images/articles/leaderless-dependencies-320.jpg
+  width: 1280
+  height: 720
+  alt: "Red and black cords from separate spools meet in a knot."
+  caption: "AI-generated editorial illustration."
+
+consensus-transaction-commit:
+  src: /images/articles/consensus-transaction-commit.jpg
+  thumbnail: /images/articles/consensus-transaction-commit-640.jpg
+  small: /images/articles/consensus-transaction-commit-320.jpg
+  width: 1280
+  height: 720
+  alt: "A bookbinder holds two ledgers open around a red slip of paper."
+  caption: "AI-generated editorial illustration."
+
+distributed-snapshots:
+  src: /images/articles/distributed-snapshots.jpg
+  thumbnail: /images/articles/distributed-snapshots-640.jpg
+  small: /images/articles/distributed-snapshots-320.jpg
+  width: 1280
+  height: 720
+  alt: "A ferry carries a red parcel between warehouses on opposite banks."
+  caption: "AI-generated editorial illustration."
+
+invariant-confluence:
+  src: /images/articles/invariant-confluence.jpg
+  thumbnail: /images/articles/invariant-confluence-640.jpg
+  small: /images/articles/invariant-confluence-320.jpg
+  width: 1280
+  height: 720
+  alt: "A hand moves a red token between two ticket drawers."
+  caption: "AI-generated editorial illustration."
+
+dag-consensus:
+  src: /images/articles/dag-consensus.jpg
+  thumbnail: /images/articles/dag-consensus-640.jpg
+  small: /images/articles/dag-consensus-320.jpg
+  width: 1280
+  height: 720
+  alt: "Wax-sealed envelopes fan out behind a front envelope joined to several others by red threads."
+  caption: "AI-generated editorial illustration."

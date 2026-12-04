@@ -104,3 +104,39 @@ transaction-ordering-mev-and-fairness:
   kind: original
   status: draft
   source_path: _posts/2026-12-04-transaction-ordering-mev-and-fairness.md
+
+flexible-paxos:
+  date: '2026-12-05'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-05-flexible-paxos.md
+
+leaderless-dependencies:
+  date: '2026-12-05'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-05-leaderless-dependencies.md
+
+consensus-transaction-commit:
+  date: '2026-12-05'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-05-consensus-transaction-commit.md
+
+distributed-snapshots:
+  date: '2026-12-05'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-05-distributed-snapshots.md
+
+invariant-confluence:
+  date: '2026-12-05'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-05-invariant-confluence.md
+
+dag-consensus:
+  date: '2026-12-05'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-05-dag-consensus.md

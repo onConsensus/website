@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: atomic-commit
+permalink: "/glossary/atomic-commit/feed.xml"
+axis_archive_url: "/glossary/atomic-commit/"
+---

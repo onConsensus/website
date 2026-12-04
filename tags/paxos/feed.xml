@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: tag
+axis_value: paxos
+permalink: "/tags/paxos/feed.xml"
+axis_archive_url: "/tags/paxos/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: tag
+axis_value: quorum-systems
+permalink: "/tags/quorum-systems/feed.xml"
+axis_archive_url: "/tags/quorum-systems/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: tag
+axis_value: fault-tolerance
+permalink: "/tags/fault-tolerance/feed.json"
+axis_archive_url: "/tags/fault-tolerance/"
+---
