@@ -9,7 +9,7 @@ layout: default
 
   <header class="author-head">
     {%- if page.avatar -%}
-      <img class="author-head__avatar"
+      <img class="author-head__avatar{% if page.editor %} editor-portrait{% endif %}"
            src="{{ page.avatar | relative_url }}"
            alt="Portrait of {{ page.name }}"
            width="256"
