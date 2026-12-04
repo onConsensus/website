@@ -21,9 +21,7 @@ depend on the price of a token to land. So we wrote one ourselves.
 
 ## What we cover
 
-Six desks, six standing editors. The split is editorial, not
-organizational — most of our writers contribute across at least two
-of them.
+We organize our coverage into six desks.
 
 - **Governance.** DAOs, slashing, voting, and the politics of
   protocols. The constitutional layer — written and unwritten — under
@@ -60,10 +58,9 @@ build.
 
 ## Who we are
 
-The masthead lives at [/authors/](/authors/). All our editors
-publish under their real names with their real PGP keys; we do not
-have anonymous editorial authority. Anyone telling you they speak
-for the publication should be checkable against that page.
+[Guillaume Lauzier](/authors/) is the sole current editor of On Consensus
+and oversees all six desks. The masthead also lists contributors so readers
+can find the author of each article.
 
 Our editorial principles — sourcing, conflicts of interest, the AI
 policy, corrections — are at [/ethos/](/ethos/). They are short. We
