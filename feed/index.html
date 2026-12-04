@@ -1,11 +1,13 @@
 ---
 layout: default
 title: The Feed
-description: Every article from On Consensus, in publication order. Twelve to a page.
+description: Published articles and previews, in publication order.
 permalink: /feed/
 sitemap: true
 ---
 
+{% include visible-posts.html %}
+{%- assign held_count = site.posts.size | minus: visible_posts.size -%}
 {%- assign posts = paginator.posts | default: site.posts -%}
 {%- assign total_pages = paginator.total_pages | default: 1 -%}
 {%- assign current_page = paginator.page | default: 1 -%}
@@ -18,14 +20,11 @@ sitemap: true
     {%- if page.description -%}
       <p class="feed-archive__deck article__deck">{{ page.description }}</p>
     {%- endif -%}
-    {%- if total_pages > 1 -%}
-      <p class="feed-archive__page" aria-live="polite">
-        Page {{ current_page }} of {{ total_pages }}
-        · {{ paginator.total_posts }} article{% if paginator.total_posts != 1 %}s{% endif %}
-      </p>
-    {%- else -%}
-      <p class="feed-archive__page">{{ posts.size }} article{% if posts.size != 1 %}s{% endif %}</p>
-    {%- endif -%}
+    <p class="feed-archive__page">
+      {{ visible_posts.size }} published article{% if visible_posts.size != 1 %}s{% endif %}
+      {% if held_count > 0 %} · {{ held_count }} sealed preview{% if held_count != 1 %}s{% endif %}{% endif %}
+      {% if total_pages > 1 %} · Page {{ current_page }} of {{ total_pages }}{% endif %}
+    </p>
     {%- comment -%}
       Off-platform reach. Audio editions ship via per-section + combined
       podcast feeds; the four-column print broadsheet is compiled monthly
@@ -33,14 +32,16 @@ sitemap: true
     {%- endcomment -%}
     <p class="feed-archive__off-platform">
       <a href="{{ '/podcast/' | relative_url }}">Listen — podcast feeds</a>
-      · <a href="{{ '/print/' | relative_url }}">Read in print — monthly broadsheet PDF</a>
+      · <a href="{{ '/print/' | relative_url }}">Monthly print editions</a>
     </p>
   </header>
 
   {%- if posts and posts.size > 0 -%}
     <div class="feed-archive__list card-grid card-grid--3">
       {%- for post in posts -%}
-        {% include article-card.html post=post variant="standard" %}
+        {%- assign is_sealed = true -%}
+        {%- if visible_slugs contains post.slug -%}{%- assign is_sealed = false -%}{%- endif -%}
+        {% include article-card.html post=post variant="standard" sealed=is_sealed %}
       {%- endfor -%}
     </div>
   {%- else -%}

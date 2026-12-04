@@ -1,0 +1,8 @@
+{%- comment -%}
+  Several articles share one print document. Scope their headings and notes
+  to each chapter. Resolve public links before Chromium converts them to PDF.
+{%- endcomment -%}
+{%- capture chapter_id -%}id="{{ include.post.slug }}-{%- endcapture -%}
+{%- capture chapter_ref -%}href="#{{ include.post.slug }}-{%- endcapture -%}
+{%- capture public_url -%}href="{{ site.url }}/{%- endcapture -%}
+{{- include.post.content | replace: 'id="', chapter_id | replace: 'href="#', chapter_ref | replace: 'href="/', public_url -}}

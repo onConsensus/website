@@ -7,7 +7,7 @@
                If omitted and post.section == "dispatches", auto-selects
                "dispatch".
     show_excerpt — bool, default false. Standard cards stay tight; lead
-                   cards always show excerpt; dispatches show their excerpt
+                   cards show an excerpt when there is no subtitle; dispatches show their excerpt
                    as the body line.
 {%- endcomment -%}
 
@@ -18,7 +18,7 @@
 {%- endif -%}
 
 {%- assign show_excerpt = include.show_excerpt | default: false -%}
-{%- if variant == "lead" -%}{%- assign show_excerpt = true -%}{%- endif -%}
+{%- if variant == "lead" and post.subtitle == nil -%}{%- assign show_excerpt = true -%}{%- endif -%}
 {%- if variant == "dispatch" -%}{%- assign show_excerpt = true -%}{%- endif -%}
 
 {%- assign section = site.data.sections | where: "slug", post.section | first -%}
@@ -41,8 +41,8 @@
   {%- if card_image -%}
     <a class="card__media{% if card_art %} card__media--illustration{% endif %}" href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true">
       <img src="{{ card_image | relative_url }}"
-           {% if card_art.thumbnail %}srcset="{{ card_art.thumbnail | relative_url }} 640w, {{ card_art.src | relative_url }} {{ card_art.width }}w"
-           sizes="{% if variant == 'lead' %}(min-width: 80em) 76rem, 95vw{% elsif variant == 'dispatch' %}(min-width: 48em) 16rem, 95vw{% else %}(min-width: 80em) 38rem, (min-width: 48em) 45vw, 95vw{% endif %}"{% endif %}
+           {% if card_art.thumbnail %}srcset="{% if card_art.small %}{{ card_art.small | relative_url }} 320w, {% endif %}{{ card_art.thumbnail | relative_url }} 640w, {{ card_art.src | relative_url }} {{ card_art.width }}w"
+           sizes="{% if variant == 'lead' %}(min-width: 80em) 37rem, (min-width: 48em) 47vw, calc(100vw - 2rem){% elsif include.compact_row %}(min-width: 80em) 24rem, (min-width: 48em) 30vw, 6.5rem{% elsif variant == 'dispatch' %}(min-width: 48em) 16rem, 95vw{% else %}(min-width: 80em) 38rem, (min-width: 48em) 45vw, 95vw{% endif %}"{% endif %}
            alt=""
            width="{{ card_art.width | default: 1280 }}"
            height="{{ card_art.height | default: 800 }}"
@@ -59,6 +59,10 @@
       </a>
     {%- endif -%}
 
+    {%- if include.sealed -%}
+      <p class="card__availability">Sealed preview{% if post.embargo_until %} · Embargo date <time datetime="{{ post.embargo_until | date_to_xmlschema }}">{{ post.embargo_until | date: "%-d %b %Y" }}</time>{% endif %}{% if post.embargo_block %} · Block {{ post.embargo_block }}{% endif %}</p>
+    {%- endif -%}
+
     <h3 class="card__title">
       <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
     </h3>
@@ -67,8 +71,8 @@
       <p class="card__deck">{{ post.subtitle }}</p>
     {%- endif -%}
 
-    {%- if show_excerpt and post.excerpt -%}
-      <p class="card__excerpt">{{ post.excerpt | strip_html | strip_newlines }}</p>
+    {%- if show_excerpt and post.excerpt and include.sealed != true -%}
+      <p class="card__excerpt">{{ post.excerpt | strip_html | strip }}</p>
     {%- endif -%}
 
     <div class="card__meta">

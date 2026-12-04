@@ -308,20 +308,27 @@
   }
 }
 
+// Show every desk and library destination at tablet widths. Let the row
+// wrap as text grows, including when a reader enlarges their fonts.
+@media (min-width: 48em) {
+  .masthead__inner { gap: var(--space-2xs); }
+  .masthead__wordmark { margin: var(--space-xs) 0 0; }
+  .masthead__tagline { margin: 0 auto var(--space-2xs); }
+  .masthead__nav { margin-top: var(--space-2xs); }
+  .masthead__nav-list {
+    flex-wrap: wrap;
+    overflow: visible;
+    background: none;
+  }
+}
+
 // Layout adjustments at desktop.
 @media (min-width: 64em) {
-  .masthead__inner {
-    gap: var(--space-m);
-  }
-
   .masthead__nav {
     display: flex;
     align-items: stretch;
   }
 
-  // The rail keeps its own horizontal scroll (rather than `visible`) so that
-  // between 1024px and ~1180px, where eight desks plus the toolbar do not
-  // quite fit, the rail scrolls locally instead of pushing the page wider.
   .masthead__nav-list {
     flex: 1 1 auto;
     min-width: 0;

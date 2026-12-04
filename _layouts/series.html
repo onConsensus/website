@@ -11,7 +11,7 @@ layout: default
     <p class="series-archive__kicker">Series</p>
     <h1 class="series-archive__title article__title">{{ page.title }}</h1>
     {%- if page.description -%}
-      <p class="series-archive__deck article__deck">{{ page.description | strip_newlines }}</p>
+      <p class="series-archive__deck article__deck">{{ page.description }}</p>
     {%- endif -%}
 
     <div class="series-archive__meta byline">

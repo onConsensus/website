@@ -112,6 +112,7 @@ jobs:
           bundle exec ruby scripts/build_permaids.rb
           bundle exec ruby scripts/build_citations.rb
           bundle exec ruby scripts/build_feeds.rb
+          bundle exec ruby scripts/build_print.rb
           bundle exec ruby scripts/build_list_bundles.rb
 
       - name: Setup Pages
@@ -131,6 +132,12 @@ jobs:
         # un-embargoed entry appears in the PDF on the very next
         # hourly deploy, in lockstep with the on-page list.
         run: node scripts/render_list_bundles.js
+
+      - name: Render monthly PDFs and verify every reading edition
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          node scripts/render_print.js
+          bundle exec ruby scripts/check_editions.rb _site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

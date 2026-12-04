@@ -54,9 +54,8 @@
   {%- assign _glossary_entry = site.data.glossary[_axis_value] -%}
   {%- assign _glossary_matches = "" | split: "" -%}
   {%- for p in visible_posts -%}
-    {%- if p.tags contains _axis_value -%}
-      {%- assign _glossary_matches = _glossary_matches | push: p -%}
-    {%- elsif p.glossary_terms contains _axis_value -%}
+    {% include reading-terms.html reading=p %}
+    {%- if reading_term_slugs contains _axis_value -%}
       {%- assign _glossary_matches = _glossary_matches | push: p -%}
     {%- endif -%}
   {%- endfor -%}

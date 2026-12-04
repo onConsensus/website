@@ -1,0 +1,10 @@
+{%- comment -%}Return glossary slugs explicitly associated with this reading, including existing frontmatter and exact tag matches.{%- endcomment -%}
+{%- assign _term_document = include.reading -%}
+{%- assign _term_topics = site.data.learning_topics[_term_document.slug] -%}
+{%- assign reading_term_slugs = '' | split: '' -%}
+{%- for _term_pair in site.data.glossary -%}
+  {%- assign _term_slug = _term_pair[0] -%}
+  {%- if _term_topics.terms contains _term_slug or _term_document.glossary_terms contains _term_slug or _term_document.tags contains _term_slug -%}
+    {%- assign reading_term_slugs = reading_term_slugs | push: _term_slug -%}
+  {%- endif -%}
+{%- endfor -%}

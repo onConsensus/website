@@ -1,0 +1,6 @@
+# jekyll-seo-tag resolves front-matter author slugs through this mapping.
+# Keep this name aligned with the canonical _authors/guillaume-lauzier.md profile.
+guillaume-lauzier:
+  name: Guillaume Lauzier
+  type: Person
+  url: https://onconsensus.com/guillaume-lauzier

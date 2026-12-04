@@ -83,11 +83,18 @@ const ROUTES = [
   '/feed/',
   '/feed/on-the-wire-april-twenty-ninth',
   '/feed/folding-schemes-without-romance',
+  '/feed/why-consensus-can-be-safe-yet-stop',
+  '/feed/making-reads-correct-in-a-replicated-system',
+  '/feed/changing-membership-without-losing-agreement',
+  '/feed/what-a-quorum-certificate-proves',
+  '/feed/data-availability-and-light-clients',
+  '/feed/transaction-ordering-mev-and-fairness',
   '/papers/practical-byzantine-fault-tolerance/',
   '/papers/',
   '/glossary/',
   '/glossary/finality/',
   '/lists/rollup-centric-ethereum-from-first-principles/',
+  '/lists/consensus-in-operation/',
   '/sections/research/',
   '/search/?q=consensus',
 ];
@@ -175,7 +182,7 @@ async function px(page, selector, prop) {
       await cdp.send('Page.enable');
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16 * scale, fixed: 13 * scale } });
     }
-    for (const route of ROUTES) {
+    for (const route of [...ROUTES, '/papers/in-search-of-an-understandable-consensus-algorithm/']) {
       await page.goto(BASE + route, { waitUntil: 'networkidle' });
       const o = await overflow(page);
       check(o.sw <= o.cw + 1, `overflow ${w}x${h} text ${scale * 100}% ${route}: ${o.sw} > ${o.cw}`);
@@ -396,6 +403,93 @@ async function px(page, selector, prop) {
     await page.goto(BASE + '/search/?in=governance', { waitUntil: 'networkidle' });
     await page.waitForSelector('.search__hit');
     check(await page.$$eval('.search__hit-section', (els) => els.every((e) => e.textContent === 'Governance')), 'desk filter browses a desk');
+    for (const [query, url] of [
+      ['PBFT', '/papers/practical-byzantine-fault-tolerance/'],
+      ['Raft', '/papers/in-search-of-an-understandable-consensus-algorithm/'],
+      ['Merkle tree', '/glossary/merkle-tree/'],
+      ['liveness', '/glossary/liveness/'],
+    ]) {
+      await page.goto(BASE + '/search/?q=' + encodeURIComponent(query));
+      await page.waitForSelector('.search__hit-link');
+      check(await page.locator('.search__hit-link').first().getAttribute('href') === url, query + ' finds the named resource first');
+    }
+    await page.goto(BASE + '/glossary/finality/');
+    const forks = '/feed/postmortem-shadow-fork-of-march-third';
+    await page.locator('.concept-readings a[href="' + forks + '"]').click();
+    check(await page.locator('.article__body a.reading-term[href="/glossary/finality/"]').count() === 1,
+      'the Finality lesson links the first prose mention back to the term');
+
+    await page.close();
+  }
+
+  // Opening routes should be visible even when the page fits horizontally.
+  for (const width of [390, 768, 1440]) {
+    const height = width === 1440 ? 900 : 844;
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.goto(BASE + '/');
+    await settle(page);
+    const entry = await page.locator('.home__start .reading-action').boundingBox();
+    check(entry && entry.y >= 0 && entry.y + entry.height <= height, `visible learning entry at ${width}px`);
+    const headlines = await page.locator('.home .card__title a').evaluateAll((links) => links.map((a) => a.href));
+    check(new Set(headlines).size === headlines.length, 'each homepage story has one full card');
+    if (width !== 768) {
+      const headline = await page.locator('.card--lead .card__title').boundingBox();
+      check(headline && headline.y + headline.height <= height, `lead headline in opening viewport at ${width}px`);
+    }
+    if (width >= 768) {
+      const nav = await page.locator('.masthead__nav-list .masthead__nav-link').evaluateAll((links) =>
+        links.every((a) => a.getBoundingClientRect().left >= 0 && a.getBoundingClientRect().right <= document.documentElement.clientWidth));
+      check(nav, `all masthead links visible at ${width}px`);
+    }
+    await page.locator('.home__start .reading-action').click();
+    const read = page.locator('.paper__head .reading-action');
+    if (width === 390) {
+      check(await px(page, '.paper__title', 'fontSize') === 36, 'paper title stays 36px on phones');
+      const box = await read.boundingBox();
+      check(box && box.y + box.height <= height, 'paper guide entry in the opening phone viewport');
+    }
+    await read.click();
+    check(await page.evaluate(() => Boolean(document.getElementById(decodeURIComponent(location.hash.slice(1))))), 'paper guide jump reaches a real section');
+    await page.close();
+  }
+
+  // Long paper titles wrap within the reading measure and leave the guide reachable.
+  for (const width of [768, 1024, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const slug of [
+      'bitcoin-a-peer-to-peer-electronic-cash-system',
+      'paxos-made-simple',
+      'in-search-of-an-understandable-consensus-algorithm',
+      'practical-byzantine-fault-tolerance',
+    ]) {
+      await page.goto(BASE + '/papers/' + slug + '/', { waitUntil: 'networkidle' });
+      await settle(page);
+      const title = await page.locator('.paper__title').boundingBox();
+      const dimensions = await overflow(page);
+      check(title && title.x >= 0 && title.x + title.width <= width && dimensions.sw <= dimensions.cw + 1,
+        `${slug}: paper heading fits at ${width}px`);
+      if (width === 1440) {
+        const entry = await page.locator('.paper__head .reading-action').boundingBox();
+        check(entry && entry.y >= 0 && entry.y + entry.height <= 900,
+          `${slug}: guide entry in the opening desktop viewport`);
+      }
+    }
+    await page.close();
+  }
+
+  // The sealed preview retains attribution without implying a readable body.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    for (const slug of ['coordination-disclosure-window', 'postmortem-shadow-fork-of-march-third']) {
+      await page.goto(BASE + '/feed/' + slug, { waitUntil: 'networkidle' });
+      const sealed = await page.locator('.embargo-seal').count() > 0;
+      const readingTime = await page.locator('.byline [title="Reading time at 220 words/min"]').count();
+      const wordCount = await page.locator('.byline [title="Word count"]').count();
+      check(readingTime === (sealed ? 0 : 1) && wordCount === (sealed ? 0 : 1),
+        `${slug}: reading metadata matches publication availability`);
+      check(await page.locator('.byline__author').count() === 1 && await page.locator('.byline time').count() === 1,
+        `${slug}: attribution and publication date remain available`);
+    }
     await page.close();
   }
 
@@ -408,6 +502,20 @@ async function px(page, selector, prop) {
     check(await page.$eval('.home__masthead', (el) => getComputedStyle(el).display === 'none'), 'desktop: phone home masthead hidden');
     await page.keyboard.press('/');
     check(await page.evaluate(() => document.activeElement.id === 'masthead-search-input'), 'desktop: "/" focuses search');
+    for (const slug of [
+      'quiet-violence-of-emergency-multisigs',
+      'on-the-wire-april-twenty-ninth',
+      'prover-markets-against-themselves',
+      'postmortem-shadow-fork-of-march-third',
+      'folding-schemes-without-romance',
+      'against-the-protocol-as-literature',
+    ]) {
+      await page.goto(BASE + '/feed/' + slug, { waitUntil: 'networkidle' });
+      await settle(page);
+      const entry = await page.locator('.article__head .reading-action').boundingBox();
+      check(entry && entry.y >= 0 && entry.y + entry.height <= 900,
+        `${slug}: reading entry in the opening desktop viewport`);
+    }
     await page.close();
   }
 

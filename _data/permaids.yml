@@ -1,8 +1,14 @@
 ---
 against-the-protocol-as-literature: oc:2026/0001
+changing-membership-without-losing-agreement: oc:2026/0008
 coordination-disclosure-window: oc:2026/0007
+data-availability-and-light-clients: oc:2026/0009
 folding-schemes-without-romance: oc:2026/0002
+making-reads-correct-in-a-replicated-system: oc:2026/0010
 on-the-wire-april-twenty-ninth: oc:2026/0006
 postmortem-shadow-fork-of-march-third: oc:2026/0003
 prover-markets-against-themselves: oc:2026/0004
 quiet-violence-of-emergency-multisigs: oc:2026/0005
+transaction-ordering-mev-and-fairness: oc:2026/0011
+what-a-quorum-certificate-proves: oc:2026/0012
+why-consensus-can-be-safe-yet-stop: oc:2026/0013

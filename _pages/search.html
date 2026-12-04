@@ -2,7 +2,7 @@
 layout: default
 title: Search
 permalink: /search/
-description: "Search the On Consensus archive. Lunr runs in your browser; nothing leaves the page."
+description: "Find an article, an algorithm guide, or a glossary definition."
 sitemap: false
 excerpt_separator: ""
 ---
@@ -46,7 +46,7 @@ excerpt_separator: ""
                autocomplete="off"
                autocorrect="off"
                spellcheck="false"
-               placeholder="Title, byline, tag, phrase…"
+               placeholder="Try Raft or finality"
                aria-describedby="search-status"
                data-search-input
                autofocus>
@@ -74,6 +74,10 @@ excerpt_separator: ""
           <input type="radio" name="in" value="papers">
           <span>Papers <span class="search__chip-count" data-count="papers"></span></span>
         </label>
+        <label class="search__chip">
+          <input type="radio" name="in" value="glossary">
+          <span>Glossary <span class="search__chip-count" data-count="glossary"></span></span>
+        </label>
       </div>
     </fieldset>
   </form>
@@ -83,7 +87,7 @@ excerpt_separator: ""
      data-search-status
      role="status"
      aria-live="polite">
-    Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %}.
+    Type a term, or choose a filter to browse.
   </p>
 
   <section class="search__results" aria-label="Search results">

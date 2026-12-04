@@ -25,7 +25,7 @@ description: Editorial responsibility and article bylines at On Consensus.
                    src="{{ editor.avatar | relative_url }}"
                    alt="" width="72" height="72" decoding="async">
             {%- endif -%}
-            <span>{{ editor.name }}</span>
+            <span class="masthead-editors__name">{{ editor.name }}</span>
           </a>
         </li>
       {%- endfor -%}
@@ -58,7 +58,7 @@ description: Editorial responsibility and article bylines at On Consensus.
             {{ author_posts.size }} article{% if author_posts.size != 1 %}s{% endif %}
           </span>
           {%- if author.bio -%}
-            <p class="author-card__bio">{{ author.bio | strip_newlines | truncate: 220 }}</p>
+            <p class="author-card__bio">{{ author.bio | truncate: 220 }}</p>
           {%- endif -%}
         </div>
       </article>

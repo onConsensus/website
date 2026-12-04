@@ -14,7 +14,7 @@ key_results:
   - "Single-value agreement becomes useful for services when combined with an ordered log, recovery, and a stable leader."
 tags: [consensus, paxos, classical, replication]
 math: true
-last_modified_at: 2026-12-03
+last_modified_at: 2026-12-04
 ---
 
 {% include research-revision.html slug="paxos-made-simple" %}
@@ -83,6 +83,29 @@ For the train example, suppose slot 20 contains “reserve for Ada” and slot 2
 The engineering boundary matters. *Paxos Made Live* describes how lost or corrupted persistent state can cause a recovering replica to contradict an earlier promise. Its implementation treats such a replica as non-voting while rebuilding safely. It also makes clear that an algorithm description leaves substantial recovery and operational work to a system implementation.[^live]
 
 Before using a library, ask how it persists promises, restores snapshots, catches up a lagging replica, and changes membership. A new configuration must inherit the old configuration's decisions. Simply replacing the list of addresses is not a reconfiguration protocol.[^practical]
+
+## A later decision can leave an earlier gap
+
+A replicated log can contain a chosen command after a slot whose answer a replica has not learned. Lamport discusses this in section 3, including recovery that fills an unconstrained gap through consensus. Execution still follows the command sequence.[^simple]
+
+Here is a separate hypothetical exercise. A warehouse has one available item after slot 60. Slot 61 is unresolved from the recovering replica's perspective. Slot 62 is known to contain `sell 2`, whose application rule accepts a sale only when enough inventory exists. Two possible histories explain why the replica must wait.
+
+| Possible answer for slot 61 | Stock before slot 62 | Result of `sell 2` | Stock afterward |
+| --- | ---: | --- | ---: |
+| `add 3` | 4 | Accepted | 2 |
+| A command that leaves inventory unchanged | 1 | Rejected | 1 |
+
+The chosen command at slot 62 is identical in both rows. Its result depends on earlier application state. A server that executes it immediately against its local count of one has guessed the missing history. Another server could later learn `add 3`, execute the agreed order, and return a different outcome without either server having observed two chosen values for the same slot. The application integration, rather than the slot-agreement rule, caused the inconsistency.
+
+The gap also needs a precise description. “I do not know what slot 61 contains” does not establish that nobody chose a value there. A recovering leader must gather the protocol's evidence. If its prepare phase constrains the value, it carries that value forward. If the completed prepare phase permits a fresh value, it may propose a command that changes nothing. That command must itself be chosen. Writing a local placeholder into the database does not establish agreement.
+
+For example, suppose an earlier leader obtained a quorum of acceptances for `add 3` but disappeared before distributing the result. The replacement's job includes recovering that evidence. A user interface displaying an empty slot should therefore mean “unknown here” until the protocol justifies a stronger conclusion. This distinction is useful in operational tools, where a blank cell can otherwise look deceptively like permission to overwrite history.
+
+To investigate an implementation, keep three observations separate. Record which slots the replica has evidence are chosen, the largest consecutive prefix the replica knows, and the last slot the application has executed. In the example, the first observation can include 62 while the other two remain at 60. These observations are compatible.
+
+A focused recovery test would delay slot 61 while allowing the decision for 62 to arrive, then restart the leader and restore the missing evidence. The expected result is one agreed execution of the ordered commands. The test should check the inventory and the customer's response, because merely comparing the final logs would miss an early, incorrect reply. This is a proposed exercise, not a report of a test performed for this guide.
+
+Continue with [correct reads and client histories](/feed/making-reads-correct-in-a-replicated-system) to connect the internal log to what a user can observe.
 
 ## What later research changes
 

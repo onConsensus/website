@@ -75,6 +75,11 @@ jobs:
       - name: Jekyll build
         run: bundle exec jekyll build --trace
 
+      - name: Verify reader downloads and stale-content detection
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          bundle exec ruby scripts/test_editions.rb _site
+
       - name: Check embargo boundaries in rendered pages and feeds
         run: |
           bundle exec ruby scripts/assert_embargo.rb --self-test

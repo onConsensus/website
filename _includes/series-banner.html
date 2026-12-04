@@ -23,7 +23,7 @@
           <a href="{{ series.url | relative_url }}">{{ series.title }}</a>
         </h2>
         {%- if series.description -%}
-          <p class="series-banner__deck">{{ series.description | strip_newlines }}</p>
+          <p class="series-banner__deck">{{ series.description }}</p>
         {%- endif -%}
       </header>
 
