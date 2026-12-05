@@ -1,6 +1,6 @@
 ---
 # search.json — flat JSON index consumed by /js/search.js (Lunr in the browser).
-# One record per post. Generated at build time so search works on a static host
+# One record per post, paper and glossary term. Generated at build time so search works on a static host
 # (GitHub Pages) with no server. Keep this in sync with the Lunr field set in
 # /js/search.js.
 layout: null
@@ -40,8 +40,9 @@ permalink: /search.json
     "date_long": {{ post.date   | date: "%-d %B %Y" | jsonify }},
     "excerpt": {{ excerpt_raw   | strip_html | normalize_whitespace | jsonify }},
     "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
-    "tags":    {{ post.tags     | default: empty | jsonify }}
-  }{%- unless forloop.last and search_papers.size == 0 -%},{%- endunless -%}
+    "tags":    {{ post.tags     | default: empty | jsonify }},
+    "body":    {{ post.content  | strip_html | normalize_whitespace | jsonify }}
+  },
 {%- endfor -%}
 {%- for paper in search_papers -%}
   {%- assign annotator = site.authors | where: "slug", paper.annotator | first -%}
@@ -58,7 +59,28 @@ permalink: /search.json
     "date_long": {% if paper.year %}{{ paper.year | append: "" | jsonify }}{% else %}""{% endif %},
     "excerpt": {{ paper.deck | default: "" | strip_html | normalize_whitespace | jsonify }},
     "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
-    "tags":    {{ paper.tags | default: empty | jsonify }}
+    "tags":    {{ paper.tags | default: empty | jsonify }},
+    "body":    {{ paper.content | strip_html | normalize_whitespace | jsonify }}
+  },
+{%- endfor -%}
+{%- comment -%}
+  Glossary terms are indexed as their own result type so an exact term
+  ("BN254") reaches the definition as well as the articles that use it.
+{%- endcomment -%}
+{%- assign search_terms = site.data.glossary | sort -%}
+{%- for pair in search_terms -%}
+  {
+    "type":    "glossary",
+    "title":   {{ pair[1].display | default: pair[0] | jsonify }},
+    "url":     {{ '/glossary/' | append: pair[0] | append: '/' | relative_url | jsonify }},
+    "section": "Glossary",
+    "section_slug": "glossary",
+    "author":  "",
+    "date":    "",
+    "date_long": "",
+    "excerpt": {{ pair[1].definition | default: "" | strip_html | normalize_whitespace | jsonify }},
+    "thumbnail": null,
+    "tags":    [{{ pair[0] | jsonify }}]
   }{%- unless forloop.last -%},{%- endunless -%}
 {%- endfor -%}
 ]

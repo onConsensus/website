@@ -29,7 +29,7 @@ excerpt_separator: ""
     A native GET form: without JavaScript it submits `/search/?q=…&in=…`.
     With JavaScript (js/search.js) results render live, the filter counts
     update, and the URL is kept in step so a result set can be shared.
-    `in` is a desk slug, `papers`, or empty for everything.
+    `in` is a desk slug, `papers`, `glossary`, or empty for everything.
   {%- endcomment -%}
   <form class="search__form" role="search"
         action="{{ '/search/' | relative_url }}" method="get"
@@ -74,6 +74,10 @@ excerpt_separator: ""
           <input type="radio" name="in" value="papers">
           <span>Papers <span class="search__chip-count" data-count="papers"></span></span>
         </label>
+        <label class="search__chip">
+          <input type="radio" name="in" value="glossary">
+          <span>Glossary <span class="search__chip-count" data-count="glossary"></span></span>
+        </label>
       </div>
     </fieldset>
   </form>
@@ -83,7 +87,7 @@ excerpt_separator: ""
      data-search-status
      role="status"
      aria-live="polite">
-    Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %}.
+    Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %} and {{ site.data.glossary | size }} glossary terms.
   </p>
 
   <section class="search__results" aria-label="Search results">
