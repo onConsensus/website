@@ -1,11 +1,14 @@
 ---
 against-the-protocol-as-literature:
-  sha256: c6923676506183199affbb0a81bc895ea4d6c21f3e505b2347b244966ce10106
+  sha256: 20d243c2fae22826c984dc8dce5f3c5959ed4051d0d161068f3686c8cf56267c
+  proof_sha256: c6923676506183199affbb0a81bc895ea4d6c21f3e505b2347b244966ce10106
+  proof_file_sha256: 02c0ac866fd823a1c1d341f66368e66a5d1900297fd1c9ada37dfc83c31163db
+  proof_hash_checked: false
   ots_path: "/timestamps/against-the-protocol-as-literature.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 coordination-disclosure-window:
   sha256: 456c39124d9c779b07a8d55d29fac82c2fbc6f7d63f8bc5c85b9f47ec0676f80
   ots_path: "/timestamps/coordination-disclosure-window.ots"
@@ -14,37 +17,52 @@ coordination-disclosure-window:
   attested_at:
   status: pending
 folding-schemes-without-romance:
-  sha256: 58704ca75332f9b6918663c018bb56063d00b45e3844cab084349a280ef4d06c
+  sha256: 35791b3794d1c92c13e83a3d8e7fc34c98b9dc3b320b1e2b350e49a59fa1a0db
+  proof_sha256: 58704ca75332f9b6918663c018bb56063d00b45e3844cab084349a280ef4d06c
+  proof_file_sha256: e506d5c4ddba2e066298f79a2690a754be76d82612871592b11e9129f1b766bd
+  proof_hash_checked: false
   ots_path: "/timestamps/folding-schemes-without-romance.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 on-the-wire-april-twenty-ninth:
-  sha256: a001c75129558937f9c070d13e09d801f6cc05e32c6dabee16a07e7e66d51511
+  sha256: 1b01a67f66fc5d15541c7b73238af18de07b6aa21008b66106665e2bcd2ce9ed
+  proof_sha256: a001c75129558937f9c070d13e09d801f6cc05e32c6dabee16a07e7e66d51511
+  proof_file_sha256: 4395df990b385e215d775cad823defc020e0e4d9c4c6cc2511b420f2fdb69a44
+  proof_hash_checked: false
   ots_path: "/timestamps/on-the-wire-april-twenty-ninth.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 postmortem-shadow-fork-of-march-third:
-  sha256: 2153eb3bc61bae85dae05a81d832857e6b684d3bdb021266382c428a1cc3fe86
+  sha256: 845d4d51efe13ad63474219699155c4159a0868c982bd89bca74cb55a7549a29
+  proof_sha256: 2153eb3bc61bae85dae05a81d832857e6b684d3bdb021266382c428a1cc3fe86
+  proof_file_sha256: 506bffa308191fb2de7ffb2d04f30bd00830a85a98409e25c51d7ed515f0436a
+  proof_hash_checked: false
   ots_path: "/timestamps/postmortem-shadow-fork-of-march-third.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 prover-markets-against-themselves:
-  sha256: 5631b7ccf5c955bdcbe7e1fd71aaae59d1749a1281ea8b74399310a8501d4008
+  sha256: 81bba0e204622850547cbc7a949064ead843dcd286bd030a02e8f63162e9395e
+  proof_sha256: 5631b7ccf5c955bdcbe7e1fd71aaae59d1749a1281ea8b74399310a8501d4008
+  proof_file_sha256: e57ec846b7b0472be19db5c060acea3dd6c56e59b4afcebcc9d225a04cbd1529
+  proof_hash_checked: false
   ots_path: "/timestamps/prover-markets-against-themselves.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 quiet-violence-of-emergency-multisigs:
-  sha256: 776e158e433471750fc7a81860c03346765a95053e4eb7c890d19e238b176ccd
+  sha256: c4a9b1280e87b03460582e6140100acbf81f37a951d283cab8ae2717bfeb0562
+  proof_sha256: 776e158e433471750fc7a81860c03346765a95053e4eb7c890d19e238b176ccd
+  proof_file_sha256: 8cbf5fbb1783a7c93eb1661abbc7b2405261a5bb9a95d9bb8f5804c7931998c6
+  proof_hash_checked: false
   ots_path: "/timestamps/quiet-violence-of-emergency-multisigs.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale

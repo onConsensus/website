@@ -13,7 +13,7 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Withdrew the unsupported March 3, 2026 incident timeline, operator-log attribution, Discord intervention, and claims of zero damage. Replaced them with an educational guide using identified historical primary sources and an explicitly fictional example. The original URL and earlier source remain available in repository history."
-last_modified_at: 2026-12-03
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="postmortem-shadow-fork-of-march-third" %}
@@ -77,7 +77,11 @@ Notice the limits of comparison: this was Bitcoin in 2013, not an Ethereum check
 
 Thomas Thiery's June 2023 research account examines Ethereum's 11–12 May finality incidents using measurements from instrumented nodes. It describes consensus-client processing of valid but old attestations consuming CPU and cache resources, interfering with validator duties. The result included delayed finalization.[^finality-study]
 
-The study also examines peer-to-peer propagation and the effect on users. It states where its node sample and known measurement limitations constrain the analysis. That is useful incident reporting: the reader can distinguish collected observations from an interpretation of the broader network.[^finality-study]
+The Prysm client team reported finalization delays of four epochs on 11 May and nine on 12 May. At 32 slots per epoch and 12 seconds per slot, those counts correspond to 25 minutes 36 seconds and 57 minutes 36 seconds of protocol time. They describe how far finalization was delayed. A payment submitted partway through either interval has its own submission, inclusion and finalization times.[^prysm-report][^pos]
+
+Thiery measured another clock. Across 15 instrumented nodes, he timed transactions from their first sighting in the nodes’ pending-transaction pools to their appearance in a block. The reported median rose from a normal 6.65 seconds to 12.4 seconds during the second incident, a difference of 5.75 seconds. A transaction sent privately, or observed only after it had already spent time in another node’s pool, has a different observation history. These measurements cannot establish how long every sender waited.[^finality-study]
+
+A wallet can therefore show a payment inside a block while a service waiting for that block to finalize still holds the deposit. To compare reports from those two services, match the transaction and block identifiers, then ask each for the timestamp of the event its status actually denotes.[^finality-study]
 
 Ethereum's documentation separately explains the role of stake-weighted checkpoint votes in finalization. If the required participation is missing, new finality decisions can stall even while some blocks continue to be produced. This is why a live block explorer and a stalled finality indicator can both be accurate.[^pos]
 
@@ -109,3 +113,4 @@ To continue, compare the [Bitcoin guide](/papers/bitcoin-a-peer-to-peer-electron
 [^bip50]: Gavin Andresen, [BIP 50: March 2013 Chain Fork Post-Mortem](https://bips.dev/50/), 20 March 2013. The report is explicitly placed in the public domain.
 [^finality-study]: Thomas Thiery, [Cascading Network Effects on Ethereum's Finality](https://ethresear.ch/t/cascading-network-effects-on-ethereums-finality/15871), 13 June 2023. See the described node sample and measurement caveats before generalizing its observations.
 [^pos]: Ethereum contributors, [Proof-of-stake](https://ethereum.org/developers/docs/consensus-mechanisms/pos/), especially finality and inactivity. Consulted 3 December 2026.
+[^prysm-report]: Nishant Das and the Prysm team, [Ethereum mainnet finality postmortem](https://medium.com/offchainlabs/post-mortem-report-ethereum-mainnet-finality-05-11-2023-95e271dfd8b2), 18 May 2023, summary and impact. The duration conversions use Ethereum’s mainnet slot and epoch lengths. For the inclusion-time medians, see Figure 5 and the methods in Thiery’s analysis.
