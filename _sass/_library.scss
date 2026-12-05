@@ -26,3 +26,51 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+// Paper page: the original's record comes first, then our annotation.
+.paper__kicker a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.paper__provenance {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.paper__read {
+  margin: var(--space-s) 0 0;
+}
+
+.paper__read-link {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-decoration: none;
+
+  &::after { content: " ↗"; }
+  &:hover { background: var(--accent); color: var(--accent-ink); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.paper__annotation {
+  max-width: var(--measure);
+  margin: var(--space-xl) auto 0;
+  padding-top: var(--space-s);
+  border-top: var(--rule-thick);
+}
+
+.paper__annotation-kicker {
+  margin: 0 0 var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
