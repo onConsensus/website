@@ -37,6 +37,13 @@
   }
 }
 
+// Keep KaTeX's visually hidden MathML inside its equation. In a scrolling
+// table, an absolutely positioned 1px MathML node otherwise attaches to the
+// page and can widen the document when the reader enlarges the text.
+.katex {
+  position: relative;
+}
+
 .katex-display {
   max-width: 100%;
   overflow-x: auto;
@@ -56,9 +63,8 @@
   a { overflow-wrap: anywhere; }
 }
 
-// The front-page phone masthead and learning paths are phone-only.
-.home__masthead,
-.home__learn {
+// The compact home masthead accompanies the phone navigation bar.
+.home__masthead {
   display: none;
 }
 
@@ -137,9 +143,7 @@
     text-wrap: balance;
   }
 
-  .home > section + section {
-    margin-top: var(--space-xl);
-  }
+  .home > section + section { margin-top: var(--space-l); }
 
   .home__section-head {
     display: flex;
@@ -169,7 +173,7 @@
     text-decoration: none;
   }
 
-  // Lead: illustration, kicker, 26px headline, 21px italic deck, excerpt.
+  // Put the headline and deck above the illustration on small screens.
   .card--lead {
     border-top: var(--rule-double);
     padding-top: var(--space-s);
@@ -181,6 +185,7 @@
       margin-bottom: var(--space-2xs);
     }
 
+    .card__body { order: -1; }
     .card__deck { font-size: var(--step-2); }
     .card__excerpt { font-size: var(--step-0); }
   }
@@ -215,131 +220,6 @@
     }
 
     .card__title { font-size: var(--step-2); }   // 21px
-  }
-
-  // By section: a desk header and its latest story as a compact row too.
-  .card-grid--5 {
-    gap: var(--space-l);
-
-    .card {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 6.5rem;
-      grid-template-areas: "body media";
-      align-items: start;
-      gap: var(--space-s);
-    }
-
-    .card__body { grid-area: body; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs); }
-    .card__media { grid-area: media; margin: 0; aspect-ratio: 4 / 3; }
-    .card__kicker { display: none; }    // the column header names the desk
-  }
-
-  .home__section-col-head {
-    margin-bottom: var(--space-2xs);
-  }
-
-  .home__section-col-title {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    font-weight: 500;
-    letter-spacing: var(--tracking-mono);
-    text-transform: uppercase;
-    color: var(--accent);
-    text-decoration: none;
-  }
-
-  .home__section-col-blurb {
-    margin: 0;
-    font-size: var(--step--1);
-    line-height: 1.4;
-    color: var(--muted);
-  }
-
-  .home__dispatch-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-
-    li + li { margin-top: 0; }
-  }
-
-  // Start learning — learning paths from lists, papers and the glossary.
-  .home__learn { display: block; }
-
-  .learn-paths {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .learn-path {
-    padding: var(--space-s) 0;
-    border-bottom: var(--rule-hairline);
-
-    & + & { margin-top: 0; }
-    &:first-child { padding-top: 0; }
-  }
-
-  .learn-path__kind,
-  .learn-path__meta {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--step--2);
-    letter-spacing: var(--tracking-mono);
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .learn-path__kind { color: var(--accent); }
-
-  .learn-path__title {
-    margin: var(--space-3xs) 0;
-    font-size: var(--step-2);
-    font-weight: 600;
-
-    a {
-      color: inherit;
-      text-decoration: none;
-
-      &:hover,
-      &:focus-visible { color: var(--accent); }
-    }
-  }
-
-  .learn-path__note {
-    margin: 0 0 var(--space-3xs);
-    font-size: var(--step--1);
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-
-  .learn-path__items {
-    list-style: none;
-    margin: var(--space-2xs) 0 0;
-    padding: 0;
-
-    li {
-      margin: 0;
-      border-top: var(--rule-hairline);
-    }
-
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--tap);
-      font-size: var(--step--1);
-      text-decoration: none;
-      color: var(--ink);
-    }
-
-    span {
-      font-family: var(--font-mono);
-      font-size: var(--step--2);
-      color: var(--muted);
-    }
   }
 
   // ---------------------------------------------------------------------------

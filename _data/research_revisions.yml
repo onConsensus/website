@@ -68,3 +68,39 @@ practical-byzantine-fault-tolerance:
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _papers/practical-byzantine-fault-tolerance.md
+
+why-consensus-can-be-safe-yet-stop:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-why-consensus-can-be-safe-yet-stop.md
+
+making-reads-correct-in-a-replicated-system:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-making-reads-correct-in-a-replicated-system.md
+
+changing-membership-without-losing-agreement:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-changing-membership-without-losing-agreement.md
+
+what-a-quorum-certificate-proves:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-what-a-quorum-certificate-proves.md
+
+data-availability-and-light-clients:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-data-availability-and-light-clients.md
+
+transaction-ordering-mev-and-fairness:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-transaction-ordering-mev-and-fairness.md

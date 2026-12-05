@@ -91,9 +91,10 @@ sitemap: false
       {%- comment -%}
         Keep section headings outside the multicolumn boxes. Chromium can
         strand a column-spanning H2 at the page foot despite break-after:
-        avoid. The rendered heading and its IDs are preserved unchanged.
+        avoid. The chapter IDs remain unique across the combined edition.
       {%- endcomment -%}
-      {%- assign print_sections = p.content | split: '<h2' -%}
+      {%- capture chapter -%}{% include edition-body.html post=p %}{%- endcapture -%}
+      {%- assign print_sections = chapter | split: '<h2' -%}
       {%- for print_section in print_sections -%}
         {%- if forloop.first -%}
           <div class="broadsheet__article-body broadsheet__lead">{{ print_section }}</div>
@@ -110,7 +111,7 @@ sitemap: false
   {%- endfor -%}
 
   <footer class="broadsheet__colophon">
-    <p>© {{ _year }} On Consensus contributors. Released under {{ site.license.content }}. Set in Source Serif 4 and IBM Plex Mono. {{ _ym_label }} edition · build {{ site.github.build_revision | default: 'local' | slice: 0, 7 }} · <a href="{{ site.url }}">{{ site.url }}</a>.</p>
+    <p>© {{ _year }} On Consensus contributors. Released under {{ site.license.content }}. Set in Source Serif 4 and IBM Plex Mono. {{ _ym_label }} edition{% if site.github.build_revision %} · build {{ site.github.build_revision | slice: 0, 7 }}{% endif %} · <a href="{{ site.url }}">{{ site.url }}</a>.</p>
   </footer>
 
 </body>

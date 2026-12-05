@@ -119,7 +119,8 @@ jobs:
         run: |
           ruby scripts/build_podcast.rb
           ruby scripts/build_print.rb
-          bundle exec jekyll build
+          # Include the complete edition even when a PR is checked before its dateline.
+          bundle exec jekyll build --future
 
       - name: Determine target month
         id: m

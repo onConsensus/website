@@ -6,15 +6,15 @@ sitemap: true
 ---
 
 <p class="article__deck">
-  Every month, every On Consensus article published in that month is
-  typeset into a single four-column broadsheet PDF — masthead, table
-  of contents, drop caps, page numbers. Suitable for paper. Compiled
-  on the first of each month by GitHub Actions; reproducible
-  locally with <code>ruby scripts/build_print.rb &amp;&amp; bundle
-  exec jekyll build &amp;&amp; node scripts/render_print.js YYYY-MM</code>.
+  Read a month's articles in one edition. Open an edition and use your
+  browser's Print command to print a copy or save a PDF.
 </p>
 
 <ul class="print-archive">
-    <li><strong>April 2026</strong> &mdash; <a href="/print/2026-04.pdf" rel="external">PDF</a> · <a href="/print/2026-04/">view in browser</a></li>
-    <li><strong>March 2026</strong> &mdash; <a href="/print/2026-03.pdf" rel="external">PDF</a> · <a href="/print/2026-03/">view in browser</a></li>
+{%- assign pdf_file = site.static_files | where: 'path', '/print/2026-12.pdf' | first -%}
+<li><a href="{{ '/print/2026-12/' | relative_url }}">December 2026 edition</a>{% if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>Download PDF</a>{% endif %}</li>
+{%- assign pdf_file = site.static_files | where: 'path', '/print/2026-04.pdf' | first -%}
+<li><a href="{{ '/print/2026-04/' | relative_url }}">April 2026 edition</a>{% if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>Download PDF</a>{% endif %}</li>
+{%- assign pdf_file = site.static_files | where: 'path', '/print/2026-03.pdf' | first -%}
+<li><a href="{{ '/print/2026-03/' | relative_url }}">March 2026 edition</a>{% if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>Download PDF</a>{% endif %}</li>
   </ul>

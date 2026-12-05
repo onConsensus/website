@@ -1,24 +1,94 @@
 ---
-against-the-protocol-as-literature: []
+against-the-protocol-as-literature:
+- sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+  short: 8a1d1c8
+  date: '2026-12-04T23:50:36+00:00'
+  subject: Add six researched Guillaume Lauzier articles and deepen the learning library
+  url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+- sha: fe424ff183a28c9024fa4c5a1bf6e8ba11e129c0
+  short: fe424ff
+  date: '2026-12-03T15:43:32+01:00'
+  subject: Fix related-reading links to canonical article URLs
+  url: https://github.com/onConsensus/website/commit/fe424ff183a28c9024fa4c5a1bf6e8ba11e129c0
+- sha: 9a11adefe0855f22458808e50d50148e0ec9135c
+  short: 9a11ade
+  date: '2026-12-03T15:18:49+01:00'
+  subject: Expand protocol-reading article with sourced learning context
+  url: https://github.com/onConsensus/website/commit/9a11adefe0855f22458808e50d50148e0ec9135c
 folding-schemes-without-romance:
+- sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+  short: 8a1d1c8
+  date: '2026-12-04T23:50:36+00:00'
+  subject: Add six researched Guillaume Lauzier articles and deepen the learning library
+  url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+- sha: 40773c9bb315ed9bd5811bf7854f4773f317aac3
+  short: 40773c9
+  date: '2026-12-03T15:48:03+01:00'
+  subject: Enable mathematical typesetting for the folding guide
+  url: https://github.com/onConsensus/website/commit/40773c9bb315ed9bd5811bf7854f4773f317aac3
+- sha: 6d8d72f6913b8991e8fcfeca801ee22cc61f1968
+  short: 6d8d72f
+  date: '2026-12-03T15:19:55+01:00'
+  subject: Research and expand folding-schemes-without-romance
+  url: https://github.com/onConsensus/website/commit/6d8d72f6913b8991e8fcfeca801ee22cc61f1968
 - sha: b5ad1817d6991915041df3dd90d4b22a82fb32eb
   short: b5ad181
   date: '2026-05-02T21:07:42Z'
   subject: 'Task #6 — Reading experience polish.'
   url: https://github.com/onConsensus/website/commit/b5ad1817d6991915041df3dd90d4b22a82fb32eb
 postmortem-shadow-fork-of-march-third:
+- sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+  short: 8a1d1c8
+  date: '2026-12-04T23:50:36+00:00'
+  subject: Add six researched Guillaume Lauzier articles and deepen the learning library
+  url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+- sha: 455c18fb1011e22917bba8d3af23c065c92d58f1
+  short: 455c18f
+  date: '2026-12-03T15:43:42+01:00'
+  subject: Link directly to the public disclosure background section
+  url: https://github.com/onConsensus/website/commit/455c18fb1011e22917bba8d3af23c065c92d58f1
+- sha: c7edf28009b0f07c807833fca3c654e00651f58b
+  short: c7edf28
+  date: '2026-12-03T15:20:06+01:00'
+  subject: Research and expand postmortem-shadow-fork-of-march-third
+  url: https://github.com/onConsensus/website/commit/c7edf28009b0f07c807833fca3c654e00651f58b
 - sha: b5ad1817d6991915041df3dd90d4b22a82fb32eb
   short: b5ad181
   date: '2026-05-02T21:07:42Z'
   subject: 'Task #6 — Reading experience polish.'
   url: https://github.com/onConsensus/website/commit/b5ad1817d6991915041df3dd90d4b22a82fb32eb
 prover-markets-against-themselves:
+- sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+  short: 8a1d1c8
+  date: '2026-12-04T23:50:36+00:00'
+  subject: Add six researched Guillaume Lauzier articles and deepen the learning library
+  url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+- sha: 54c1058b7ad6ccd6b3aa73631ffc7de5de3b9a1e
+  short: 54c1058
+  date: '2026-12-03T15:48:13+01:00'
+  subject: Enable mathematical typesetting for the prover-market guide
+  url: https://github.com/onConsensus/website/commit/54c1058b7ad6ccd6b3aa73631ffc7de5de3b9a1e
+- sha: de2b72fa2eec1817f8e8b7bcc46cb2f2b2e11f1b
+  short: de2b72f
+  date: '2026-12-03T15:20:43+01:00'
+  subject: Research and expand prover-markets-against-themselves
+  url: https://github.com/onConsensus/website/commit/de2b72fa2eec1817f8e8b7bcc46cb2f2b2e11f1b
 - sha: b5ad1817d6991915041df3dd90d4b22a82fb32eb
   short: b5ad181
   date: '2026-05-02T21:07:42Z'
   subject: 'Task #6 — Reading experience polish.'
   url: https://github.com/onConsensus/website/commit/b5ad1817d6991915041df3dd90d4b22a82fb32eb
 quiet-violence-of-emergency-multisigs:
+- sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+  short: 8a1d1c8
+  date: '2026-12-04T23:50:36+00:00'
+  subject: Add six researched Guillaume Lauzier articles and deepen the learning library
+  url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+- sha: bac0207c32ecd4f50df80fb7c7e2c1c3ee7f26d1
+  short: bac0207
+  date: '2026-12-03T15:20:53+01:00'
+  subject: Research and expand quiet-violence-of-emergency-multisigs
+  url: https://github.com/onConsensus/website/commit/bac0207c32ecd4f50df80fb7c7e2c1c3ee7f26d1
 - sha: 87095e924d8408c75e0a2335388c9994dd8ec756
   short: 87095e9
   date: '2026-05-02T21:46:40Z'
@@ -30,9 +100,30 @@ quiet-violence-of-emergency-multisigs:
   subject: 'Task #6 — Reading experience polish.'
   url: https://github.com/onConsensus/website/commit/b5ad1817d6991915041df3dd90d4b22a82fb32eb
 on-the-wire-april-twenty-ninth:
+- sha: 8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+  short: 8a1d1c8
+  date: '2026-12-04T23:50:36+00:00'
+  subject: Add six researched Guillaume Lauzier articles and deepen the learning library
+  url: https://github.com/onConsensus/website/commit/8a1d1c846add76b9f8f683d9f3b6382b0c09677b
+- sha: 3ada04f57d7ca48d72efa55ed026a099c646ca51
+  short: 3ada04f
+  date: '2026-12-03T15:44:09+01:00'
+  subject: Correct briefing links to canonical article routes
+  url: https://github.com/onConsensus/website/commit/3ada04f57d7ca48d72efa55ed026a099c646ca51
+- sha: c02e12f6ab6dc881ed7581596ea6072d5c645e2e
+  short: c02e12f
+  date: '2026-12-03T15:21:25+01:00'
+  subject: Expand on-the-wire-april-twenty-ninth with research context
+  url: https://github.com/onConsensus/website/commit/c02e12f6ab6dc881ed7581596ea6072d5c645e2e
 - sha: 04b0a3a7ea04a4adcce3144ba9210d61b9c6995b
   short: 04b0a3a
   date: '2026-05-03T08:47:28Z'
   subject: Expand Vale house-style linter to cover L1/L2/L3 and TVL conventions
   url: https://github.com/onConsensus/website/commit/04b0a3a7ea04a4adcce3144ba9210d61b9c6995b
 coordination-disclosure-window: []
+changing-membership-without-losing-agreement: []
+data-availability-and-light-clients: []
+making-reads-correct-in-a-replicated-system: []
+transaction-ordering-mev-and-fairness: []
+what-a-quorum-certificate-proves: []
+why-consensus-can-be-safe-yet-stop: []

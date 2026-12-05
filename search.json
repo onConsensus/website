@@ -1,64 +1,67 @@
 ---
-# search.json — flat JSON index consumed by /js/search.js (Lunr in the browser).
-# One record per post. Generated at build time so search works on a static host
-# (GitHub Pages) with no server. Keep this in sync with the Lunr field set in
-# /js/search.js.
 layout: null
 permalink: /search.json
 ---
-[
-{%- comment -%}
-  Search index excludes currently-embargoed posts (both content and
-  even the title — the seal page at the canonical URL is the only
-  public surface while the gates hold). Posts auto-reappear once
-  their deadline passes; see `_includes/visible-posts.html`.
-{%- endcomment -%}
+{%- comment -%}Use the same publication gate as the archive. Glossary entries and public reads share the client-side index.{%- endcomment -%}
 {% include visible-posts.html %}
-{%- comment -%}
-  `type` and `desk` drive the filters on /search/ (`in=<desk slug>` or
-  `in=papers`). Papers are annotations of external literature, so they are
-  indexed with their annotator as `author` and their deck as excerpt.
-{%- endcomment -%}
-{%- assign search_papers = site.papers | sort: "year" -%}
-{%- for post in visible_posts -%}
-  {%- assign author = site.authors | where: "slug", post.author | first -%}
-  {%- assign author_name = author.name | default: post.author | default: "" -%}
-  {%- assign section_obj = site.data.sections | where: "slug", post.section | first -%}
-  {%- assign section_title = section_obj.title | default: post.section | default: "" -%}
-  {%- assign art = site.data.article_images[post.slug] -%}
-  {%- capture excerpt_raw -%}
-    {%- if post.excerpt -%}{{ post.excerpt }}{%- else -%}{{ post.content | strip_html | normalize_whitespace | truncatewords: 40 }}{%- endif -%}
-  {%- endcapture -%}
+{%- assign ordered_papers = site.papers | sort: 'year' -%}
+{%- assign search_readings = visible_posts | concat: ordered_papers -%}
+[
+{%- for reading in search_readings -%}
+  {%- assign topics = site.data.learning_topics[reading.slug] -%}
+  {%- assign art = site.data.article_images[reading.slug] -%}
+  {%- assign byline = reading.author | default: reading.annotator -%}
+  {%- assign author = site.authors | where: 'slug', byline | first -%}
+  {%- assign date_value = reading.date -%}
+  {%- if reading.collection == 'papers' -%}
+    {%- assign record_type = 'paper' -%}
+    {%- assign desk = 'papers' -%}
+    {%- assign desk_name = 'Papers' -%}
+    {%- assign date_value = reading.annotated -%}
+    {%- assign date_label = reading.year | append: '' -%}
+    {%- assign summary = reading.deck -%}
+  {%- else -%}
+    {%- assign record_type = 'article' -%}
+    {%- assign desk = reading.section -%}
+    {%- assign section = site.data.sections | where: 'slug', desk | first -%}
+    {%- assign desk_name = section.title | default: desk -%}
+    {%- assign date_label = date_value | date: '%-d %B %Y' -%}
+    {%- assign summary = reading.excerpt -%}
+    {%- unless summary -%}{%- assign summary = reading.content | strip_html | normalize_whitespace | truncatewords: 40 -%}{%- endunless -%}
+  {%- endif -%}
+  {% include reading-terms.html reading=reading %}
+  {%- capture concept_names -%}{%- for slug in reading_term_slugs -%}{{ site.data.glossary[slug].display }} {% endfor -%}{%- endcapture -%}
+  {%- unless forloop.first -%},{%- endunless -%}
   {
-    "type":    "article",
-    "title":   {{ post.title    | strip_html | normalize_whitespace | jsonify }},
-    "url":     {{ post.url      | relative_url | jsonify }},
-    "section": {{ section_title | jsonify }},
-    "section_slug": {{ post.section | default: "" | jsonify }},
-    "author":  {{ author_name   | jsonify }},
-    "date":    {{ post.date     | date: "%Y-%m-%d" | jsonify }},
-    "date_long": {{ post.date   | date: "%-d %B %Y" | jsonify }},
-    "excerpt": {{ excerpt_raw   | strip_html | normalize_whitespace | jsonify }},
+    "type": {{ record_type | jsonify }},
+    "title": {{ reading.title | strip_html | normalize_whitespace | jsonify }},
+    "url": {{ reading.url | relative_url | jsonify }},
+    "section": {{ desk_name | jsonify }},
+    "section_slug": {{ desk | jsonify }},
+    "author": {{ author.name | default: byline | jsonify }},
+    "paper_authors": {{ reading.paper_authors | join: ', ' | jsonify }},
+    "date": {{ date_value | date: '%Y-%m-%d' | jsonify }},
+    "date_long": {{ date_label | jsonify }},
+    "excerpt": {{ summary | strip_html | normalize_whitespace | jsonify }},
     "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
-    "tags":    {{ post.tags     | default: empty | jsonify }}
-  }{%- unless forloop.last and search_papers.size == 0 -%},{%- endunless -%}
+    "tags": {{ reading.tags | jsonify }},
+    "label": {{ topics.label | jsonify }},
+    "keywords": {{ topics.keywords | append: ' ' | append: concept_names | normalize_whitespace | jsonify }},
+    "sections": {% include search-sections.json reading=reading %}
+  }
 {%- endfor -%}
-{%- for paper in search_papers -%}
-  {%- assign annotator = site.authors | where: "slug", paper.annotator | first -%}
-  {%- assign art = site.data.article_images[paper.slug] -%}
+{%- assign glossary_terms = site.data.glossary | sort -%}
+{%- for pair in glossary_terms -%}
+  {%- assign term = pair[1] -%}
+  {%- if search_readings.size > 0 or forloop.first == false -%},{%- endif -%}
   {
-    "type":    "paper",
-    "title":   {{ paper.title | strip_html | normalize_whitespace | jsonify }},
-    "url":     {{ paper.url | relative_url | jsonify }},
-    "section": "Papers",
-    "section_slug": "papers",
-    "author":  {{ annotator.name | default: "" | jsonify }},
-    "paper_authors": {{ paper.paper_authors | default: empty | join: ", " | jsonify }},
-    "date":    {{ paper.annotated | date: "%Y-%m-%d" | jsonify }},
-    "date_long": {% if paper.year %}{{ paper.year | append: "" | jsonify }}{% else %}""{% endif %},
-    "excerpt": {{ paper.deck | default: "" | strip_html | normalize_whitespace | jsonify }},
-    "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
-    "tags":    {{ paper.tags | default: empty | jsonify }}
-  }{%- unless forloop.last -%},{%- endunless -%}
+    "type": "definition",
+    "title": {{ term.display | jsonify }},
+    "url": {{ '/glossary/' | append: pair[0] | append: '/' | relative_url | jsonify }},
+    "section": "Glossary",
+    "section_slug": "glossary",
+    "excerpt": {{ term.definition | normalize_whitespace | jsonify }},
+    "aliases": {{ term.aliases | jsonify }}
+  }
 {%- endfor -%}
 ]

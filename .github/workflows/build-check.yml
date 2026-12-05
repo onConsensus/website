@@ -46,6 +46,14 @@ jobs:
       - name: Install htmlproofer
         run: gem install html-proofer --version "~> 5.0"
 
+      - name: Set up Node for offline EPUB equations
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Test accessible EPUB equations and source fidelity
+        run: bundle exec ruby scripts/test_epub_math.rb
+
       - name: Generate article changelog from git
         run: ruby scripts/build_changelog.rb
 
@@ -109,18 +117,6 @@ jobs:
         run: bundle exec jekyll build --trace
 
       - name: Run htmlproofer on _site/
-        # The ignored `/print/*.pdf` and `/lists/*.pdf` URLs are real links to
-        # real artifacts — they are just not built *here*. The monthly print
-        # PDFs come from `broadsheet.yml` (build_print.rb + a Playwright render)
-        # and the list bundles from `list-bundles.yml`; neither runs in
-        # build-check, which is a fast compile-and-lint gate. Without these
-        # ignores htmlproofer flags seven post footers and the /print/ index
-        # for files that only ever exist in the deploy artifact.
-        #
-        # This surfaced only once the generator step above was fixed to run
-        # under `bundle exec`: before that, build-check died at
-        # `build_list_bundles.rb` and never reached htmlproofer at all.
-        #
         # The flag set is html-proofer 5.x. The step previously passed
         # `--check-html`, `--check-img-http` and `--check-opengraph`, which are
         # 3.x/4.x spellings that 5.x rejects outright:
@@ -148,5 +144,5 @@ jobs:
             --allow-missing-href \
             --ignore-empty-alt \
             --ignore-missing-alt \
-            --ignore-urls "/^https:\/\/onconsensus\.com/,/example\.(com|org)/,/^npub1/,/^\/print\/.*\.pdf$/,/^\/lists\/.*\.(pdf|epub)$/" \
+            --ignore-urls "/^https:\/\/onconsensus\.com/,/example\.(com|org)/,/^npub1/" \
             --ignore-files "/_site\/admin\//"

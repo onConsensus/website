@@ -1,0 +1,18 @@
+{%- comment -%}Publish the rendered section IDs verbatim so search can link to a matching lesson.{%- endcomment -%}
+{%- assign _search_html = include.reading.content -%}
+{%- unless _search_html contains '<h2' -%}
+  {%- assign _search_html = _search_html | markdownify -%}
+{%- endunless -%}
+{%- assign _search_parts = _search_html | split: '<h2' -%}
+{%- assign _first_section = true -%}
+[
+{%- for _part in _search_parts offset: 1 -%}
+  {%- assign _open = _part | split: '>' | first -%}
+  {%- unless _open contains ' id="' -%}{%- continue -%}{%- endunless -%}
+  {%- assign _id = _open | split: ' id="' | last | split: '"' | first -%}
+  {%- assign _text = _part | split: '</h2>' | first | prepend: '<h2' | append: '</h2>' | strip_html | normalize_whitespace -%}
+  {%- unless _first_section -%},{%- endunless -%}
+  {"id":{{ _id | jsonify }},"title":{{ _text | jsonify }}}
+  {%- assign _first_section = false -%}
+{%- endfor -%}
+]

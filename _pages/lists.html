@@ -25,6 +25,7 @@ sitemap: true
     <ol class="lists-archive__list">
       {%- assign sorted_lists = site.lists | sort: "last_revised" | reverse -%}
       {%- for list in sorted_lists -%}
+        {% include axis-posts.html axis="list" axis_value=list.slug %}
         {%- assign curator = site.authors | where: "slug", list.curator | first -%}
         <li class="lists-archive__entry">
           <article class="list-card">
@@ -32,14 +33,14 @@ sitemap: true
               <a href="{{ list.url | relative_url }}">{{ list.title }}</a>
             </h2>
             {%- if list.description -%}
-              <p class="list-card__deck">{{ list.description | strip_newlines }}</p>
+              <p class="list-card__deck">{{ list.description | strip }}</p>
             {%- endif -%}
             <p class="list-card__meta">
               {%- if curator -%}
                 Curated by
                 <a href="{{ curator.url | relative_url }}">{{ curator.name }}</a> ·
               {%- endif -%}
-              {{ list.entries.size }} entr{% if list.entries.size == 1 %}y{% else %}ies{% endif -%}
+              {{ axis_posts.size }} entr{% if axis_posts.size == 1 %}y{% else %}ies{% endif -%}
               {%- if list.last_revised -%}
                 · revised <time datetime="{{ list.last_revised }}">{{ list.last_revised | date: "%-d %B %Y" }}</time>
               {%- endif -%}

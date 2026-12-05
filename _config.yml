@@ -197,6 +197,31 @@ defaults:
     values:
       image: "/images/articles/raft.jpg"
 
+  - scope:
+      path: "_posts/2026-12-04-why-consensus-can-be-safe-yet-stop.md"
+    values:
+      image: "/images/articles/consensus-liveness.jpg"
+  - scope:
+      path: "_posts/2026-12-04-making-reads-correct-in-a-replicated-system.md"
+    values:
+      image: "/images/articles/correct-reads.jpg"
+  - scope:
+      path: "_posts/2026-12-04-changing-membership-without-losing-agreement.md"
+    values:
+      image: "/images/articles/membership-changes.jpg"
+  - scope:
+      path: "_posts/2026-12-04-what-a-quorum-certificate-proves.md"
+    values:
+      image: "/images/articles/quorum-certificates.jpg"
+  - scope:
+      path: "_posts/2026-12-04-data-availability-and-light-clients.md"
+    values:
+      image: "/images/articles/data-availability.jpg"
+  - scope:
+      path: "_posts/2026-12-04-transaction-ordering-mev-and-fairness.md"
+    values:
+      image: "/images/articles/transaction-ordering.jpg"
+
 
 #-------------------------------
 # Sections (the editorial taxonomy)
