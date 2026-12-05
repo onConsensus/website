@@ -1,20 +1,35 @@
 ---
 layout: default
 ---
+{%- assign heading = nil -%}
+{%- assign body = content | strip -%}
+{%- assign prefix = body | slice: 0, 3 -%}
+{%- if prefix == '<h1' -%}
+  {%- assign heading = body | split: '</h1>' | first | append: '</h1>' -%}
+  {%- assign body = body | remove_first: heading -%}
+{%- endif -%}
 <article class="page-article container container--measure">
 
+  {%- if page.title or heading -%}
   <header class="page-article__head">
     {%- if page.kicker -%}
       <p class="page-article__kicker">{{ page.kicker }}</p>
+    {%- else -%}
+      <p class="page-article__kicker">On Consensus</p>
     {%- endif -%}
-    <h1 class="page-article__title article__title">{{ page.title | escape }}</h1>
+    {%- if heading -%}
+      {{ heading }}
+    {%- else -%}
+      <h1 class="page-article__title article__title">{{ page.title | escape }}</h1>
+    {%- endif -%}
     {%- if page.description -%}
       <p class="page-article__deck article__deck">{{ page.description }}</p>
     {%- endif -%}
   </header>
+  {%- endif -%}
 
   <div class="page-article__body article__body">
-    {{ content }}
+    {{ body }}
   </div>
 
 </article>

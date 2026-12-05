@@ -97,6 +97,18 @@ For the full architectural picture, read `replit.md`.
    Include the related issue, affected routes, screenshots and checks run.
    Return the GitHub PR URL with the handoff so reviewers can open the diff.
 
+### Check the reading layout
+
+After a production build, run `node tests/mobile/check_publication.js`
+with the same Playwright setup as the mobile suite. It discovers routes
+from the built site and checks for a single main heading and page overflow
+at 320, 768 and 1,440 px. On articles it measures the headline, first prose
+paragraph and body, and checks separation from the contents rail.
+The reported article also runs across breakpoints with scripts enabled
+and disabled, with a legacy grid stylesheet, and with the dark theme.
+To replay the historical stylesheet, set `OLD_CSS` to the path of a
+compiled pre-edition main.css. `CHROMIUM_PATH` can select a local browser.
+
 ### When a finished design cannot push
 
 The design chat and the Code checkout can have different GitHub access.

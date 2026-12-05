@@ -25,6 +25,7 @@ layout: default
         <p class="author-head__bio">{{ page.bio | normalize_whitespace }}</p>
       {%- endif -%}
       {%- if author_posts.size > 0 -%}
+        <p class="author-head__jump"><a href="#published-work">Browse {{ author_posts.size }} published article{% if author_posts.size != 1 %}s{% endif %} ↓</a></p>
         {%- capture _author_feed_base -%}/authors/{{ page.slug }}/{%- endcapture -%}
         {% include feed-icons.html base=_author_feed_base label=page.name %}
       {%- endif -%}
@@ -97,7 +98,7 @@ layout: default
   {%- endif -%}
 
   {%- if author_posts.size > 0 -%}
-    <section class="author-archive__posts">
+    <section class="author-archive__posts" id="published-work">
       <h2 class="author-archive__posts-heading">
         {{ author_posts.size }} article{% if author_posts.size != 1 %}s{% endif %} by {{ page.name }}
       </h2>

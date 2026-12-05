@@ -1,31 +1,29 @@
 ---
 layout: page
 title: Contact
+kicker: Correspondence
+description: Write to the editorial desk with a question, a source, or feedback about the publication.
 permalink: /contact/
-image: '/images/h4.png'
 ---
 
 <div class="form-box">
-  <div class="contact-head">
-  {% if site.data.settings.contact.description %}
-    <p class="contact-description">{{site.data.settings.contact.description}}</p>
-  {% endif %}
-  </div>
-  <form class="form" action="https://formspree.io/f/xqazkezo" method="POST">
+  <p class="form__note">For a proposed article, read the <a href="{{ '/contribute/' | relative_url }}">pitch guidelines</a>. To suggest a correction, include the article title and the passage in question.</p>
+  <form class="form" action="https://formspree.io/f/xqazkezo" method="POST" aria-label="Contact the editorial desk">
     <div class="form__group">
-      <label class="form__label visually-hidden" for="form-name">Your Name</label>
-      <input class="form__input" id="form-name" type="text" name="name" placeholder="Your name..." required>
+      <label for="form-name">Your name</label>
+      <input id="form-name" type="text" name="name" autocomplete="name" required>
     </div>
     <div class="form__group">
-      <label class="form__label visually-hidden" for="form-email">Your Email</label>
-      <input class="form__input" id="form-email" type="email" name="_replyto" placeholder="Your email..." required>
+      <label for="form-email">Email for our reply</label>
+      <input id="form-email" type="email" name="_replyto" autocomplete="email" required>
     </div>
-    <div class="form__group">
-      <label class="form__label visually-hidden" for="form-text">Your Message</label>
-      <textarea class="form__input" id="form-text" name="text" rows="4" placeholder="Your message..." required></textarea>
+    <div class="form__group form__group--full">
+      <label for="form-text">Message</label>
+      <textarea id="form-text" name="text" rows="5" required></textarea>
     </div>
-    <div class="form__group">
-      <button class="button button--big" type="submit">Send Message</button>
+    <div class="form__group form__group--full">
+      <p class="form__note">All three fields are required. Formspree processes your message.</p>
+      <button type="submit">Send message <span aria-hidden="true">→</span></button>
     </div>
   </form>
 </div>

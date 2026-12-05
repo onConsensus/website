@@ -51,6 +51,7 @@
 // 5 — Modes & utilities (must remain last for cascade reasons)
 @import "mobile";          // phone layout for home, article, search (< 48em)
 @import "edition";         // reading-edition front page + article status cluster (audit #36)
+@import "publication";     // shared reading and directory layouts
 @import "dark";            // prefers-color-scheme + [data-theme="dark"]
 @import "print";           // print-only overrides
 @import "utilities";       // single-purpose helpers

@@ -300,24 +300,31 @@
   }
 })();
 
-// Move the same contents disclosure between the text and the left margin.
+// The static document owns placement. Only adjust the initial disclosure at each breakpoint.
 (function () {
   var frame = document.querySelector('.edition-reader');
   if (!frame) return;
-  var nav = frame.querySelector('.reading__body > .article-contents');
+  var nav = frame.querySelector(':scope > .article-contents');
   if (nav) {
-    var spot = document.createComment('contents');
-    nav.before(spot);
-    var desktop = matchMedia('(min-width: 72em)');
+    var desktop = matchMedia('(min-width: 60em)');
+    var details = nav.querySelector('details');
     function position() {
-      if (desktop.matches) frame.prepend(nav);
-      else spot.after(nav);
-      nav.querySelector('details').open = desktop.matches;
+      if (!desktop.matches && nav.contains(document.activeElement)) return;
+      details.open = desktop.matches;
     }
     desktop.addEventListener('change', position);
     position();
     var sections = Array.from(nav.querySelectorAll('a')).map(function (a) {
       return [a, document.getElementById(decodeURIComponent(a.hash.slice(1)))];
+    });
+    sections.forEach(function (pair) {
+      pair[0].addEventListener('click', function (event) {
+        if (!pair[1] || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        // Preserve the ordinary fragment and make the destination available to keyboard readers.
+        if (!pair[1].hasAttribute('tabindex')) pair[1].tabIndex = -1;
+        pair[1].focus({preventScroll: true});
+        if (!desktop.matches) details.open = false;
+      });
     });
     var pending = false;
     function locate() {
@@ -384,13 +391,8 @@
     note.onkeydown = function (e) { if (e.key === 'Escape') close(true); };
     panel.append(note);
     origin.after(panel);
-    align();
     a.setAttribute('aria-expanded','true');
     note.focus();
   });
-  function align() {
-    if (panel) panel.style.setProperty('--note-offset', (active.getBoundingClientRect().top - panel.getBoundingClientRect().top)+'px');
-  }
-  window.addEventListener('resize', align);
   window.addEventListener('hashchange', function () { close(false); });
 })();

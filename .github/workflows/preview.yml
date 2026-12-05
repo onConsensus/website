@@ -92,6 +92,31 @@ jobs:
           path: _site
           retention-days: 7
 
+  publication:
+    name: Check publication layouts
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the pinned browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Check article widths, navigation and directory layouts
+        run: node tests/mobile/check_publication.js
+
   deploy:
     name: Deploy preview to Cloudflare Pages
     needs: build
