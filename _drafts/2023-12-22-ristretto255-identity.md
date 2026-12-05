@@ -37,6 +37,12 @@ Appendix A of the RFC supplies the bytes for successive multiples of the generat
 
 There are two ways to reproduce the last line. Give a group library the published encoding of G, add G to itself, then add G again. Or ask the library to multiply its canonical generator by the scalar three. In a check using libsodium, both routes produced the full published encoding. Subtracting G from itself also returned 32 zero bytes. The specification gives decaf448 its own generator, its own arithmetic and 56-byte encodings. A peer therefore needs to know which group the protocol selected before it interprets incoming bytes.[^vectors][^group]
 
+### What changes for decaf448?
+
+A developer supporting the companion group can apply the same checks with a different set of fixtures. The decaf448 identity serializes to **56 zero bytes**. Its canonical generator is easy to recognize. Its encoding consists of 28 copies of the byte `66`, followed by 28 copies of `33`, in hexadecimal. Its double begins with `c898eb4f`. Appendix B publishes all 56 bytes of each vector. A test that sends the 32-byte ristretto255 identity to a decaf448 decoder must fail on length before it reaches any protocol-level identity check.[^decaf-vectors]
+
+There is also a numerical boundary that length alone cannot test. Decaf448 represents a field element as a little-endian integer. Give its decoder the 56-byte representation of the field modulus, 2<sup>448</sup> − 2<sup>224</sup> − 1. The integer has the correct width but lies outside the permitted range. A decoder that simply reduced it modulo the field prime would convert it to zero and erase the distinction between this invalid encoding and the canonical identity. The specification checks the range before performing the group arithmetic.[^decaf-vectors]
+
 Canonical encoding matters even when no one is trying to keep a group element secret. Imagine two implementations building a transcript of the same conversation. Each hashes the group elements in order along with the rest of the transcript. If they hash the internal coordinates above, their inputs differ even though the participants agreed on the mathematical value. Encoding the element first gives them identical input for that field. They still need to agree on the order of fields and how to distinguish one field from the next. The group settles one of those decisions for them.[^encoding]
 
 ## What the receiver still has to decide
@@ -53,3 +59,4 @@ For anyone comparing two implementations of the December 2023 specifications, th
 [^encoding]: De Valence et al., [RFC 9496, §§4.3.2–4.3.3](https://www.rfc-editor.org/rfc/rfc9496.html#section-4.3.2). The two-representative calculation evaluates those formulas in the field of integers modulo 2<sup>255</sup> − 19.
 [^vectors]: De Valence et al., [RFC 9496, Appendix A](https://www.rfc-editor.org/rfc/rfc9496.html#appendix-A), especially the generator multiples in A.1 and the invalid encodings in A.2. The article’s independent check used libsodium 1.0.18 for group operations on public inputs.
 [^oprf]: Alex Davidson et al., [RFC 9497, §§2.1, 3.3 and 4.1](https://www.rfc-editor.org/rfc/rfc9497.html#section-4.1), December 2023. The ristretto255 suite uses SHA-512 and adds an identity check when deserializing a group element.
+[^decaf-vectors]: RFC 9496, [§5.3.1, decaf448 decoding](https://www.rfc-editor.org/rfc/rfc9496.html#section-5.3.1) and [Appendix B, decaf448 test vectors](https://www.rfc-editor.org/rfc/rfc9496.html#appendix-B), December 2023.
