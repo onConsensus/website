@@ -341,3 +341,29 @@
   .edition-note, .edition-tools { display: none; }
   .edition-review > :not(summary) { display: block; }
 }
+
+// Keep the large name on the front and a small identifying strip on records.
+@media screen and (min-width: 48em) {
+  .masthead .masthead__inner { gap: .4rem; }
+  .masthead--home .masthead__tagline { margin-bottom: .25rem; }
+  .masthead--home .masthead__nav { margin-top: .4rem; }
+  .masthead--interior .masthead__inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 1.5rem;
+  }
+  .masthead.masthead--interior .masthead__wordmark {
+    grid-column: 1; grid-row: 1; text-align: left;
+    font-size: 1.8rem; margin: 0;
+  }
+  .masthead--interior .masthead__dateline {
+    grid-column: 2; grid-row: 1; border: 0;
+  }
+  .masthead--interior .masthead__nav { grid-column: 1 / -1; }
+  .masthead .masthead__library-panel { right: 0; left: auto; }
+}
+@media screen and (min-width: 64em) {
+  .home__front { column-gap: 1.8rem; grid-template-columns: minmax(0,1fr) 19rem; }
+  .home__front .card--lead { grid-template-columns: minmax(0,1.25fr) minmax(0,.85fr); gap: 1.5rem; }
+}
+.verify-records__table code { display: block; max-width: 18ch; overflow-wrap: anywhere; }

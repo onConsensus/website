@@ -15,9 +15,9 @@ correct. Read the status attached to each record before relying on it.
 ## Records on file {#records}
 
 Each published article's current source digest and proof status. The
-digest identifies the complete Markdown source, frontmatter included; the
-source file link opens the repository's current copy, which you can hash
-and compare. The full method is under [Timestamps](#timestamps) below.
+digest identifies the complete Markdown source, including its frontmatter.
+The source link points to the build revision when available, or to the default
+branch otherwise. Hash the linked file and compare its digest with the record. The full method is under [Timestamps](#timestamps) below.
 
 {% include verify-records.html %}
 

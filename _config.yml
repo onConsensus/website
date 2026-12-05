@@ -90,7 +90,7 @@ collections:
     permalink: /:name
   series:
     output: true
-    permalink: /series/:name
+    permalink: /series/:name/
   lists:
     output: true
     permalink: /lists/:name/

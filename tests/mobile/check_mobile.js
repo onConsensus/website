@@ -456,6 +456,38 @@ async function px(page, selector, prop) {
     check(await marker.evaluate(e=>e===document.activeElement) && !await note.count(),width+' returns focus to sentence');
     await marker.press('Enter'); await page.keyboard.press('Escape');
     check(await marker.evaluate(e=>e===document.activeElement),width+' escape restores citation');
+    check(await page.locator('.continue a[href*="in-search-of-an-understandable"]').count()>0,width+' next reading is an actual paper');
+    await go('/search/?q=BN254&in=glossary');
+    const term=page.locator('.search__hit-link').first();
+    await term.waitFor();
+    check((await term.getAttribute('href')).endsWith('/glossary/bn254/'),width+' glossary term resolved');
+    await capture('search');
+    await term.click();
+    check(/BN254/i.test(await page.locator('h1').first().innerText()),width+' glossary destination');
+    await page.goBack();
+    await term.waitFor();
+    check((await page.locator('#search-input').inputValue())==='BN254' && new URL(page.url()).searchParams.get('in')==='glossary',width+' Back retains query and filter');
+    await go('/papers/paxos-made-simple/');
+    const paper=page.locator('.paper__read-link');
+    check(/^https?:/.test(await paper.getAttribute('href')),width+' original paper linked');
+    check((await paper.boundingBox()).y < (await page.locator('.paper__notes').boundingBox()).y,width+' original precedes notes');
+    await capture('paper');
+    await go('/feed/');
+    const publicRows=page.locator('.feed-archive__rows');
+    check(await publicRows.locator('a').count()>0,width+' archive shows public rows');
+    const held=await page.locator('.feed-archive__held-item a').evaluateAll(links=>links.map(a=>a.pathname));
+    const records=await (await page.request.get(BASE+'/search.json')).json();
+    const publicLinks=await publicRows.locator('a').evaluateAll(links=>links.map(a=>a.pathname));
+    check(!held.some(h=>publicLinks.includes(h)||records.some(r=>r.url===h)),width+' held entries separate from public rows and search');
+    if(width===390) {
+      for (const route of ['/verify/','/authors/k-arnaud/disclosures/','/authors/m-vellum/disclosures/','/authors/r-okafor/disclosures/',
+        '/print/2026-03/','/print/2026-04/','/series/notes-on-rollup-centralization/','/corrections/','/podcast/','/contribute/']) {
+        const response=await page.request.get(BASE+route);
+        check(response.ok() && /<h1[ >]/i.test(await response.text()),'record route '+route);
+      }
+      const redirect=await (await page.request.get(BASE+'/submit/')).text();
+      check(redirect.includes('/contribute/'),'submit redirects to contribution path');
+    }
     await page.close();
   }
   {

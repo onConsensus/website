@@ -21,7 +21,7 @@
     {%- if ts.proof_hash_checked and ts.proof_sha256 == ts.sha256 and ts.ots_present -%}{%- assign proof_matches = true -%}{%- endif -%}
     <tr>
       <th scope="row"><a href="{{ post.url | relative_url }}">{{ post.title }}</a></th>
-      <td><code title="{{ ts.sha256 | escape }}">{{ ts.sha256 | slice: 0, 16 }}…</code></td>
+      <td><code>{{ ts.sha256 | escape }}</code></td>
       <td>
         {%- if ts.status == 'verified' and proof_matches and ts.block_height -%}Verified against Bitcoin block {{ ts.block_height }}
         {%- elsif ts.status == 'stale' -%}Earlier revision's proof retained
@@ -33,7 +33,7 @@
       </td>
       <td>
         {%- if proof_matches -%}<a href="{{ ts.ots_path | relative_url }}" download>.ots proof</a> · {% endif -%}
-        <a href="https://github.com/{{ site.repository }}/blob/main/{{ post.path }}" rel="external">Source file</a>
+        <a href="https://github.com/{{ site.repository }}/blob/{{ site.github.build_revision | default: 'main' }}/{{ post.path }}" rel="external">Source file</a>
       </td>
     </tr>
   {%- endfor -%}

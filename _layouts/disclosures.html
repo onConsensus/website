@@ -33,11 +33,11 @@ layout: default
       </div>
       <div>
         <dt>Source</dt>
-        <dd><a href="https://github.com/{{ site.repository }}/blob/main/_authors/{{ author.slug }}.md" rel="external"><code>_authors/{{ author.slug }}.md</code></a></dd>
+        <dd><a href="https://github.com/{{ site.repository }}/blob/{{ site.github.build_revision | default: 'main' }}/_authors/{{ author.slug }}.md" rel="external"><code>_authors/{{ author.slug }}.md</code></a></dd>
       </div>
       <div>
         <dt>Revisions</dt>
-        <dd><a href="https://github.com/{{ site.repository }}/commits/main/_authors/{{ author.slug }}.md" rel="external">Git history of this record</a></dd>
+        <dd><a href="https://github.com/{{ site.repository }}/commits/{{ site.github.build_revision | default: 'main' }}/_authors/{{ author.slug }}.md" rel="external">Git history of this record</a></dd>
       </div>
     </dl>
     <p class="disclosures-page__meta">

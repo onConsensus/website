@@ -1,4 +1,5 @@
 ---
+redirect_from: /series/notes-on-rollup-centralization.html
 title: "Notes on Rollup Centralization"
 slug: notes-on-rollup-centralization
 description: |
