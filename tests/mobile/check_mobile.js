@@ -121,7 +121,8 @@ async function px(page, selector, prop) {
   return page.$eval(selector, (el, p) => parseFloat(getComputedStyle(el)[p]), prop);
 }
 
-(async () => {
+module.exports = {serveSite, chromium};
+if (require.main === module) (async () => {
   let server = null;
   if (!BASE) {
     server = await serveSite(SITE);
@@ -544,7 +545,7 @@ async function px(page, selector, prop) {
     check(await fits('.article__body > p',true),width+' first line visible');
     console.log(width+' opening paragraph y='+Math.round((await page.locator('.article__body > p').first().boundingBox()).y));
     check(await page.locator('.research-revision').count()===1,width+' one revision notice');
-    check(await page.locator('.article__body > p + p + figure.article__hero').count()===1,width+' art follows intro');
+    check(await page.locator('.story-opening > figure.article__hero').count()===1,width+' one illustration in the opening');
     check(await page.locator('.article__correction-notice a').getAttribute('href')==='#corrections-heading',width+' log linked');
     await capture('reader');
     const contents=page.locator('.article-contents').first();

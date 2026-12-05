@@ -292,28 +292,6 @@
   .home__front .card--lead .card__media img { width: 100%; height: 100%; object-fit: cover; }
   .start-here__title { font: 650 1.6rem/1.1 var(--font-display); }
 }
-@media screen and (min-width: 72em) {
-  .reading.edition-reader {
-    max-width: 76rem; padding: 0 1rem;
-    grid-template-columns: minmax(0,1fr) minmax(0,40rem) minmax(0,1fr);
-    gap: 2rem;
-    .reading__body { grid-column: 2; grid-row: 1; }
-    > .article-contents {
-      grid-column: 1; grid-row: 1; align-self: start;
-      position: sticky; top: 1rem;
-      padding: 0 1rem 0 0; margin: 0; border: 0;
-      border-right: var(--rule-hairline); background: transparent; max-height: 85vh; overflow: auto;
-      ol { display: block; columns: auto; }
-      li { margin-block: .65rem; }
-      a { font: 1rem/1.35 var(--font-body); text-decoration: none; }
-      a[aria-current], a:hover { color: var(--accent-text); text-decoration: underline; }
-    }
-    .edition-note aside {
-      position: absolute; left: calc(100% + 1.5rem); top: var(--note-offset,0);
-      width: 12rem;
-    }
-  }
-}
 @media screen and (min-width: 48em) and (max-width: 63.999em) {
   .home__front .card--lead { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.4rem;
     .card__media { order: 2; }

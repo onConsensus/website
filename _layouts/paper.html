@@ -40,13 +40,48 @@ layout: default
 
 <article class="paper container container--wide">
 
+  <div class="paper-opening">
   <header class="paper__head">
     <p class="paper__kicker"><a href="{{ '/papers/' | relative_url }}">Annotated papers</a> · Original-paper record</p>
     <h1 class="paper__title article__title">{{ page.title }}</h1>
     {%- if page.paper_authors.size > 0 -%}
       <p class="paper__provenance">{{ page.paper_authors | join: ", " }}{% if page.year %} · {{ page.year }}{% endif %}</p>
     {%- endif -%}
+    {%- if page.deck -%}<p class="paper-opening__deck article__deck">{{ page.deck | escape }}</p>{%- endif -%}
+    {%- assign _url = page.paper_url | default: "" | strip -%}
+    {%- assign _pdf = page.pdf_url | default: "" | strip -%}
+    {%- if _url != "" or _pdf != "" -%}
+      <p class="paper__read">
+        {%- if _url != "" -%}
+          <a class="paper__read-link" href="{{ _url }}" rel="external noopener">Read the original paper<span class="visually-hidden"> (external site)</span></a>
+        {%- endif -%}
+        {%- if _pdf != "" and _pdf != _url -%}
+          <a href="{{ _pdf }}" rel="external noopener">PDF</a>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
   </header>
+  {%- assign paper_art = site.data.article_images[page.slug] -%}
+  {%- assign paper_image = paper_art.src | default: page.featured_image -%}
+  {%- assign paper_caption = paper_art.caption | default: page.featured_caption -%}
+  {%- if paper_image -%}
+    <figure class="article__hero paper__hero{% if paper_art %} article__hero--illustration{% endif %}">
+      <img src="{{ paper_image | relative_url }}"
+           {% if paper_art.thumbnail %}srcset="{{ paper_art.thumbnail | relative_url }} 640w, {{ paper_art.src | relative_url }} {{ paper_art.width }}w"
+           sizes="(min-width: 38em) 34rem, calc(100vw - 2rem)"{% endif %}
+           alt="{{ paper_art.alt | default: page.featured_alt | default: page.title | escape }}"
+           width="{{ paper_art.width | default: 1280 }}"
+           height="{{ paper_art.height | default: 720 }}"
+           loading="eager"
+           decoding="async">
+      {%- if paper_caption -%}
+        <figcaption>{{ paper_caption | escape }}</figcaption>
+      {%- endif -%}
+    </figure>
+  {%- endif -%}
+
+
+  </div>
 
   {%- comment -%}
     The bibliographic record. `<dl>` rather than a `<table>`: these are
@@ -85,34 +120,7 @@ layout: default
           <dd><a href="https://arxiv.org/abs/{{ page.arxiv }}" rel="external noopener"><code>{{ page.arxiv }}</code></a></dd>
         </div>
       {%- endif -%}
-      {%- comment -%}
-        Read-it links. `pdf_url` is only surfaced when it actually differs
-        from `url`, so a paper whose canonical link *is* the PDF shows one
-        link, not the same href twice under two labels.
-      {%- endcomment -%}
-      {%- assign _url = page.paper_url | default: "" | strip -%}
-      {%- assign _pdf = page.pdf_url | default: "" | strip -%}
-      {%- if _url != "" or _pdf != "" -%}
-        <div class="paper__meta-row">
-          <dt>Read</dt>
-          <dd>
-            {%- if _url != "" -%}
-              <a href="{{ _url }}" rel="external noopener">Original</a>
-            {%- endif -%}
-            {%- if _url != "" and _pdf != "" and _pdf != _url %} · {% endif -%}
-            {%- if _pdf != "" and _pdf != _url -%}
-              <a href="{{ _pdf }}" rel="external noopener">PDF</a>
-            {%- endif -%}
-          </dd>
-        </div>
-      {%- endif -%}
     </dl>
-
-    {%- if _url != "" -%}
-      <p class="paper__read">
-        <a class="paper__read-link" href="{{ _url }}" rel="external noopener">Read the original paper<span class="visually-hidden"> (external site)</span></a>
-      </p>
-    {%- endif -%}
 
     {%- if page.abstract -%}
       <blockquote class="paper__abstract">
@@ -139,9 +147,7 @@ layout: default
   {%- endcomment -%}
   <header class="paper__annotation">
     <p class="paper__annotation-kicker">{% if research_revision %}Reading guide{% else %}Desk annotation{% endif %}</p>
-    {%- if page.deck -%}
-      <p class="paper__deck article__deck">{{ page.deck | normalize_whitespace }}</p>
-    {%- endif -%}
+
 
     <div class="paper__byline byline">
       {%- if annotator -%}
@@ -158,26 +164,6 @@ layout: default
       {%- endif -%}
     </div>
   </header>
-
-  {%- assign paper_art = site.data.article_images[page.slug] -%}
-  {%- assign paper_image = paper_art.src | default: page.featured_image -%}
-  {%- assign paper_caption = paper_art.caption | default: page.featured_caption -%}
-  {%- if paper_image -%}
-    <figure class="article__hero paper__hero{% if paper_art %} article__hero--illustration{% endif %}">
-      <img src="{{ paper_image | relative_url }}"
-           {% if paper_art.thumbnail %}srcset="{{ paper_art.thumbnail | relative_url }} 640w, {{ paper_art.src | relative_url }} {{ paper_art.width }}w"
-           sizes="(min-width: 38em) 34rem, calc(100vw - 2rem)"{% endif %}
-           alt="{{ paper_art.alt | default: page.featured_alt | default: page.title | escape }}"
-           width="{{ paper_art.width | default: 1280 }}"
-           height="{{ paper_art.height | default: 720 }}"
-           loading="eager"
-           decoding="async">
-      {%- if paper_caption -%}
-        <figcaption>{{ paper_caption | escape }}</figcaption>
-      {%- endif -%}
-    </figure>
-  {%- endif -%}
-
 
   {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
   {%- if content and content != "" -%}

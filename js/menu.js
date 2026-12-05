@@ -204,3 +204,24 @@
     }, { rootMargin: '-56px 0px 0px 0px' }).observe(homeMark);
   }
 })();
+
+// Keep the desktop publication menus mutually exclusive and dismissible.
+(function () {
+  var menus = Array.from(document.querySelectorAll('.masthead__library, .masthead__follow'));
+  function dismiss(event) {
+    menus.forEach(function (menu) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+  }
+  document.addEventListener('focusin', dismiss);
+  document.addEventListener('click', dismiss);
+  menus.forEach(function (menu) {
+    menu.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu.open) {
+        e.preventDefault();
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+    });
+  });
+})();

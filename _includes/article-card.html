@@ -71,6 +71,9 @@
       <p class="card__deck">{{ post.subtitle }}</p>
     {%- endif -%}
 
+    {%- if variant == 'standard' and include.sealed != true and show_excerpt != true and post.subtitle -%}
+      <p class="card__description">{{ post.subtitle | escape }}</p>
+    {%- endif -%}
     {%- comment -%} A lead with a deck does not repeat it as an excerpt (audit #36). {%- endcomment -%}
     {%- if variant == "lead" and post.subtitle -%}{%- assign show_excerpt = false -%}{%- endif -%}
     {%- if show_excerpt and post.excerpt and include.sealed != true -%}

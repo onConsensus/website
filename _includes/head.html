@@ -115,7 +115,8 @@
   <script>try{var t=localStorage.getItem('oc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 
   {%- comment -%} Compiled stylesheet — assets/css/main.scss → /assets/css/main.css {%- endcomment -%}
-  <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
+  {%- assign asset_revision = site.github.build_revision | default: site.time | url_encode -%}
+  <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v={{ asset_revision }}">
 
   <link rel="icon" type="image/x-icon" href="{{ '/favicon.ico' | relative_url }}">
 
@@ -131,14 +132,14 @@
   {%- if page.url == '/search/' -%}
     <script defer src="{{ '/js/vendor/lunr.min.js' | relative_url }}"></script>
   {%- endif -%}
-  <script defer src="{{ '/js/search.js' | relative_url }}"
-          data-search-index="{{ '/search.json' | relative_url }}"></script>
+  <script defer src="{{ '/js/search.js' | relative_url }}?v={{ asset_revision }}"
+          data-search-index="{{ '/search.json' | relative_url }}?v={{ asset_revision }}"></script>
 
   {%- comment -%}
     Phone Menu sheet (dialog behaviour, focus return) and the appearance
     control. Small and site-wide; the sheet still opens without it.
   {%- endcomment -%}
-  <script defer src="{{ '/js/menu.js' | relative_url }}"></script>
+  <script defer src="{{ '/js/menu.js' | relative_url }}?v={{ asset_revision }}"></script>
 
   {%- comment -%}
     TeX rendering, opt-in per page via `math: true`. KaTeX is vendored under
@@ -153,7 +154,7 @@
   {%- if page.math -%}
     <link rel="stylesheet" href="{{ '/assets/katex/katex.min.css' | relative_url }}">
     <script defer src="{{ '/assets/katex/katex.min.js' | relative_url }}"></script>
-    <script defer src="{{ '/js/math.js' | relative_url }}"></script>
+    <script defer src="{{ '/js/math.js' | relative_url }}?v={{ asset_revision }}"></script>
   {%- endif -%}
 
   {%- comment -%}
@@ -162,8 +163,8 @@
     scroll-timeline progress bar are CSS-only and ride for free elsewhere.
   {%- endcomment -%}
   {%- if page.layout == 'post' -%}
-    <script defer src="{{ '/js/reading.js' | relative_url }}"></script>
-    <script defer src="{{ '/js/audio-player.js' | relative_url }}"></script>
+    <script defer src="{{ '/js/reading.js' | relative_url }}?v={{ asset_revision }}"></script>
+    <script defer src="{{ '/js/audio-player.js' | relative_url }}?v={{ asset_revision }}"></script>
     {%- comment -%}
       On-chain reference rewriter — only needed where prose may contain
       tx hashes, addresses, ENS names, or block-height markers. The
@@ -171,12 +172,12 @@
       `js/onchain.js`. See `_config.yml :: onchain.explorers`.
     {%- endcomment -%}
     {% include onchain-config.html %}
-    <script defer src="{{ '/js/onchain.js' | relative_url }}"></script>
+    <script defer src="{{ '/js/onchain.js' | relative_url }}?v={{ asset_revision }}"></script>
     {%- comment -%}
       Citation export UI: tab switching + copy-to-clipboard for the
       "Cite this article" disclosure. The block degrades cleanly
       without JS — the <pre> contents stay visible and selectable.
     {%- endcomment -%}
-    <script defer src="{{ '/js/cite.js' | relative_url }}"></script>
+    <script defer src="{{ '/js/cite.js' | relative_url }}?v={{ asset_revision }}"></script>
   {%- endif -%}
 </head>

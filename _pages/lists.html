@@ -2,23 +2,17 @@
 layout: default
 title: Reading lists
 permalink: /lists/
-description: Editor-curated reading paths through the On Consensus archive — hand-picked, not algorithmic.
+description: Follow a sequence of articles selected by the editors. Each path begins with a suggested first reading.
 sitemap: true
 ---
 
 <section class="lists-archive container container--wide">
   <header class="page-article__head">
-    <p class="page-article__kicker">Reading lists</p>
+    <p class="page-article__kicker">Learning library</p>
     <h1 class="page-article__title article__title">{{ page.title }}</h1>
     {%- if page.description -%}
       <p class="page-article__deck article__deck">{{ page.description }}</p>
     {%- endif -%}
-    <p class="lists-archive__editorial">
-      Each list is a curated path through existing articles. There is
-      no recommendation engine here, no behavioural signal, no machine
-      ranking. The desk hands you the order it would hand a
-      practitioner who walked into the room and asked.
-    </p>
   </header>
 
   {% include visible-posts.html %}

@@ -33,6 +33,9 @@
 
 <p class="byline article__meta" aria-label="Article byline">
   <span class="byline__group">
+    {%- if include.show_words and author.avatar -%}
+      <img src="{{ author.avatar | relative_url }}" class="byline__portrait" width="34" height="34" alt="" decoding="async">
+    {%- endif -%}
     <span class="byline__label">By</span>
     {%- if author -%}
       <a class="byline__author article__byline-author"
@@ -50,7 +53,7 @@
       </time>
     </span>
 
-    {%- if post.block_height -%}
+    {%- if post.block_height and include.block_in_record != true -%}
       <span class="byline__group article__block-height" title="Bitcoin block height at publish">
         Block <span data-onchain-block>{{ post.block_height }}</span>
       </span>
