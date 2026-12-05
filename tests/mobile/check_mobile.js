@@ -16,8 +16,8 @@
 //   1. No document-level horizontal overflow (scrollWidth ≤ clientWidth + 1)
 //      at 320–1440px, including with the Menu open, search focused and
 //      disclosures expanded.
-//   2. Phone spec: 56px bar, 24px bar wordmark, 46px home wordmark, 36px
-//      article title, 26px section heading, 21px card title and deck,
+//   2. Phone spec: 56px bar, 24px bar wordmark, 46px home wordmark, 29–33px
+//      article title, 26px section heading, 21px card title and 18px deck,
 //      18px body, 16px inputs, mono labels ≥ 11.5px, 44px primary controls,
 //      20px gutters (16px below 360px).
 //   3. Menu sheet: opens as a modal dialog, focus moves in, Tab stays in,
@@ -212,9 +212,9 @@ async function px(page, selector, prop) {
     check(Math.round(bar) === 56, `bar height 56px (got ${bar})`);
     check(await px(page, '.masthead', 'top') === 0 && await page.$eval('.masthead', (el) => getComputedStyle(el).position) === 'sticky', 'bar is sticky');
     check(await px(page, '.masthead__bar-wordmark', 'fontSize') === 24, 'bar wordmark 24px');
-    check(await px(page, '.article__title', 'fontSize') === 36, 'article title 36px');
-    check(await px(page, '.article__deck', 'fontSize') === 21, 'deck 21px');
-    check(await page.$eval('.article__deck', (el) => getComputedStyle(el).fontStyle) === 'italic', 'deck italic');
+    check(await px(page, '.article__title', 'fontSize') === 29, 'long dispatch title 29px');
+    check(await px(page, '.article__deck', 'fontSize') === 18, 'deck 18px');
+    check(await page.$eval('.article__deck', (el) => getComputedStyle(el).fontStyle) === 'normal', 'upright deck');
     check(await px(page, '.article__body > p', 'fontSize') === 18, 'body 18px');
     const lh = await page.$eval('.article__body > p', (el) => parseFloat(getComputedStyle(el).lineHeight) / parseFloat(getComputedStyle(el).fontSize));
     check(Math.abs(lh - 1.65) < 0.01, `body line-height 1.65 (got ${lh.toFixed(3)})`);
@@ -252,7 +252,7 @@ async function px(page, selector, prop) {
     check(await px(page, '.home__wordmark', 'fontSize') === 46, 'home wordmark 46px');
     check(await px(page, '.home__section-title', 'fontSize') === 26, 'home section heading 26px');
     check(await px(page, '.card-grid--latest .card__title', 'fontSize') === 21, 'card title 21px');
-    check(await px(page, '.card--lead .card__deck', 'fontSize') === 21, 'lead deck 21px');
+    check(await px(page, '.card--lead .card__deck', 'fontSize') === 18, 'lead deck 18px');
     check(await page.$$eval('.card-grid--latest .card__media', (els) => els.every((a) => a.tagName === 'A' && a.getAttribute('href'))), 'latest thumbnails are links');
     check(await page.$eval('.card--lead', (el) => !!el.querySelector('img')), 'lead story is illustrated');
     check(await page.$$eval('.learn-path', (els) => els.length) >= 2, 'Start learning paths rendered');
@@ -408,6 +408,64 @@ async function px(page, selector, prop) {
     check(await page.$eval('.home__masthead', (el) => getComputedStyle(el).display === 'none'), 'desktop: phone home masthead hidden');
     await page.keyboard.press('/');
     check(await page.evaluate(() => document.activeElement.id === 'masthead-search-input'), 'desktop: "/" focuses search');
+    await page.close();
+  }
+
+  // Reading edition (#36). Capture optional matched frames for design review.
+  const essay = '/feed/quiet-violence-of-emergency-multisigs';
+  for (const width of [390, 768, 1440]) {
+    const height = width === 390 ? 844 : width === 768 ? 1024 : 900;
+    const page = await browser.newPage({ viewport: {width, height}, reducedMotion:'reduce' });
+    async function go(route) { await page.goto(BASE + route); await settle(page); }
+    async function capture(label) {
+      if (!process.env.DESIGN_FRAMES) return;
+      fs.mkdirSync(process.env.DESIGN_FRAMES,{recursive:true});
+      await page.screenshot({path:path.join(process.env.DESIGN_FRAMES,label+'-'+width+'.png')});
+    }
+    const fits = async (selector, startOnly=false) => {
+      const pos=await page.locator(selector).first().boundingBox();
+      return pos && pos.y >= 0 && pos.y + (startOnly ? 32 : pos.height) <= height;
+    };
+    await go('/');
+    check(await fits('.card--lead .card__title'), width+' lead title visible');
+    check(await fits('.start-here__title'), width+' alternate reading visible');
+    check(await page.locator('h1').count() === 1, width+' one home H1');
+    console.log(width+' home title y='+Math.round((await page.locator('.card--lead .card__title').boundingBox()).y));
+    await capture('home');
+    await go(essay);
+    check(await fits('.edition-review summary'),width+' review status visible');
+    check(await fits('.article__body > p',true),width+' first line visible');
+    console.log(width+' opening paragraph y='+Math.round((await page.locator('.article__body > p').first().boundingBox()).y));
+    check(await page.locator('.research-revision').count()===1,width+' one revision notice');
+    check(await page.locator('.article__body > p + p + figure.article__hero').count()===1,width+' art follows intro');
+    check(await page.locator('.article__correction-notice a').getAttribute('href')==='#corrections-heading',width+' log linked');
+    await capture('reader');
+    const contents=page.locator('.article-contents').first();
+    if(width===1440) check(await page.locator('.edition-reader > .article-contents').count()===1,'desktop contents in margin');
+    else await contents.locator('summary').click();
+    await contents.locator('li a').first().click();
+    const marker = page.locator('a.footnote').first();
+    await marker.focus(); await page.keyboard.press('Enter');
+    const note = page.locator('.edition-note aside');
+    check(await note.isVisible() && await note.evaluate(e=>e===document.activeElement),width+' contextual source receives focus');
+    check(await note.getByText('View in sources').getAttribute('href')===await marker.getAttribute('href'),width+' canonical source retained');
+    check(await note.locator('[id]').count()===0,width+' no duplicate source ids');
+    const size=await overflow(page);check(size.sw<=size.cw+1,width+' source fits');
+    await capture('source');
+    await note.getByRole('button',{name:'Back to the sentence'}).click();
+    check(await marker.evaluate(e=>e===document.activeElement) && !await note.count(),width+' returns focus to sentence');
+    await marker.press('Enter'); await page.keyboard.press('Escape');
+    check(await marker.evaluate(e=>e===document.activeElement),width+' escape restores citation');
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ javaScriptEnabled:false, viewport:{width:390,height:844}, reducedMotion:'reduce' });
+    await page.goto(BASE+essay);
+    const mark=page.locator('a.footnote').first();
+    const dest=await mark.getAttribute('href');
+    await mark.click();
+    check(page.url().endsWith(dest),'no JS citation uses canonical anchor');
+    check(await page.locator('.footnotes li:target').count()===1,'no JS source resolves');
     await page.close();
   }
 

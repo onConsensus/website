@@ -5,8 +5,7 @@
   second way in on the first screen.
 
   Built from the most recently revised reading list. Only published
-  entries are listed or counted: a sealed entry is named as held, with
-  its opening date, but never counted and never linked.
+  entries are listed or counted.
 
   Expects `visible_posts` (from visible-posts.html) in scope.
 {%- endcomment -%}
@@ -30,13 +29,15 @@
           {%- if sh_rt < 1 -%}{%- assign sh_rt = 1 -%}{%- endif -%}
         {%- endif -%}
         {%- assign sh_minutes = sh_minutes | plus: sh_rt -%}
+        {%- if sh_count > 3 -%}{%- continue -%}{%- endif -%}
         <li class="start-here__item">
           <span class="start-here__num" aria-hidden="true">{{ sh_count | prepend: '0' | slice: -2, 2 }}</span>
           <a class="start-here__link" href="{{ sh_post.url | relative_url }}">{{ sh_post.title }}</a>
           <span class="start-here__time">{{ sh_rt }} min</span>
         </li>
       {%- else -%}
-        {%- assign sh_held = sh_held | plus: 1 -%}
+        {%- assign held_post = site.posts | where: "slug", entry.slug | first -%}
+        {%- if held_post -%}{%- assign sh_held = sh_held | plus: 1 -%}{%- endif -%}
       {%- endif -%}
     {%- endfor -%}
   {%- endcapture -%}

@@ -42,7 +42,7 @@
     <a class="card__media{% if card_art %} card__media--illustration{% endif %}" href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true">
       <img src="{{ card_image | relative_url }}"
            {% if card_art.thumbnail %}srcset="{{ card_art.thumbnail | relative_url }} 640w, {{ card_art.src | relative_url }} {{ card_art.width }}w"
-           sizes="{% if variant == 'lead' %}(min-width: 80em) 76rem, 95vw{% elsif variant == 'dispatch' %}(min-width: 48em) 16rem, 95vw{% else %}(min-width: 80em) 38rem, (min-width: 48em) 45vw, 95vw{% endif %}"{% endif %}
+           sizes="{% if variant == 'lead' %}(min-width: 48em) 24rem, 95vw{% elsif variant == 'dispatch' %}(min-width: 48em) 16rem, 95vw{% else %}(min-width: 80em) 38rem, (min-width: 48em) 45vw, 95vw{% endif %}"{% endif %}
            alt=""
            width="{{ card_art.width | default: 1280 }}"
            height="{{ card_art.height | default: 800 }}"
@@ -73,6 +73,10 @@
       <p class="card__excerpt">{{ post.excerpt | strip_html | strip_newlines }}</p>
     {%- endif -%}
 
+    {%- if variant == 'lead' -%}
+      {%- assign revision = site.data.research_revisions[post.slug] -%}
+      <p class="lead-status">{% if revision.status == 'draft' %}Draft revision in review{% endif %}{% if post.corrections.size > 0 %}{% if revision.status == 'draft' %} · {% endif %}Corrected {{ post.corrections.size }}×{% endif %}</p>
+    {%- endif -%}
     <div class="card__meta">
       {%- if author -%}
         <a href="{{ author.url | relative_url }}">{{ author.name }}</a>

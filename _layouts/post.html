@@ -79,7 +79,7 @@ layout: default
     </aside>
   {%- endif -%}
 
-  <div class="reading">
+  <div class="reading edition-reader">
 
     <div class="reading__body">
 
@@ -91,7 +91,7 @@ layout: default
           </a>
         {%- endif -%}
 
-        <h1 class="article__title" itemprop="headline">{{ page.title | escape }}</h1>
+        <h1 class="article__title{% if page.title.size > 45 %} article__title--long{% endif %}" itemprop="headline">{{ page.title | escape }}</h1>
 
         {%- if page.subtitle -%}
           <p class="article__deck" itemprop="alternativeHeadline">{{ page.subtitle }}</p>
@@ -99,16 +99,12 @@ layout: default
 
         {% include byline.html post=page show_words=true %}
 
-        {%- comment -%}
-          Review status sits with the byline (audit #36, step 5): the reader
-          learns that this is an AI-assisted draft awaiting human review
-          before the art, audio and contents. The copy the post source emits
-          at the top of its body is hidden by `.article--status-in-head`
-          (see _sass/_edition.scss); signed post sources stay untouched.
-        {%- endcomment -%}
         {%- assign head_revision = site.data.research_revisions[page.slug] -%}
-        {%- if head_revision and head_revision.kind != 'background' -%}
-          {% include research-revision.html slug=page.slug placement="head" %}
+        {%- if head_revision and head_revision.kind != 'background' and embargoed == false -%}
+          <details class="edition-review">
+            <summary>AI-assisted {% if head_revision.status == 'draft' %}draft awaiting human review{% else %}research revision{% endif %} · {{ head_revision.date | date: "%-d %b %Y" }}</summary>
+            {% include research-revision.html slug=page.slug placement="head" %}
+          </details>
         {%- endif -%}
 
         {%- comment -%}
@@ -166,13 +162,14 @@ layout: default
         {%- endif -%}
         {%- if page.corrections and page.corrections.size > 0 -%}
           <p class="article__correction-notice" role="note">
-            <span class="article__correction-notice-label">Correction</span>
-            This article has been corrected
-            {{ page.corrections.size }} time{% if page.corrections.size != 1 %}s{% endif %}
-            since publication. <a href="#corrections-heading">See the full log</a>.
+            <strong>Corrected {{ page.corrections.size }}×</strong> · <a href="#corrections-heading">Read the correction log</a>
           </p>
         {%- endif -%}
 
+        <div class="edition-tools">
+          <details class="edition-records">
+            <summary>Editorial record</summary>
+            <div>
         {%- assign byline_author = site.authors | where: "slug", page.author | first -%}
         {%- if byline_author and byline_author.disclosures -%}
           {% include disclosures.html author=byline_author %}
@@ -180,19 +177,21 @@ layout: default
 
         {% include edit-history.html post=page %}
 
-        {%- comment -%}
-          Audio edition: HTML5 player at the top of the article, between
-          the trust signals and the hero. The include resolves
-          `audio_override` first, then falls back to the build-time TTS
-          manifest (`_data/audio.yml`). It self-renders to nothing when
-          neither source is available, so a fresh checkout (or a post
-          whose narration has not yet been generated) degrades quietly.
-          Suppressed for embargoed pieces — narration would leak the
-          held body.
-        {%- endcomment -%}
-        {%- unless embargoed -%}
-          {% include audio-player.html %}
-        {%- endunless -%}
+              <a href="{{ '/standards/' | relative_url }}">Editorial standards</a>
+            </div>
+          </details>
+          {%- unless embargoed -%}
+            {%- assign audio_date = site.data.audio[page.slug].generated_at | date: '%s' | plus: 0 -%}
+            {%- assign revision_date = head_revision.date | date: '%s' | plus: 0 -%}
+            {%- if page.audio_override or audio_date >= revision_date -%}
+              {%- capture narrator -%}{% include audio-player.html %}{%- endcapture -%}
+              {%- assign narrator = narrator | strip -%}
+              {%- if narrator != '' -%}<details><summary>Listen</summary>{{ narrator }}</details>{%- endif -%}
+            {%- elsif site.data.audio[page.slug] -%}
+              <span class="edition-audio-status">Audio pending revision</span>
+            {%- endif -%}
+          {%- endunless -%}
+        </div>
       </header>
 
       {%- comment -%}
@@ -230,32 +229,35 @@ layout: default
       {%- endcapture -%}
       {%- assign hero_html = hero_html | strip -%}
 
-      {% include series-banner.html %}
-
-      {% include article-contents.html content=content %}
+      {% include article-contents.html content=content compact=true %}
 
       {%- comment -%}
-        The full figure follows the opening paragraphs so the argument starts
-        on the first screen (audit #36). `hero_after` counts closing </p>
-        tags: the two opening paragraphs, plus the three inside the source's
-        own research-revision aside when present. Short bodies keep the
-        figure first.
+        Keep the signed sources intact. Remove only an exact duplicate of the
+        opening revision include. Insert the figure only between sibling blocks
+        after two plain opening paragraphs. Other structures keep a leading figure.
       {%- endcomment -%}
-      {%- capture body_html -%}{% include scroll-tables.html html=content %}{%- endcapture -%}
-      {%- assign hero_after = 2 -%}
-      {%- if body_html contains 'class="research-revision"' -%}{%- assign hero_after = 5 -%}{%- endif -%}
-      {%- assign body_parts = body_html | split: '</p>' -%}
-      <div class="article__body" itemprop="articleBody">
-        {%- if hero_html != "" and body_parts.size > hero_after -%}
-          {%- for body_part in body_parts -%}
-            {{- body_part -}}{%- unless forloop.last -%}</p>{%- endunless -%}
-            {%- if forloop.index == hero_after -%}{{ hero_html }}{%- endif -%}
-          {%- endfor -%}
-        {%- else -%}
-          {{ hero_html }}
-          {{ body_html }}
+      {%- capture article_text -%}{% include scroll-tables.html html=content %}{%- endcapture -%}
+      {%- assign article_text = article_text | strip -%}
+      {%- if head_revision and head_revision.kind != 'background' -%}
+        {%- capture duplicate -%}{% include research-revision.html slug=page.slug %}{%- endcapture -%}
+        {%- assign duplicate = duplicate | strip -%}
+        {%- assign prefix = article_text | slice: 0, duplicate.size -%}
+        {%- if duplicate == prefix -%}
+          {%- assign article_text = article_text | remove_first: duplicate | lstrip -%}
         {%- endif -%}
-      </div>
+      {%- endif -%}
+      {%- assign rest = article_text -%}
+      {%- assign intro = '' -%}
+      {%- for i in (1..2) -%}
+        {%- assign prefix = rest | lstrip | slice: 0, 3 -%}
+        {%- if prefix != '<p>' -%}{%- break -%}{%- endif -%}
+        {%- unless rest contains '</p>' -%}{%- break -%}{%- endunless -%}
+        {%- assign para = rest | split: '</p>' | first | append: '</p>' -%}
+        {%- assign intro = intro | append: para -%}
+        {%- assign rest = rest | remove_first: para -%}
+      {%- endfor -%}
+      <div class="article__body" itemprop="articleBody">{{ intro }}{{ hero_html }}{{ rest }}</div>
+      {% include series-banner.html %}
 
       {%- comment -%}
         Reproducibility appendix. Renders only when a sibling
@@ -375,15 +377,6 @@ layout: default
       </footer>
 
     </div>
-
-    {%- comment -%}
-      Footnote rail — `js/reading.js` clones the kramdown-emitted `<li>`
-      items into this aside on desktop and observes their references for
-      scroll-position highlight. Below `--bp-marginalia` the rail is hidden
-      by CSS and the inline kramdown block (wrapped by JS in <details>)
-      drives a mobile accordion instead.
-    {%- endcomment -%}
-    {% include footnotes.html %}
 
   </div>
 
