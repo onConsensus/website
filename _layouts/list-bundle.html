@@ -42,7 +42,7 @@ sitemap: false
     <p class="list-bundle__kicker">On Consensus · Reading list</p>
     <h1 class="list-bundle__title">{{ _list.title }}</h1>
     {%- if _list.description -%}
-      <p class="list-bundle__deck">{{ _list.description | strip }}</p>
+      <p class="list-bundle__deck">{{ _list.description | normalize_whitespace }}</p>
     {%- endif -%}
     <p class="list-bundle__byline">
       {% if curator %}Curated by {{ curator.name }}{% endif %}
@@ -89,14 +89,14 @@ sitemap: false
           <p class="list-bundle__article-deck">{{ p.subtitle }}</p>
         {%- endif -%}
         <p class="list-bundle__article-byline">
-          {% if site.data.research_revisions[p.slug].kind == "revision" %}Original byline{% else %}By{% endif %} {{ a.name | default: p.author }}
+          By {{ a.name | default: p.author }}
           · <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%-d %B %Y" }}</time>
         </p>
       </header>
       {%- if entry_meta.annotation -%}
         <aside class="list-bundle__annotation">
           <p class="list-bundle__annotation-label">Curator's note</p>
-          <p>{{ entry_meta.annotation | strip }}</p>
+          <p>{{ entry_meta.annotation | normalize_whitespace }}</p>
         </aside>
       {%- endif -%}
       <div class="list-bundle__article-body">

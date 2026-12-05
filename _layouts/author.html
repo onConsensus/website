@@ -22,7 +22,7 @@ layout: default
       <p class="author-head__kicker">{% if page.editor %}Editor{% else %}Contributor{% endif %}</p>
       <h1 class="author-head__name">{{ page.name }}</h1>
       {%- if page.bio -%}
-        <p class="author-head__bio">{{ page.bio }}</p>
+        <p class="author-head__bio">{{ page.bio | normalize_whitespace }}</p>
       {%- endif -%}
       {%- if author_posts.size > 0 -%}
         {%- capture _author_feed_base -%}/authors/{{ page.slug }}/{%- endcapture -%}
@@ -65,6 +65,31 @@ layout: default
     </div>
   {%- endif -%}
 
+  {%- comment -%}
+    Records for this byline (audit #36, board 3), all taken from the
+    collections: annotated papers, curated reading lists, and the
+    disclosures page when one is built for this author.
+  {%- endcomment -%}
+  {%- assign author_papers = site.papers | where: "annotator", author_slug -%}
+  {%- assign author_lists = site.lists | where: "curator", author_slug -%}
+  {%- capture _disclosures_url -%}/authors/{{ author_slug }}/disclosures/{%- endcapture -%}
+  {%- assign author_disclosures = site.pages | where: "url", _disclosures_url | first -%}
+  {%- if author_papers.size > 0 or author_lists.size > 0 or author_disclosures -%}
+    <nav class="author-records" aria-label="Records for {{ page.name }}">
+      <ul class="author-records__list">
+        {%- for paper in author_papers -%}
+          <li><span class="author-records__kind">Annotated paper</span> <a href="{{ paper.url | relative_url }}">{{ paper.title }}</a></li>
+        {%- endfor -%}
+        {%- for list in author_lists -%}
+          <li><span class="author-records__kind">Reading list</span> <a href="{{ list.url | relative_url }}">{{ list.title }}</a></li>
+        {%- endfor -%}
+        {%- if author_disclosures -%}
+          <li><span class="author-records__kind">Disclosures</span> <a href="{{ _disclosures_url | relative_url }}">Financial interests, roles and recusals</a></li>
+        {%- endif -%}
+      </ul>
+    </nav>
+  {%- endif -%}
+
   {%- if content and content != "" -%}
     <div class="author-archive__intro article__body">
       {{ content }}
@@ -76,14 +101,14 @@ layout: default
       <h2 class="author-archive__posts-heading">
         {{ author_posts.size }} article{% if author_posts.size != 1 %}s{% endif %} by {{ page.name }}
       </h2>
-      <div class="card-grid card-grid--3">
+      <div class="feed-archive__rows">
         {%- for post in author_posts -%}
           {% include article-card.html post=post variant="standard" %}
         {%- endfor -%}
       </div>
     </section>
   {%- elsif page.editor != true -%}
-    <p class="author-archive__empty"><em>No articles yet.</em></p>
+    <p class="author-archive__empty"><em>No published articles under this byline yet.</em></p>
   {%- endif -%}
 
 </section>

@@ -1,0 +1,65 @@
+{%- comment -%}
+  start-here.html — the front page's editor-curated starting point
+  (audit #36, "reading edition" composition). Shown beside the lead at
+  desktop widths and directly after it on phones, so a newcomer sees a
+  second way in on the first screen.
+
+  Built from the most recently revised reading list. Only published
+  entries are listed or counted.
+
+  Expects `visible_posts` (from visible-posts.html) in scope.
+{%- endcomment -%}
+{%- assign sh_list = site.lists | sort: "last_revised" | reverse | first -%}
+{%- if sh_list -%}
+  {%- assign sh_curator = site.authors | where: "slug", sh_list.curator | first -%}
+  {%- assign sh_count = 0 -%}
+  {%- assign sh_minutes = 0 -%}
+  {%- assign sh_first = nil -%}
+  {%- assign sh_held = 0 -%}
+  {%- capture sh_items -%}
+    {%- for entry in sh_list.entries -%}
+      {%- assign sh_post = visible_posts | where: "slug", entry.slug | first -%}
+      {%- if sh_post -%}
+        {%- assign sh_count = sh_count | plus: 1 -%}
+        {%- if sh_first == nil -%}{%- assign sh_first = sh_post -%}{%- endif -%}
+        {%- if sh_post.reading_time_override -%}
+          {%- assign sh_rt = sh_post.reading_time_override -%}
+        {%- else -%}
+          {%- assign sh_rt = sh_post.content | strip_html | number_of_words | divided_by: 220 | floor -%}
+          {%- if sh_rt < 1 -%}{%- assign sh_rt = 1 -%}{%- endif -%}
+        {%- endif -%}
+        {%- assign sh_minutes = sh_minutes | plus: sh_rt -%}
+        {%- if sh_count > 3 -%}{%- continue -%}{%- endif -%}
+        <li class="start-here__item">
+          <span class="start-here__num" aria-hidden="true">{{ sh_count | prepend: '0' | slice: -2, 2 }}</span>
+          <a class="start-here__link" href="{{ sh_post.url | relative_url }}">{{ sh_post.title }}</a>
+          <span class="start-here__time">{{ sh_rt }} min</span>
+        </li>
+      {%- else -%}
+        {%- assign held_post = site.posts | where: "slug", entry.slug | first -%}
+        {%- if held_post -%}{%- assign sh_held = sh_held | plus: 1 -%}{%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+
+  {%- if sh_count > 0 -%}
+  <section class="start-here" aria-labelledby="start-here-title">
+    <p class="start-here__kicker">Start here · reading list</p>
+    <h2 class="start-here__title" id="start-here-title">
+      <a href="{{ sh_list.url | relative_url }}">{{ sh_list.title }}</a>
+    </h2>
+    {%- if sh_list.description -%}
+      <p class="start-here__note">{{ sh_list.description | normalize_whitespace | truncatewords: 26 }}</p>
+    {%- endif -%}
+    <p class="start-here__meta">
+      {%- if sh_curator -%}Curated by {{ sh_curator.name }} · {% endif -%}
+      {{ sh_count }} reading{% if sh_count != 1 %}s{% endif %} · about {{ sh_minutes }} min
+    </p>
+    <ol class="start-here__list">{{ sh_items }}</ol>
+    {%- if sh_held > 0 -%}
+      <p class="start-here__held">{{ sh_held }} sealed {% if sh_held == 1 %}entry is{% else %}entries are{% endif %} held until publication and not counted.</p>
+    {%- endif -%}
+    <a class="start-here__cta" href="{{ sh_first.url | relative_url }}">Start with {{ sh_first.title }} →</a>
+  </section>
+  {%- endif -%}
+{%- endif -%}

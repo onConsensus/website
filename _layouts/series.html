@@ -11,7 +11,7 @@ layout: default
     <p class="series-archive__kicker">Series</p>
     <h1 class="series-archive__title article__title">{{ page.title }}</h1>
     {%- if page.description -%}
-      <p class="series-archive__deck article__deck">{{ page.description }}</p>
+      <p class="series-archive__deck article__deck">{{ page.description | normalize_whitespace }}</p>
     {%- endif -%}
 
     <div class="series-archive__meta byline">
@@ -53,7 +53,7 @@ layout: default
       {%- endfor -%}
     </ol>
   {%- else -%}
-    <p class="series-archive__empty"><em>No entries published yet.</em></p>
+    <p class="series-archive__empty"><em>No entries in this series are published yet.</em></p>
   {%- endif -%}
 
 </section>

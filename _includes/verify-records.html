@@ -1,0 +1,45 @@
+{%- comment -%}
+  verify-records.html — one row per published article with a timestamp
+  record (audit #36, board 3). Status wording mirrors
+  _includes/timestamp-footer.html, and a proof is linked only when its
+  inspected digest matches the current source, as in the footer. Held
+  (embargoed) posts are left out; their seal pages carry their records.
+{%- endcomment -%}
+{% include visible-posts.html %}
+{%- assign _rows = 0 -%}
+<div class="verify-records" role="region" aria-labelledby="records" tabindex="0">
+<table class="verify-records__table">
+  <thead>
+    <tr><th scope="col">Article</th><th scope="col">Source SHA-256</th><th scope="col">Status</th><th scope="col">Files</th></tr>
+  </thead>
+  <tbody>
+  {%- for post in visible_posts -%}
+    {%- assign ts = site.data.timestamps[post.slug] -%}
+    {%- unless ts -%}{%- continue -%}{%- endunless -%}
+    {%- assign _rows = _rows | plus: 1 -%}
+    {%- assign proof_matches = false -%}
+    {%- if ts.proof_hash_checked and ts.proof_sha256 == ts.sha256 and ts.ots_present -%}{%- assign proof_matches = true -%}{%- endif -%}
+    <tr>
+      <th scope="row"><a href="{{ post.url | relative_url }}">{{ post.title }}</a></th>
+      <td><code>{{ ts.sha256 | escape }}</code></td>
+      <td>
+        {%- if ts.status == 'verified' and proof_matches and ts.block_height -%}Verified against Bitcoin block {{ ts.block_height }}
+        {%- elsif ts.status == 'stale' -%}Earlier revision's proof retained
+        {%- elsif proof_matches -%}Matching proof available
+        {%- elsif ts.status == 'invalid' or ts.status == 'unknown' -%}Proof association could not be established
+        {%- elsif ts.status == 'error' -%}Timestamp processing failed
+        {%- else -%}Current revision awaits a proof
+        {%- endif -%}
+      </td>
+      <td>
+        {%- if proof_matches -%}<a href="{{ ts.ots_path | relative_url }}" download>.ots proof</a> · {% endif -%}
+        <a href="https://github.com/{{ site.repository }}/blob/{{ site.github.build_revision | default: 'main' }}/{{ post.path }}" rel="external">Source file</a>
+      </td>
+    </tr>
+  {%- endfor -%}
+  </tbody>
+</table>
+</div>
+{%- if _rows == 0 -%}
+<p class="verify-records__empty">No published article has a timestamp record yet.</p>
+{%- endif -%}

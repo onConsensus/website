@@ -21,30 +21,51 @@ sitemap: true
     </p>
   </header>
 
+  {% include visible-posts.html %}
   {%- if site.lists.size > 0 -%}
     <ol class="lists-archive__list">
       {%- assign sorted_lists = site.lists | sort: "last_revised" | reverse -%}
       {%- for list in sorted_lists -%}
         {% include axis-posts.html axis="list" axis_value=list.slug %}
         {%- assign curator = site.authors | where: "slug", list.curator | first -%}
+        {%- comment -%}
+          Published count and first reading use public entries only, in the
+          list's own order; held entries are counted, never named.
+        {%- endcomment -%}
+        {%- assign _published = 0 -%}
+        {%- assign _first = nil -%}
+        {%- for entry in list.entries -%}
+          {%- assign _p = visible_posts | where: "slug", entry.slug | first -%}
+          {%- if _p -%}
+            {%- assign _published = _published | plus: 1 -%}
+            {%- if _first == nil -%}{%- assign _first = _p -%}{%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- assign _held = list.entries.size | minus: _published -%}
         <li class="lists-archive__entry">
           <article class="list-card">
             <h2 class="list-card__title">
               <a href="{{ list.url | relative_url }}">{{ list.title }}</a>
             </h2>
             {%- if list.description -%}
-              <p class="list-card__deck">{{ list.description | strip }}</p>
+              <p class="list-card__deck">{{ list.description | normalize_whitespace }}</p>
             {%- endif -%}
             <p class="list-card__meta">
               {%- if curator -%}
                 Curated by
                 <a href="{{ curator.url | relative_url }}">{{ curator.name }}</a> ·
               {%- endif -%}
-              {{ axis_posts.size }} entr{% if axis_posts.size == 1 %}y{% else %}ies{% endif -%}
+              {{ _published }} published entr{% if _published == 1 %}y{% else %}ies{% endif -%}
+              {%- if _held > 0 %} · {{ _held }} held{% endif -%}
               {%- if list.last_revised -%}
                 · revised <time datetime="{{ list.last_revised }}">{{ list.last_revised | date: "%-d %B %Y" }}</time>
               {%- endif -%}
             </p>
+            {%- if _first -%}
+              <p class="list-card__start">
+                <a class="reading-list__start-link" href="{{ _first.url | relative_url }}">Start with 01 · {{ _first.title }}</a>
+              </p>
+            {%- endif -%}
           </article>
         </li>
       {%- endfor -%}

@@ -41,67 +41,12 @@ layout: default
 <article class="paper container container--wide">
 
   <header class="paper__head">
-    <p class="paper__kicker">{% if site.data.learning_topics[page.slug].label %}{{ site.data.learning_topics[page.slug].label }} · {% endif %}Annotated paper</p>
+    <p class="paper__kicker"><a href="{{ '/papers/' | relative_url }}">Annotated papers</a> · Original-paper record</p>
     <h1 class="paper__title article__title">{{ page.title }}</h1>
-    {%- if page.deck -%}
-      <p class="paper__deck article__deck">{{ page.deck | strip }}</p>
+    {%- if page.paper_authors.size > 0 -%}
+      <p class="paper__provenance">{{ page.paper_authors | join: ", " }}{% if page.year %} · {{ page.year }}{% endif %}</p>
     {%- endif -%}
-
-    {%- assign guide_start = "guide-text" -%}
-    {%- if content contains '<h2 id="' -%}
-      {%- assign guide_start = content | split: '<h2 id="' | slice: 1 | first | split: '"' | first -%}
-    {%- endif -%}
-    <div class="reading-actions">
-      {% if content and content != "" %}<a class="reading-action" href="#{{ guide_start | escape_once }}">Read the guide <span aria-hidden="true">↓</span></a>{% endif %}
-      {% if page.paper_url %}<a href="{{ page.paper_url }}" rel="external noopener">Original paper</a>{% endif %}
-      {% if research_revision.status == "draft" %}<span class="reading-actions__status">AI-assisted draft awaiting editorial review</span>{% endif %}
-    </div>
-
-    <div class="paper__byline byline article__meta">
-      {%- if annotator -%}
-        <span class="byline__group">
-          <span class="byline__label">Annotated by</span>
-          <a class="byline__author" href="{{ annotator.url | relative_url }}">{{ annotator.name }}</a>
-        </span>
-      {%- endif -%}
-      {%- if page.annotated -%}
-        <span class="byline__group">
-          {% if research_revision %}<span class="byline__label">Research revised</span>{% endif %}
-          <time datetime="{{ page.annotated }}">{{ page.annotated | date: "%-d %B %Y" }}</time>
-        </span>
-      {%- endif -%}
-    </div>
   </header>
-
-  {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
-  {%- if content and content != "" -%}
-    <section class="paper__notes" aria-labelledby="paper-notes-heading">
-      <h2 class="paper__notes-heading" id="paper-notes-heading">{% if research_revision %}Reading guide{% else %}Desk notes{% endif %}</h2>
-      {% include article-contents.html content=content %}
-      <div class="paper__body article__body container container--measure" id="guide-text" tabindex="-1">
-        {% include scroll-tables.html html=content %}
-      </div>
-    </section>
-  {%- endif -%}
-
-  {%- assign paper_art = site.data.article_images[page.slug] -%}
-  {%- assign paper_image = paper_art.src | default: page.featured_image -%}
-  {%- assign paper_caption = paper_art.caption | default: page.featured_caption -%}
-  {%- if paper_image -%}
-    <figure class="article__hero paper__hero{% if paper_art %} article__hero--illustration{% endif %}">
-      <img src="{{ paper_image | relative_url }}"
-           {% if paper_art.thumbnail %}srcset="{{ paper_art.thumbnail | relative_url }} 640w, {{ paper_art.src | relative_url }} {{ paper_art.width }}w"
-           sizes="(min-width: 38em) 34rem, calc(100vw - 2rem)"{% endif %}
-           alt="{{ paper_art.alt | default: page.featured_alt | default: page.title | escape }}"
-           width="{{ paper_art.width | default: 1280 }}"
-           height="{{ paper_art.height | default: 720 }}"
-           loading="lazy"
-           decoding="async">
-      {%- if paper_caption -%}
-        <figcaption>{{ paper_caption | escape }}</figcaption>
-      {%- endif -%}
-    </figure>
-  {%- endif -%}
 
   {%- comment -%}
     The bibliographic record. `<dl>` rather than a `<table>`: these are
@@ -163,6 +108,12 @@ layout: default
       {%- endif -%}
     </dl>
 
+    {%- if _url != "" -%}
+      <p class="paper__read">
+        <a class="paper__read-link" href="{{ _url }}" rel="external noopener">Read the original paper<span class="visually-hidden"> (external site)</span></a>
+      </p>
+    {%- endif -%}
+
     {%- if page.abstract -%}
       <blockquote class="paper__abstract">
         <p class="paper__abstract-label">Abstract, as published</p>
@@ -175,12 +126,69 @@ layout: default
         <h3 class="paper__key-heading">What it establishes</h3>
         <ul class="paper__key-list">
           {%- for result in page.key_results -%}
-            <li>{{ result | markdownify | remove: "<p>" | remove: "</p>" }}</li>
+            <li>{{ result | normalize_whitespace | markdownify | remove: "<p>" | remove: "</p>" }}</li>
           {%- endfor -%}
         </ul>
       </div>
     {%- endif -%}
   </section>
+
+  {%- comment -%}
+    Our annotation starts here, after the original's record: our framing,
+    who wrote it, and the illustration all belong to the desk, not the paper.
+  {%- endcomment -%}
+  <header class="paper__annotation">
+    <p class="paper__annotation-kicker">{% if research_revision %}Reading guide{% else %}Desk annotation{% endif %}</p>
+    {%- if page.deck -%}
+      <p class="paper__deck article__deck">{{ page.deck | normalize_whitespace }}</p>
+    {%- endif -%}
+
+    <div class="paper__byline byline">
+      {%- if annotator -%}
+        <span class="byline__group">
+          <span class="byline__label">Annotated by</span>
+          <a class="byline__author" href="{{ annotator.url | relative_url }}">{{ annotator.name }}</a>
+        </span>
+      {%- endif -%}
+      {%- if page.annotated -%}
+        <span class="byline__group">
+          {% if research_revision %}<span class="byline__label">Research revised</span>{% endif %}
+          <time datetime="{{ page.annotated }}">{{ page.annotated | date: "%-d %B %Y" }}</time>
+        </span>
+      {%- endif -%}
+    </div>
+  </header>
+
+  {%- assign paper_art = site.data.article_images[page.slug] -%}
+  {%- assign paper_image = paper_art.src | default: page.featured_image -%}
+  {%- assign paper_caption = paper_art.caption | default: page.featured_caption -%}
+  {%- if paper_image -%}
+    <figure class="article__hero paper__hero{% if paper_art %} article__hero--illustration{% endif %}">
+      <img src="{{ paper_image | relative_url }}"
+           {% if paper_art.thumbnail %}srcset="{{ paper_art.thumbnail | relative_url }} 640w, {{ paper_art.src | relative_url }} {{ paper_art.width }}w"
+           sizes="(min-width: 38em) 34rem, calc(100vw - 2rem)"{% endif %}
+           alt="{{ paper_art.alt | default: page.featured_alt | default: page.title | escape }}"
+           width="{{ paper_art.width | default: 1280 }}"
+           height="{{ paper_art.height | default: 720 }}"
+           loading="eager"
+           decoding="async">
+      {%- if paper_caption -%}
+        <figcaption>{{ paper_caption | escape }}</figcaption>
+      {%- endif -%}
+    </figure>
+  {%- endif -%}
+
+
+  {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
+  {%- if content and content != "" -%}
+    <section class="paper__notes" aria-labelledby="paper-notes-heading">
+      <h2 class="paper__notes-heading" id="paper-notes-heading">{% if research_revision %}Reading guide{% else %}Desk notes{% endif %}</h2>
+      {% include article-contents.html content=content %}
+      <div class="paper__body article__body container container--measure">
+        {% include scroll-tables.html html=content %}
+      </div>
+    </section>
+  {%- endif -%}
 
   {% include article-corrections.html %}
 

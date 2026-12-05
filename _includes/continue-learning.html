@@ -32,10 +32,23 @@
     {%- endif -%}
 
     {%- unless cl_is_paper -%}
+      {%- assign public_page = visible_posts | where: "slug", page.slug | first -%}
+      {%- if public_page and page.slug == 'quiet-violence-of-emergency-multisigs' -%}
+        {%- assign raft = site.papers | where: "slug", "in-search-of-an-understandable-consensus-algorithm" | first -%}
+        {%- if raft -%}
+          <li class="continue__item"><a class="continue__link" href="{{ raft.url | relative_url }}">
+            <span class="continue__kind">Read next · annotated paper</span>
+            <span class="continue__name">{{ raft.title }}</span>
+            <span class="continue__note">Compare a multisig approval threshold with the majority that commits an entry in Raft.</span>
+          </a></li>
+        {%- endif -%}
+      {%- endif -%}
       {%- for list in site.lists -%}
         {% include axis-posts.html axis="list" axis_value=list.slug %}
         {%- assign cl_slugs = axis_posts | map: "slug" -%}
         {%- unless cl_slugs contains page.slug -%}{%- continue -%}{%- endunless -%}
+        {%- assign cl_pos = 0 -%}
+        {%- assign cl_public = axis_posts.size -%}
         {%- assign cl_next = nil -%}
         {%- for cl_post in axis_posts -%}
           {%- if cl_post.slug == page.slug -%}
@@ -46,7 +59,7 @@
         {%- endfor -%}
         <li class="continue__item">
           <a class="continue__link" href="{{ list.url | relative_url }}">
-            <span class="continue__kind">Reading list · {{ cl_pos }} of {{ axis_posts.size }}</span>
+            <span class="continue__kind">Reading list · {{ cl_pos }} of {{ cl_public }}{% if cl_next == nil %} · path complete{% endif %}</span>
             <span class="continue__name">{{ list.title }}</span>
           </a>
           {%- if cl_next -%}

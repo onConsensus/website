@@ -44,7 +44,8 @@ permalink: /search.json
     "date_long": {{ date_label | jsonify }},
     "excerpt": {{ summary | strip_html | normalize_whitespace | jsonify }},
     "thumbnail": {% if art.thumbnail %}{{ art.thumbnail | relative_url | jsonify }}{% else %}null{% endif %},
-    "tags": {{ reading.tags | jsonify }},
+    "tags": {{ reading.tags | default: empty | jsonify }},
+    "body": {{ reading.content | strip_html | normalize_whitespace | jsonify }},
     "label": {{ topics.label | jsonify }},
     "keywords": {{ topics.keywords | append: ' ' | append: concept_names | normalize_whitespace | jsonify }},
     "sections": {% include search-sections.json reading=reading %}
@@ -55,7 +56,7 @@ permalink: /search.json
   {%- assign term = pair[1] -%}
   {%- if search_readings.size > 0 or forloop.first == false -%},{%- endif -%}
   {
-    "type": "definition",
+    "type": "glossary",
     "title": {{ term.display | jsonify }},
     "url": {{ '/glossary/' | append: pair[0] | append: '/' | relative_url | jsonify }},
     "section": "Glossary",

@@ -18,6 +18,13 @@ layout: default
 <div class="home">
 
   {%- comment -%}
+    The page's own heading (audit #36: home had no H1). The visible
+    wordmark stays in the masthead; this names the edition for assistive
+    technology and document outlines.
+  {%- endcomment -%}
+  <h1 class="visually-hidden">{{ site.title }}: edition of {{ site.time | date: "%-d %B %Y" }}</h1>
+
+  {%- comment -%}
     Phone masthead (< 48em only). The sticky bar carries Menu and Search;
     this block gives the front page its full 46px wordmark, the tagline and
     the dateline. js/menu.js watches `data-home-wordmark` to reveal the
@@ -36,28 +43,20 @@ layout: default
     {%- endif -%}
   </header>
 
-  {%- assign first_guide = site.papers | where: "slug", "in-search-of-an-understandable-consensus-algorithm" | first -%}
-  <section class="home__start container container--wide" aria-labelledby="home-start-title">
-    <div>
-      <p class="home__start-label">Start learning</p>
-      <h1 id="home-start-title">{% if first_guide %}How do five servers agree when one fails?{% else %}How does distributed consensus work?{% endif %}</h1>
-      {%- if first_guide -%}
-        <p class="home__start-summary">Follow one inventory update through a Raft cluster to see when it is safe to commit.</p>
-      {%- endif -%}
-    </div>
-    <div class="home__start-links">
-      {% if first_guide %}<a class="reading-action" href="{{ first_guide.url | relative_url }}">Read the Raft guide <span aria-hidden="true">→</span></a>
-      {% else %}<a class="reading-action" href="{{ '/papers/' | relative_url }}">Explore the paper guides <span aria-hidden="true">→</span></a>{% endif %}
-      <a href="{{ '/feed/' | relative_url }}">Browse all articles</a>
-    </div>
-  </section>
-
   {%- comment -%} ── 1. LEAD ── {%- endcomment -%}
+  {%- comment -%}
+    Reading edition (audit #36): the lead pairs headline, one deck and art,
+    and sits beside an editor-curated starting point so the first screen
+    offers a second way in. Phones stack them: lead text, art, start here.
+  {%- endcomment -%}
   {%- if featured_post -%}
-    <section class="home__lead container container--wide" aria-labelledby="home-lead-title">
-      <h2 class="visually-hidden" id="home-lead-title">Lead</h2>
-      {% include article-card.html post=featured_post variant="lead" %}
-    </section>
+    <div class="home__front container container--wide">
+      <section class="home__lead" aria-labelledby="home-lead-title">
+        <h2 class="visually-hidden" id="home-lead-title">Lead</h2>
+        {% include article-card.html post=featured_post variant="lead" %}
+      </section>
+      {% include start-here.html %}
+    </div>
   {%- endif -%}
 
   {%- comment -%} Optional editorial intro from index.html `{{ content }}`. {%- endcomment -%}
@@ -89,14 +88,19 @@ layout: default
       <h2 class="home__section-title" id="home-learn-title">Learning library</h2>
     </header>
     <ol class="learn-paths">
-      {%- for list in learn_lists -%}
-        {% include axis-posts.html axis="list" axis_value=list.slug %}
+      {%- comment -%} The newest list already appears in “Start here” above. {%- endcomment -%}
+      {%- for list in learn_lists offset: 1 -%}
         {%- assign curator = site.authors | where: "slug", list.curator | first -%}
         <li class="learn-path">
-          <p class="learn-path__kind">Reading list · {{ axis_posts.size }} readings</p>
+          {%- assign lp_public = 0 -%}
+          {%- for entry in list.entries -%}
+            {%- assign lp_post = visible_posts | where: "slug", entry.slug | first -%}
+            {%- if lp_post -%}{%- assign lp_public = lp_public | plus: 1 -%}{%- endif -%}
+          {%- endfor -%}
+          <p class="learn-path__kind">Reading list · {{ lp_public }} reading{% if lp_public != 1 %}s{% endif %}</p>
           <h3 class="learn-path__title"><a href="{{ list.url | relative_url }}">{{ list.title }}</a></h3>
           {%- if list.description -%}
-            <p class="learn-path__note">{{ list.description | truncatewords: 22 }}</p>
+            <p class="learn-path__note">{{ list.description | normalize_whitespace | truncatewords: 22 }}</p>
           {%- endif -%}
           {%- if curator -%}
             <p class="learn-path__meta">Curated by {{ curator.name }}</p>

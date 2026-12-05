@@ -19,25 +19,30 @@ layout: default
 
   <header class="disclosures-page__head">
     <p class="disclosures-page__kicker">
-      <a href="{{ author.url | relative_url }}">← {{ author.name }}</a>
+      <a href="{{ author.url | relative_url }}">← {{ author.name }}</a> · Disclosure record
     </p>
     <h1 class="disclosures-page__title">Disclosures &mdash; {{ author.name }}</h1>
-    {%- if d.last_reviewed -%}
-      <p class="disclosures-page__meta">
-        Last reviewed <time datetime="{{ d.last_reviewed }}">{{ d.last_reviewed | date: "%-d %B %Y" }}</time>.
-        Reviews scheduled at minimum every six months and on any material
-        change. Historical revisions live in the
-        {%- if site.github.repository_url -%}
-          <a href="{{ site.github.repository_url }}/commits/main/_authors/{{ author.slug }}.md" rel="external">git history of <code>_authors/{{ author.slug }}.md</code></a>.
-        {%- else -%}
-          git history of <code>_authors/{{ author.slug }}.md</code>.
-        {%- endif -%}
-      </p>
-      <p class="disclosures-page__meta">
-        Author profile:
-        <a href="{{ author.url | relative_url }}">{{ author.name }}</a>.
-      </p>
-    {%- endif -%}
+    {%- comment -%}
+      The record's exact source is the author's file in the repository;
+      its git history is the revision log (audit #36, board 3).
+    {%- endcomment -%}
+    <dl class="disclosures-page__record">
+      <div>
+        <dt>Last reviewed</dt>
+        <dd>{% if d.last_reviewed %}<time datetime="{{ d.last_reviewed }}">{{ d.last_reviewed | date: "%-d %B %Y" }}</time>{% else %}Not recorded{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Source</dt>
+        <dd><a href="https://github.com/{{ site.repository }}/blob/{{ site.github.build_revision | default: 'main' }}/_authors/{{ author.slug }}.md" rel="external"><code>_authors/{{ author.slug }}.md</code></a></dd>
+      </div>
+      <div>
+        <dt>Revisions</dt>
+        <dd><a href="https://github.com/{{ site.repository }}/commits/{{ site.github.build_revision | default: 'main' }}/_authors/{{ author.slug }}.md" rel="external">Git history of this record</a></dd>
+      </div>
+    </dl>
+    <p class="disclosures-page__meta">
+      Reviews are scheduled at least every six months and on any material change.
+    </p>
   </header>
 
   {%- if d -%}

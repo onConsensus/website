@@ -1,0 +1,492 @@
+// Library / records (audit #36, board 3): reading-list start action and
+// held-entry note. Public entries only; held entries are counted, never named.
+
+.reading-list__start {
+  margin: var(--space-s) 0 0;
+}
+
+.reading-list__start-link {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  border: var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  text-decoration: none;
+  color: var(--ink);
+
+  &:hover { background: var(--paper-2); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.reading-list__held {
+  margin: var(--space-m) 0 0;
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+// Paper page: the original's record comes first, then our annotation.
+.paper__kicker a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.paper__provenance {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.paper__read {
+  margin: var(--space-s) 0 0;
+}
+
+.paper__read-link {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-decoration: none;
+
+  &::after { content: " ↗"; }
+  &:hover { background: var(--accent); color: var(--accent-ink); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.paper__annotation {
+  max-width: var(--measure);
+  margin: var(--space-xl) auto 0;
+  padding-top: var(--space-s);
+  border-top: var(--rule-thick);
+}
+
+.paper__annotation-kicker {
+  margin: 0 0 var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+// /feed/: archive rows, then a separate held list (public/held kept apart).
+.feed-archive__rows {
+  display: grid;
+  gap: 0;
+  margin-top: var(--space-m);
+  border-top: var(--rule-thick);
+
+  > .card {
+    padding-block: var(--space-s);
+    border-bottom: var(--rule-hairline);
+  }
+
+  @media (min-width: 48em) {
+    > .card--illustrated {
+      display: grid;
+      grid-template-columns: minmax(10rem, 14rem) 1fr;
+      gap: var(--space-m);
+      align-items: start;
+    }
+
+    > .card--illustrated .card__media { margin: 0; }
+  }
+}
+
+.feed-archive__held {
+  margin-top: var(--space-xl);
+  padding: var(--space-m);
+  background: var(--paper-2);
+  border: var(--rule-hairline);
+}
+
+.feed-archive__held-heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.feed-archive__held-note {
+  margin: var(--space-2xs) 0 var(--space-s);
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.feed-archive__held-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed-archive__held-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  padding-block: var(--space-2xs);
+  border-top: var(--rule-hairline);
+}
+
+.feed-archive__held-desk,
+.feed-archive__held-when {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+// 404: unavailable state with search and recovery links.
+.not-found__lede { font-size: var(--step-1); }
+
+.not-found__search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  align-items: end;
+  margin: var(--space-m) 0;
+
+  input { flex: 1 1 14rem; min-height: 2.75rem; padding: 0 0.6rem; border: var(--rule-hairline); background: var(--paper); color: var(--ink); }
+}
+
+.not-found__label {
+  flex-basis: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.not-found__routes {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: var(--space-2xs) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a { display: inline-block; padding-block: 0.35rem; }
+}
+
+.not-found__heading {
+  margin: var(--space-s) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+// -----------------------------------------------------------------------------
+// Shared masthead (audit #36, boards 1 and 3): six desks, a Library
+// disclosure, Search/Follow. Above the phone breakpoint the desk rail wraps
+// instead of scrolling, so tablets see every destination and the Library
+// panel is never clipped. Interior pages get a compact head. The phone bar
+// and Menu sheet (< 48em) are untouched.
+// -----------------------------------------------------------------------------
+@media (min-width: 48em) {
+  .masthead__nav-list {
+    flex-wrap: wrap;
+    overflow: visible;
+    background: none;
+  }
+
+  .masthead--interior {
+    .masthead__tagline { display: none; }
+
+    .masthead__wordmark {
+      margin: var(--space-2xs) 0 0;
+      font-size: var(--step-4);
+    }
+
+    .masthead__nav { margin-top: var(--space-2xs); }
+  }
+}
+
+.masthead__library {
+  position: relative;
+  display: flex;
+}
+
+.masthead__library-summary {
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker { display: none; }
+  &::after { content: "\00a0▾"; }
+
+  &[data-current] {
+    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .masthead__library[open] & {
+    color: var(--accent);
+    background: var(--paper-2);
+  }
+}
+
+.masthead__library-panel {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 14rem;
+  margin: 0;
+  padding: var(--space-2xs) 0;
+  list-style: none;
+  background: var(--paper);
+  border: var(--rule-hairline);
+  border-top: var(--rule-accent);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.25);
+
+  a {
+    display: block;
+    padding: 0.45rem var(--space-s);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible { color: var(--accent); background: var(--paper-2); }
+    &[aria-current="page"] { color: var(--accent); }
+  }
+}
+
+// /print/: one card per monthly edition; PDF only when it has been rendered.
+.print-archive {
+  display: grid;
+  gap: var(--space-s);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  margin: var(--space-m) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.print-edition {
+  padding: var(--space-s);
+  border: var(--rule-hairline);
+  border-top: var(--rule-thick);
+
+  p { margin: 0; }
+}
+
+.print-edition__count,
+.print-edition__unavailable {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.print-edition .print-edition__links { margin-top: var(--space-2xs); }
+
+// Glossary: A–Z rail on the index; return link and related terms on a term.
+.glossary-index__az ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: var(--space-m) 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: var(--rule-hairline);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    text-decoration: none;
+    color: var(--ink);
+
+    &:hover, &:focus-visible { background: var(--paper-2); color: var(--accent); }
+  }
+}
+
+.glossary-index__term[id] { scroll-margin-top: var(--space-xl); }
+
+.axis-archive__return {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover, &:focus-visible { text-decoration: underline; }
+}
+
+.axis-archive__related {
+  margin: var(--space-m) 0;
+}
+
+.axis-archive__related-heading {
+  margin: 0 0 var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.axis-archive__related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Author profile: records strip (papers, lists, disclosures) above the rows.
+.author-records {
+  margin: var(--space-m) 0;
+  border-top: var(--rule-hairline);
+}
+
+.author-records__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: baseline;
+    padding-block: var(--space-2xs);
+    border-bottom: var(--rule-hairline);
+  }
+}
+
+.author-records__kind {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+// One expandable Follow per collection (sections, tags, series, authors,
+// lists, glossary terms). Native <details>; formats are the ones built.
+.follow {
+  position: relative;
+  display: inline-block;
+  margin-top: var(--space-s);
+}
+
+.follow__summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker { display: none; }
+  &::after { content: "\00a0▾"; }
+  &:hover { background: var(--paper-2); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+  .follow[open] & { color: var(--accent); background: var(--paper-2); }
+}
+
+.follow__panel {
+  margin-top: var(--space-2xs);
+  padding: var(--space-s);
+  max-width: 22rem;
+  background: var(--paper);
+  border: var(--rule-hairline);
+  border-top: var(--rule-accent);
+}
+
+.follow__lede {
+  margin: 0 0 var(--space-2xs);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.follow__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { padding-block: 0.3rem; border-top: var(--rule-hairline); }
+  a { font-family: var(--font-mono); font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--tracking-mono); }
+}
+
+.follow__aux {
+  font-size: var(--step--2);
+  color: var(--muted);
+}
+
+.section-archive__held {
+  margin-top: var(--space-m);
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.podcast-feeds__unavailable {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.list-card__start { margin: var(--space-2xs) 0 0; }
+
+.corrections-log__source {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.article__corrections li[id] { scroll-margin-top: var(--space-xl); }
+
+// /verify/ records table and per-author disclosure record header.
+.verify-records {
+  overflow-x: auto;
+  margin: var(--space-s) 0 var(--space-m);
+
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.verify-records__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+
+  th, td { padding: 0.45rem 0.6rem; border-bottom: var(--rule-hairline); text-align: left; vertical-align: top; }
+  thead th { font-family: var(--font-mono); font-size: var(--step--2); letter-spacing: var(--tracking-mono); text-transform: uppercase; border-bottom: var(--rule-thick); }
+  tbody th { font-weight: 500; }
+}
+
+.disclosures-page__record {
+  display: grid;
+  gap: 0;
+  margin: var(--space-s) 0;
+  border-top: var(--rule-hairline);
+
+  > div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--space-s); padding-block: 0.4rem; border-bottom: var(--rule-hairline); }
+  dt { font-family: var(--font-mono); font-size: var(--step--2); letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--muted); }
+  dd { margin: 0; }
+}
