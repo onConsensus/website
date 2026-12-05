@@ -6,7 +6,7 @@ venue: "ACM SIGACT News 32(4), pp. 51–58"
 year: 2001
 paper_url: "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf"
 annotator: m-vellum
-annotated: 2026-12-03
+annotated: 2026-12-05
 deck: "How promises, proposal numbers, and overlapping quorums let a group preserve one decision through crashes and delayed messages."
 key_results:
   - "Paxos separates **safety**—preserving a decision—from **liveness**—eventually reaching one."
@@ -14,7 +14,10 @@ key_results:
   - "Single-value agreement becomes useful for services when combined with an ordered log, recovery, and a stable leader."
 tags: [consensus, paxos, classical, replication]
 math: true
-last_modified_at: 2026-12-04
+corrections:
+  - date: 2026-12-05
+    note: "Corrected the scope of a prepare promise in the reading guide. A higher-numbered prepare quorum can finish before an older proposal becomes chosen. Earlier acceptances still count, and an acceptor outside the new quorum can subsequently accept the older proposal. The new proposer must adopt the value of the highest-numbered accepted proposal reported in its prepare responses. The prior wording is quoted beside the correction."
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="paxos-made-simple" %}
@@ -47,7 +50,9 @@ Paxos assumes processes follow the protocol until they stop, and that required s
 1. **Prepare and promise.** A proposer selects a unique, higher proposal number. Acceptors that can promise not to accept lower-numbered proposals return their highest previously accepted proposal, if any.
 2. **Propose and accept.** After enough promises, the proposer uses the value of the highest-numbered accepted proposal reported. If none was reported, it may select a new value. Acceptors accept unless a newer promise prevents it. A majority of acceptances chooses the value.[^simple]
 
-The first phase changes future behavior. It is not merely a query asking what happened. The promise prevents an older attempt from completing behind the new proposer's back; the adoption rule preserves decisions that may already exist.[^practical]
+> **Earlier wording, superseded 5 December 2026.** “The promise prevents an older attempt from completing behind the new proposer's back; the adoption rule preserves decisions that may already exist.”
+
+A promise governs the acceptor that sends it. That acceptor must refuse any *newly arriving* request to accept a lower-numbered proposal. Its earlier acceptances still count. Phase 1 therefore asks the acceptor to report its highest accepted proposal as well as promise future behavior.[^simple]
 
 ## Worked example: a new proposer inherits an answer
 
@@ -58,13 +63,19 @@ Use three acceptors, A, B, and C. A quorum contains two. For one slot, let `blue
 | Proposal 7 is accepted | `(7, blue)` | `(7, blue)` | No accepted proposal |
 | A becomes unreachable | Unreachable | `(7, blue)` | No accepted proposal |
 | Proposal 8 prepares with B and C | — | Reports `(7, blue)` | Reports none |
-| Proposal 8 sends its value | — | Must receive `blue` | Must receive `blue` |
+| Proposer sends phase 2 requests for ballot 8 | — | Sent `(8, blue)` | Sent `(8, blue)` |
 
 At the first step, two acceptors have accepted the same proposal, so `blue` is chosen. The proposer might crash before telling a learner. That changes who knows the answer, not whether a decision occurred.
 
-A replacement contacting B and C cannot choose `red` merely because C has no record. B supplies evidence of `blue`, and the highest accepted proposal reported by this quorum is 7. Proposal 8 therefore carries `blue`.
+A replacement contacting B and C cannot choose `red` merely because C has no record. B supplies evidence of `blue`, and the highest accepted proposal reported by this quorum is 7. Proposal 8 therefore carries `blue`. Sending the requests does not guarantee that either one arrives.
 
 To check the arithmetic yourself, list the possible majorities: `{A,B}`, `{A,C}`, and `{B,C}`. Every pair overlaps. Then ask what would happen if the shared acceptor could forget its history or report a fabricated value. The overlap would still exist, but its protective purpose would disappear. This is why quorum intersection, durable protocol state, and the proposal rules belong in one argument.
+
+### Can proposal 7 become chosen after phase 1 of proposal 8?
+
+Yes. Keep the same three acceptors and change the delivery order. Proposal 7 prepares with A and C and sends both a request to accept `blue`. A accepts. The request to C is still in transit. Proposal 8 now completes its prepare phase with A and B. A reports `(7, blue)` and B reports nothing, so proposal 8 must carry `blue`. At this instant only A has accepted proposal 7.[^delayed]
+
+The delayed request next reaches C. C has promised only at number 7 and may still accept it. A and C now form a majority for proposal 7, even though proposal 8 has finished preparing. If A and B then accept proposal 8, both proposal numbers reach a majority and both carry the same value. No participant broke a promise. The order of deliveries explains why adopting a previously accepted value is essential even when the new proposer lacks evidence that a majority has chosen it.[^delayed]
 
 ## Safety does not promise uninterrupted progress
 
@@ -132,3 +143,5 @@ Read Lamport's sections 2.1–2.2 for the single-value argument, then section 3 
 [^flp]: Michael J. Fischer, Nancy A. Lynch, and Michael S. Paterson, [*Impossibility of Distributed Consensus with One Faulty Process*](https://groups.csail.mit.edu/tds/papers/Lynch/jacm85.pdf), 1985.
 [^live]: Tushar D. Chandra, Robert Griesemer, and Joshua Redstone, [*Paxos Made Live—An Engineering Perspective*](https://research.google.com/archive/paxos_made_live.pdf), 2007, especially the recovery and disk-corruption discussion.
 [^flexible]: Heidi Howard, Dahlia Malkhi, and Alexander Spiegelman, [*Flexible Paxos: Quorum Intersection Revisited*](https://arxiv.org/abs/1608.06696), 2016.
+
+[^delayed]: Leslie Lamport, [*Paxos Made Simple*, §2.2, phase 1(b) and phase 2(a–b)](https://lamport.azurewebsites.net/pubs/paxos-simple.pdf#page=8). The three-acceptor trace applies the rules to one log slot and uses uniquely numbered proposals.

@@ -1,0 +1,13 @@
+{%- if page.corrections and page.corrections.size > 0 -%}
+  <section class="article__corrections" aria-labelledby="corrections-heading">
+    <h2 class="article__corrections-heading" id="corrections-heading">Corrections</h2>
+    <ol>
+      {%- for c in page.corrections reversed -%}
+        <li>
+          <time datetime="{{ c.date }}">{{ c.date }}</time>
+          — {{ c.note }}
+        </li>
+      {%- endfor -%}
+    </ol>
+  </section>
+{%- endif -%}

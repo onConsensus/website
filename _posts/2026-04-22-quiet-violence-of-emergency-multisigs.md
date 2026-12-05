@@ -18,7 +18,7 @@ corrections:
     note: "Footnote 2 originally suggested the legal redaction was at the request of the protocol's foundation; in fact it was at the request of On Consensus's own counsel. The footnote has been rewritten."
   - date: 2026-12-03
     note: "This research revision supersedes the unsupported Optimism 5-of-8 statement in the April 25 correction, the universal claims about multisig powers and conduct, and the purported lending-protocol case study and legal-redaction claims referenced in the April 29 correction. Those historical entries remain for transparency; their assertions are not substantiated by this revision. The body now distinguishes documented configurations checked on December 3, 2026 from illustrative examples."
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="quiet-violence-of-emergency-multisigs" %}
@@ -67,7 +67,9 @@ These nested roles matter. “Ten signers” is not a complete account of upgrad
 
 Arbitrum's amended constitution describes a **12-member Security Council**. **9-of-12** approval authorizes emergency actions without delay, subject to an emergency mandate and subsequent transparency reporting. Its documented non-emergency path also requires **9-of-12**, but retains the specified waiting and execution phases. The DAO can amend or eliminate Council powers through its constitutional process.[^arbitrum]
 
-These examples support a precise comparison of permission paths. They do not support a claim that all multisigs override votes, move user funds, or possess identical authority.
+How much time does that distinction buy a user? Trace a **non-emergency Council upgrade that sends an L2-to-L1 message** through the amended Arbitrum constitution. Section 3 sends the approved action into Phase 4. Section 2 assigns eight days to the L2 wait on this route. Phase 5 takes at least one rollup challenge period for the message to finalize. Once that step completes, Phase 6 adds a further three days on L1. Phase 7 implements the change. Together the stated waits amount to **at least 11 days plus one challenge period**. The actual execution can be later, for example if nobody redeems the finalized message immediately.[^arbitrum-phases]
+
+For contrast, the constitution allows the same number of signers to act without that delay in a qualifying emergency. A user shown only “nine signatures collected at noon” still lacks the information needed to calculate a deadline. A review should identify the route, the chains involved and the event that started the current wait. The emergency transparency report answers a different question afterwards, when the Council must explain why using the faster authority was justified.[^arbitrum]
 
 ## 5. A timelock protects only the paths that pass through it
 
@@ -167,3 +169,4 @@ For the separate problem of replicated agreement, continue with [Raft]({{ '/pape
 [^arbitrum]: ArbitrumDAO, [Amended Constitution](https://docs.arbitrum.foundation/dao-constitution), Section 3, “The Security Council.” Checked 3 December 2026.
 [^timelock]: OpenZeppelin Contracts 5.x, [Governance: Timelock](https://docs.openzeppelin.com/contracts/5.x/api/governance#TimelockController), especially roles, scheduling, and `updateDelay`. Checked 3 December 2026.
 [^guards]: Safe, [Safe Guards](https://docs.safe.global/advanced/smart-account-guards), transaction checks and the warning about guards blocking execution. Consulted 4 December 2026. This documents a possible mechanism and does not establish that either named council uses it.
+[^arbitrum-phases]: ArbitrumDAO, [Amended Constitution, §§2–3](https://docs.arbitrum.foundation/dao-constitution), especially §2 Phases 4–7 and §3 “Non-Emergency Actions,” checked 5 December 2026. The eight-day Phase 4 period applies to an L2-to-L1 message. The constitution gives a different period for actions related to the DAO Treasury. This calculation follows the documented route and makes no claim about the elapsed time for any specific transaction.

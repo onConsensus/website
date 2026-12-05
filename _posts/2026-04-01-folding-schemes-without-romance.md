@@ -15,7 +15,7 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims of firsthand benchmark measurements. Existing legacy benchmark files lack the evidence needed to substantiate a performance comparison. Replaced categorical performance and curve comparisons with sourced explanations, an illustrative example, and a reproducible comparison method. Clarified folding soundness, prover work, compression, and zero-knowledge. The prior signature does not attest to this revised text; the signed badge has been removed."
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 math: true
 ---
 
@@ -70,6 +70,36 @@ steps. Constant recursion overhead does not mean constant total work.[^nova]
 The accumulated relation still needs checking. Optional compression can
 provide a more succinct zero-knowledge argument. Folding does not universally
 require one particular final SNARK.[^nova]
+
+### Why the accumulated constraint needs an error term
+
+One row of an ordinary multiplication constraint asks whether $$ab=c$$.
+Work in the integers modulo 17. The two triples $$(2,3,6)$$ and
+$$(4,5,3)$$ both pass, since 20 has remainder 3. Fold them by taking the
+first triple plus three times the second, component by component. The
+result is $$(14,1,15)$$. The product of its first two entries is 14. The
+third entry is 15. Two correct multiplications have produced a triple
+that fails the original test.
+
+Nova checks a relaxed equation, $$ab=uc+e$$, for each row. The original
+rows each have weight $$u=1$$ and error $$e=0$$. Their combined weight
+at challenge $$r=3$$ is $$1+3=4$$. To combine the errors, first expand the
+product of the two linear combinations. Its mixed terms come from taking
+one factor from each row. After subtracting the mixed terms of $$uc$$,
+the remaining coefficient is
+
+$$
+T=2\cdot5+4\cdot3-1\cdot3-1\cdot6=13.
+$$
+
+The new error is $$rT=39$$, or 5 modulo 17, since both original errors
+are zero. Both sides now agree. $$14\cdot1$$ and $$4\cdot15+5$$ each
+give remainder 14. The errors in a full circuit have one entry per row.
+The prover commits to the cross-term vector before learning the
+challenge. Here the small field and disclosed challenge let us check the
+algebra by hand. This calculation checks completeness for the example. To establish
+soundness, the security argument must also account for the commitments
+and how the protocol generates its challenge.[^row-fold]
 
 ## 3. A small execution, with its assumptions exposed
 
@@ -315,9 +345,8 @@ guide](/papers/in-search-of-an-understandable-consensus-algorithm/) explains
 agreement on an ordered log. Proof validity and consensus address different
 questions that a complete system may need to answer together.
 
-*Research expanded 4 December 2026. Numerical examples are hypothetical.
-Implementation documentation can change, so record a version when using it
-for an engineering decision.*
+*Research updated 5 December 2026. Implementation documentation can change;
+record a version when using it for an engineering decision.*
 
 [^spartan]: Srinath Setty, [*Spartan: Efficient and general-purpose zkSNARKs without trusted setup*](https://eprint.iacr.org/2019/550), CRYPTO 2020. Primary source for succinct arguments over arithmetic constraints and alternative commitment instantiations.
 [^lecture]: Abhiram Kothapalli, [*Nova: Recursive Zero-Knowledge Arguments from Folding Schemes*](https://www.cs.cmu.edu/~theorylunch/abstractsHTML/20240417.html), Carnegie Mellon Theory Lunch, 17 April 2024. Author's explanation of recursive proofs for stateful computation.
@@ -325,6 +354,8 @@ for an engineering decision.*
 [^supernova]: Abhiram Kothapalli and Srinath Setty, [*SuperNova: Proving universal machine executions without universal circuits*](https://eprint.iacr.org/2022/1758), 2022.
 [^ccs]: Srinath Setty, Justin Thaler, and Riad Wahby, [*Customizable constraint systems for succinct arguments*](https://eprint.iacr.org/2023/552), 2023.
 [^hypernova]: Abhiram Kothapalli and Srinath Setty, [*HyperNova: Recursive arguments for customizable constraint systems*](https://eprint.iacr.org/2023/573), extended CRYPTO 2024 paper. The version reviewed includes the 2026 NovaBlindFold discussion.
-[^implementation]: Microsoft, [Nova implementation and README](https://github.com/microsoft/Nova), consulted 3 December 2026. See curve cycles, commitment schemes, compression, and zero-knowledge notes.
+[^implementation]: Microsoft, [Nova implementation and README](https://github.com/microsoft/Nova/blob/01b1e2d662a847ed7029770ecbaf6687398899dd/README.md), revision checked 5 December 2026. See curve cycles, commitment schemes, compression, and zero-knowledge notes.
 [^micronova]: Jiaxing Zhao, Srinath Setty, Weidong Cui, and Greg Zaverucha, [*MicroNova: Folding-based arguments with efficient (on-chain) verification*](https://www.microsoft.com/en-us/research/publication/micronova-folding-based-arguments-with-efficient-on-chain-verification/), IEEE Symposium on Security and Privacy 2025.
 [^cycle]: Wilson Nguyen, Dan Boneh, and Srinath Setty, [*Revisiting the Nova Proof System on a Cycle of Curves*](https://eprint.iacr.org/2023/969), 2023. Historical implementation vulnerability, corrected construction, and security analysis.
+
+[^row-fold]: Kothapalli, Setty, and Tzialla, [*Nova*, Construction 1, pp. 14–15](https://www.andrew.cmu.edu/user/bparno/papers/nova.pdf#page=15). The field, inputs, and challenge in this example are illustrative. The construction specifies the cross-term commitment and the order in which the verifier samples its challenge.

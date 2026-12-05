@@ -11,14 +11,14 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Replaced five unsupported news items with a researched educational briefing. Withdrew the unnamed failover and governance incidents, arkworks v0.7 release claim, unlinked court-filing claim, and unnamed client-build announcements. Sources were consulted for this December revision; they are not represented as reporting available on 29 April."
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="on-the-wire-april-twenty-ninth" %}
 
 A claim that a network has failover, voting, cryptographic verification, or reproducible builds is the beginning of an investigation. Each phrase covers a different guarantee, and each leaves something outside its scope.
 
-This briefing provides five questions to use in a technical review. It was researched for the December 2026 revisions. The original April dateline remains part of the archive. The unsupported news claims previously published here have been withdrawn.
+This briefing provides five questions to use in a technical review. The briefing was revised on 3 December 2026. The release-artifact check below was added on 5 December. The original April dateline remains part of the archive; the unsupported news claims previously published here have been withdrawn.
 
 ## 1. What stops the old leader from acting after failover?
 
@@ -80,7 +80,11 @@ The guide to [emergency multisigs, capabilities, and accountability](/feed/quiet
 
 The Reproducible Builds project defines reproducibility in terms of recreating identical specified artifacts from the same source, build environment, and instructions. A useful claim therefore identifies the source revision, dependencies, toolchain, relevant environment, and output artifacts.[^builds]
 
-Imagine two teams build a client release and obtain the same binary hash. That is evidence about correspondence between their build inputs and outputs. It does not prove that the source has no consensus bug or that the compiler and dependencies are trustworthy. The scope of the evidence should stay visible.
+Bitcoin Core 28.0 leaves a public record a reader can check. Take the release archive `bitcoin-28.0-x86_64-linux-gnu.tar.gz` exactly as downloaded. Its computed SHA-256 digest begins with `7fe294b0` and ends with `04a82fbc`. The complete 64 hexadecimal digits matched the entry for that filename in the project’s release manifest. They also matched the entries in the `all.SHA256SUMS` manifests submitted by builders `fanquake` and `hebasto`. The two manifests’ detached OpenPGP signatures verified against their respective public keys in the pinned attestations repository.[^guix-record]
+
+The choice of manifest matters. Bitcoin Core’s build process first compiles the software, then attaches platform signatures where applicable. The project designates the second-stage manifest for comparison with distributed files. Hashing an unpacked executable checks a different sequence of bytes from hashing the compressed release archive.[^guix-method]
+
+What can a release editor report from this exercise? The downloaded archive matches the bytes identified by two signed builder records. A reader who trusts those keys gains evidence that both builders attested to the same artifact. Rebuilding from source would supply a third observation. Testing the installed software’s behavior under a network partition would answer a separate question.
 
 A release review can ask for the exact source tag or commit, a pinned environment description, a build command, output hashes, and independent reproduction results. If the results differ, investigate details such as timestamps, paths, ordering, or toolchain versions before assuming malicious modification.
 
@@ -140,3 +144,5 @@ For a longer reading exercise, use [the whitepaper review guide](/feed/against-t
 [^access]: OpenZeppelin, [Access Control](https://docs.openzeppelin.com/contracts/5.x/access-control), ownership, role administration, and delayed operation. Consulted 3 December 2026.
 [^builds]: Reproducible Builds project, [Definitions](https://reproducible-builds.org/docs/definition/). The examples and distinctions here are an application of the definition, not a report about unnamed client releases.
 [^sli]: Chris Jones, John Wilkes, and Niall Murphy with Cody Smith, [Service Level Objectives](https://sre.google/sre-book/service-level-objectives/), *Site Reliability Engineering*, chapter 4, 2016. See “Indicators,” “Objectives,” and the discussion of measurement choices. The release R review and all numerical inputs above are original illustrative examples.
+[^guix-record]: Bitcoin Core, [28.0 release files and checksum manifest](https://bitcoincore.org/bin/bitcoin-core-28.0/). The [fanquake](https://github.com/bitcoin-core/guix.sigs/tree/15aa366609653998c5254acc697cf04c373ed8c5/28.0/fanquake) and [hebasto](https://github.com/bitcoin-core/guix.sigs/tree/15aa366609653998c5254acc697cf04c373ed8c5/28.0/hebasto) records contain the full hashes and detached signatures. The check used the [builder keys at the same revision](https://github.com/bitcoin-core/guix.sigs/tree/15aa366609653998c5254acc697cf04c373ed8c5/builder-keys) on 5 December 2026.
+[^guix-method]: Bitcoin Core, [Guix attestations repository, build stages and directory structure](https://github.com/bitcoin-core/guix.sigs/blob/15aa366609653998c5254acc697cf04c373ed8c5/README.md).

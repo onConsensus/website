@@ -43,7 +43,7 @@ For eight acceptors, six plus three gives a minimum intersection of one. By comp
 | Smaller phase two at the same phase-one size | 5 | 4 |
 | More work when changing leader | 6 | 3 |
 
-Each column describes the ability to assemble a group from the proposer's location. The last column assumes a leader that already completed phase one for the relevant slots and has not been preempted. A path to every required responder, durable acceptance and enough time free of competing ballots also matter. A node reported healthy from a monitoring server can still be unreachable from the proposer. Conversely, starting a new ballot can disrupt a working leader even if the new candidate never collects enough promises to finish.
+Each column describes the ability to assemble a group from the proposer's location. The last column assumes a leader that already completed phase one for the relevant slots and has not been preempted. A path to every required responder, durable acceptance and enough time free of competing ballots also matter. A node reported healthy from a monitoring server can still be unreachable from the proposer. Conversely, starting a new ballot can interrupt a working leader even if the new candidate never collects enough promises to finish.
 
 For a quick boundary check, change the last row to five and three. Select A, B and C as the acceptance group. D, E, F, G and H now form a permitted phase-one group that missed all three. A new proposer could receive five empty replies despite an earlier chosen value. The missing intersection is a property of the rule itself. The fact that two particular groups happened to overlap in last week's operations supplies no guarantee for tomorrow's choices.[^revised]
 
