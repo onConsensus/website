@@ -23,16 +23,34 @@ sitemap: true
 
   {%- assign terms = site.data.glossary | sort -%}
   {%- if terms.size > 0 -%}
+    {%- comment -%}
+      A–Z (audit #36, board 3): a letter rail over the same sorted list,
+      with one anchor per first letter. Letters come from the data.
+    {%- endcomment -%}
+    {%- capture _letters_csv -%}
+      {%- for pair in terms -%}{%- assign _d = pair[1].display | default: pair[0] -%}{{ _d | slice: 0 | upcase }},{%- endfor -%}
+    {%- endcapture -%}
+    {%- assign letters = _letters_csv | split: "," | uniq -%}
+    <nav class="glossary-index__az" aria-label="Glossary A–Z">
+      <ul>
+        {%- for letter in letters -%}
+          <li><a href="#glossary-{{ letter | downcase }}">{{ letter }}</a></li>
+        {%- endfor -%}
+      </ul>
+    </nav>
     <dl class="glossary-index__list">
+      {%- assign _prev = "" -%}
       {%- for pair in terms -%}
         {%- assign slug = pair[0] -%}
         {%- assign entry = pair[1] -%}
-        <dt class="glossary-index__term">
+        {%- assign _letter = entry.display | default: slug | slice: 0 | upcase -%}
+        <dt class="glossary-index__term"{% if _letter != _prev %} id="glossary-{{ _letter | downcase }}"{% endif %}>
           <a href="{{ '/glossary/' | append: slug | append: '/' | relative_url }}">
             {{ entry.display | default: slug }}
           </a>
         </dt>
-        <dd class="glossary-index__def">{{ entry.definition | strip_newlines }}</dd>
+        {%- assign _prev = _letter -%}
+        <dd class="glossary-index__def">{{ entry.definition | normalize_whitespace }}</dd>
       {%- endfor -%}
     </dl>
   {%- else -%}

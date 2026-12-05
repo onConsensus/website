@@ -292,4 +292,59 @@
   color: var(--muted);
 }
 
-.print-edition__links { margin-top: var(--space-2xs) !important; }
+.print-edition .print-edition__links { margin-top: var(--space-2xs); }
+
+// Glossary: A–Z rail on the index; return link and related terms on a term.
+.glossary-index__az ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: var(--space-m) 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: var(--rule-hairline);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    text-decoration: none;
+    color: var(--ink);
+
+    &:hover, &:focus-visible { background: var(--paper-2); color: var(--accent); }
+  }
+}
+
+.glossary-index__term[id] { scroll-margin-top: var(--space-xl); }
+
+.axis-archive__return {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover, &:focus-visible { text-decoration: underline; }
+}
+
+.axis-archive__related {
+  margin: var(--space-m) 0;
+}
+
+.axis-archive__related-heading {
+  margin: 0 0 var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.axis-archive__related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
