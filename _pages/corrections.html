@@ -15,7 +15,7 @@ sitemap: true
     first by correction date — across all articles, regardless of when
     the underlying piece was published. Articles without corrections
     are intentionally omitted. The full
-    <a href="/standards/#corrections">corrections &amp; retractions
+    <a href="{{ '/standards/#corrections' | relative_url }}">corrections &amp; retractions
     policy</a> lives on the standards page.
   </p>
 
@@ -32,7 +32,9 @@ sitemap: true
     so YYYY-MM-DD ordering is identical to chronological ordering.
   {%- endcomment -%}
   {%- assign rows = "" | split: "" -%}
-  {%- assign documents = site.posts | concat: site.papers -%}
+  {%- comment -%} Public record only: held (embargoed) posts stay out. {%- endcomment -%}
+  {% include visible-posts.html %}
+  {%- assign documents = visible_posts | concat: site.papers -%}
   {%- for post in documents -%}
     {%- if post.corrections and post.corrections.size > 0 -%}
       {%- for c in post.corrections -%}
@@ -94,6 +96,9 @@ sitemap: true
             </header>
 
             <p class="corrections-log__note">{{ c.note }}</p>
+            <p class="corrections-log__source">
+              <a href="{{ post.url | relative_url }}#correction-{{ idx | plus: 1 }}">See this correction in the article’s log<span class="visually-hidden">: {{ post.title }}</span></a>
+            </p>
 
           </article>
         </li>

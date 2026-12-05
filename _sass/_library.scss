@@ -449,3 +449,15 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+
+.list-card__start { margin: var(--space-2xs) 0 0; }
+
+.corrections-log__source {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.article__corrections li[id] { scroll-margin-top: var(--space-xl); }

@@ -2,8 +2,13 @@
   <section class="article__corrections" aria-labelledby="corrections-heading">
     <h2 class="article__corrections-heading" id="corrections-heading">Corrections</h2>
     <ol>
+      {%- comment -%}
+        Newest first. `forloop.rindex` is the entry's 1-based position in
+        the frontmatter array, so `#correction-N` is a stable anchor that
+        /corrections/ links to.
+      {%- endcomment -%}
       {%- for c in page.corrections reversed -%}
-        <li>
+        <li id="correction-{{ forloop.rindex }}">
           <time datetime="{{ c.date }}">{{ c.date }}</time>
           — {{ c.note }}
         </li>
