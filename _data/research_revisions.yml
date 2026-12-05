@@ -1,5 +1,6 @@
 # Research drafts require human editorial review under /standards/.
-# Original author/annotator fields are retained as archive records, not approval.
+# Current editorial attribution is recorded in each source. Earlier editions
+# and their bylines are preserved at the original_commit links below.
 against-the-protocol-as-literature:
   date: '2026-12-05'
   kind: revision

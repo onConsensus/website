@@ -4,8 +4,8 @@ slug: rollup-centric-ethereum-from-first-principles
 description: >
   Follow the people who generate proofs, the nodes that decide which history
   to follow, and the signers who can intervene when a rollup fails.
-curator: m-vellum
-last_revised: 2026-12-04
+curator: guillaume-lauzier
+last_revised: 2026-12-06
 entries:
   - slug: prover-markets-against-themselves
     annotation: >

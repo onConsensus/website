@@ -1,7 +1,7 @@
 ---
 title: "The Quiet Violence of Emergency Multisigs"
 subtitle: "How signing thresholds, contract permissions, and emergency exceptions determine who can change a protocol."
-author: k-arnaud
+author: guillaume-lauzier
 date: 2026-04-22 09:00:00 +0000
 section: governance
 tags: [multisig, governance, emergency-powers, dao]
@@ -18,7 +18,9 @@ corrections:
     note: "Footnote 2 originally suggested the legal redaction was at the request of the protocol's foundation; in fact it was at the request of On Consensus's own counsel. The footnote has been rewritten."
   - date: 2026-12-03
     note: "This research revision supersedes the unsupported Optimism 5-of-8 statement in the April 25 correction, the universal claims about multisig powers and conduct, and the purported lending-protocol case study and legal-redaction claims referenced in the April 29 correction. Those historical entries remain for transparency; their assertions are not substantiated by this revision. The body now distinguishes documented configurations checked on December 3, 2026 from illustrative examples."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 ---
 
 {% include research-revision.html slug="quiet-violence-of-emergency-multisigs" %}

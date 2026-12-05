@@ -1,7 +1,7 @@
 ---
 title: "Prover Markets Against Themselves"
 subtitle: "What proof markets can verify, what their allocation rules decide, and how to measure whether independent operators can compete."
-author: m-vellum
+author: guillaume-lauzier
 date: 2026-04-15 09:00:00 +0000
 section: research
 series: notes-on-rollup-centralization
@@ -14,7 +14,9 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims about Q1 2026 prover counts, 60–75% market shares, competitive hardware costs, universal payment rules, and an unavailable appendix. Replaced them with documented protocol examples, explicitly hypothetical calculations, and a method for studying participation and concentration. Boundless is identified as a historical design following its November 2026 retirement announcement. This revision does not report an empirical market-share survey."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 math: true
 ---
 

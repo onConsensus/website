@@ -1,7 +1,7 @@
 ---
 title: "Folding Schemes Without Romance"
 subtitle: "A practical introduction to what Nova, SuperNova, and HyperNova prove, what they save, and what still costs work."
-author: m-vellum
+author: guillaume-lauzier
 date: 2026-04-01 09:00:00 +0000
 section: cryptography
 series: notes-on-rollup-centralization
@@ -15,7 +15,9 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims of firsthand benchmark measurements. Existing legacy benchmark files lack the evidence needed to substantiate a performance comparison. Replaced categorical performance and curve comparisons with sourced explanations, an illustrative example, and a reproducible comparison method. Clarified folding soundness, prover work, compression, and zero-knowledge. The prior signature does not attest to this revised text; the signed badge has been removed."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 math: true
 ---
 

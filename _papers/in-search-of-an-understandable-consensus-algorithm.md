@@ -6,7 +6,7 @@ venue: "USENIX Annual Technical Conference (ATC '14), pp. 305–319"
 year: 2014
 paper_url: "https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro"
 pdf_url: "https://raft.github.io/raft.pdf"
-annotator: r-okafor
+annotator: guillaume-lauzier
 annotated: 2026-12-05
 deck: "A reading guide to replicated logs: how elections preserve committed history, why a majority needs precise rules, and where the application still has work to do."
 key_results:
@@ -16,7 +16,10 @@ key_results:
   - "A correct consensus implementation still needs durable storage, careful reads, client retry handling, and safe membership changes."
 tags: [consensus, raft, replication, leader-election]
 math: true
-last_modified_at: 2026-12-05
+last_modified_at: 2026-12-06
+corrections:
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
 ---
 
 {% include research-revision.html slug="in-search-of-an-understandable-consensus-algorithm" %}
