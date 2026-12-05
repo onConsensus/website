@@ -1,0 +1,143 @@
+// Reader support uses the publication's own paper, ink and type tokens.
+// Ordinary links keep both contribution choices usable without JavaScript.
+
+.masthead__support {
+  min-height: var(--tap);
+  color: var(--accent-text);
+
+  &:hover,
+  &:focus-visible { color: var(--ink); }
+}
+
+.home__support-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--tap);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+  text-underline-offset: 0.2em;
+}
+
+.support {
+  margin-block: var(--space-l) var(--space-xl);
+  // The phone root already reserves the sticky bar with scroll-padding.
+  scroll-margin-top: var(--space-s);
+
+  &:focus { outline: none; }
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.support__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-m);
+  padding: var(--space-m);
+  background: var(--paper-2);
+  border-block: var(--rule-hairline);
+  border-top: var(--rule-accent);
+}
+
+.support__copy,
+.support__actions { min-width: 0; }
+
+.support__kicker {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.support__title {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-display);
+  font-size: var(--step-5);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+
+.support__description {
+  max-width: 55ch;
+  margin: 0;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.support__actions {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2xs);
+}
+
+.support__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  min-height: 3rem;
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--accent-text);
+  background: var(--accent-text);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+
+  > span:first-child { overflow-wrap: anywhere; }
+  > span:last-child { flex-shrink: 0; }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.support__button--secondary {
+  border-color: var(--rule);
+  background: transparent;
+  color: var(--ink);
+}
+
+.support__note {
+  margin: var(--space-3xs) 0 0;
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--ink-2);
+
+  a { color: inherit; text-underline-offset: 0.15em; }
+}
+
+@media (min-width: 48em) {
+  .support__inner {
+    grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 1fr);
+    gap: var(--space-xl);
+    padding: var(--space-l);
+  }
+}
+
+@media print {
+  .support,
+  .home__support-link,
+  .masthead__support { display: none !important; }
+}
