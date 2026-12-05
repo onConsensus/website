@@ -1,0 +1,51 @@
+---
+title: "What a 48-Byte Proof Can Tell You About an Ethereum Blob"
+subtitle: "A Merkle path identifies a record. A KZG opening checks a polynomial at a field point. Which one helps a rollup recover the data it needs?"
+author: guillaume-lauzier
+date: 2026-12-05 00:00:00 +0000
+section: cryptography
+tags: [polynomial-commitments, kzg, ethereum]
+excerpt: "A Merkle path identifies a record. A KZG opening checks a polynomial at a field point. Which one helps a rollup recover the data it needs?"
+---
+
+> **Research draft for Guillaume Lauzier.** AI drafted this text. The proposed byline is for the human-written edition. The publication’s [editorial standards](https://onconsensus.com/standards/#ai) require human-authored analysis and independent editorial review before publication.
+
+A rollup, a system that groups transactions for settlement on Ethereum, has posted a batch of data. An hour later, an application wants to check one value from that batch. A peer supplies 48 bytes of proof. What else does the application need? It needs a commitment tied to the intended transaction, a precise rule that maps the application’s value to a field element, and the point at which that value was claimed. A perfectly valid proof for a different transaction or a different point answers a different question. And if the application wants to replay the whole batch, there are still bytes it must obtain elsewhere.[^eip4844]
+
+## An index in a tree and a point in a field
+
+Imagine storing 4,096 records in a complete binary Merkle tree. To authenticate record 17, counting from zero, a verifier hashes the record and combines that digest with sibling digests on the path to a known root. The index determines left and right at each step. With SHA-256, the path contains twelve 32-byte siblings, or 384 bytes, exclusive of the record, index, and root. The Certificate Transparency specification gives a precise example of these rules, including distinct prefixes for leaves and internal nodes. A verifier also needs to know which root and tree size it trusts.[^merkle]
+
+Now interpret 4,096 field elements as the values of one polynomial at 4,096 distinct points. There is exactly one polynomial of degree at most 4,095 consistent with all those values. At a point in that domain, a claimed evaluation can authenticate one of the stored elements. At a point outside it, the evaluation is a value determined by interpolating the entire vector. An ordinary Merkle path for record 17 offers no direct way to check that second kind of claim. To compare proof sizes fairly, first decide which question the verifier has to answer.[^deneb]
+
+Ethereum’s Deneb specification makes the index distinction concrete. Its blob contains 4,096 canonical 32-byte field elements, giving an encoded size of 131,072 bytes. Those elements are evaluations. The specification orders the corresponding roots of unity using a bit-reversal permutation. To read element 17 through a polynomial opening, the verifier must select the domain point assigned to position 17. Sending the integer 17 as the evaluation point asks for the polynomial’s value at field element 17. Applications packing their own data into a blob need a further rule for interpreting the authenticated field value.[^deneb]
+
+## Why one quotient suffices
+
+The observation behind the Kate–Zaverucha–Goldberg (KZG) construction is something one can check with pencil and paper. If a polynomial `f` takes value `y` at point `z`, then `f(X) − y` has a root at `z`. Dividing by `X − z` gives a polynomial `q` with zero remainder. Consequently the identity `f(X) − y = (X − z)q(X)` holds for every `X`. A KZG opening supplies a commitment to this quotient. That one group element is the evaluation proof.[^kzg]
+
+Take the field of integers modulo 17 and the polynomial `f(X) = 2X² + 4X + 3`. At `z = 5` the ordinary calculation gives 73, which reduces to 5. The quotient is `2X + 14`. Multiplying it by `X − 5` gives `2X² + 4X − 70`. The constant term reduces to 15, precisely the constant term of `f(X) − 5` in this field. Try the same division with the claim `y = 6`. Substituting 5 into the dividend gives 16 modulo 17. That nonzero remainder rules out a polynomial quotient satisfying the proposed identity.
+
+How does a verifier check the identity when it receives neither polynomial? The KZG setup publishes elliptic-curve points encoding powers of a secret scalar `τ`. A prover combines those public points using the polynomial’s coefficients to obtain a group encoding of `f(τ)`. It does the same for `q(τ)`. The verifier uses a bilinear pairing, which lets it check the multiplication in `f(τ) − y = (τ − z)q(τ)` using the encoded values. Its inputs include the public encodings needed for `τ − z`. Neither party needs the scalar `τ`. The binding argument relies on the setup, the supported degree bound, and a hardness assumption in the pairing groups. Ethereum used a multiparty ceremony so that one honest contributor who discarded their secret contribution sufficed to keep the final scalar unknown.[^kzg][^ceremony]
+
+## What the execution layer can check
+
+In EIP-4844, a blob transaction carries a versioned hash identifying a commitment. A contract can obtain the relevant hash while executing the transaction. A caller can also present a commitment and opening to the point-evaluation precompile. Its 192-byte input contains five parts in order. The versioned hash, point `z`, and claimed result `y` occupy 32 bytes each. The compressed commitment and proof occupy 48 bytes each. The precompile checks the hash against the supplied commitment and verifies the opening. An application still has to tie that hash to the transaction or prior state it cares about. A caller able to supply every input freely can supply a valid opening for its own blob.[^eip4844]
+
+The public Deneb test suite provides a small experiment with real curve points. In `verify_kzg_proof_case_correct_proof_2_2`, the evaluation point is 2. Running Ethereum’s C-KZG verifier, version 2.1.8, with the published setup accepted the fixture’s commitment, point, value, and proof. Increasing only the claimed field value by one made the same verifier return false. The entire experiment used the fixture’s four inputs and the setup. It required neither the original blob nor a connection to a node. That is exactly the scope of the statement it checked.[^fixture]
+
+## What a peer must deliver
+
+Deneb’s whole-blob check gives a different job to the verifier. Given a candidate blob, commitment, and proof, it derives a challenge point by hashing a protocol-tagged transcript that includes the blob and commitment. It evaluates the polynomial represented by the received blob at that challenge, then verifies the opening. Two different polynomials of degree at most 4,095 agree at no more than 4,095 field points, because their nonzero difference has at most that many roots. Deriving the challenge from the transcript prevents a sender from simply choosing one convenient point of agreement. Crucially, the verifier performing this check already has the candidate blob.[^deneb]
+
+Binding, hiding, and availability have different consequences for our rollup. Binding makes conflicting openings at the same point computationally infeasible under the scheme’s assumptions. Ethereum’s blob commitment is deterministic, so someone with two plausible candidate batches can commit to each and compare the results. The original KZG paper describes a separately randomized construction for hiding. Availability asks whether other participants can actually obtain enough data during the relevant interval. A commitment and a valid opening can remain on someone’s disk long after the peers holding the batch have stopped serving it.[^kzg][^deneb][^eip4844]
+
+Deneb’s original distribution model called for consensus nodes to download blobs. The later PeerDAS design in EIP-7594 distributes erasure-coded data in columns and lets nodes sample peers. A node that obtains at least half the distinct columns can reconstruct the data matrix. Cell proofs authenticate the pieces it receives. The availability argument additionally depends on which pieces the network serves and samples. For the application checking one field value, a 48-byte point proof can finish the job. For the operator replaying the rollup batch, the decisive event is receiving enough of those pieces to recover the bytes.[^eip4844][^peerdas]
+
+[^eip4844]: Ethereum, [EIP-4844, *Shard Blob Transactions*](https://eips.ethereum.org/EIPS/eip-4844), especially “Blob transaction,” “Opcode to get versioned hashes,” “Point evaluation precompile,” and “Consensus layer validation.”
+[^merkle]: Ben Laurie, Eran Messeri, and Rob Stradling, [RFC 9162, *Certificate Transparency Version 2.0*, §§2.1.1–2.1.3](https://datatracker.ietf.org/doc/html/rfc9162#section-2.1.1). The 4,096-leaf example uses a complete binary tree and counts only the sibling digests.
+[^deneb]: Ethereum consensus specifications, [Deneb polynomial commitments, release v1.4.0](https://github.com/ethereum/consensus-specs/blob/v1.4.0/specs/deneb/polynomial-commitments.md), particularly `evaluate_polynomial_in_evaluation_form`, `compute_challenge`, and `verify_blob_kzg_proof`.
+[^kzg]: Aniket Kate, Gregory M. Zaverucha, and Ian Goldberg, [*Constant-Size Commitments to Polynomials and Their Applications*](https://cypherpunks.ca/~iang/pubs/PolyCommit-AsiaCrypt.pdf), ASIACRYPT 2010, §3.
+[^ceremony]: Ethereum Foundation, [*Announcing the KZG Ceremony*](https://blog.ethereum.org/en/2023/01/16/announcing-kzg-ceremony) and [ceremony specifications](https://github.com/ethereum/kzg-ceremony-specs).
+[^fixture]: Ethereum, [Deneb `verify_kzg_proof` fixture](https://github.com/ethereum/consensus-spec-tests/blob/bc5c1a7fb2a8871aaffd4b16ee4dd9c72bb81908/tests/general/deneb/kzg/verify_kzg_proof/kzg-mainnet/verify_kzg_proof_case_correct_proof_2_2/data.yaml), [C-KZG Python binding, version 2.1.8](https://pypi.org/project/ckzg/2.1.8/), and [setup file used for this check](https://github.com/ethereum/c-kzg-4844/blob/a751e2d92abcd63b01d1400789789f5ea289a8b0/src/trusted_setup.txt).
+[^peerdas]: Ethereum, [EIP-7594, *PeerDAS – Peer Data Availability Sampling*](https://eips.ethereum.org/EIPS/eip-7594), especially “Specification,” “Networking,” and “Security Considerations.”
