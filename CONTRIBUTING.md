@@ -124,6 +124,30 @@ history. If the changes conflict, inspect them and port them deliberately.
 Keep the attachment out of git. Continue at step 3 above.
 Run `bash tests/handoff/check_transfer.sh` to exercise the transfer offline.
 
+#### Publish a reviewed commit from a Code task
+
+This route has been tested: a Code task fetched a reviewed public commit by
+SHA, fast-forwarded its assigned branch, ran the transfer check, pushed, and
+opened and read back a draft PR. Publication still depends on the session's
+GitHub access and on human review. The work must already be reachable from
+onConsensus/website as a reviewed public branch or commit. If the design is
+private, attach a transfer file or board export to the new Code task instead.
+
+If a PR already exists for the work, continue on its branch. If that is not
+possible, stop and report it rather than opening a duplicate. Otherwise,
+adapt this task. Replace the placeholders and keep the title and body
+public.
+
+> In onConsensus/website, check that the assigned branch is based on main.
+> Fetch reviewed commit `<SHA>` (or branch `<branch>`) from origin, verify
+> its diff only touches `<files>`, and integrate it by fast-forward or
+> cherry-pick. Run `<checks>`. Push the branch and create a draft PR against
+> onConsensus/website:main with title "`<public title>`" and body
+> "`<public body, e.g. Related to #NN …>`". Read the PR back on GitHub and
+> report its number, draft state, base, head and head commit. Do not include
+> private or chat links, merge, deploy or change permissions. If the commit
+> cannot be fetched, report the error and the assigned branch.
+
 ## Audio editions: the pronunciation lexicon
 
 Posts are narrated in CI by [Piper](https://github.com/rhasspy/piper)
