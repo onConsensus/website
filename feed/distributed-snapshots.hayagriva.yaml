@@ -1,0 +1,9 @@
+lauzier2026where:
+  type: web
+  title: "Where the Missing Message Goes in a Distributed Snapshot"
+  author: "Guillaume Lauzier"
+  date: 2026-12-05
+  publisher: "On Consensus"
+  url: https://onconsensus.com/feed/distributed-snapshots
+  serial-number:
+    oc: oc:2026/0016

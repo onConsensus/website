@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: tag
+axis_value: invariant-confluence
+permalink: "/tags/invariant-confluence/feed.json"
+axis_archive_url: "/tags/invariant-confluence/"
+---

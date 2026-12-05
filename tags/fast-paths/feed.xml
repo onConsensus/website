@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: tag
+axis_value: fast-paths
+permalink: "/tags/fast-paths/feed.xml"
+axis_archive_url: "/tags/fast-paths/"
+---

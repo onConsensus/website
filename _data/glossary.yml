@@ -125,3 +125,45 @@ liveness:
     A guarantee that a protocol eventually makes progress when its stated
     assumptions hold. For consensus, this can mean a value is eventually
     chosen after enough participants can communicate again.
+
+flexible-paxos:
+  display: "Flexible Paxos"
+  definition: "A Paxos quorum design in which every allowed phase-one quorum intersects every allowed phase-two quorum. Quorums used in the same phase may be disjoint."
+  example: "With eight acceptors, any six can intersect any three. A stable leader can collect three acceptances while a recovering leader needs six promises."
+  source_label: "Howard, Malkhi and Spiegelman, Flexible Paxos"
+  source_url: "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.OPODIS.2016.25"
+
+commutativity:
+  display: "Commutativity"
+  definition: "Two commands commute when either execution order produces the same final state and the same response to each individual caller in every allowed starting state."
+  example: "Two additions with fixed acknowledgments commute. Returning the previous balance with each acknowledgment can make the order observable."
+  source_label: "Ryabinin, Gotsman and Sutra, fast state-machine replication model"
+  source_url: "https://arxiv.org/html/2511.02743v3"
+
+atomic-commit:
+  display: "Atomic commit"
+  definition: "A transaction protocol lets all participants reach a common commit or abort outcome. Commit requires every participant to have prepared."
+  example: "A seat reservation and a subscription debit belong to one sale. A prepared participant may need evidence from another machine before releasing its reservation."
+  source_label: "Gray and Lamport, Consensus on Transaction Commit"
+  source_url: "https://www.microsoft.com/en-us/research/publication/consensus-on-transaction-commit/"
+
+consistent-cut:
+  display: "Consistent cut"
+  definition: "A selection of local event prefixes that includes the causal predecessors of each included event. A message sent before the cut and received afterward belongs to the recorded channel state."
+  example: "One bank records its debit before its snapshot and the other bank records its balance before receiving the transfer. The snapshot counts the money in transit."
+  source_label: "Chandy and Lamport, Distributed Snapshots"
+  source_url: "https://lamport.azurewebsites.net/pubs/chandy.pdf"
+
+invariant-confluence:
+  display: "Invariant confluence"
+  definition: "A set of transactions has invariant confluence for a given merge rule and invariant when any two valid states reachable from a common ancestor merge into a valid state."
+  example: "Two offices can assign unique identifiers from disjoint ranges. Letting both offices make a binding claim on the same unassigned name creates a counterexample."
+  source_label: "Bailis and colleagues, Coordination Avoidance in Database Systems"
+  source_url: "https://www.vldb.org/pvldb/vol8/p185-bailis.pdf"
+
+dag-anchor:
+  display: "DAG anchor"
+  definition: "A designated vertex that a DAG ordering protocol evaluates when choosing which history to deliver. The protocol specifies the support an anchor needs and how to order its uncommitted causal past."
+  example: "In the standalone partially synchronous Bullshark variant, the designated vertex for an even round can be supported by references in the next round."
+  source_label: "Spiegelman and colleagues, Bullshark partially synchronous version"
+  source_url: "https://sonnino.com/papers/bullshark-simple.pdf"

@@ -65,3 +65,21 @@ data-availability-and-light-clients:
 transaction-ordering-mev-and-fairness:
   keywords: MEV, transaction inclusion, censorship, encrypted mempool, ordering fairness, builder
   terms: [sequencer, liveness, finality]
+flexible-paxos:
+  keywords: "Flexible Paxos, phase one, phase two, acceptor, failover, quorum intersection"
+  terms: [flexible-paxos, quorum, liveness]
+leaderless-dependencies:
+  keywords: "EPaxos, EPaxos*, dependency graph, commutativity, strongly connected component, recovery"
+  terms: [commutativity, quorum, liveness]
+consensus-transaction-commit:
+  keywords: "two-phase commit, Paxos Commit, prepared transaction, Spanner, recovery"
+  terms: [atomic-commit, quorum, liveness]
+distributed-snapshots:
+  keywords: "Chandy-Lamport, consistent cut, FIFO, markers, channel state, Flink, checkpoint"
+  terms: [consistent-cut]
+invariant-confluence:
+  keywords: "I-confluence, invariant, escrow, bounded counter, coordination avoidance, convergence"
+  terms: [invariant-confluence, commutativity]
+dag-consensus:
+  keywords: "Narwhal, Tusk, Bullshark, directed acyclic graph, anchor, causal history, partial synchrony"
+  terms: [dag-anchor, quorum, finality]

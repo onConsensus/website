@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: commutativity
+permalink: "/glossary/commutativity/feed.json"
+axis_archive_url: "/glossary/commutativity/"
+---

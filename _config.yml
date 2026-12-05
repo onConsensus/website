@@ -222,6 +222,30 @@ defaults:
     values:
       image: "/images/articles/transaction-ordering.jpg"
 
+  - scope:
+      path: "_posts/2026-12-05-flexible-paxos.md"
+    values:
+      image: "/images/articles/flexible-paxos.jpg"
+  - scope:
+      path: "_posts/2026-12-05-leaderless-dependencies.md"
+    values:
+      image: "/images/articles/leaderless-dependencies.jpg"
+  - scope:
+      path: "_posts/2026-12-05-consensus-transaction-commit.md"
+    values:
+      image: "/images/articles/consensus-transaction-commit.jpg"
+  - scope:
+      path: "_posts/2026-12-05-distributed-snapshots.md"
+    values:
+      image: "/images/articles/distributed-snapshots.jpg"
+  - scope:
+      path: "_posts/2026-12-05-invariant-confluence.md"
+    values:
+      image: "/images/articles/invariant-confluence.jpg"
+  - scope:
+      path: "_posts/2026-12-05-dag-consensus.md"
+    values:
+      image: "/images/articles/dag-consensus.jpg"
 
 #-------------------------------
 # Sections (the editorial taxonomy)

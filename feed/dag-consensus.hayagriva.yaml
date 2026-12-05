@@ -1,0 +1,9 @@
+lauzier2026how:
+  type: web
+  title: "How a DAG Becomes an Ordered Log"
+  author: "Guillaume Lauzier"
+  date: 2026-12-05
+  publisher: "On Consensus"
+  url: https://onconsensus.com/feed/dag-consensus
+  serial-number:
+    oc: oc:2026/0015

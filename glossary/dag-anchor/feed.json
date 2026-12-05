@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: dag-anchor
+permalink: "/glossary/dag-anchor/feed.json"
+axis_archive_url: "/glossary/dag-anchor/"
+---

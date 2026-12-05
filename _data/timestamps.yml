@@ -19,6 +19,16 @@ changing-membership-without-losing-agreement:
   block_height:
   attested_at:
   status: unstamped
+consensus-transaction-commit:
+  sha256: 3ff75b7de3f2a0a349a39a7badd6e32f780a337ed5ccc5f4c2fd63b7dfa26045
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/consensus-transaction-commit.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
 coordination-disclosure-window:
   sha256: 456c39124d9c779b07a8d55d29fac82c2fbc6f7d63f8bc5c85b9f47ec0676f80
   proof_sha256: 456c39124d9c779b07a8d55d29fac82c2fbc6f7d63f8bc5c85b9f47ec0676f80
@@ -29,12 +39,42 @@ coordination-disclosure-window:
   block_height:
   attested_at:
   status: pending
+dag-consensus:
+  sha256: f054393acf34e392b57a9ac3d0d32b3bbc181408a7ee8c06c98c8362b243ae53
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/dag-consensus.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
 data-availability-and-light-clients:
   sha256: 1ce7ade4dc30fd34fd776d02a86b7496ec8ae62ef4f30ec0587a95d4968454ae
   proof_sha256:
   proof_file_sha256:
   proof_hash_checked: false
   ots_path: "/timestamps/data-availability-and-light-clients.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
+distributed-snapshots:
+  sha256: 9e5f07ff9bd70b16e5d3a451eca4c7c5a0cc63efd2abd85dd6babbb8fa6b5d96
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/distributed-snapshots.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
+flexible-paxos:
+  sha256: ec73fbd2535783ed9960a6737aeffed76c969724eb3a8cd41a1fff599c129f67
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/flexible-paxos.ots"
   ots_present: false
   block_height:
   attested_at:
@@ -49,6 +89,26 @@ folding-schemes-without-romance:
   block_height:
   attested_at:
   status: stale
+invariant-confluence:
+  sha256: 881b935cda52904021081eebc88ff95539aafc0dadbf3f2b8c75cd1793a2c723
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/invariant-confluence.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
+leaderless-dependencies:
+  sha256: 732a839ca6b60d9c83e2b4efcf873c1481bfe1481ded19917db88c0766eb310e
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/leaderless-dependencies.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
 making-reads-correct-in-a-replicated-system:
   sha256: 870a43bdd729641e3d13786f6b7e72f75f6687b8cba23a8ce09c9bae32074ada
   proof_sha256:

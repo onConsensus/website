@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: tag
+axis_value: fast-paths
+permalink: "/tags/fast-paths/feed.json"
+axis_archive_url: "/tags/fast-paths/"
+---
