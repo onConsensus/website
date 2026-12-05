@@ -155,3 +155,12 @@ ruby scripts/build_print.rb
 bundle exec jekyll build
 node scripts/render_print.js YYYY-MM
 ```
+
+## Recorded audio editions {#audio-override}
+
+To replace synthetic narration with a recorded edition, add the MP3 to
+the repository and set `audio_override: /audio/<slug>.mp3` in the article's
+frontmatter. The build reads the local file size for podcast enclosures.
+Remote recordings need a stable `Content-Length`; the build cannot probe
+arbitrary remote files, so those enclosures currently have a zero length
+and some podcast clients may skip them.

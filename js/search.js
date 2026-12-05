@@ -145,7 +145,7 @@
     }
   }
 
-  function hitHtml(doc) {
+  function hitHtml(doc, query) {
     var tagsHtml = '';
     if (doc.tags && doc.tags.length) {
       tagsHtml = '<ul class="search__hit-tags">';
@@ -154,6 +154,17 @@
       }
       tagsHtml += '</ul>';
     }
+    var sectionLink = '';
+    var phrase = query.toLowerCase();
+    if (phrase && doc.sections) {
+      var match = doc.sections.find(function (section) {
+        return section.title.toLowerCase().includes(phrase);
+      });
+      if (match) {
+        sectionLink = '<a class="search__section-link" href="' + escapeHtml(doc.url + '#' + encodeURIComponent(match.id)) + '">' +
+          'Read section: ' + escapeHtml(match.title) + '</a>';
+      }
+    }
     var kind = doc.type === 'paper' ? 'Annotated paper' :
                doc.type === 'glossary' ? 'Glossary term' : doc.section;
     var byline = doc.type === 'paper' && doc.paper_authors ? doc.paper_authors : doc.author;
@@ -161,6 +172,7 @@
         '<a class="search__hit-link" href="' + escapeHtml(doc.url) + '">' +
           '<div class="search__hit-text">' +
             '<p class="search__hit-meta">' +
+              (doc.label ? '<span>' + escapeHtml(doc.label) + '</span>' : '') +
               (kind ? '<span class="search__hit-section">' + escapeHtml(kind) + '</span>' : '') +
               (doc.date_long ? '<span>' + escapeHtml(doc.date_long) + '</span>' : '') +
               (byline ? '<span class="search__hit-author">' + escapeHtml(byline) + '</span>' : '') +
@@ -170,7 +182,7 @@
             tagsHtml +
           '</div>' +
           (doc.thumbnail ? '<img class="search__hit-thumb" src="' + escapeHtml(doc.thumbnail) + '" alt="" loading="lazy" decoding="async" width="96" height="72">' : '') +
-        '</a>' +
+        '</a>' + sectionLink +
       '</li>';
   }
 
@@ -201,28 +213,45 @@
     // query verbatim (case-insensitive) outranks a stemmed Lunr hit, so
     // "BN254" or "Paxos" lands on the term and the papers that name it.
     var needle = query.toLowerCase();
-    var titled = [], exact = [], seen = Object.create(null);
+    var titled = [], exactMatches = [], seen = Object.create(null);
     for (var k = 0; k < order.length; k++) {
       var d = order[k];
       if (String(d.title || '').toLowerCase().indexOf(needle) !== -1) {
         titled.push(d);
       } else if (haystack(d).indexOf(needle) !== -1) {
-        exact.push(d);
+        exactMatches.push(d);
       }
     }
-    var resolved = titled.concat(exact);
+    var resolved = titled.concat(exactMatches);
     for (var r = 0; r < resolved.length; r++) seen[resolved[r].url] = true;
     for (var i = 0; i < hits.length; i++) {
       var doc = docs[hits[i].ref];
       if (doc && !seen[doc.url]) { resolved.push(doc); seen[doc.url] = true; }
     }
-    return resolved;
+    // A named definition or algorithm should precede readings that mention it.
+    var exact = query.toLowerCase();
+    function named(doc) {
+      return [doc.title, doc.label].concat(doc.aliases || []).some(function (name) {
+        return name && name.toLowerCase() === exact;
+      });
+    }
+    function priority(doc) {
+      if (named(doc)) return 2;
+      if (exact.includes(' ') && (doc.sections || []).some(function (section) {
+        return section.title.toLowerCase().includes(exact);
+      })) return 1;
+      return 0;
+    }
+    // Stable sort keeps Lunr's relevance order within each priority.
+    return resolved.sort(function (a, b) { return priority(b) - priority(a); });
   }
 
   function haystack(doc) {
     if (doc._hay == null) {
       doc._hay = [doc.title, (doc.tags || []).join(' '), doc.author,
-                  doc.paper_authors, doc.excerpt, doc.body]
+                  doc.paper_authors, doc.excerpt, doc.body, doc.label,
+                  (doc.aliases || []).join(' '), doc.keywords,
+                  (doc.sections || []).map(function (section) { return section.title; }).join(' ')]
         .join(' ').toLowerCase();
     }
     return doc._hay;
@@ -271,7 +300,7 @@
 
     if (emptyEl) emptyEl.hidden = true;
     var html = '';
-    for (var j = 0; j < shown.length; j++) html += hitHtml(shown[j]);
+    for (var j = 0; j < shown.length; j++) html += hitHtml(shown[j], query);
     resultsEl.innerHTML = html;
     setStatus(shown.length + ' result' + (shown.length === 1 ? '' : 's') +
               (query ? ' for “' + query + '”' : '') + where + '.');
@@ -296,6 +325,9 @@
       this.field('tags',    { boost: 5  });
       this.field('section', { boost: 3  });
       this.field('author',  { boost: 2  });
+      this.field('names', { boost: 10 });
+      this.field('headings', { boost: 4 });
+      this.field('keywords', { boost: 3 });
       this.field('excerpt');
       this.field('body');
       // Keep the original casing/diacritics in the documents we hand back to
@@ -313,6 +345,9 @@
           tags:    (r.tags   || []).join(' '),
           section: r.section || '',
           author:  [r.author || '', r.paper_authors || ''].join(' '),
+          names:   [r.label || ''].concat(r.aliases || []).join(' '),
+          headings: (r.sections || []).map(function (section) { return section.title; }).join(' '),
+          keywords: r.keywords || '',
           excerpt: r.excerpt || '',
           body:    r.body    || ''
         });

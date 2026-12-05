@@ -10,39 +10,4 @@
 #
 # An empty manifest is the legitimate state on a fresh checkout — the
 # `audio.yml` workflow regenerates the file in CI when posts change.
-against-the-protocol-as-literature:
-  url: "/audio/against-the-protocol-as-literature.mp3"
-  hash: 8660ace8092878c2d1d56524d33b823da9976b10135d11895f796dca5c7bc95c
-  bytes: 4590033
-  duration: '00:09:57'
-  generated_at: '2026-12-03T15:15:08Z'
-folding-schemes-without-romance:
-  url: "/audio/folding-schemes-without-romance.mp3"
-  hash: b211749505490ca50bccf6e55f746a285484797998bfcdf7ab687a3b3c3610f6
-  bytes: 5432140
-  duration: '00:11:53'
-  generated_at: '2026-12-03T15:15:37Z'
-on-the-wire-april-twenty-ninth:
-  url: "/audio/on-the-wire-april-twenty-ninth.mp3"
-  hash: d7c67137988c2721a4d0387adee298f66d80addf080117edecb0e92ca18f9969
-  bytes: 4745609
-  duration: '00:10:21'
-  generated_at: '2026-12-03T15:17:26Z'
-postmortem-shadow-fork-of-march-third:
-  url: "/audio/postmortem-shadow-fork-of-march-third.mp3"
-  hash: 9314ec369e839cf807af0596070efc1cc1e509249023228474a367fc0eb72c1b
-  bytes: 4609068
-  duration: '00:10:01'
-  generated_at: '2026-12-03T15:16:02Z'
-prover-markets-against-themselves:
-  url: "/audio/prover-markets-against-themselves.mp3"
-  hash: d99cbc69294bb21374bd908f4c9b2e12e0be42b6c5fcb87b5e3cfd07c2c0a233
-  bytes: 5800720
-  duration: '00:12:36'
-  generated_at: '2026-12-03T15:16:34Z'
-quiet-violence-of-emergency-multisigs:
-  url: "/audio/quiet-violence-of-emergency-multisigs.mp3"
-  hash: 5c87d3d8670d97465f7ddc8341ef943e2c5b78394456cc7c5f34c993aa7f5870
-  bytes: 4867779
-  duration: '00:10:35'
-  generated_at: '2026-12-03T15:17:00Z'
+{}

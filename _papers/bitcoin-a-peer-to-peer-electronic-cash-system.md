@@ -102,6 +102,30 @@ Heilman and colleagues' eclipse-attack research examines an adversary monopolizi
 
 The enduring lesson is about assumptions. A recipient isolated from honest information is not in the same situation as a well-connected recipient observing competing work. “The attacker has less than half the global hash rate” is therefore insufficient as a complete account of every recipient's security. Backbone analyses likewise relate allowable adversarial power to network conditions.[^backbone]
 
+## What a Merkle proof leaves unresolved
+
+Section 8 of the whitepaper describes simplified payment verification using block headers and a Merkle branch linking a transaction to a block. It also distinguishes that method's assumptions from independently checking transactions as a full node. Read the section together with the communication assumptions behind finding the chain with the most work.[^whitepaper]
+
+For an illustrative tree, take four leaves `a`, `b`, `c`, and `d`. Suppose the root is built by hashing each adjacent pair and then hashing those two results. A proof for `c` can supply `d` and the hash of the pair `a,b`. The verifier combines these with `c` to reproduce the root. This is a generic Merkle-tree exercise, not a complete description of Bitcoin's transaction serialization or its tree construction edge cases.
+
+The exercise makes the scope of the evidence easier to state. A successful calculation links the supplied leaf to the specified root under the hash assumptions. Several other questions remain.
+
+| Question | Evidence still needed |
+| --- | --- |
+| Does the proof refer to the intended transaction? | The correctly parsed transaction and the intended identifier. |
+| Does the header belong to the relevant chain? | Header validation and justified selection among available histories. |
+| Did the transaction satisfy the spending rules? | The relevant validation context and checks, or an explicit trust assumption. |
+| Can another observer retrieve the underlying block? | Access to the data, which the inclusion calculation alone does not provide. |
+| Has the payment reached an acceptable settlement depth? | Its place in the selected history and the recipient's stated risk model. |
+
+Imagine an observer receiving a valid inclusion proof for a transaction in a block on a branch that later loses the work comparison. The proof can remain mathematically correct for that block while the transaction no longer appears in the observer's selected history. There is no contradiction. The root names a particular collection of data. It does not promise that every future chain-selection decision will preserve that collection.
+
+For a second exercise, suppose a service supplies the transaction and its branch but refuses to deliver the rest of the block. The recipient may have enough bytes to check that one inclusion claim. This does not establish that the complete block is publicly retrievable. A user interface that labels both facts “verified” has collapsed two separate questions.
+
+These examples suggest a practical way to read security claims. Write the object being checked, the property established, and the assumptions left outside the check. “This transaction is included under this root” is a precise statement. Turning it into “this payment cannot be reversed” requires additional reasoning. So does turning it into “all relevant data is available to everyone.”
+
+Try the exercise without a product name first. Then compare what a header-based client, a fully validating node, and a remote service actually check for the user. The difference is a distribution of verification work and trust, with different resource costs. The companion article on [data availability and light clients](/feed/data-availability-and-light-clients) extends this distinction to sampling and reconstruction.
+
 ## Check your understanding
 
 **Can valid signatures appear on two conflicting spends?** Yes. Authorization alone does not establish that an output remains unspent in the selected history.
@@ -114,7 +138,7 @@ The enduring lesson is about assumptions. A recipient isolated from honest infor
 
 Read the whitepaper's transaction and network sections before its calculations. Recreate the two-tip example, then identify every assumption you would need for a confirmation-risk estimate. Continue to the Backbone paper for formal properties. Compare [PBFT](/papers/practical-byzantine-fault-tolerance/) for authenticated committees and [Paxos](/papers/paxos-made-simple/) for agreement under crash failures; compare their models before comparing their performance.
 
-[^whitepaper]: Satoshi Nakamoto, [*Bitcoin: A Peer-to-Peer Electronic Cash System*](https://bitcoin.org/bitcoin.pdf), 2008, especially sections 1, 4, 6, and 11.
+[^whitepaper]: Satoshi Nakamoto, [*Bitcoin: A Peer-to-Peer Electronic Cash System*](https://bitcoin.org/bitcoin.pdf), 2008, especially sections 1, 4, 6–8, and 11.
 [^transactions]: Bitcoin developer documentation, [Transactions](https://developer.bitcoin.org/devguide/transactions.html), input/output model and spending conditions. The numerical payment example above is illustrative.
 [^mining]: Bitcoin developer documentation, [Mining](https://developer.bitcoin.org/devguide/mining.html), block construction and header hashing. The toy probability example uses an invented target.
 [^blockchain]: Bitcoin developer documentation, [Block Chain](https://developer.bitcoin.org/devguide/block_chain.html), independent validation, proof of work, and competing branches.

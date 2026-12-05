@@ -60,7 +60,7 @@ need a different licence — for republication into journals or for
 licensing constraints from prior work — should flag it in the pitch.
 
 Commissioned authors who want to record their own narration will find the
-steps in the [documentation](/documentation/#audio-override).
+steps in the [recorded audio guide](/colophon/#audio-override).
 
 ## Other ways to help {#other}
 

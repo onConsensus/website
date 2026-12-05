@@ -8,6 +8,40 @@ layout: default
 {%- endcomment -%}
 {% include axis-posts.html %}
 
+{%- if page.axis == 'glossary' -%}
+  {%- assign term = site.data.glossary[page.axis_value] -%}
+  <section class="axis-archive glossary-entry container container--measure" aria-labelledby="term-heading">
+    <header class="axis-archive__head">
+      <p class="axis-archive__kicker"><a href="{{ '/glossary/' | relative_url }}">Glossary</a></p>
+      <h1 class="axis-archive__title article__title" id="term-heading">{{ axis_label | escape }}</h1>
+      <p class="axis-archive__deck article__deck">{{ term.definition | escape }}</p>
+    </header>
+    {%- if term.example -%}
+      <p>{{ term.example | escape }}</p>
+      <p><a href="{{ term.source_url | escape }}">{{ term.source_label | escape }}</a></p>
+    {%- endif -%}
+    {%- assign readings = axis_posts -%}
+    {%- for paper in site.papers -%}
+      {% include reading-terms.html reading=paper %}
+      {%- if reading_term_slugs contains page.axis_value -%}{%- assign readings = readings | push: paper -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if readings.size > 0 -%}
+      <h2>Explore this concept</h2>
+      <ul class="concept-readings">
+        {%- for reading in readings -%}
+          <li>
+            <a href="{{ reading.url | relative_url }}">{{ reading.title | escape }}</a>
+            <p>{{ reading.deck | default: reading.subtitle | strip_html | normalize_whitespace | escape }}</p>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+    <footer class="glossary-entry__feeds">
+      <h2>Follow articles on this term</h2>
+      {% include feed-icons.html base=page.url label=axis_label %}
+    </footer>
+  </section>
+{%- else -%}
 <section class="axis-archive container container--wide">
   <header class="axis-archive__head">
     {%- if page.axis == "glossary" -%}
@@ -70,3 +104,4 @@ layout: default
     <p class="axis-archive__empty"><em>{% if page.axis == "glossary" %}No published article uses this term yet.{% else %}No published articles carry this tag yet.{% endif %}</em></p>
   {%- endif -%}
 </section>
+{%- endif -%}

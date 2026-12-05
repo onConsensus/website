@@ -77,30 +77,14 @@ layout: default
     {%- capture _list_feed_base -%}/lists/{{ page.slug }}/{%- endcapture -%}
     {% include feed-icons.html base=_list_feed_base label=page.title %}
 
-    {%- comment -%}
-      Bundle presence: treat blank/whitespace-only strings as absent.
-      Liquid considers `""` truthy, so we normalize through `strip`
-      and compare to the empty string before emitting anchors.
-    {%- endcomment -%}
-    {%- assign _bundle_pdf  = page.bundle.pdf  | default: "" | strip -%}
-    {%- assign _bundle_epub = page.bundle.epub | default: "" | strip -%}
-    {%- if _bundle_pdf != "" or _bundle_epub != "" -%}
-      <p class="reading-list__bundle">
-        Download as bundle:
-        {%- if _bundle_pdf != "" -%}
-          <a href="{{ _bundle_pdf | relative_url }}">PDF</a>
-        {%- endif -%}
-        {%- if _bundle_pdf != "" and _bundle_epub != "" -%} · {%- endif -%}
-        {%- if _bundle_epub != "" -%}
-          <a href="{{ _bundle_epub | relative_url }}">EPUB</a>
-        {%- endif -%}
-      </p>
-    {%- else -%}
-      <p class="reading-list__bundle reading-list__bundle--pending">
-        <em>PDF / EPUB bundle pending — see the
-        <a href="{{ '/colophon/' | relative_url }}">colophon</a> for export status.</em>
-      </p>
-    {%- endif -%}
+    {%- assign bundle_html = '/lists/' | append: page.slug | append: '/bundle/' -%}
+    {%- assign pdf_file = site.static_files | where: 'path', page.bundle.pdf | first -%}
+    {%- assign epub_file = site.static_files | where: 'path', page.bundle.epub | first -%}
+    <p class="reading-list__bundle">
+      <a href="{{ bundle_html | relative_url }}">Open printable edition</a>
+      {% if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>Download PDF</a>{% endif %}
+      {% if epub_file %} · <a href="{{ epub_file.path | relative_url }}" download>Download EPUB</a>{% endif %}
+    </p>
   </header>
 
   {%- if content and content != "" -%}

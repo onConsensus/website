@@ -8,7 +8,7 @@
       so no held title leaks here);
     · the glossary.
   On a paper:
-    · the next annotated paper by publication year, and the papers index;
+    · the editor’s suggested next papers, and the papers index;
     · the glossary.
 
   The related-article cards (related.html) follow this block on posts.
@@ -44,29 +44,19 @@
         {%- endif -%}
       {%- endif -%}
       {%- for list in site.lists -%}
-        {%- assign cl_slugs = list.entries | map: "slug" -%}
+        {% include axis-posts.html axis="list" axis_value=list.slug %}
+        {%- assign cl_slugs = axis_posts | map: "slug" -%}
         {%- unless cl_slugs contains page.slug -%}{%- continue -%}{%- endunless -%}
-        {%- comment -%}
-          Position and total count published entries only, so the ending
-          and the list page agree ("3 of 3", not "3 of 4" with a sealed
-          entry the list does not show).
-        {%- endcomment -%}
         {%- assign cl_pos = 0 -%}
-        {%- assign cl_public = 0 -%}
+        {%- assign cl_public = axis_posts.size -%}
         {%- assign cl_next = nil -%}
-        {%- assign cl_found = false -%}
-        {%- for entry in list.entries -%}
-          {%- assign cl_candidate = visible_posts | where: "slug", entry.slug | first -%}
-          {%- unless cl_candidate -%}{%- continue -%}{%- endunless -%}
-          {%- assign cl_public = cl_public | plus: 1 -%}
-          {%- if cl_found -%}
-            {%- if cl_next == nil -%}{%- assign cl_next = cl_candidate -%}{%- endif -%}
-          {%- elsif entry.slug == page.slug -%}
-            {%- assign cl_pos = cl_public -%}
-            {%- assign cl_found = true -%}
+        {%- for cl_post in axis_posts -%}
+          {%- if cl_post.slug == page.slug -%}
+            {%- assign cl_pos = forloop.index -%}
+            {%- assign cl_next = axis_posts[cl_pos] -%}
+            {%- break -%}
           {%- endif -%}
         {%- endfor -%}
-        {%- unless cl_found -%}{%- continue -%}{%- endunless -%}
         <li class="continue__item">
           <a class="continue__link" href="{{ list.url | relative_url }}">
             <span class="continue__kind">Reading list · {{ cl_pos }} of {{ cl_public }}{% if cl_next == nil %} · path complete{% endif %}</span>
@@ -83,28 +73,42 @@
     {%- endunless -%}
 
     {%- if cl_is_paper -%}
-      {%- assign cl_papers = site.papers | sort: "year" -%}
-      {%- assign cl_next_paper = nil -%}
-      {%- for p in cl_papers -%}
-        {%- if p.url == page.url -%}
-          {%- assign cl_next_index = forloop.index -%}
-          {%- if forloop.last -%}{%- assign cl_next_paper = cl_papers.first -%}{%- else -%}{%- assign cl_next_paper = cl_papers[cl_next_index] -%}{%- endif -%}
+      {%- assign cl_topics = site.data.learning_topics[page.slug] -%}
+      {%- for route in cl_topics.next -%}
+        {%- assign cl_next_paper = site.papers | where: "slug", route.paper | first -%}
+        {%- if cl_next_paper -%}
+          <li class="continue__item">
+            <a class="continue__link" href="{{ cl_next_paper.url | relative_url }}">
+              <span class="continue__kind">Annotated paper</span>
+              <span class="continue__name">{{ site.data.learning_topics[route.paper].label | default: cl_next_paper.title | escape }}</span>
+              <span class="continue__note">{{ route.reason | escape }}</span>
+            </a>
+          </li>
         {%- endif -%}
       {%- endfor -%}
-      {%- if cl_next_paper and cl_next_paper.url != page.url -%}
-        <li class="continue__item">
-          <a class="continue__link" href="{{ cl_next_paper.url | relative_url }}">
-            <span class="continue__kind">Next annotated paper{% if cl_next_paper.year %} · {{ cl_next_paper.year }}{% endif %}</span>
-            <span class="continue__name">{{ cl_next_paper.title }}</span>
-          </a>
-        </li>
-      {%- endif -%}
       <li class="continue__item">
         <a class="continue__link" href="{{ '/papers/' | relative_url }}">
           <span class="continue__kind">Library</span>
           <span class="continue__name">All {{ site.papers | size }} annotated papers</span>
         </a>
       </li>
+    {%- endif -%}
+
+    {%- assign cl_show_terms = cl_is_paper -%}
+    {%- assign cl_visible = visible_posts | where: 'slug', page.slug | first -%}
+    {%- if cl_visible -%}{%- assign cl_show_terms = true -%}{%- endif -%}
+    {%- if cl_show_terms -%}
+      {% include reading-terms.html reading=page %}
+      {%- if reading_term_slugs.size > 0 -%}
+        <li class="continue__item">
+          <span class="continue__kind">Terms in this reading</span>
+          <ul class="reading-terms">
+            {%- for term_slug in reading_term_slugs -%}
+              <li><a href="{{ '/glossary/' | append: term_slug | append: '/' | relative_url }}" data-glossary-term{% if site.data.glossary[term_slug].aliases %} data-aliases="{{ site.data.glossary[term_slug].aliases | join: '|' | escape }}"{% endif %}>{{ site.data.glossary[term_slug].display | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </li>
+      {%- endif -%}
     {%- endif -%}
 
     <li class="continue__item">
@@ -116,3 +120,6 @@
     </li>
   </ul>
 </nav>
+{%- if cl_show_terms and reading_term_slugs.size > 0 -%}
+  <script defer src="{{ '/js/reading-terms.js' | relative_url }}"></script>
+{%- endif -%}

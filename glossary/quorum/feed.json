@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: quorum
+permalink: "/glossary/quorum/feed.json"
+axis_archive_url: "/glossary/quorum/"
+---

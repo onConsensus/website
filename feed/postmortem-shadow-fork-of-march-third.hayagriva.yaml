@@ -1,9 +1,11 @@
-okafor2026post-mortem:
+okafor2026understanding:
   type: web
-  title: "Post-mortem: The Shadow Fork of March Third"
+  title: "Understanding Forks and Finality"
   author: "R. Okafor"
   date: 2026-04-08
   publisher: "On Consensus"
   url: https://onconsensus.com/feed/postmortem-shadow-fork-of-march-third
   serial-number:
     oc: oc:2026/0003
+  archive: "OpenTimestamps"
+  archive-location: https://onconsensus.com/timestamps/postmortem-shadow-fork-of-march-third.ots

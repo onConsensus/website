@@ -17,12 +17,12 @@ sitemap: true
 
   {%- if site.papers.size > 0 -%}
     {%- comment -%}
-      Sorted oldest-first: the reading order of this corpus is
-      chronological, because each paper is answering the one before it.
+      Use the publication year for bibliographic order.
     {%- endcomment -%}
     {%- assign sorted_papers = site.papers | sort: "year" -%}
     <ul class="tag-index__list paper-index__list">
       {%- for paper in sorted_papers -%}
+        {%- assign topic_label = site.data.learning_topics[paper.slug].label -%}
         {%- assign paper_art = site.data.article_images[paper.slug] -%}
         {%- assign paper_image = paper_art.src | default: paper.featured_image -%}
         <li class="tag-index__item paper-index__item{% if paper_image %} paper-index__item--illustrated{% endif %}">
@@ -41,9 +41,10 @@ sitemap: true
           {%- endif -%}
           <div class="paper-index__body">
             <a class="tag-index__link paper-index__link" href="{{ paper.url | relative_url }}">
-              <span class="tag-index__name">{{ paper.title }}</span>
+              <span class="tag-index__name">{{ topic_label | default: paper.title }}</span>
               <span class="tag-index__count">{{ paper.year }}</span>
             </a>
+            {% if topic_label %}<p class="paper-index__citation">{{ paper.title }}</p>{% endif %}
             {%- if paper.paper_authors and paper.paper_authors.size > 0 -%}
               <p class="tag-index__byline">{{ paper.paper_authors | join: " · " }}{% if paper.venue %} — {{ paper.venue }}{% endif %}</p>
             {%- endif -%}

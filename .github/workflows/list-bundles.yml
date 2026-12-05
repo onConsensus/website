@@ -5,7 +5,7 @@ name: list-bundles
 # `scripts/build_list_bundles.rb` runs alongside the other content
 # generators on every push (post-merge.sh, deploy.yml, build-check.yml)
 # and writes:
-#   * `lists/<slug>.epub`             — committed; pure-Ruby zip writer
+#   * `lists/<slug>.epub`             — committed; Ruby ZIP, offline KaTeX MathML
 #   * `lists/<slug>/bundle.html`      — Jekyll source stub (PDF target)
 #   * `_lists/<slug>.md` frontmatter  — `bundle.pdf` / `bundle.epub` URLs
 #
@@ -23,7 +23,12 @@ on:
       - "_layouts/list-bundle.html"
       - "assets/css/list-bundle.scss"
       - "scripts/build_list_bundles.rb"
+      - "scripts/render_epub_math.js"
+      - "assets/katex/**"
       - "scripts/render_list_bundles.js"
+      - "_includes/edition-body.html"
+      - "_includes/research-revision.html"
+      - "_data/research_revisions.yml"
   workflow_dispatch:
 
 permissions:
@@ -70,7 +75,7 @@ jobs:
       - name: Render list bundle PDFs
         run: node scripts/render_list_bundles.js
 
-      - name: Commit PDFs
+      - name: Commit PDF and EPUB editions
         run: |
           mkdir -p lists
           shopt -s nullglob
@@ -86,7 +91,7 @@ jobs:
           fi
           git config user.name  "on-consensus-press-bot"
           git config user.email "press@onconsensus.com"
-          git add lists/*.pdf
+          git add lists/*.pdf lists/*.epub
           if git diff --cached --quiet; then
             echo "no list bundle changes"
           else

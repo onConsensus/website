@@ -1,0 +1,9 @@
+lauzier2026transaction:
+  type: web
+  title: "Transaction Ordering, MEV, and Fairness"
+  author: "Guillaume Lauzier"
+  date: 2026-12-04
+  publisher: "On Consensus"
+  url: https://onconsensus.com/feed/transaction-ordering-mev-and-fairness
+  serial-number:
+    oc: oc:2026/0011

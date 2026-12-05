@@ -26,6 +26,7 @@ sitemap: true
     <ol class="lists-archive__list">
       {%- assign sorted_lists = site.lists | sort: "last_revised" | reverse -%}
       {%- for list in sorted_lists -%}
+        {% include axis-posts.html axis="list" axis_value=list.slug %}
         {%- assign curator = site.authors | where: "slug", list.curator | first -%}
         {%- comment -%}
           Published count and first reading use public entries only, in the

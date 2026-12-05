@@ -199,15 +199,32 @@
 // Authors index — grid of author tiles at /authors.
 // -----------------------------------------------------------------------------
 
-.masthead-editors {
+.authors-archive .masthead-editors {
   list-style: none;
   padding: 0;
+  margin: var(--space-s) 0 var(--space-l);
+  border-top: var(--rule-thick);
+  border-bottom: var(--rule-hairline);
 }
 
-.masthead-editors__profile {
-  display: inline-flex;
+.masthead-editors > li {
+  list-style: none;
+}
+
+.masthead-editors a.masthead-editors__profile {
+  display: flex;
   align-items: center;
-  gap: var(--space-s);
+  gap: var(--space-m);
+  padding: var(--space-s) 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.masthead-editors__name {
+  font: 600 var(--step-2)/var(--lh-tight) var(--font-display);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: .18em;
 }
 
 .editor-portrait {

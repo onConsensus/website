@@ -212,6 +212,25 @@ img, svg {
 .list-bundle__article-body h2 { font-size: 15pt; margin: 1.4em 0 0.4em; }
 .list-bundle__article-body h3 { font-size: 12pt; margin: 1.2em 0 0.3em; }
 .list-bundle__article-body figure { margin: 1em 0; }
+.list-bundle__article-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+}
+.list-bundle__article-body thead { display: table-header-group; }
+.list-bundle__article-body tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.list-bundle__article-body th,
+.list-bundle__article-body td {
+  padding: 0.45em 0.55em;
+  border-bottom: 0.5pt solid #bbb;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.4;
+}
+.list-bundle__article-body th { border-bottom-color: #000; }
 .list-bundle__article-body figcaption {
   font-family: "IBM Plex Mono", Menlo, monospace;
   font-size: 8.5pt;

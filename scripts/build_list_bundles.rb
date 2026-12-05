@@ -11,8 +11,9 @@
 #      prints to `/lists/<slug>.pdf`.
 #   3. Build a self-contained EPUB at `lists/<slug>.epub` directly from
 #      the visible entries' source markdown, so the EPUB does not need
-#      a browser pipeline. Uses the system `zip` binary with EPUB's
-#      mandatory uncompressed-mimetype-first quirk.
+#      a browser pipeline. Renders the same Liquid includes and markdown
+#      as the website, then uses local Node and the vendored KaTeX to render
+#      equations as MathML before packaging the chapters as XHTML.
 #   4. Update each `_lists/<slug>.md`'s frontmatter so `bundle.pdf`
 #      and `bundle.epub` point at the produced URLs. The layout's
 #      existing slot then surfaces the download links automatically.
@@ -23,15 +24,21 @@
 require 'date'
 require 'digest'
 require 'fileutils'
-require 'kramdown'
+require 'jekyll'
+require 'json'
+require 'nokogiri'
+require 'open3'
+require 'uri'
 require 'time'
 require 'yaml'
 
 ROOT      = File.expand_path('..', __dir__)
 LISTS_SRC = File.join(ROOT, '_lists')
-POSTS_SRC = File.join(ROOT, '_posts')
 LISTS_OUT = File.join(ROOT, 'lists')
 WROTE     = []
+EPUB_MATH_DELIMITERS = /\\\((.*?)\\\)|\\\[(.*?)\\\]/m
+EPUB_MATH_EXCLUDED_ELEMENTS = %w[script style pre code textarea noscript svg math].freeze
+EPUB_MATHML_NS = 'http://www.w3.org/1998/Math/MathML'
 
 # ---- helpers ---------------------------------------------------------------
 
@@ -55,10 +62,6 @@ def parse_jekyll_source(path)
   [fm, m[2], m[1]]
 end
 
-def post_path_for(slug)
-  Dir[File.join(POSTS_SRC, "*-#{slug}.md")].first
-end
-
 # Mirror `_includes/visible-posts.html`: a post is visible unless an
 # embargo gate is still in force. Only posts with embargo metadata are
 # evaluated; everything else passes.
@@ -74,11 +77,82 @@ def visible?(post_fm, now_epoch, tip_height)
   true
 end
 
-def load_bitcoin_tip
-  path = File.join(ROOT, '_data', 'bitcoin.yml')
-  return 0 unless File.exist?(path)
-  data = YAML.safe_load_file(path, permitted_classes: [Date, Time]) || {}
-  data['tip_height'].to_i
+# Render through the same Liquid and Markdown converters as the web edition.
+# Preserve local footnote anchors and make links out of the EPUB absolute.
+def epub_fragment(site, document)
+  renderer = Jekyll::Renderer.new(site, document)
+  payload = site.site_payload
+  payload['page'] = document.to_liquid
+  context = { registers: { site: site, page: payload['page'] } }
+  liquid = renderer.render_liquid(document.content, payload, context, document.path)
+  fragment = Nokogiri::HTML::DocumentFragment.parse(renderer.convert(liquid))
+  render_epub_math(fragment, document.path)
+  canonical = site.config.fetch('url') + site.config.fetch('baseurl', '') + document.url
+  fragment.css('a[href]').each do |anchor|
+    href = anchor['href']
+    next if href.start_with?('#') || href.match?(/\A[a-z][a-z0-9+.\-]*:/i)
+    anchor['href'] = URI.join(canonical, href).to_s
+  end
+  fragment.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+end
+
+# Match the web renderer's text-node boundaries. In particular, code samples
+# and attributes are not TeX, and display math may sit outside a paragraph.
+def render_epub_math(fragment, source_path)
+  expressions = []
+  replacements = []
+  fragment.xpath('.//text()').each do |node|
+    next if node.ancestors.any? { |ancestor|
+      EPUB_MATH_EXCLUDED_ELEMENTS.include?(ancestor.name) ||
+        (ancestor.element? && (ancestor.key?('contenteditable') ||
+          (ancestor['class'].to_s.split & %w[katex kdmath]).any?))
+    }
+
+    source = node.text
+    matches = source.to_enum(:scan, EPUB_MATH_DELIMITERS).map { Regexp.last_match.dup }
+    next if matches.empty?
+
+    parts = []
+    position = 0
+    matches.each do |match|
+      parts << [:text, source[position...match.begin(0)]]
+      parts << [:math, expressions.length]
+      expressions << { tex: match[1] || match[2], displayMode: !match[2].nil? }
+      position = match.end(0)
+    end
+    parts << [:text, source[position..]]
+    replacements << [node, parts]
+  end
+  return if expressions.empty?
+
+  output, error, status = Open3.capture3(
+    'node', File.join(ROOT, 'scripts', 'render_epub_math.js'),
+    stdin_data: JSON.generate(expressions)
+  )
+  raise "EPUB math failed in #{source_path}: #{error.strip}" unless status.success?
+
+  rendered = JSON.parse(output)
+  unless rendered.is_a?(Array) && rendered.size == expressions.size
+    raise "Incorrect EPUB math response for #{source_path}"
+  end
+  replacements.each do |node, parts|
+    replacement = Nokogiri::XML::DocumentFragment.new(node.document)
+    parts.each do |kind, value|
+      if kind == :text
+        replacement.add_child(Nokogiri::XML::Text.new(value, node.document)) unless value.empty?
+      else
+        # Parsing as XML retains MathML's namespace inside the XHTML document.
+        math = Nokogiri::XML::DocumentFragment.parse(rendered.fetch(value)) { |config| config.strict.nonet }
+        replacement.add_child(math)
+      end
+    end
+    node.replace(replacement)
+  end
+end
+
+def epub_mathml_property(xhtml)
+  document = Nokogiri::XML(xhtml) { |config| config.strict.nonet }
+  document.at_xpath('//m:math', 'm' => EPUB_MATHML_NS) ? ' properties="mathml"' : ''
 end
 
 def html_escape(s)
@@ -120,14 +194,19 @@ EPUB_CSS = <<~CSS
   .deck { font-style: italic; }
   .byline { font-family: "Courier New", monospace; font-size: 0.85em; color: #444; }
   .toc ol { padding-left: 1.4em; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { padding: 0.45em 0.6em; border-bottom: 1px solid #bbb; text-align: left; vertical-align: top; }
+  th { border-top: 1px solid #000; border-bottom: 2px solid #000; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
   hr { border: 0; border-top: 1px solid #000; margin: 2em 0; }
 CSS
 
-def render_epub(list_fm, list_body, posts_fm_body, out_path)
+def render_epub(list_fm, list_body, posts_fm_body, out_path, site)
   slug = list_fm['slug']
   title = list_fm['title'].to_s
-  curator = list_fm['curator'].to_s
-  uid = "urn:onconsensus:list:#{slug}:#{Digest::SHA256.hexdigest("#{slug}|#{posts_fm_body.map{|p|p[0]['title']}.join('|')}")[0,16]}"
+  authors = site.collections.fetch('authors').docs.to_h { |author| [author.data['slug'], author.data['name']] }
+  curator = authors.fetch(list_fm['curator'], list_fm['curator']).to_s
   modified = (list_fm['last_revised'] || Date.today).to_s + 'T00:00:00Z'
 
   files = {}
@@ -157,7 +236,7 @@ def render_epub(list_fm, list_body, posts_fm_body, out_path)
   cover_html << " · #{posts_fm_body.size} #{posts_fm_body.size == 1 ? 'entry' : 'entries'}"
   cover_html << "</p>\n"
   if list_body && !list_body.strip.empty?
-    cover_html << Kramdown::Document.new(list_body).to_html
+    cover_html << list_body
   end
   files['OEBPS/cover.xhtml'] = wrap_xhtml("Cover", cover_html)
 
@@ -170,11 +249,17 @@ def render_epub(list_fm, list_body, posts_fm_body, out_path)
     body << "<p class=\"kicker\">Entry #{format('%02d', i + 1)}</p>\n"
     body << "<h1>#{html_escape(post_fm['title'].to_s)}</h1>\n"
     body << "<p class=\"deck\">#{html_escape(post_fm['subtitle'].to_s)}</p>\n" if post_fm['subtitle']
-    body << "<p class=\"byline\">By #{html_escape(post_fm['author'].to_s)} · #{html_escape(post_fm['date'].to_s)}</p>\n"
+    revision = site.data.fetch('research_revisions', {})[post_fm['slug']]
+    credit = revision && revision['kind'] == 'revision' ? 'Original byline' : 'By'
+    author = authors.fetch(post_fm['author'], post_fm['author'])
+    body << %(<p class="byline">#{credit} #{html_escape(author)} · #{html_escape(post_fm['date'].strftime('%-d %B %Y'))}</p>\n)
+    Array(post_fm['corrections']).each do |correction|
+      body << %(<p><strong>Correction · #{html_escape(correction['date'])}</strong> #{html_escape(correction['note'])}</p>\n)
+    end
     if entry_meta && entry_meta['annotation']
       body << "<aside class=\"annotation\"><p class=\"label\">Curator's note</p><p>#{html_escape(entry_meta['annotation'].to_s.strip)}</p></aside>\n"
     end
-    body << Kramdown::Document.new(post_body || '').to_html
+    body << post_body
     files[chap_path] = wrap_xhtml(post_fm['title'].to_s, body)
     chapter_files << [chap_id, post_fm['title'].to_s]
   end
@@ -190,15 +275,16 @@ def render_epub(list_fm, list_body, posts_fm_body, out_path)
 
   # OPF package
   manifest = +""
-  manifest << %(    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n)
+  manifest << %(    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"#{epub_mathml_property(files['OEBPS/cover.xhtml'])}/>\n)
   manifest << %(    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n)
   manifest << %(    <item id="css" href="style.css" media-type="text/css"/>\n)
   chapter_files.each do |id, _|
-    manifest << %(    <item id="#{id}" href="#{id}.xhtml" media-type="application/xhtml+xml"/>\n)
+    manifest << %(    <item id="#{id}" href="#{id}.xhtml" media-type="application/xhtml+xml"#{epub_mathml_property(files["OEBPS/#{id}.xhtml"])}/>\n)
   end
   spine = +%(    <itemref idref="cover"/>\n    <itemref idref="nav"/>\n)
   chapter_files.each { |id, _| spine << %(    <itemref idref="#{id}"/>\n) }
 
+  uid = "urn:onconsensus:list:#{slug}:#{Digest::SHA256.hexdigest(files.values.join)[0,16]}"
   files['OEBPS/content.opf'] = <<~OPF
     <?xml version="1.0" encoding="UTF-8"?>
     <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" xml:lang="en">
@@ -227,7 +313,6 @@ def render_epub(list_fm, list_body, posts_fm_body, out_path)
   # gem outside what Jekyll already pulls in.
   FileUtils.mkdir_p(File.dirname(out_path))
   write_epub_archive(out_path, files)
-  WROTE << out_path
 end
 
 # Minimal ZIP writer for EPUB. Implements just the parts of APPNOTE.TXT
@@ -284,10 +369,8 @@ def write_epub_archive(out_path, files)
   ].pack('VvvvvVVv')
   buffer << eocd
 
-  File.binwrite(out_path, buffer)
+  write_if_changed(out_path, buffer, binary: true)
 end
-
-require 'tmpdir'
 
 def wrap_xhtml(title, body, with_epub_ns: false)
   ns = with_epub_ns ? %( xmlns:epub="http://www.idpf.org/2007/ops") : ""
@@ -309,54 +392,57 @@ end
 
 # ---- main ------------------------------------------------------------------
 
-now_epoch  = Time.now.utc.to_i
-tip_height = load_bitcoin_tip
+if $PROGRAM_NAME == __FILE__
+  site = Jekyll::Site.new(Jekyll.configuration('source' => ROOT, 'quiet' => true))
+  site.read
+  now_epoch = site.time.to_i
+  tip_height = site.data.fetch('bitcoin', {}).fetch('tip_height', 0).to_i
+  posts_by_slug = site.posts.docs.select { |post| post.extname == '.md' }.to_h { |post| [post.data['slug'], post] }
+  lists_by_path = site.collections.fetch('lists').docs.to_h { |list| [list.path, list] }
 
-list_files = Dir[File.join(LISTS_SRC, '*.md')].sort
-if list_files.empty?
-  puts '[build_list_bundles] no `_lists/*.md` found — nothing to do'
-  exit 0
-end
-
-list_files.each do |list_path|
-  list_fm, list_body, raw_fm = parse_jekyll_source(list_path)
-  slug = list_fm['slug'] || File.basename(list_path, '.md')
-
-  entries = list_fm['entries'] || []
-  visible_entries = []
-  entries.each do |entry|
-    entry_slug = entry.is_a?(Hash) ? entry['slug'] : entry.to_s
-    pp = post_path_for(entry_slug)
-    next unless pp
-    pfm, pbody, _ = parse_jekyll_source(pp)
-    next unless visible?(pfm, now_epoch, tip_height)
-    pfm['slug'] ||= entry_slug
-    visible_entries << [pfm, pbody, entry.is_a?(Hash) ? entry : { 'slug' => entry_slug }]
+  list_files = Dir[File.join(LISTS_SRC, '*.md')].sort
+  if list_files.empty?
+    puts '[build_list_bundles] no `_lists/*.md` found — nothing to do'
+    exit 0
   end
 
-  # 1. Source stub for the PDF — Jekyll renders this with list-bundle layout.
-  stub_path = File.join(LISTS_OUT, slug, 'bundle.html')
-  stub_fm = {
-    'layout'    => 'list-bundle',
-    'permalink' => "/lists/#{slug}/bundle/",
-    'sitemap'   => false,
-    'list_slug' => slug
-  }
-  write_if_changed(stub_path, stub_fm.to_yaml + "---\n")
+  list_files.each do |list_path|
+    list_fm, list_body, raw_fm = parse_jekyll_source(list_path)
+    slug = list_fm['slug'] || File.basename(list_path, '.md')
 
-  # 2. EPUB rendered straight from source — no browser needed.
-  epub_path = File.join(LISTS_OUT, "#{slug}.epub")
-  render_epub(list_fm, list_body, visible_entries, epub_path)
+    entries = list_fm['entries'] || []
+    visible_entries = []
+    entries.each do |entry|
+      entry_slug = entry.is_a?(Hash) ? entry['slug'] : entry.to_s
+      post = posts_by_slug.fetch(entry_slug)
+      next unless visible?(post.data, now_epoch, tip_height)
+      visible_entries << [post.data, epub_fragment(site, post), entry.is_a?(Hash) ? entry : { 'slug' => entry_slug }]
+    end
 
-  # 3. Frontmatter — wire up bundle URLs so the layout's slot lights up.
-  pdf_url  = "/lists/#{slug}.pdf"
-  epub_url = "/lists/#{slug}.epub"
-  new_raw_fm = update_bundle_frontmatter(raw_fm, pdf_url, epub_url)
-  if new_raw_fm != raw_fm
-    File.write(list_path, "---\n#{new_raw_fm}\n---\n#{list_body}")
-    WROTE << list_path
+    # 1. Source stub for the PDF — Jekyll renders this with list-bundle layout.
+    stub_path = File.join(LISTS_OUT, slug, 'bundle.html')
+    stub_fm = {
+      'layout'    => 'list-bundle',
+      'permalink' => "/lists/#{slug}/bundle/",
+      'sitemap'   => false,
+      'list_slug' => slug
+    }
+    write_if_changed(stub_path, stub_fm.to_yaml + "---\n")
+
+    # 2. EPUB rendered straight from source — no browser needed.
+    epub_path = File.join(LISTS_OUT, "#{slug}.epub")
+    render_epub(list_fm, epub_fragment(site, lists_by_path.fetch(list_path)), visible_entries, epub_path, site)
+
+    # 3. Frontmatter — wire up bundle URLs so the layout's slot lights up.
+    pdf_url  = "/lists/#{slug}.pdf"
+    epub_url = "/lists/#{slug}.epub"
+    new_raw_fm = update_bundle_frontmatter(raw_fm, pdf_url, epub_url)
+    if new_raw_fm != raw_fm
+      File.write(list_path, "---\n#{new_raw_fm}\n---\n#{list_body}")
+      WROTE << list_path
+    end
   end
-end
 
-puts "[build_list_bundles] wrote #{WROTE.size} file(s)"
-WROTE.each { |p| puts "  · #{p.sub(ROOT + '/', '')}" }
+  puts "[build_list_bundles] wrote #{WROTE.size} file(s)"
+  WROTE.each { |p| puts "  · #{p.sub(ROOT + '/', '')}" }
+end

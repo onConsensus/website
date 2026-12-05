@@ -47,7 +47,7 @@
 .article__title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: var(--step-6);
+  font-size: var(--step-5);
   line-height: var(--lh-tight);
   letter-spacing: var(--tracking-display);
   margin: 0 0 var(--space-s);
@@ -729,3 +729,25 @@ a.footnote {
   line-height: 1.4;
   color: var(--muted);
 }
+
+.reading-actions {
+  margin-block: var(--space-s);
+}
+
+.reading-actions__status {
+  max-width: 28ch;
+  color: var(--muted);
+  font: 400 var(--step--1)/1.4 var(--font-mono);
+}
+
+.audio-player > summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+}
+
+.audio-player:not([open]) {
+  padding-block: 0;
+}
+
+.audio-player:not([open]) > summary { margin: 0; }

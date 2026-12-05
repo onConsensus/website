@@ -94,6 +94,50 @@ The one-hour pause and 48-hour upgrade delay now reveal a design gap: the pause 
 
 Now suppose three signers are unreachable. Only four remain, so even the temporary pause is unavailable. This is the availability cost of this threshold. The example offers no recommended universal numbers; it shows how timing, scope, and threshold interact.
 
+### Turn the hypothetical charter into an operation matrix
+
+The fictional arrangement can now be reviewed operation by operation. Some cells remain unknown because the example has not granted the corresponding power. Keeping those blanks visible prevents a reader from assuming that the same group controls every administrative action.
+
+| Operation | Authority established in the example | Timing constraint | Evidence still needed in an implementation |
+| --- | --- | --- | --- |
+| Pause withdrawals | Five of seven council approvals | At most one hour | Exact method, affected contracts, and expiry condition |
+| Resume before expiry | Not specified | Not specified | Authorized caller and any separate approval rule |
+| Extend the pause | Council alone cannot renew it | No continuation path specified | Whether another authority exists and how it acts |
+| Upgrade the implementation | Governance approval and the timelock path | At least 48 hours after scheduling | Proposer, executor, target, payload, and predecessor requirements |
+| Transfer assets directly | No council permission granted | No applicable council path | Whether modules or another administrator supply an alternative |
+| Replace owners or the threshold | Not specified | Not specified | Administrative method and who can invoke it |
+
+The distinction between proposing and executing matters operationally. OpenZeppelin's `TimelockController` documents separate proposer, executor, and canceller roles. An approved operation still needs to become ready and be executed through its authorized path.[^timelock] A governance vote is therefore only one event in a complete repair procedure.
+
+Constraints can also prevent intended emergency action. Safe documents guards that check transactions and warns that a broken guard can block execution.[^guards] In a deployment review, record whether the pause path is subject to a guard and how recovery from a guard failure works. Having five available owners does not establish that their transaction can execute.
+
+Run the matrix against a concrete transaction before an incident. Resolve the contract address, method, arguments, chain, and expected state change. Then verify that the people expected to approve that transaction can independently recognize those details. This gives the authorization claim an observable operational meaning.
+
+### Measure the interval the emergency action must cover
+
+Extend the same fictional example with an invented drill. All times below are relative to the first observable anomaly in the drill. They illustrate what to measure and are not reported performance for a real council.
+
+| Elapsed time | Event | Record that makes the timing checkable |
+| --- | --- | --- |
+| 0 minutes | First observable anomaly | Timestamped monitoring evidence |
+| 3 minutes | Alert reaches the responders | Delivery and acknowledgment records |
+| 8 minutes | Responders validate the affected withdrawal path | Written scope and agreed pause payload |
+| 14 minutes | The fifth valid approval arrives | Approvals bound to the same transaction |
+| 17 minutes | The pause takes effect on chain | Transaction receipt and verified paused state |
+| 77 minutes | The one-hour pause expires | Contract's expiry condition and observed state |
+
+Detection consumed three minutes, validation five, approval six, and submission through effective execution three. The total intervention time was seventeen minutes. These components identify different improvement opportunities. Recruiting more signers would not directly fix delayed alert delivery or a transaction that could not be included.
+
+The first observable anomaly may occur after the underlying fault begins. An incident report should distinguish that unknown exposure from the measured response interval. It should also distinguish the time a transaction is submitted from the time its effect is verified under the chain's confirmation policy.
+
+Now grant the repair procedure an unusually favorable assumption. Suppose governance has already approved the repair and it is scheduled at minute seventeen. Its earliest execution is forty-eight hours later. The pause ends after one hour, leaving a forty-seven-hour interval without that protection before the repair becomes eligible. Any additional governance or execution delay increases the gap.
+
+That calculation turns the original design gap into a measurable requirement. Before relying on this council, the protocol needs a specified way to handle the interval, with its authority, duration, and consequences documented. A monitoring dashboard cannot supply a missing permission. An operator's intention to keep users safe cannot extend a pause whose contract forbids renewal.
+
+Repeat the drill with two owners unavailable, a rejected signature, and a blocked transaction path. Record whether the action completed, which step failed, and how long the functioning path took. Do not replace missing completion times with the intended response target. A slow successful drill and an unavailable emergency mechanism require different fixes.
+
+**Exercise.** If collecting approvals falls from six minutes to one minute, has the forty-seven-hour repair gap been solved? No. Faster approval shortens the period before the initial pause. The gap between a one-hour protective window and a forty-eight-hour repair delay still needs its own procedure. This is why a governance assessment should connect permissions to the full incident timeline.
+
 ## 7. Make exceptional authority reviewable
 
 A practical governance review should produce a short, versioned record of the following:
@@ -124,4 +168,5 @@ For the separate problem of replicated agreement, continue with [Raft]({{ '/pape
 [^op-roles]: Optimism, [Stage 1 Roles and Requirements](https://specs.optimism.io/protocol/stage-1.html), definitions of Proxy Admin Owner, Guardian, and Pause Deputy. Checked 3 December 2026; these are documented roles, not independently verified live permissions on every chain.
 [^arbitrum]: ArbitrumDAO, [Amended Constitution](https://docs.arbitrum.foundation/dao-constitution), Section 3, “The Security Council.” Checked 3 December 2026.
 [^timelock]: OpenZeppelin Contracts 5.x, [Governance: Timelock](https://docs.openzeppelin.com/contracts/5.x/api/governance#TimelockController), especially roles, scheduling, and `updateDelay`. Checked 3 December 2026.
+[^guards]: Safe, [Safe Guards](https://docs.safe.global/advanced/smart-account-guards), transaction checks and the warning about guards blocking execution. Consulted 4 December 2026. This documents a possible mechanism and does not establish that either named council uses it.
 [^arbitrum-phases]: ArbitrumDAO, [Amended Constitution, §§2–3](https://docs.arbitrum.foundation/dao-constitution), especially §2 Phases 4–7 and §3 “Non-Emergency Actions,” checked 5 December 2026. The eight-day Phase 4 period applies to an L2-to-L1 message. The constitution gives a different period for actions related to the DAO Treasury. This calculation follows the documented route and makes no claim about the elapsed time for any specific transaction.

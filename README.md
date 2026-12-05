@@ -6,8 +6,9 @@
 
 Production: **<https://onconsensus.com>**
 
-A static, Jekyll-only site designed to ship from GitHub Pages with no
-Node toolchain. Aesthetic: *Plaintext Cypherpunk Broadsheet*.
+A static Jekyll site designed to ship from GitHub Pages. Node 20 supports
+offline EPUB equation rendering and the browser-based PDF and layout checks.
+Aesthetic: *Plaintext Cypherpunk Broadsheet*.
 
 ---
 

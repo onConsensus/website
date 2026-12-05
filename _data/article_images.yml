@@ -5,6 +5,7 @@
 against-the-protocol-as-literature:
   src: /images/articles/protocol-as-literature.jpg
   thumbnail: /images/articles/protocol-as-literature-640.jpg
+  small: /images/articles/protocol-as-literature-320.jpg
   width: 1280
   height: 720
   alt: "An open manuscript, a red proofreading pencil, and a magnifying lens revealing a network beneath the page."
@@ -13,6 +14,7 @@ against-the-protocol-as-literature:
 folding-schemes-without-romance:
   src: /images/articles/folding-schemes.jpg
   thumbnail: /images/articles/folding-schemes-640.jpg
+  small: /images/articles/folding-schemes-320.jpg
   width: 1280
   height: 720
   alt: "Layers of an accordion-folded paper ribbon gather into a compact geometric form."
@@ -21,6 +23,7 @@ folding-schemes-without-romance:
 postmortem-shadow-fork-of-march-third:
   src: /images/articles/shadow-fork.jpg
   thumbnail: /images/articles/shadow-fork-640.jpg
+  small: /images/articles/shadow-fork-320.jpg
   width: 1280
   height: 720
   alt: "A chain of ledger blocks divides into a charcoal branch and a red branch."
@@ -29,6 +32,7 @@ postmortem-shadow-fork-of-march-third:
 prover-markets-against-themselves:
   src: /images/articles/prover-markets.jpg
   thumbnail: /images/articles/prover-markets-640.jpg
+  small: /images/articles/prover-markets-320.jpg
   width: 1280
   height: 720
   alt: "A large computing tower dominates a cluster of smaller connected processors."
@@ -37,6 +41,7 @@ prover-markets-against-themselves:
 quiet-violence-of-emergency-multisigs:
   src: /images/articles/emergency-multisigs.jpg
   thumbnail: /images/articles/emergency-multisigs-640.jpg
+  small: /images/articles/emergency-multisigs-320.jpg
   width: 1280
   height: 720
   alt: "Metal keys surround a red master switch above a branching network."
@@ -45,6 +50,7 @@ quiet-violence-of-emergency-multisigs:
 on-the-wire-april-twenty-ninth:
   src: /images/articles/on-the-wire.jpg
   thumbnail: /images/articles/on-the-wire-640.jpg
+  small: /images/articles/on-the-wire-320.jpg
   width: 1280
   height: 720
   alt: "Communication cables meet a relay module among blank paper dispatches."
@@ -53,6 +59,7 @@ on-the-wire-april-twenty-ninth:
 coordination-disclosure-window:
   src: /images/articles/coordinated-disclosure.jpg
   thumbnail: /images/articles/coordinated-disclosure-640.jpg
+  small: /images/articles/coordinated-disclosure-320.jpg
   width: 1280
   height: 720
   alt: "A sealed envelope rests beside an unmarked timer, with fine threads meeting beneath it."
@@ -89,3 +96,57 @@ in-search-of-an-understandable-consensus-algorithm:
   height: 720
   alt: "Three aligned stacks of paper tiles are connected through a red tile in the central stack."
   caption: "AI-generated editorial illustration of coordinated log replication; not a figure from the paper."
+
+why-consensus-can-be-safe-yet-stop:
+  src: /images/articles/consensus-liveness.jpg
+  thumbnail: /images/articles/consensus-liveness-640.jpg
+  small: /images/articles/consensus-liveness-320.jpg
+  width: 1280
+  height: 720
+  alt: "A suspended red pendulum hangs above a stationary row of interlocking charcoal gears."
+  caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."
+
+making-reads-correct-in-a-replicated-system:
+  src: /images/articles/correct-reads.jpg
+  thumbnail: /images/articles/correct-reads-640.jpg
+  small: /images/articles/correct-reads-320.jpg
+  width: 1280
+  height: 720
+  alt: "A magnifying glass brings one stack of blank ledger pages into focus, connected to two other stacks by a red thread."
+  caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."
+
+changing-membership-without-losing-agreement:
+  src: /images/articles/membership-changes.jpg
+  thumbnail: /images/articles/membership-changes-640.jpg
+  small: /images/articles/membership-changes-320.jpg
+  width: 1280
+  height: 720
+  alt: "An overlapping wooden bridge remains supported while a red replacement piece hangs above a joint."
+  caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."
+
+what-a-quorum-certificate-proves:
+  src: /images/articles/quorum-certificates.jpg
+  thumbnail: /images/articles/quorum-certificates-640.jpg
+  small: /images/articles/quorum-certificates-320.jpg
+  width: 1280
+  height: 720
+  alt: "Blank cards gathered with a red seal lie beside a magnifying glass."
+  caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."
+
+data-availability-and-light-clients:
+  src: /images/articles/data-availability.jpg
+  thumbnail: /images/articles/data-availability-640.jpg
+  small: /images/articles/data-availability-320.jpg
+  width: 1280
+  height: 720
+  alt: "Tweezers lift a red fragment from a tray of paper pieces with several empty spaces."
+  caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."
+
+transaction-ordering-mev-and-fairness:
+  src: /images/articles/transaction-ordering.jpg
+  thumbnail: /images/articles/transaction-ordering-640.jpg
+  small: /images/articles/transaction-ordering-320.jpg
+  width: 1280
+  height: 720
+  alt: "A line of blank tickets, including one red ticket, approaches a narrow mechanical gate."
+  caption: "AI-generated conceptual editorial illustration. The worked examples and protocol evidence are in the article text."

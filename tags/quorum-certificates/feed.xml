@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: tag
+axis_value: quorum-certificates
+permalink: "/tags/quorum-certificates/feed.xml"
+axis_archive_url: "/tags/quorum-certificates/"
+---

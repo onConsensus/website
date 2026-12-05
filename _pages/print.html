@@ -20,6 +20,17 @@ sitemap: true
 {% include visible-posts.html %}
 <ul class="print-archive">
     {%- assign _ed_count = 0 -%}
+    {%- for p in visible_posts -%}{%- assign _m = p.date | date: "%Y-%m" -%}{%- if _m == "2026-12" -%}{%- assign _ed_count = _ed_count | plus: 1 -%}{%- endif -%}{%- endfor -%}
+    {%- assign _ed_pdf = site.static_files | where: "path", "/print/2026-12.pdf" | first -%}
+    <li class="print-edition">
+      <p class="print-edition__month"><strong>December 2026</strong></p>
+      <p class="print-edition__count">{{ _ed_count }} article{% if _ed_count != 1 %}s{% endif %}</p>
+      <p class="print-edition__links">
+        <a href="{{ '/print/2026-12/' | relative_url }}">Read in browser</a>
+        {%- if _ed_pdf %} · <a href="{{ '/print/2026-12.pdf' | relative_url }}">PDF</a>{% else %} · <span class="print-edition__unavailable">PDF not yet rendered</span>{% endif %}
+      </p>
+    </li>
+    {%- assign _ed_count = 0 -%}
     {%- for p in visible_posts -%}{%- assign _m = p.date | date: "%Y-%m" -%}{%- if _m == "2026-04" -%}{%- assign _ed_count = _ed_count | plus: 1 -%}{%- endif -%}{%- endfor -%}
     {%- assign _ed_pdf = site.static_files | where: "path", "/print/2026-04.pdf" | first -%}
     <li class="print-edition">

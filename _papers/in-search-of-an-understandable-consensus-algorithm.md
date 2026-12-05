@@ -54,6 +54,26 @@ These rules are worth tracing together. The election restriction preserves the h
 
 This hypothetical trace uses servers A–E and a majority of three. Assume they initially agree through index 11, and A is the term-4 leader.
 
+<figure class="raft-partition" aria-labelledby="raft-partition-caption" markdown="0">
+  <figcaption id="raft-partition-caption">One five-server cluster during a network partition</figcaption>
+  <dl>
+    <div class="raft-partition__group">
+      <dt>Majority · 3 of 5 servers</dt>
+      <dd>
+        <span class="raft-partition__nodes" aria-hidden="true"><b>A</b><b>B</b><b>C</b></span>
+        Leader A can reach B and C. A can commit a current-term entry once a majority has durably recorded it and A has the acknowledgments.
+      </dd>
+    </div>
+    <div class="raft-partition__group">
+      <dt>Minority · 2 of 5 servers</dt>
+      <dd>
+        <span class="raft-partition__nodes" aria-hidden="true"><b>D</b><b>E</b></span>
+        D and E can reach each other. They lack the three votes needed to elect a leader and cannot commit new entries on their own.
+      </dd>
+    </div>
+  </dl>
+</figure>
+
 | Event | What the evidence permits |
 | --- | --- |
 | A appends `sell 3` at index 12, term 4 | A has a proposed log entry. |
@@ -102,6 +122,30 @@ Suppose the inventory service moves from A/B/C to C/D/E using the original paper
 
 Only four of the ten possible three-server sets qualify. They are A/C/D, A/C/E, B/C/D and B/C/E. C matters when exactly three machines are available. With four, A/B/D/E can meet both thresholds while C is offline. This is why a maintenance dashboard for the transition needs to show *which members* acknowledged an entry. A single count of reachable machines would make the first two rows look identical. Once the new-only configuration is committed, C/D/E supply the voting population and two of those three form a majority.[^joint]
 
+## A snapshot must represent one applied prefix
+
+Section 7 of the extended paper identifies the snapshot boundary using the last included index and term. The snapshot represents the state after applying that prefix and includes its configuration information. A follower whose missing entries have been compacted can receive a snapshot to catch up.[^paper]
+
+Work through this hypothetical inventory example. A replica knows that entries through 120 are committed, but its application has only executed through 117. After entry 117, inventory is seven. The next committed commands are as follows.
+
+| Entry | Command | Inventory after application |
+| --- | --- | ---: |
+| 118 | `add 4` | 11 |
+| 119 | `sell 3` | 8 |
+| 120 | Leave application state unchanged | 8 |
+
+At this moment, a snapshot of the application's current bytes can honestly represent the state at 117. If the implementation labels those bytes as a snapshot through 120 merely because 120 is committed, the label and contents disagree. A recovering follower could load the value seven, skip replaying entries 118–120, and continue from an incorrect state. Every entry might have passed Raft's replication rules. The error arose when the application described which commands its snapshot included.
+
+The reverse mismatch also causes trouble. If the snapshot contains the value eight after applying through 120 but identifies its boundary as 117, replaying 118 and 119 can apply the changes twice. The snapshot boundary is therefore an assertion about application execution. A high commit index alone does not prove that assertion.
+
+An implementation can choose different persistence arrangements, but it needs a coherent recovery story. Ask which applied index belongs to the saved application bytes, which term belongs to that boundary, how the membership is restored, and what happens if the process stops halfway through publishing the snapshot. If the service stores completed client requests for duplicate suppression, ask how those records share the same snapshot boundary. These are questions for the integration, not extra consensus rules invented by the example.
+
+A useful exercise is to draw four crash points around snapshot creation. Stop before writing, during writing, after a complete write but before the new snapshot becomes authoritative, and after old log entries are reclaimed. For each point, name the exact snapshot and log suffix recovery is allowed to combine. The expected inventory should be eight after replay through 120 in every successful recovery path. An unavailable replica may be acceptable while it obtains missing state. Silently serving seven as the completed state is a different outcome.
+
+This exercise also improves monitoring. “Replicated through 120,” “applied through 117,” and “snapshot durable through 100” can all be accurate at once. A single catch-up percentage hides those distinctions. Before declaring a node ready to serve a particular read, relate its applied state to the consistency guarantee the read requires.
+
+The companion guides on [correct reads](/feed/making-reads-correct-in-a-replicated-system) and [changing membership](/feed/changing-membership-without-losing-agreement) develop those two boundaries further.
+
 ## Timing affects availability
 
 Short election timeouts may detect a stopped leader quickly, but ordinary delays can then cause unnecessary elections. Long timeouts reduce that sensitivity while making genuine failover slower. etcd's tuning documentation explicitly includes network latency and slow disks when discussing time parameters.[^tuning]
@@ -120,7 +164,7 @@ Measure the environment in which the cluster will run. A timeout copied from a p
 
 Read the paper's Figure 2 together with sections 5.2–5.4, then trace a failure in the example above. Read the dissertation's client-interaction chapter before designing an API. Compare [Paxos](/papers/paxos-made-simple/) to see another organization of the crash-fault problem, and [PBFT](/papers/practical-byzantine-fault-tolerance/) before assuming the same rules tolerate dishonest replicas.
 
-[^paper]: Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm*, extended version](https://raft.github.io/raft.pdf), 2014, especially Figure 2 and sections 2 and 5.
+[^paper]: Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm*, extended version](https://raft.github.io/raft.pdf), 2014, especially Figure 2 and sections 2 and 5, plus section 7 and Figures 12–13 for snapshots.
 [^thesis]: Diego Ongaro, [*Consensus: Bridging Theory and Practice*](https://ongardie.net/var/blurbs/pubs/dissertation.pdf), Stanford PhD dissertation, 2014, sections 3.6 and 6.3.
 [^library]: etcd maintainers, [Raft library documentation](https://github.com/etcd-io/raft), read-only query modes, persistent-storage integration, and processing loop; accessed 3 December 2026.
 [^api]: etcd maintainers, [etcd v3.6 API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/), consistency modes, watches, and operation-completion semantics; accessed 3 December 2026.

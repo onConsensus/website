@@ -1,46 +1,37 @@
 ---
 title: "Understanding rollup-centric Ethereum from first principles"
 slug: rollup-centric-ethereum-from-first-principles
-description: |
-  A reading path through the desk's coverage of the rollup-centric
-  thesis, from the structural pressures pulling sequencers toward
-  centralization to the prover markets that quietly decide which
-  rollups are economically viable.
+description: >
+  Follow the people who generate proofs, the nodes that decide which history
+  to follow, and the signers who can intervene when a rollup fails.
 curator: m-vellum
-last_revised: 2026-05-02
+last_revised: 2026-12-04
 entries:
   - slug: prover-markets-against-themselves
-    annotation: |
-      Start with the prover side, because the prover market sets the
-      cost floor for every other actor in the rollup stack. Read this
-      first to understand what the rest of the supply chain is
-      negotiating against.
+    annotation: >
+      Start with the prover. Trace how the cost of producing a proof affects
+      who can participate and what happens if a provider stops.
   - slug: postmortem-shadow-fork-of-march-third
-    annotation: |
-      A concrete operational postmortem. Useful as a grounding case
-      before reading the more abstract sequencer / governance pieces.
+    annotation: >
+      Learn the difference between two chain heads and a failure of finality.
+      Try the fictional reorganization, then compare it with the documented
+      Bitcoin and Ethereum cases.
   - slug: quiet-violence-of-emergency-multisigs
-    annotation: |
-      The governance dimension. When a rollup ships a 4-of-7 emergency
-      multisig, "rollup-centric" ceases to mean what the original
-      thesis said. Pair this with the prover-markets piece to see the
-      pincer.
+    annotation: >
+      Follow the authority behind an emergency upgrade. Use the worked example
+      to distinguish the number of signatures from the number of independent
+      decision makers.
   - slug: coordination-disclosure-window
-    annotation: |
-      How the desk thinks about responsibly publishing critical-path
-      research that touches sequencer coordination. Embargoed at time
-      of writing — its body lifts on the date in the seal.
+    annotation: >
+      Finish with the publication record for a coordinated disclosure and
+      examine how the desk documents what readers can verify.
 bundle:
   pdf: /lists/rollup-centric-ethereum-from-first-principles.pdf
   epub: /lists/rollup-centric-ethereum-from-first-principles.epub
 ---
 
-This list is a curated reading path — not a recommendation algorithm,
-not a "trending" feed, and not a discovery surface that watches you
-back. It is the order in which the desk would hand someone the
-existing material if they asked, in person, "where do I start with
-the rollup-centric thesis?"
+Read in order to move from the economics of proving to the rules that determine
+which chain a node follows and the people who can change those rules.
 
-If you finish the path and want a denser substrate, the
-[*Notes on Rollup Centralization*]({{ '/series/notes-on-rollup-centralization/' | relative_url }})
-series is the standing thread these articles graduate into.
+For more on sequencers and the concentration of proving power, continue with
+[*Notes on Rollup Centralization*](/series/notes-on-rollup-centralization).

@@ -97,7 +97,17 @@ layout: default
           <p class="article__deck" itemprop="alternativeHeadline">{{ page.subtitle }}</p>
         {%- endif -%}
 
-        {% include byline.html post=page show_words=true %}
+        {% include byline.html post=page show_words=true sealed=embargoed %}
+
+        {%- unless embargoed -%}
+          <div class="reading-actions">
+            <a class="reading-action" href="#article-text">Start reading <span aria-hidden="true">↓</span></a>
+            {%- assign current_revision = site.data.research_revisions[page.slug] -%}
+            {%- if current_revision.status == "draft" -%}
+              <span class="reading-actions__status">AI-assisted draft awaiting editorial review</span>
+            {%- endif -%}
+          </div>
+        {%- endunless -%}
 
         {%- assign head_revision = site.data.research_revisions[page.slug] -%}
         {%- if head_revision and head_revision.kind != 'background' and embargoed == false -%}
@@ -111,8 +121,6 @@ layout: default
           Trust signals immediately under the byline:
             · "Reproduce this" badge when a methodology directory is shipped
             · "Correction" notice when the article carries logged corrections
-            · author disclosures (collapsed)
-            · "View edit history" (post-publish git commits)
             · "Embargo lifted" ribbon when an article carried an embargo
               and the deadline has now passed
           Each block is self-rendering: empty inputs produce no output.
@@ -162,7 +170,7 @@ layout: default
         {%- endif -%}
         {%- if page.corrections and page.corrections.size > 0 -%}
           <p class="article__correction-notice" role="note">
-            <strong>Corrected {{ page.corrections.size }}×</strong> · <a href="#corrections-heading">Read the correction log</a>
+            <strong>Corrected {{ page.corrections.size }}×</strong>{% unless embargoed %} · <a href="#corrections-heading">Read the correction log</a>{% endunless %}
           </p>
         {%- endif -%}
 
@@ -256,7 +264,7 @@ layout: default
         {%- assign intro = intro | append: para -%}
         {%- assign rest = rest | remove_first: para -%}
       {%- endfor -%}
-      <div class="article__body" itemprop="articleBody">{{ intro }}{{ hero_html }}{{ rest }}</div>
+      <div class="article__body" id="article-text" tabindex="-1" itemprop="articleBody">{{ intro }}{{ hero_html }}{{ rest }}</div>
       {% include series-banner.html %}
 
       {%- comment -%}
@@ -319,6 +327,13 @@ layout: default
       {% include article-corrections.html %}
 
       {%- endif -%}{%- comment -%} end !embargoed {%- endcomment -%}
+
+      {%- assign byline_author = site.authors | where: "slug", page.author | first -%}
+      {%- if byline_author and byline_author.disclosures -%}
+        {% include disclosures.html author=byline_author %}
+      {%- endif -%}
+
+      {% include edit-history.html post=page %}
 
       {%- assign research_revision = site.data.research_revisions[page.slug] -%}
       {%- if research_revision.context_include -%}

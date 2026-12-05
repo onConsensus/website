@@ -1,14 +1,24 @@
 ---
 against-the-protocol-as-literature:
-  sha256: 20d243c2fae22826c984dc8dce5f3c5959ed4051d0d161068f3686c8cf56267c
+  sha256: 484424484cb13ca017d39ce368235875fb18116e3a50bc88080007e6fe4cff1b
   proof_sha256: 20d243c2fae22826c984dc8dce5f3c5959ed4051d0d161068f3686c8cf56267c
   proof_file_sha256: 16347ec24fd9e83845158938e1c9b08afb300f6d1c431d9d5b27308dd31e0db9
   proof_hash_checked: true
   ots_path: "/timestamps/against-the-protocol-as-literature.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
+changing-membership-without-losing-agreement:
+  sha256: 9d159bbcc4d078a8cfad728870356ad8f60e19cd0651afcfb795b1395343cd92
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/changing-membership-without-losing-agreement.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
 coordination-disclosure-window:
   sha256: 456c39124d9c779b07a8d55d29fac82c2fbc6f7d63f8bc5c85b9f47ec0676f80
   proof_sha256: 456c39124d9c779b07a8d55d29fac82c2fbc6f7d63f8bc5c85b9f47ec0676f80
@@ -19,53 +29,103 @@ coordination-disclosure-window:
   block_height:
   attested_at:
   status: pending
+data-availability-and-light-clients:
+  sha256: 1ce7ade4dc30fd34fd776d02a86b7496ec8ae62ef4f30ec0587a95d4968454ae
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/data-availability-and-light-clients.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
 folding-schemes-without-romance:
-  sha256: 35791b3794d1c92c13e83a3d8e7fc34c98b9dc3b320b1e2b350e49a59fa1a0db
+  sha256: 6e597d1dc68bb4e066fa4dfbea926709b5006b0791b17c9cd8e59917929c80d5
   proof_sha256: 35791b3794d1c92c13e83a3d8e7fc34c98b9dc3b320b1e2b350e49a59fa1a0db
   proof_file_sha256: adbc75225f654f7574a9dc1e393deb6afcd3044459a9fea9960e1ad2db853825
   proof_hash_checked: true
   ots_path: "/timestamps/folding-schemes-without-romance.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
+making-reads-correct-in-a-replicated-system:
+  sha256: 870a43bdd729641e3d13786f6b7e72f75f6687b8cba23a8ce09c9bae32074ada
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/making-reads-correct-in-a-replicated-system.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
 on-the-wire-april-twenty-ninth:
-  sha256: 1b01a67f66fc5d15541c7b73238af18de07b6aa21008b66106665e2bcd2ce9ed
+  sha256: a790dcc9eb5b91b1c85f258dc956c510441ee3f6ce0144b4cb3070ed123c4a7a
   proof_sha256: 1b01a67f66fc5d15541c7b73238af18de07b6aa21008b66106665e2bcd2ce9ed
   proof_file_sha256: a91d1dc4540a1cae1f0383fadf45bb97892963047b87507e3d45e650599197a2
   proof_hash_checked: true
   ots_path: "/timestamps/on-the-wire-april-twenty-ninth.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 postmortem-shadow-fork-of-march-third:
-  sha256: 845d4d51efe13ad63474219699155c4159a0868c982bd89bca74cb55a7549a29
+  sha256: a7c964afee9905c6dc997dcb65e52bcfbb3e0feffcd6202aa020055a3e01a6fe
   proof_sha256: 845d4d51efe13ad63474219699155c4159a0868c982bd89bca74cb55a7549a29
   proof_file_sha256: 3cf17982493858e7244ddf19a9aff83c91d5b9240de7404afa2982b7e0030773
   proof_hash_checked: true
   ots_path: "/timestamps/postmortem-shadow-fork-of-march-third.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 prover-markets-against-themselves:
-  sha256: 81bba0e204622850547cbc7a949064ead843dcd286bd030a02e8f63162e9395e
+  sha256: 2bc89daca22bea08efc6d3165134d31fa8fa0a043d3a63c8b96d35efee813659
   proof_sha256: 81bba0e204622850547cbc7a949064ead843dcd286bd030a02e8f63162e9395e
   proof_file_sha256: 046db467f16011b4c2e4f6a797512894caa84ea81918b7d36dad3186101a34be
   proof_hash_checked: true
   ots_path: "/timestamps/prover-markets-against-themselves.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
 quiet-violence-of-emergency-multisigs:
-  sha256: c4a9b1280e87b03460582e6140100acbf81f37a951d283cab8ae2717bfeb0562
+  sha256: e5db8576be83a7da0528c2f027d3815b1f882fe036c00b892b6364bee9ce481a
   proof_sha256: c4a9b1280e87b03460582e6140100acbf81f37a951d283cab8ae2717bfeb0562
   proof_file_sha256: 1d6d30a524d0e4073744e0ec8bdf3be69bfa74290e00fb7698236025ca48c592
   proof_hash_checked: true
   ots_path: "/timestamps/quiet-violence-of-emergency-multisigs.ots"
-  ots_present: true
+  ots_present: false
   block_height:
   attested_at:
-  status: pending
+  status: stale
+transaction-ordering-mev-and-fairness:
+  sha256: 38253205e5c58108211dcb819c01b3e10fbde96f2fbaa36487b13470a2459abb
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/transaction-ordering-mev-and-fairness.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
+what-a-quorum-certificate-proves:
+  sha256: c552efd2e46b29f754f2e8bf295121f7dc85babac7bbae39d2fc489edbfbe559
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/what-a-quorum-certificate-proves.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped
+why-consensus-can-be-safe-yet-stop:
+  sha256: d61ec0e2a1cbfe6bc2fd638d1e65aed1d69b19452bf1cda5365008bbaffcd11a
+  proof_sha256:
+  proof_file_sha256:
+  proof_hash_checked: false
+  ots_path: "/timestamps/why-consensus-can-be-safe-yet-stop.ots"
+  ots_present: false
+  block_height:
+  attested_at:
+  status: unstamped

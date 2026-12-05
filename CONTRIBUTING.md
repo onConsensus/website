@@ -61,10 +61,123 @@ For the full architectural picture, read `replit.md`.
    check covers page overflow from 320px to 1440px, the phone type scale,
    Menu keyboard behaviour, and search filters and counts. It exits
    non-zero on any failure.
+
+   When an article changes, refresh its derived reading editions and metadata
+   before opening the PR. Node 20 renders EPUB equations with the vendored
+   KaTeX bundle, without a network download or an npm dependency. With the
+   Ruby gems, Playwright, Chromium, and Poppler available, run:
+
+   ```bash
+   bundle exec ruby scripts/build_permaids.rb
+   bundle exec ruby scripts/build_citations.rb
+   bundle exec ruby scripts/build_feeds.rb
+   bundle exec ruby scripts/build_print.rb
+   bundle exec ruby scripts/build_list_bundles.rb
+   ruby scripts/build_audio.rb
+   JEKYLL_ENV=production bundle exec jekyll build
+   node scripts/render_print.js
+   node scripts/render_list_bundles.js
+   bundle exec ruby scripts/check_editions.rb _site
+   ```
+
+   Copy the regenerated PDFs from `_site/print/` and `_site/lists/` to their
+   matching source directories so a branch-based Pages build serves the same
+   text. Rebuild once to expose any newly available PDF links. Keep generated
+   EPUBs, citation files, feed stubs, and append-only permaid metadata in the
+   same change. The audio generator omits an outdated recording when Piper
+   is unavailable, and the audio workflow regenerates it after publication.
+   Both PDF renderers accept `CHROMIUM_PATH` for an installed Chromium.
+
+   For intentional monthly content changes, refresh the corresponding
+   broadsheet baselines after inspecting the PDF pages. New months require
+   baselines because the visual regression workflow selects the latest month.
+
 4. Commit and push the topic branch. In GitHub open a **draft pull request**
    with base `onConsensus/website:main` and the topic branch as head.
    Include the related issue, affected routes, screenshots and checks run.
    Return the GitHub PR URL with the handoff so reviewers can open the diff.
+
+### When a finished design cannot push
+
+The design chat and the Code checkout can have different GitHub access.
+Select **onConsensus/website** in the Code repository picker and check the
+base and assigned topic branch. Continue in the same session for revisions
+to an open PR. Copy this into the Code task along with the private handoff.
+
+> Implement the attached design in onConsensus/website on the assigned branch
+> from main. Check the related issue and existing PRs. If a transfer file is
+> attached, inspect and apply it first. If the board cannot be opened, ask
+> for an export or screenshots and identify which screens you can verify.
+> Build and test the affected routes. Review the diff and commit messages for
+> publication. Push the branch. Open or update one draft PR with a public
+> title and summary, the issue, test results and known gaps. Read the PR back
+> on GitHub and report its URL, head commit and checks. Do not merge or deploy.
+
+If the Code task pushes but cannot create the PR, check GitHub for an
+existing PR on the branch. In **Changes → More PR options**, choose **Create
+draft PR**. If publication needs a human review, choose **Manually create
+PR** and open the GitHub composer. Check the base, head and commits, write a
+public description and select **Draft pull request**. A published branch
+alone is an incomplete handoff. Keep private links in the design chat.
+If the task cannot push, check the repository picker and report the error.
+No credentials are needed in the handoff.
+
+#### Recover committed files from a chat without GitHub writes
+
+A visual board alone uses the handoff in step 1. If a chat has already made
+commits in a checkout, ask it to run the following from the repository and
+attach the resulting file privately. Set BASE to the actual commit at which
+implementation started. The script requires Ruby and Git. In an older
+checkout, copy scripts/design_transfer.rb from the receiving checkout to
+/tmp and run the copy. Review the file changes before sharing.
+
+```bash
+git diff --stat "$BASE" HEAD
+ruby scripts/design_transfer.rb export "$BASE" /tmp/edition.txt
+```
+
+The attachment contains a binary-capable diff, base commit and result tree.
+It includes changed file contents. It omits chat history and commit messages.
+In the connected Code checkout, save the attachment outside the repository.
+On the assigned topic branch, inspect the file and then stage the changes.
+
+```bash
+ruby scripts/design_transfer.rb inspect /tmp/edition.txt
+ruby scripts/design_transfer.rb apply /tmp/edition.txt
+git diff --cached --check
+```
+
+Inspection reconstructs the original tree in a temporary index. This checks
+transfer integrity. Review the content and provenance separately. Apply
+requires a clean topic branch descended from the base and rehearses a
+three-way apply against its current tip. If the base is missing, fetch its
+history. If the changes conflict, inspect them and port them deliberately.
+Keep the attachment out of git. Continue at step 3 above.
+Run `bash tests/handoff/check_transfer.sh` to exercise the transfer offline.
+
+#### Publish a reviewed commit from a Code task
+
+This route has been tested: a Code task fetched a reviewed public commit by
+SHA, fast-forwarded its assigned branch, ran the transfer check, pushed, and
+opened and read back a draft PR. Publication still depends on the session's
+GitHub access and on human review. The work must already be reachable from
+onConsensus/website as a reviewed public branch or commit. If the design is
+private, attach a transfer file or board export to the new Code task instead.
+
+If a PR already exists for the work, continue on its branch. If that is not
+possible, stop and report it rather than opening a duplicate. Otherwise,
+adapt this task. Replace the placeholders and keep the title and body
+public.
+
+> In onConsensus/website, check that the assigned branch is based on main.
+> Fetch reviewed commit `<SHA>` (or branch `<branch>`) from origin, verify
+> its diff only touches `<files>`, and integrate it by fast-forward or
+> cherry-pick. Run `<checks>`. Push the branch and create a draft PR against
+> onConsensus/website:main with title "`<public title>`" and body
+> "`<public body, e.g. Related to #NN …>`". Read the PR back on GitHub and
+> report its number, draft state, base, head and head commit. Do not include
+> private or chat links, merge, deploy or change permissions. If the commit
+> cannot be fetched, report the error and the assigned branch.
 
 ## Audio editions: the pronunciation lexicon
 

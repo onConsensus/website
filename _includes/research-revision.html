@@ -5,9 +5,11 @@
   <p><strong>AI-assisted research draft · <time datetime="{{ revision.date }}">{{ revision.date | date: "%-d %B %Y" }}</time></strong></p>
   {%- if revision.kind == 'background' -%}
   <p>This background guide is separate from the sealed article. It does not change its source, verify its reporting, or form part of its cryptographic seal.</p>
+  {%- elsif revision.kind == 'original' -%}
+  <p>Prepared for Guillaume Lauzier with AI research and writing assistance. This draft awaits human editorial review. Worked examples are illustrative unless a cited source identifies an actual study or incident.</p>
   {%- else -%}
   <p>This expanded reading guide was prepared with AI assistance and awaits human editorial review. The original byline is retained as an archive record; it does not imply approval of this revision.</p>
   {%- endif -%}
-  <p><a href="https://github.com/onConsensus/website/blob/{{ revision.original_commit }}/{{ revision.source_path }}" rel="external noopener">{% if revision.kind == 'background' %}Original sealed source{% else %}Read the earlier version{% endif %}</a> · <a href="{{ '/standards/' | relative_url }}">Editorial standards</a></p>
+  <p>{% if revision.original_commit and revision.source_path %}<a href="https://github.com/onConsensus/website/blob/{{ revision.original_commit }}/{{ revision.source_path }}" rel="external noopener">{% if revision.kind == 'background' %}Original sealed source{% else %}Read the earlier version{% endif %}</a> · {% endif %}<a href="{{ '/standards/' | relative_url }}">Editorial standards</a></p>
 </aside>
 {%- endif -%}

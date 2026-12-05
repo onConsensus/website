@@ -47,6 +47,36 @@
     {
       "id": "raft",
       "subject": "Subject: making consensus understandable through replicated logs, a conceptual cover for the Raft paper. Three parallel neat stacks of rectangular paper tiles are aligned side by side; one forward tile in the central stack is oxidized red and connected with two fine curved ink threads to corresponding tiles in its neighboring stacks. Clear balanced sculptural still life with generous negative space. Not a technical algorithm diagram, no arrows, no numbered logs, no text, no river or boat."
+    },
+    {
+      "id": "consensus-liveness",
+      "generated_on": "2026-12-04",
+      "subject": "Subject: a system that preserves agreement while making no progress. A carefully balanced set of connected charcoal mechanical gears stands still beneath a suspended pendulum with a single oxidized red weight. Solid interlocking shapes, calm tension, no broken parts. A central wide still life on warm paper. Conceptual editorial metaphor only; no literal algorithm diagram, no clocks with numbers."
+    },
+    {
+      "id": "correct-reads",
+      "generated_on": "2026-12-04",
+      "subject": "Subject: reading the correct state of a replicated system. An elegant optical magnifying lens focuses on the top sheet of one stack of blank ledger pages while two similar stacks recede behind it in light charcoal ink. A restrained red thread connects the aligned top sheets. The focused foreground sheet and lens dominate the composition. No text or numerical marks. Conceptual editorial metaphor, not a technical figure."
+    },
+    {
+      "id": "membership-changes",
+      "generated_on": "2026-12-04",
+      "subject": "Subject: safely changing the membership of a distributed system. A sculptural bridge of fitted charcoal wooden pieces rests on steady supports, while one incoming oxidized-red replacement piece hangs directly above an open join. Several remaining pieces overlap structurally across the join so continuity remains visible. A precise balanced woodcut still life, no people, no labels. Metaphor of continuity through replacement, not a technical proof or construction diagram."
+    },
+    {
+      "id": "quorum-certificates",
+      "generated_on": "2026-12-04",
+      "subject": "Subject: evidence behind a quorum certificate. A small fan of blank charcoal-outlined cards is gathered by a single restrained rust-red embossed seal, next to an unmarked jeweler's magnifying glass. Crisp paper edges, subtle hatching, generous warm-paper space. The seal suggests collected evidence, not absolute truth. No writing, characters, symbols, stamps with emblems, or count-based claims."
+    },
+    {
+      "id": "data-availability",
+      "generated_on": "2026-12-04",
+      "subject": "Subject: data availability and sampling. An orderly mosaic of charcoal paper fragments stretches across a shallow tray, with several light empty spaces and one red fragment being lifted into view by a simple pair of fine tweezers. Wide sculptural still life, strong geometry and clear negative space. Abstract editorial metaphor for accessible pieces of a whole. No precise grids with meaning, no labels or probability charts."
+    },
+    {
+      "id": "transaction-ordering",
+      "generated_on": "2026-12-04",
+      "subject": "Subject: transaction ordering, fairness, and who controls the queue. A calm panoramic arrangement of blank charcoal-edged rectangular tickets entering a narrow mechanical gate in a single queue; one restrained oxidized-red ticket appears near the gate, and a few angled tickets suggest competing arrivals. Precise contemporary linocut on warm paper. No hands, people, money, logos, text, arrows, measurable diagrams, or implied real incident."
     }
   ]
 }
