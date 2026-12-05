@@ -41,6 +41,7 @@ layout: default
     {%- if site.tagline -%}
       <p class="home__tagline">{{ site.tagline }}</p>
     {%- endif -%}
+    <a class="home__support-link" href="#support">Support On Consensus <span aria-hidden="true">↓</span></a>
   </header>
 
   {%- comment -%} ── 1. LEAD ── {%- endcomment -%}
@@ -65,6 +66,9 @@ layout: default
       {{ content }}
     </section>
   {%- endif -%}
+
+  {%- comment -%} Reader support, before the latest-articles grid. {%- endcomment -%}
+  {% include sponsorship.html %}
 
   {%- comment -%} ── 2. LATEST ── {%- endcomment -%}
   {%- if latest_posts.size > 0 -%}
