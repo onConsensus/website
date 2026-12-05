@@ -56,12 +56,9 @@ listing = +<<~HTML
   ---
 
   <p class="article__deck">
-    Every month, every On Consensus article published in that month is
-    typeset into a single four-column broadsheet PDF — masthead, table
-    of contents, drop caps, page numbers. Suitable for paper. Compiled
-    on the first of each month by GitHub Actions; reproducible
-    locally with <code>ruby scripts/build_print.rb &amp;&amp; bundle
-    exec jekyll build &amp;&amp; node scripts/render_print.js YYYY-MM</code>.
+    Each edition collects a month of published articles in a four-column
+    broadsheet. Read it in your browser or download the PDF when available.
+    <a href="{{ '/colophon/' | relative_url }}#print-production">How we produce the edition</a>.
   </p>
 
   {%- comment -%}
