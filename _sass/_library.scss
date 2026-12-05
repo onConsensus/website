@@ -264,3 +264,32 @@
     &[aria-current="page"] { color: var(--accent); }
   }
 }
+
+// /print/: one card per monthly edition; PDF only when it has been rendered.
+.print-archive {
+  display: grid;
+  gap: var(--space-s);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  margin: var(--space-m) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.print-edition {
+  padding: var(--space-s);
+  border: var(--rule-hairline);
+  border-top: var(--rule-thick);
+
+  p { margin: 0; }
+}
+
+.print-edition__count,
+.print-edition__unavailable {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.print-edition__links { margin-top: var(--space-2xs) !important; }

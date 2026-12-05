@@ -64,12 +64,31 @@ listing = +<<~HTML
     exec jekyll build &amp;&amp; node scripts/render_print.js YYYY-MM</code>.
   </p>
 
+  {%- comment -%}
+    Edition cards (audit #36, board 3). The PDF is committed by
+    .github/workflows/broadsheet.yml after it renders, so it is linked only
+    when that file is present in this build; otherwise the card says so and
+    the browser edition stands in. Counts are published articles only.
+  {%- endcomment -%}
+  {% include visible-posts.html %}
   <ul class="print-archive">
 HTML
 
 months.reverse.each do |ym|
   label = Date.parse("#{ym}-01").strftime('%B %Y')
-  listing << "    <li><strong>#{label}</strong> &mdash; <a href=\"/print/#{ym}.pdf\" rel=\"external\">PDF</a> · <a href=\"/print/#{ym}/\">view in browser</a></li>\n"
+  listing << <<~CARD.gsub(/^/, '    ')
+    {%- assign _ed_count = 0 -%}
+    {%- for p in visible_posts -%}{%- assign _m = p.date | date: "%Y-%m" -%}{%- if _m == "#{ym}" -%}{%- assign _ed_count = _ed_count | plus: 1 -%}{%- endif -%}{%- endfor -%}
+    {%- assign _ed_pdf = site.static_files | where: "path", "/print/#{ym}.pdf" | first -%}
+    <li class="print-edition">
+      <p class="print-edition__month"><strong>#{label}</strong></p>
+      <p class="print-edition__count">{{ _ed_count }} article{% if _ed_count != 1 %}s{% endif %}</p>
+      <p class="print-edition__links">
+        <a href="{{ '/print/#{ym}/' | relative_url }}">Read in browser</a>
+        {%- if _ed_pdf %} · <a href="{{ '/print/#{ym}.pdf' | relative_url }}">PDF</a>{% else %} · <span class="print-edition__unavailable">PDF not yet rendered</span>{% endif %}
+      </p>
+    </li>
+  CARD
 end
 listing << "  </ul>\n"
 
