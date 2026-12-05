@@ -1,7 +1,7 @@
 ---
 title: "Understanding Forks and Finality"
 subtitle: "How to read a consensus incident report, with documented Bitcoin and Ethereum examples."
-author: r-okafor
+author: guillaume-lauzier
 date: 2026-04-08 09:00:00 +0000
 section: development
 tags: [postmortem, consensus, fork, node-ops]
@@ -13,7 +13,9 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Withdrew the unsupported March 3, 2026 incident timeline, operator-log attribution, Discord intervention, and claims of zero damage. Replaced them with an educational guide using identified historical primary sources and an explicitly fictional example. The original URL and earlier source remain available in repository history."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 ---
 
 {% include research-revision.html slug="postmortem-shadow-fork-of-march-third" %}

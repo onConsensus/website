@@ -89,7 +89,7 @@ sitemap: false
           <p class="list-bundle__article-deck">{{ p.subtitle }}</p>
         {%- endif -%}
         <p class="list-bundle__article-byline">
-          {% if site.data.research_revisions[p.slug].kind == "revision" %}Original byline{% else %}By{% endif %} {{ a.name | default: p.author }}
+          By {{ a.name | default: p.author }}
           · <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%-d %B %Y" }}</time>
         </p>
       </header>

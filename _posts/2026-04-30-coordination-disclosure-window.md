@@ -1,7 +1,7 @@
 ---
 title: "A Coordinated Disclosure Window for the Sequencer Set"
 subtitle: "What four sequencer operators agreed to publish, and on what date."
-author: r-okafor
+author: guillaume-lauzier
 date: 2026-04-30 09:00:00 +0000
 section: governance
 tags: [coordination, disclosure, sequencers, embargo]
@@ -16,6 +16,10 @@ intent_statement: |
   window closed, and (d) carry no compensation or quid pro quo from any
   named party.
 license: CC-BY-SA-4.0
+corrections:
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 ---
 
 We agreed with four sequencer operators that the substance of this

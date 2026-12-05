@@ -146,7 +146,7 @@ layout: default
     <div class="paper__byline byline">
       {%- if annotator -%}
         <span class="byline__group">
-          <span class="byline__label">{% if research_revision %}Original annotation{% else %}Annotated by{% endif %}</span>
+          <span class="byline__label">Annotated by</span>
           <a class="byline__author" href="{{ annotator.url | relative_url }}">{{ annotator.name }}</a>
         </span>
       {%- endif -%}

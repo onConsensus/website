@@ -249,10 +249,8 @@ def render_epub(list_fm, list_body, posts_fm_body, out_path, site)
     body << "<p class=\"kicker\">Entry #{format('%02d', i + 1)}</p>\n"
     body << "<h1>#{html_escape(post_fm['title'].to_s)}</h1>\n"
     body << "<p class=\"deck\">#{html_escape(post_fm['subtitle'].to_s)}</p>\n" if post_fm['subtitle']
-    revision = site.data.fetch('research_revisions', {})[post_fm['slug']]
-    credit = revision && revision['kind'] == 'revision' ? 'Original byline' : 'By'
     author = authors.fetch(post_fm['author'], post_fm['author'])
-    body << %(<p class="byline">#{credit} #{html_escape(author)} · #{html_escape(post_fm['date'].strftime('%-d %B %Y'))}</p>\n)
+    body << %(<p class="byline">By #{html_escape(author)} · #{html_escape(post_fm['date'].strftime('%-d %B %Y'))}</p>\n)
     Array(post_fm['corrections']).each do |correction|
       body << %(<p><strong>Correction · #{html_escape(correction['date'])}</strong> #{html_escape(correction['note'])}</p>\n)
     end

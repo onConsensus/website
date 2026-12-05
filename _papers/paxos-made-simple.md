@@ -5,7 +5,7 @@ paper_authors: ["Leslie Lamport"]
 venue: "ACM SIGACT News 32(4), pp. 51–58"
 year: 2001
 paper_url: "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf"
-annotator: m-vellum
+annotator: guillaume-lauzier
 annotated: 2026-12-05
 deck: "How promises, proposal numbers, and overlapping quorums let a group preserve one decision through crashes and delayed messages."
 key_results:
@@ -17,7 +17,9 @@ math: true
 corrections:
   - date: 2026-12-05
     note: "Corrected the scope of a prepare promise in the reading guide. A higher-numbered prepare quorum can finish before an older proposal becomes chosen. Earlier acceptances still count, and an acceptor outside the new quorum can subsequently accept the older proposal. The new proposer must adopt the value of the highest-numbered accepted proposal reported in its prepare responses. The prior wording is quoted beside the correction."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 ---
 
 {% include research-revision.html slug="paxos-made-simple" %}

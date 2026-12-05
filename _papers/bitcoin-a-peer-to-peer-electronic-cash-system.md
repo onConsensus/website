@@ -5,7 +5,7 @@ paper_authors: ["Satoshi Nakamoto"]
 venue: "Self-published white paper, bitcoin.org"
 year: 2008
 paper_url: "https://bitcoin.org/bitcoin.pdf"
-annotator: k-arnaud
+annotator: guillaume-lauzier
 annotated: 2026-12-05
 deck: "Why signatures cannot stop double spending on their own, how computational work orders competing histories, and what confirmations actually establish."
 key_results:
@@ -15,7 +15,10 @@ key_results:
   - "Incentives encourage participation, but the security model must also consider malicious behavior and network attacks."
 tags: [consensus, bitcoin, proof-of-work, nakamoto, classical]
 math: true
-last_modified_at: 2026-12-05
+last_modified_at: 2026-12-06
+corrections:
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
 ---
 
 {% include research-revision.html slug="bitcoin-a-peer-to-peer-electronic-cash-system" %}

@@ -33,7 +33,7 @@
 
 <p class="byline article__meta" aria-label="Article byline">
   <span class="byline__group">
-    <span class="byline__label">{% if research_revision.kind == "revision" %}Original byline{% else %}By{% endif %}</span>
+    <span class="byline__label">By</span>
     {%- if author -%}
       <a class="byline__author article__byline-author"
          href="{{ author.url | relative_url }}"

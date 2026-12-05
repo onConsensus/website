@@ -1,7 +1,7 @@
 ---
 title: "Against the Protocol as Literature"
 subtitle: "How to read a whitepaper critically: separate its story, specification, assumptions, and evidence."
-author: k-arnaud
+author: guillaume-lauzier
 date: 2026-03-25 09:00:00 +0000
 section: culture
 tags: [criticism, whitepapers, ethos, manifestos]
@@ -13,7 +13,9 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Reframed the essay as a sourced reading guide. Removed unsupported claims about an unnamed recent literary movement and the assertion that literary interpretation necessarily excuses technical falsehood. The earlier text remains in repository history."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 ---
 
 {% include research-revision.html slug="against-the-protocol-as-literature" %}

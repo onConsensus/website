@@ -1,7 +1,7 @@
 ---
 title: "On the Wire: Five Questions for Protocol Operators"
 subtitle: "A research briefing on failover, voting, cryptographic libraries, emergency powers, and reproducible builds."
-author: r-okafor
+author: guillaume-lauzier
 date: 2026-04-29 17:30:00 +0000
 section: dispatches
 tags: [link-blog, on-the-wire]
@@ -11,7 +11,9 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Replaced five unsupported news items with a researched educational briefing. Withdrew the unnamed failover and governance incidents, arkworks v0.7 release claim, unlinked court-filing claim, and unnamed client-build announcements. Sources were consulted for this December revision; they are not represented as reporting available on 29 April."
-last_modified_at: 2026-12-05
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
+last_modified_at: 2026-12-06
 ---
 
 {% include research-revision.html slug="on-the-wire-april-twenty-ninth" %}

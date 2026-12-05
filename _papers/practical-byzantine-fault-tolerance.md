@@ -6,7 +6,7 @@ venue: "3rd Symposium on Operating Systems Design and Implementation (OSDI '99)"
 year: 1999
 paper_url: "https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf"
 pdf_url: "https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf"
-annotator: m-vellum
+annotator: guillaume-lauzier
 annotated: 2026-12-05
 deck: "A guide to agreement when replicas can lie: authenticated messages, quorum evidence, and preserving history across leadership changes."
 key_results:
@@ -16,7 +16,10 @@ key_results:
   - "The paper demonstrates a working replicated service; its performance measurements describe that experiment, not a universal overhead."
 tags: [consensus, bft, byzantine, replication, classical]
 math: true
-last_modified_at: 2026-12-05
+last_modified_at: 2026-12-06
+corrections:
+  - date: 2026-12-06
+    note: "Updated the current editorial attribution to Guillaume Lauzier at his request. Earlier editions and their attribution are available in the repository history."
 ---
 
 {% include research-revision.html slug="practical-byzantine-fault-tolerance" %}

@@ -75,7 +75,6 @@ sitemap: false
   {%- for p in _posts -%}
     {%- assign s = site.data.sections | where: "slug", p.section | first -%}
     {%- assign a = site.authors | where: "slug", p.author | first -%}
-    {%- assign research_revision = site.data.research_revisions[p.slug] -%}
     <article class="broadsheet__article" id="post-{{ p.slug }}">
       <header class="broadsheet__article-head">
         <p class="broadsheet__article-kicker">{{ s.title | default: p.section | upcase }}</p>
@@ -84,7 +83,7 @@ sitemap: false
           <p class="broadsheet__article-deck">{{ p.subtitle }}</p>
         {%- endif -%}
         <p class="broadsheet__article-byline">
-          {% if research_revision.kind == 'revision' %}Original byline{% else %}By{% endif %} {{ a.name | default: p.author }}
+          By {{ a.name | default: p.author }}
           · <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%-d %B %Y" }}</time>
         </p>
       </header>
