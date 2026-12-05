@@ -457,6 +457,7 @@ async function px(page, selector, prop) {
     await marker.press('Enter'); await page.keyboard.press('Escape');
     check(await marker.evaluate(e=>e===document.activeElement),width+' escape restores citation');
     check(await page.locator('.continue a[href*="in-search-of-an-understandable"]').count()>0,width+' next reading is an actual paper');
+    check(await page.locator('a[href="/print/2026-04/"]').count()>0,width+' article links to the browser edition');
     await go('/search/?q=BN254&in=glossary');
     const term=page.locator('.search__hit-link').first();
     await term.waitFor();

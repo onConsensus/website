@@ -361,7 +361,7 @@ layout: default
         {%- unless embargoed -%}
           {%- assign _month = page.date | date: "%Y-%m" -%}
           {%- assign _edition = '/print/' | append: _month | append: '/' -%}
-          {%- assign _record = site.pages | where: 'url', _edition | first -%}
+          {%- assign _record = site.html_pages | where: 'url', _edition | first -%}
           {%- assign _file = '/print/' | append: _month | append: '.pdf' -%}
           {%- assign _download = site.static_files | where: 'path', _file | first -%}
           {%- if _record -%}
