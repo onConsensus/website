@@ -9,7 +9,13 @@ node scripts/render_print.js --png YYYY-MM
 ```
 
 against the corresponding `_site/print/YYYY-MM/index.html`, then
-rasterised at 120 dpi via `pdftoppm`.
+rasterised at 120 dpi via `pdftoppm`. The visual check builds with
+`bundle exec jekyll build --future` so an edition includes all its articles
+even when CI runs before their datelines.
+
+Refresh committed baselines with the GitHub Actions workflow below, which
+uses the Linux CI renderer. Local macOS renders can have different font
+metrics and rasterisation even with the same pinned Chromium version.
 
 The April 2026 fixture contains sixteen pages of expanded articles. The December
 fixture was refreshed for the 5 December edition and contains twenty-nine pages
