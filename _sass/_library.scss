@@ -461,3 +461,32 @@
 }
 
 .article__corrections li[id] { scroll-margin-top: var(--space-xl); }
+
+// /verify/ records table and per-author disclosure record header.
+.verify-records {
+  overflow-x: auto;
+  margin: var(--space-s) 0 var(--space-m);
+
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.verify-records__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+
+  th, td { padding: 0.45rem 0.6rem; border-bottom: var(--rule-hairline); text-align: left; vertical-align: top; }
+  thead th { font-family: var(--font-mono); font-size: var(--step--2); letter-spacing: var(--tracking-mono); text-transform: uppercase; border-bottom: var(--rule-thick); }
+  tbody th { font-weight: 500; }
+}
+
+.disclosures-page__record {
+  display: grid;
+  gap: 0;
+  margin: var(--space-s) 0;
+  border-top: var(--rule-hairline);
+
+  > div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--space-s); padding-block: 0.4rem; border-bottom: var(--rule-hairline); }
+  dt { font-family: var(--font-mono); font-size: var(--step--2); letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--muted); }
+  dd { margin: 0; }
+}
