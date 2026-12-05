@@ -358,17 +358,19 @@ layout: default
             <a href="{{ page.canonical_url }}" rel="canonical external">{{ page.canonical_url }}</a>
           </span>
         {%- endif -%}
-        {%- comment -%}
-          Monthly broadsheet PDF — each article links to the print
-          edition that contains it. The PDF is published by the
-          `broadsheet` workflow on the 1st of the following month;
-          before that runs the link 404s, which is acceptable: the
-          archive page at /print/ explains the cadence.
-        {%- endcomment -%}
-        {%- assign _post_ym = page.date | date: "%Y-%m" -%}
-        <a href="{{ '/print/' | append: _post_ym | append: '.pdf' | relative_url }}" rel="external">
-          Print edition ({{ page.date | date: "%B %Y" }})
-        </a>
+        {%- unless embargoed -%}
+          {%- assign _month = page.date | date: "%Y-%m" -%}
+          {%- assign _edition = '/print/' | append: _month | append: '/' -%}
+          {%- assign _record = site.pages | where: 'url', _edition | first -%}
+          {%- assign _file = '/print/' | append: _month | append: '.pdf' -%}
+          {%- assign _download = site.static_files | where: 'path', _file | first -%}
+          {%- if _record -%}
+            <a href="{{ _edition | relative_url }}">Print edition ({{ page.date | date: "%B %Y" }})</a>
+          {%- endif -%}
+          {%- if _download -%}
+            <a href="{{ _file | relative_url }}">Print edition PDF</a>
+          {%- endif -%}
+        {%- endunless -%}
         <a href="{{ '/standards/' | relative_url }}" rel="bookmark">Editorial standards</a>
         {%- if site.github.repository_url -%}
           <a href="{{ site.github.repository_url }}/edit/main/_posts/{{ page.path | remove_first: '_posts/' }}"
