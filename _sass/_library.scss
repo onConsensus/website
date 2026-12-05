@@ -377,3 +377,75 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+
+// One expandable Follow per collection (sections, tags, series, authors,
+// lists, glossary terms). Native <details>; formats are the ones built.
+.follow {
+  position: relative;
+  display: inline-block;
+  margin-top: var(--space-s);
+}
+
+.follow__summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker { display: none; }
+  &::after { content: "\00a0▾"; }
+  &:hover { background: var(--paper-2); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+
+  .follow[open] & { color: var(--accent); background: var(--paper-2); }
+}
+
+.follow__panel {
+  margin-top: var(--space-2xs);
+  padding: var(--space-s);
+  max-width: 22rem;
+  background: var(--paper);
+  border: var(--rule-hairline);
+  border-top: var(--rule-accent);
+}
+
+.follow__lede {
+  margin: 0 0 var(--space-2xs);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.follow__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { padding-block: 0.3rem; border-top: var(--rule-hairline); }
+  a { font-family: var(--font-mono); font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--tracking-mono); }
+}
+
+.follow__aux {
+  font-size: var(--step--2);
+  color: var(--muted);
+}
+
+.section-archive__held {
+  margin-top: var(--space-m);
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.podcast-feeds__unavailable {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}

@@ -36,7 +36,7 @@ sitemap: true
             <p class="tag-index__desc">{{ series.description }}</p>
           {%- endif -%}
           {%- capture _series_feed_base -%}/series/{{ series.slug }}/{%- endcapture -%}
-          {% include feed-icons.html base=_series_feed_base label=series.title %}
+          {% include feed-icons.html base=_series_feed_base label=series.title inline=true %}
         </li>
       {%- endfor -%}
     </ul>

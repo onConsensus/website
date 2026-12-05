@@ -61,12 +61,12 @@ layout: default
   {%- endif -%}
 
   {%- if axis_posts.size > 0 -%}
-    <div class="axis-archive__list card-grid card-grid--3">
+    <div class="axis-archive__list feed-archive__rows">
       {%- for post in axis_posts -%}
         {% include article-card.html post=post variant="standard" %}
       {%- endfor -%}
     </div>
   {%- else -%}
-    <p class="axis-archive__empty"><em>{% if page.axis == "glossary" %}No published article uses this term yet.{% else %}No articles tagged here yet.{% endif %}</em></p>
+    <p class="axis-archive__empty"><em>{% if page.axis == "glossary" %}No published article uses this term yet.{% else %}No published articles carry this tag yet.{% endif %}</em></p>
   {%- endif -%}
 </section>

@@ -1,12 +1,20 @@
 {%- comment -%}
-  feed-icons.html — visible RSS / Atom / JSON Feed links.
+  feed-icons.html — the RSS / Atom / JSON Feed links for one collection.
 
   Inputs:
-    base — relative URL prefix (e.g. "/sections/research/")
-    label — human-readable name surfaced in the link titles
+    base    — relative URL prefix (e.g. "/sections/research/")
+    label   — human-readable name surfaced in the link titles
+    podcast — optional podcast feed URL, offered as a fourth format
+    inline  — true keeps the original one-line row (used in index lists,
+              where every entry carries its own feeds)
+
+  By default this renders one expandable Follow action (audit #36,
+  board 3): a native <details>, so it opens from the keyboard and without
+  JavaScript, listing only the formats this build already publishes.
 {%- endcomment -%}
 {%- assign _base = include.base -%}
 {%- assign _label = include.label | default: "feed" -%}
+{%- if include.inline -%}
 <p class="feed-icons" aria-label="{{ _label | xml_escape }} feeds">
   <span class="feed-icons__label">Subscribe:</span>
   <a class="feed-icons__link"
@@ -25,3 +33,19 @@
      type="application/feed+json"
      rel="alternate">JSON</a>
 </p>
+{%- else -%}
+<details class="follow">
+  <summary class="follow__summary">Follow<span class="visually-hidden"> {{ _label }}</span></summary>
+  <div class="follow__panel">
+    <p class="follow__lede">Paste a link into any feed reader. No email, no tracker.</p>
+    <ul class="follow__list">
+      <li><a href="{{ _base | append: 'feed.xml' | relative_url }}" type="application/rss+xml" rel="alternate">RSS</a> <span class="follow__aux">most readers</span></li>
+      <li><a href="{{ _base | append: 'feed.atom' | relative_url }}" type="application/atom+xml" rel="alternate">Atom</a></li>
+      <li><a href="{{ _base | append: 'feed.json' | relative_url }}" type="application/feed+json" rel="alternate">JSON Feed</a></li>
+      {%- if include.podcast -%}
+        <li><a href="{{ include.podcast | relative_url }}" type="application/rss+xml" rel="alternate">Podcast</a> <span class="follow__aux">paste into a podcast app</span></li>
+      {%- endif -%}
+    </ul>
+  </div>
+</details>
+{%- endif -%}
