@@ -417,6 +417,7 @@ if (require.main === module) (async () => {
     await page.goto(BASE + '/glossary/finality/');
     const forks = '/feed/postmortem-shadow-fork-of-march-third';
     await page.locator('.concept-readings a[href="' + forks + '"]').click();
+    await page.waitForURL(BASE + forks, { waitUntil: "domcontentloaded" });
     check(await page.locator('.article__body a.reading-term[href="/glossary/finality/"]').count() === 1,
       'the Finality lesson links the first prose mention back to the term');
 
