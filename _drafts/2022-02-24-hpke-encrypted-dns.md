@@ -47,6 +47,12 @@ Base mode suits a service that accepts questions from the public. Anyone who obt
 
 An answer has to get back through the proxy, too. HPKE’s encryption context sends messages in one direction. The January draft therefore uses an additional secret exported from that context to derive a response key and nonce, incorporating the original padded query and fresh bytes from the target. The proxy can deliver the answer over the reader’s existing connection while the reader can authenticate and decrypt it. Cloudflare had announced support for an earlier version of the proposal in December 2020, well before the publication of RFC 9180.[^odoh][^deployment]
 
+### What changes when the resolver rotates its key?
+
+Imagine that the resolver uses public key A on Monday and replaces it with B on Tuesday. The reader generated a fresh ephemeral key for Monday’s lookup. That makes each encapsulation fresh, but the resolver’s end of the exchange still used the long-lived private key A. In HPKE Base mode the confidentiality of Monday’s recorded request depends on the continued secrecy of A. Tuesday’s rotation protects requests addressed to B from exposure of A. Whether Monday’s traffic remains confidential also depends on what became of old copies of A, including backups. The RFC calls this property *forward secrecy with respect to recipient compromise* and explicitly excludes it from Base mode’s guarantees.[^hpke-forward]
+
+The routing and retention questions now have different answers. Operating an independent proxy separates the source address from the readable query while traffic is being delivered. A key-retention policy determines which past requests could still be opened after a later loss of a resolver secret. An audit of the library reader’s privacy needs evidence about both practices.
+
 What has the library reader gained? The target can resolve a domain without receiving the original source address from an independent, properly configured proxy. If the two operators combine their observations, that separation can disappear. The 77-byte exercise establishes exactly which bytes a recipient can authenticate and open. The privacy of the person asking the question depends on the route those bytes follow and who controls the two stops along it.[^odoh]
 
 [^doh]: Paul Hoffman and Patrick McManus, [*DNS Queries over HTTPS*, RFC 8484](https://www.rfc-editor.org/rfc/rfc8484.html#section-8), October 2018, on privacy at the transport and DNS layers.
@@ -58,3 +64,4 @@ What has the library reader gained? The target can resolve a domain without rece
 [^vector]: RFC 9180, [Appendix A.1.1, Base Setup Information and Encryptions](https://www.rfc-editor.org/rfc/rfc9180.html#appendix-A.1.1), and the authors’ [test vectors at the revision cited in the RFC](https://github.com/cfrg/draft-irtf-cfrg-hpke/blob/5f503c564da00b0687b3de75f1dfbdfc4079ad31/test-vectors.json). The byte budget counts the encapsulation and authenticated ciphertext once each.
 [^aead]: David McGrew, [*An Interface and Algorithms for Authenticated Encryption*, RFC 5116, §§2 and 5.1](https://www.rfc-editor.org/rfc/rfc5116.html#section-2), January 2008.
 [^deployment]: Tanya Verma and Sudheesh Singanamalla, [*Improving DNS Privacy with Oblivious DoH in 1.1.1.1*](https://blog.cloudflare.com/oblivious-dns/), 8 December 2020.
+[^hpke-forward]: RFC 9180, [§§9.1.1 and 9.7.4, recipient compromise and forward secrecy](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4), February 2022. The two-day key schedule is illustrative.
