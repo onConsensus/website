@@ -1,0 +1,67 @@
+# Editorial associations shared by the glossary, search and onward reading.
+# Keys are document slugs. Presentation associations do not alter source receipts.
+practical-byzantine-fault-tolerance:
+  label: PBFT
+  terms: [quorum, liveness]
+  next:
+    - paper: paxos-made-simple
+      reason: Compare agreement when replicas can crash.
+    - paper: bitcoin-a-peer-to-peer-electronic-cash-system
+      reason: Explore participation weighted by computational work.
+paxos-made-simple:
+  label: Paxos
+  keywords: state machine replication, acceptor, proposer
+  terms: [quorum, liveness]
+  next:
+    - paper: in-search-of-an-understandable-consensus-algorithm
+      reason: Follow agreement through a replicated log.
+    - paper: practical-byzantine-fault-tolerance
+      reason: Explore what changes when replicas can lie.
+in-search-of-an-understandable-consensus-algorithm:
+  label: Raft
+  keywords: state machine replication, leader election, linearizable reads
+  terms: [quorum, liveness]
+  next:
+    - paper: paxos-made-simple
+      reason: Trace a single decision through two phases.
+    - paper: practical-byzantine-fault-tolerance
+      reason: Compare crash and Byzantine fault models.
+bitcoin-a-peer-to-peer-electronic-cash-system:
+  label: Bitcoin
+  keywords: Nakamoto consensus, confirmations, cumulative work
+  terms: [fork-choice, reorg, finality]
+  next:
+    - paper: practical-byzantine-fault-tolerance
+      reason: Compare proof of work with an authenticated committee.
+    - paper: paxos-made-simple
+      reason: Explore agreement among replicas that can crash.
+postmortem-shadow-fork-of-march-third:
+  terms: [fork-choice, finality, reorg, attestation]
+on-the-wire-april-twenty-ninth:
+  terms: [sequencer, quorum, multisig]
+folding-schemes-without-romance:
+  terms: [folding-scheme, incremental-verifiable-computation, prover, zk-snark, pasta-cycle, bn254]
+prover-markets-against-themselves:
+  terms: [prover, zk-snark, liveness]
+quiet-violence-of-emergency-multisigs:
+  terms: [multisig]
+against-the-protocol-as-literature:
+  terms: [liveness]
+why-consensus-can-be-safe-yet-stop:
+  keywords: FLP, partial synchrony, failure detectors, GST, termination, randomization
+  terms: [liveness, quorum]
+making-reads-correct-in-a-replicated-system:
+  keywords: linearizability, ReadIndex, leases, stale reads, fencing, retries, idempotency
+  terms: [quorum, liveness]
+changing-membership-without-losing-agreement:
+  keywords: reconfiguration, joint consensus, learner, voter, configuration epoch, Raft
+  terms: [quorum, liveness]
+what-a-quorum-certificate-proves:
+  keywords: QC, Byzantine, HotStuff, locking, view change, aggregate signatures
+  terms: [quorum, finality, attestation]
+data-availability-and-light-clients:
+  keywords: DAS, data availability sampling, erasure coding, light clients, PeerDAS, retention
+  terms: [merkle-tree, finality, zk-snark]
+transaction-ordering-mev-and-fairness:
+  keywords: MEV, transaction inclusion, censorship, encrypted mempool, ordering fairness, builder
+  terms: [sequencer, liveness, finality]

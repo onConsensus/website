@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: list
+axis_value: consensus-in-operation
+permalink: "/lists/consensus-in-operation/feed.xml"
+axis_archive_url: "/lists/consensus-in-operation/"
+---

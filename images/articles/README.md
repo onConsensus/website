@@ -1,7 +1,7 @@
 # Article illustrations
 
-Eleven original AI-generated editorial illustrations cover the seven posts and
-four annotated papers in this repository. Generated on 3 December 2026 with
+Seventeen original AI-generated editorial illustrations cover the thirteen posts
+and four annotated papers in this repository. Generated on 3–4 December 2026 with
 the built-in image-generation tool. The shared art direction uses warm paper,
 charcoal ink, restrained oxidized red, and engraved print textures.
 
@@ -11,10 +11,11 @@ Every article figure includes an explicit AI-generated caption.
 
 ## Files and usage
 
-Each subject has two progressive JPEG files:
+Each subject has progressive JPEG files:
 
 - `<name>.jpg`: 1280 × 720, used for article figures and social previews.
 - `<name>-640.jpg`: 640 × 360, offered in responsive image sources for cards.
+- `<name>-320.jpg`: 320 × 180, available for all post thumbnails.
 
 The generated artwork was resized and JPEG-encoded for the website; no text,
 branding, or technical claims were added to the images. Keep the complete 16:9
@@ -33,6 +34,12 @@ composition when displaying these illustrations.
 | `paxos` | Paxos Made Simple |
 | `bitcoin` | Bitcoin: A Peer-to-Peer Electronic Cash System |
 | `raft` | In Search of an Understandable Consensus Algorithm |
+| `consensus-liveness` | Why consensus can be safe yet stop |
+| `correct-reads` | Making reads correct in a replicated system |
+| `membership-changes` | Changing membership without losing agreement |
+| `quorum-certificates` | What a quorum certificate proves |
+| `data-availability` | Data availability and light clients |
+| `transaction-ordering` | Transaction ordering, MEV, and fairness |
 
 ## Editing the mappings
 

@@ -152,7 +152,7 @@ async function renderList(browser, baseUrl, slug) {
   const baseUrl = `http://127.0.0.1:${port}`;
   console.log(`[render_list_bundles] static server at ${baseUrl} (rooted at _site/)`);
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   let ok = 0;
   try {
     for (const s of slugs) {

@@ -96,14 +96,14 @@
   {%- endif -%}
 
   {%- comment -%}
-    Self-hosted fonts (woff2). Preload the body face + display 700 + mono 400
+    Self-hosted fonts (woff2). Preload the variable body and display faces + mono 400
     only — italic display hydrates as referenced. font-display: swap is set
     per @font-face in _sass/_typography.scss.
   {%- endcomment -%}
   <link rel="preload" as="font" type="font/woff2"
         href="{{ '/assets/fonts/source-serif-4-400.woff2' | relative_url }}" crossorigin>
   <link rel="preload" as="font" type="font/woff2"
-        href="{{ '/assets/fonts/newsreader-700.woff2' | relative_url }}" crossorigin>
+        href="{{ '/assets/fonts/newsreader-400.woff2' | relative_url }}" crossorigin>
   <link rel="preload" as="font" type="font/woff2"
         href="{{ '/assets/fonts/ibm-plex-mono-400.woff2' | relative_url }}" crossorigin>
 

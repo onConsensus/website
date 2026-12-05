@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: tag
+axis_value: transaction-ordering
+permalink: "/tags/transaction-ordering/feed.json"
+axis_archive_url: "/tags/transaction-ordering/"
+---

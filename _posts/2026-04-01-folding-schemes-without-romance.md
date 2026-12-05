@@ -1,6 +1,6 @@
 ---
 title: "Folding Schemes Without Romance"
-subtitle: "A practical introduction to Nova, SuperNova, and HyperNova: what they prove, what they save, and what still costs work."
+subtitle: "A practical introduction to what Nova, SuperNova, and HyperNova prove, what they save, and what still costs work."
 author: m-vellum
 date: 2026-04-01 09:00:00 +0000
 section: cryptography
@@ -15,7 +15,7 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims of firsthand benchmark measurements. Existing legacy benchmark files lack the evidence needed to substantiate a performance comparison. Replaced categorical performance and curve comparisons with sourced explanations, an illustrative example, and a reproducible comparison method. Clarified folding soundness, prover work, compression, and zero-knowledge. The prior signature does not attest to this revised text; the signed badge has been removed."
-last_modified_at: 2026-12-03
+last_modified_at: 2026-12-04
 math: true
 ---
 
@@ -28,20 +28,20 @@ computation. Understanding the benefit requires separating the computation,
 the proof, and the machinery used to compress and verify that proof.
 
 This guide develops those distinctions before discussing performance. Its
-examples are illustrative; it reports no original benchmarks.
+examples are illustrative and it reports no original benchmarks.
 
 ## 1. Begin with the statement and the witness
 
-A **prover** supplies evidence; a **verifier** checks it. The public
+A **prover** supplies evidence and a **verifier** checks it. The public
 **statement** specifies what is being claimed. A **witness** supplies the
 additional values that make the claim checkable, such as private inputs and
 intermediate execution values. A relation describes which combinations of
 statement and witness are valid.
 
-A **SNARK** is a succinct non-interactive argument of knowledge: a compact
-cryptographic argument that the prover knows a suitable witness. Its
+A **SNARK** is a succinct non-interactive argument of knowledge. It supplies a
+compact cryptographic argument that the prover knows a suitable witness. Its
 guarantees depend on the chosen construction and assumptions. **Zero-knowledge**
-adds a separate privacy property: the proof reveals nothing beyond what its
+adds a separate privacy property. The proof reveals nothing beyond what its
 public statement already reveals. Spartan is one primary example of a family
 of proof systems for arithmetic constraints.[^spartan]
 
@@ -56,11 +56,11 @@ history.[^lecture]
 
 A <dfn data-term="folding-scheme">folding scheme</dfn> reduces checking two
 relation instances to checking one accumulated instance. Nova uses **relaxed
-rank-one constraint systems (R1CS)**: arithmetic constraints with extra terms
+rank-one constraint systems (R1CS)**, arithmetic constraints with extra terms
 that permit the combination. Commitments bind the data before a random
 challenge. The non-interactive construction uses Fiat–Shamir, deriving
 challenges from a hashed transcript. Soundness depends on computational
-assumptions and the challenge model; it is not an unconditional guarantee
+assumptions and the challenge model. It is not an unconditional guarantee
 that any satisfiable combination has valid inputs.[^nova]
 
 Nova's per-step prover work is linear in the step's constraint size. For a
@@ -68,7 +68,7 @@ fixed step shape, the running proof need not grow with the number of completed
 steps. Constant recursion overhead does not mean constant total work.[^nova]
 
 The accumulated relation still needs checking. Optional compression can
-provide a more succinct zero-knowledge argument; folding does not universally
+provide a more succinct zero-knowledge argument. Folding does not universally
 require one particular final SNARK.[^nova]
 
 ## 3. A small execution, with its assumptions exposed
@@ -79,8 +79,8 @@ step rule could check authorization, apply the change, and require a
 nonnegative resulting balance.
 
 An incremental prover connects each transition to the preceding state. The
-eventual claim could be: starting from 10, this particular three-operation
-sequence ends at 15 and satisfies every step rule. The verifier needs the
+eventual claim could state that this particular three-operation sequence
+starts at 10, ends at 15, and satisfies every step rule. The verifier needs the
 correct program identity, starting state, final state, and step count bound
 into the intended statement. If the operation sequence matters, its
 commitment must also be bound and checked.
@@ -94,6 +94,47 @@ not implement the intended accounting rules.
 These are lessons from the example's specification. Folding does not choose
 the right business rules, authenticate outside facts, or repair missing
 constraints. A valid proof of the wrong relation remains the wrong answer.
+
+### Translate the account rule into constraints
+
+Consider a second, deliberately tiny example over a field with 101
+elements. A balance of 3 followed by a debit of 5 can satisfy the field
+equation $$b'=b-d$$ with $$b'=99$$, because $$3-5$$ and $$99$$ represent the
+same field element. The equation alone has accepted an outcome that ordinary
+nonnegative accounting should reject.
+
+Suppose the application permits balances only from 0 through 31. A five-bit
+decomposition can enforce that range,
+
+$$
+b=\sum_{j=0}^{4}2^j b_j,\qquad b_j(b_j-1)=0.
+$$
+
+Apply the relevant range constraints to the old balance, debit, and new
+balance. Here their bounds are small enough relative to 101 that the
+intended subtraction cannot conceal a negative balance through wraparound.
+The proposed output 99 fails the new-balance range check. Larger applications
+need bounds appropriate to every intermediate operation.
+
+Authorization remains another constraint. A valid signature must authorize
+the intended operation, account, asset, and replay-protection value. An
+operation commitment is useful only if the circuit checks that each executed
+operation belongs to the committed sequence. A review should trace every
+public promise through to the constraints that enforce it.
+
+### Why the challenge must follow the commitment
+
+A small polynomial example illustrates the sequencing issue. Imagine two
+fixed error values, 3 and −3. Simply adding them hides both errors. Combining
+them as $$3-3r$$ over the same field yields zero only for $$r=1$$. A uniform
+challenge has probability $$1/101$$ of selecting that value.
+
+This is an illustrative identity test, not Nova's soundness bound. It
+explains why choosing errors after observing the challenge would destroy
+the argument. Actual folding uses the construction's committed relation,
+transcript, and security reduction.[^nova] Reviewers must check that the
+implemented transcript binds the intended instances before deriving the
+challenge and that recursion preserves the intended public statement.
 
 ## 4. Three papers, three design questions
 
@@ -118,34 +159,78 @@ R1CS, Plonkish constraints, and algebraic execution traces within one
 framework.[^ccs] HyperNova's folding construction supports multiple instances
 and reduces a major cryptographic cost to one multi-scalar multiplication,
 or MSM, sized by the number of variables. An MSM combines many elliptic-curve
-points with scalar weights. That result concerns a specific cost component;
-field arithmetic, witness preparation, and memory traffic still require
+points with scalar weights. That result concerns a specific cost component.
+Field arithmetic, witness preparation, and memory traffic still require
 attention.[^hypernova]
 
 ## 5. Follow the complete engineering bill
 
-An evaluation should account for at least five stages: preparing the
-witness, expressing the computation as constraints, maintaining the
-accumulator, producing any compressed proof, and verifying the delivered
-result. Record memory and data movement alongside elapsed time. A fast
-cryptographic kernel is only one contribution to a usable service.
+An evaluation should account for preparing the witness, expressing the
+computation as constraints, maintaining the accumulator, producing any
+compressed proof, and verifying the delivered result. Record memory and
+data movement alongside elapsed time. A fast cryptographic kernel is only
+one contribution to a usable service.
 
 The Microsoft Nova implementation illustrates why configuration matters. Its
 documented curve cycles include Pallas/Vesta, BN254/Grumpkin, and secp/secq.
 It supports different commitment backends, including Pedersen with an
 inner-product argument and pairing-based alternatives. HyperKZG and Mercury
-require a universal setup; the library also offers different compression
+require a universal setup. The library also offers different compression
 options.[^implementation] Therefore, “Nova needs no trusted setup” is not an
 adequate description of every configuration available under that name.
 
 MicroNova explicitly studies the final verifier, including verification on
 Ethereum. It combines folding with compression and uses a universal trusted
-setup.[^micronova] Begin with the destination: what can the receiving chain
+setup.[^micronova] Begin with the destination. What can the receiving chain
 or application verify, at what cost, and under which assumptions?
 
 No curve is simply “good for proving, bad for verifying” in every setting.
 Specify the backend, security target, available verifier operations, and
 deployment environment before comparing alternatives.
+
+### Put the final verifier on the critical path
+
+The following invented timings compare two configurations that prove the
+same task. Assume stages run sequentially, setup is already available, and
+neither configuration waits in a queue.
+
+| Stage | Configuration A | Configuration B |
+| --- | --- | --- |
+| Prepare the witness | 45 seconds | 25 seconds |
+| Perform all incremental folds | 20 seconds | 35 seconds |
+| Produce the required compressed proof | 25 seconds | 10 seconds |
+| Deliver and verify | 10 seconds | 10 seconds |
+| Total | 100 seconds | 80 seconds |
+
+A wins the folding stage. B delivers a verified result twenty seconds
+earlier. The comparison changes if a consumer accepts the accumulator
+directly and compression disappears, so the consumer's verification contract
+belongs in the benchmark definition.
+
+For a sequential service, a useful accounting identity is
+
+$$
+T_{\mathrm{result}}
+=T_{\mathrm{queue}}+T_{\mathrm{inputs}}+T_{\mathrm{witness}}
++T_{\mathrm{folds}}+T_{\mathrm{compression}}
++T_{\mathrm{delivery}}+T_{\mathrm{acceptance}}.
+$$
+
+Acceptance may include a receiving chain's inclusion or finality delay.
+Where stages overlap, measure the actual critical path. Summing overlapping
+timers overstates wall-clock latency, although their resource consumption
+still contributes to the operator's cost.
+
+Setup also needs two views. If reusable preparation takes 120 seconds and
+serves 100 jobs, its amortized time allocation is 1.2 seconds per job.
+The first job can still wait the full 120 seconds. A program update that
+invalidates the prepared material resets that reuse assumption. Publish
+both the cold-start experience and the intended steady workload.
+
+Memory needs similar care. A stage's peak allocation differs from the peak
+of a pipeline retaining witnesses while compression begins. Record peak
+resident memory under the actual schedule, accelerator memory, transferred
+bytes, and whether intermediate data is recomputed or stored.
 
 ## 6. Soundness and privacy need their own review
 
@@ -171,7 +256,7 @@ runs, including the application circuit and any final verifier contract.
 ## 7. How to make a fair benchmark
 
 The right comparison is an experiment someone else can repeat. A useful
-benchmark report would include:
+benchmark report would include the following information.
 
 1. **An identical task.** Specify the program, inputs, number of steps, public
    outputs, privacy requirements, and security target. Check that both systems
@@ -199,6 +284,18 @@ appendix needed to substantiate their comparison. They are unverified
 artifacts, not evidence that folding always wins on small steps or loses on
 large ones. This revision withdraws the earlier claimed measurements.
 
+One additional measurement connects performance to correctness. Exercise
+the delivered verifier with a mismatched program identifier, altered public
+output, wrong initial state, and an invalid transition witness. Record which
+layer rejects each case. These checks probe the integration contract and
+complement the construction's security argument.
+
+Then measure latency distributions under an agreed concurrency level.
+Report how many jobs exceeded the application's deadline and whether failed
+runs exhausted memory, lacked input data, or produced rejected proofs.
+A median from successful runs alone can hide precisely the tail that makes
+a service unsuitable.
+
 ## 8. Check your understanding and keep reading
 
 - **Does a fixed-size running proof mean constant total proving work?** No.
@@ -207,6 +304,9 @@ large ones. This revision withdraws the earlier claimed measurements.
   proved relation includes the required authentication checks and assumptions.
 - **Does “SNARK” automatically mean private?** No. Zero-knowledge must be a
   property of the construction and its actual use.
+- **Does a correct field subtraction enforce a nonnegative balance?** Only
+  when the circuit also enforces the application's bounds and accounting
+  semantics.
 
 Continue with [Prover Markets Against Themselves](/feed/prover-markets-against-themselves)
 to see how proof generation becomes an allocation and incentive problem.
@@ -215,12 +315,13 @@ guide](/papers/in-search-of-an-understandable-consensus-algorithm/) explains
 agreement on an ordered log. Proof validity and consensus address different
 questions that a complete system may need to answer together.
 
-*Research reviewed 3 December 2026. Implementation documentation can change;
-record a version when using it for an engineering decision.*
+*Research expanded 4 December 2026. Numerical examples are hypothetical.
+Implementation documentation can change, so record a version when using it
+for an engineering decision.*
 
 [^spartan]: Srinath Setty, [*Spartan: Efficient and general-purpose zkSNARKs without trusted setup*](https://eprint.iacr.org/2019/550), CRYPTO 2020. Primary source for succinct arguments over arithmetic constraints and alternative commitment instantiations.
 [^lecture]: Abhiram Kothapalli, [*Nova: Recursive Zero-Knowledge Arguments from Folding Schemes*](https://www.cs.cmu.edu/~theorylunch/abstractsHTML/20240417.html), Carnegie Mellon Theory Lunch, 17 April 2024. Author's explanation of recursive proofs for stateful computation.
-[^nova]: Abhiram Kothapalli, Srinath Setty, and Ioanna Tzialla, [*Nova: Recursive Zero-Knowledge Arguments from Folding Schemes*](https://eprint.iacr.org/2021/370), CRYPTO 2022; revised ePrint version. Folding, IVC, and compression.
+[^nova]: Abhiram Kothapalli, Srinath Setty, and Ioanna Tzialla, [*Nova: Recursive Zero-Knowledge Arguments from Folding Schemes*](https://eprint.iacr.org/2021/370), CRYPTO 2022, revised ePrint version. Folding, IVC, and compression.
 [^supernova]: Abhiram Kothapalli and Srinath Setty, [*SuperNova: Proving universal machine executions without universal circuits*](https://eprint.iacr.org/2022/1758), 2022.
 [^ccs]: Srinath Setty, Justin Thaler, and Riad Wahby, [*Customizable constraint systems for succinct arguments*](https://eprint.iacr.org/2023/552), 2023.
 [^hypernova]: Abhiram Kothapalli and Srinath Setty, [*HyperNova: Recursive arguments for customizable constraint systems*](https://eprint.iacr.org/2023/573), extended CRYPTO 2024 paper. The version reviewed includes the 2026 NovaBlindFold discussion.

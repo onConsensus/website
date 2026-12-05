@@ -16,7 +16,7 @@ key_results:
   - "The paper demonstrates a working replicated service; its performance measurements describe that experiment, not a universal overhead."
 tags: [consensus, bft, byzantine, replication, classical]
 math: true
-last_modified_at: 2026-12-03
+last_modified_at: 2026-12-04
 ---
 
 {% include research-revision.html slug="practical-byzantine-fault-tolerance" %}
@@ -89,6 +89,29 @@ Exchanging prepare and commit messages among replicas creates substantial commun
 
 For system design, list authentication, state transfer, recovery, and client behavior alongside application execution and network placement before drawing conclusions from a historical benchmark. PBFT protects agreement within an authenticated group. It does not itself provide open membership or a governance process for replacing operators. Those are additional design questions; calling a system “BFT” does not answer them.
 
+## Recovering from a checkpoint
+
+PBFT's checkpoint mechanism makes recovery evidence explicit. Section 4.3 describes a stable checkpoint supported by matching messages from $$2f+1$$ distinct replicas. Those messages bind a sequence number to a state digest. The stable checkpoint permits removal of older protocol messages and advances the range of sequence numbers a replica accepts.[^pbft]
+
+Consider a hypothetical four-replica service with at most one Byzantine member. Replica A is recovering. It receives three earlier authenticated checkpoint messages from A, B, and C, including its own message relayed back to it. Each identifies sequence number 200 and digest `H`. It also receives snapshot bytes from D. The questions are different at each step.
+
+| Check | What it establishes in this example |
+| --- | --- |
+| A, B, and C are distinct eligible members | The evidence contains three legitimate identities. |
+| Their authenticated messages agree on 200 and `H` | The certificate supports one checkpoint. |
+| The received snapshot hashes to `H` | These bytes match the certified state digest, under the hash assumption. |
+| Later requests are recovered and applied in order | The replica can advance beyond the checkpoint. |
+
+Suppose D changes a booking in the snapshot before sending it. The digest check should fail. D's possession of a valid network identity does not make arbitrary supplied bytes match `H`. Conversely, a valid certificate received from an untrusted relay can still be useful when its constituent messages and membership are checked correctly. The relay and the signers play different roles.
+
+Now suppose all checks succeed, but the live service has already executed through sequence 240. The checkpoint establishes a coherent state at 200. It does not establish that 200 is the latest available state, that requests 201–240 were rejected, or that the recovering replica is ready to answer every client query. A progress indicator should expose that remaining catch-up work.
+
+The example suggests several recovery exercises. Supply bytes with the right length but a different digest. Repeat one signer's message three times. Mix messages for sequence 200 with a message for 201. Offer an older, internally valid checkpoint while withholding the later log. These cases probe different properties, so a single “snapshot download succeeded” result would hide useful information.
+
+There is an application question as well. Imagine the service remembers a client's completed request to avoid repeating a charge. A snapshot design that restores the booking table but omits that remembered request can expose the customer to a duplicate effect after recovery. This is a hypothetical application defect, not a claimed omission in PBFT. Inventory, permissions, request records, and other replicated state need a consistent boundary.
+
+The operational goal is to make each transition explainable. A replica can possess authenticated evidence, finish downloading matching bytes, restore an agreed prefix, and still be catching up. Treating those as separate states helps an operator locate a failure without declaring the consensus protocol broken merely because recovery is incomplete. For a closer examination of signed evidence, continue to [what a quorum certificate proves](/feed/what-a-quorum-certificate-proves).
+
 ## Check your understanding
 
 **Why not trust one signed reply?** A faulty replica can sign its own lie. With one allowed fault, two matching replies ensure at least one came from a correct replica.
@@ -101,7 +124,7 @@ For system design, list authentication, state transfer, recovery, and client beh
 
 Read sections 2–3 of the original paper before section 4's protocol. Draw the four-replica example and count distinct senders at each stage. Then read the recovery extension. Compare [Paxos](/papers/paxos-made-simple/) for a crash-fault model and [Bitcoin](/papers/bitcoin-a-peer-to-peer-electronic-cash-system/) for participation weighted by computational work.
 
-[^pbft]: Miguel Castro and Barbara Liskov, [*Practical Byzantine Fault Tolerance*](https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf), OSDI 1999, especially sections 2–4. MIT-hosted copy of the original paper.
+[^pbft]: Miguel Castro and Barbara Liskov, [*Practical Byzantine Fault Tolerance*](https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf), OSDI 1999, especially sections 2–4, with checkpoints and recovery in sections 4.3–4.4. MIT-hosted copy of the original paper.
 [^generals]: Leslie Lamport, Robert Shostak, and Marshall Pease, [*The Byzantine Generals Problem*](https://lamport.azurewebsites.net/pubs/byz.pdf), 1982.
 [^state-machine]: Fred B. Schneider, [*Implementing Fault-Tolerant Services Using the State Machine Approach: A Tutorial*](https://www.cs.cornell.edu/fbs/publications/SMSurvey.pdf), 1990.
 [^partial]: Cynthia Dwork, Nancy Lynch, and Larry Stockmeyer, [*Consensus in the Presence of Partial Synchrony*](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf), 1988. The timing model is background for understanding progress, not a claim that every PBFT timeout detail is identical to this paper's protocols.

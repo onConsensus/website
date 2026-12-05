@@ -56,12 +56,8 @@ listing = +<<~HTML
   ---
 
   <p class="article__deck">
-    Every month, every On Consensus article published in that month is
-    typeset into a single four-column broadsheet PDF — masthead, table
-    of contents, drop caps, page numbers. Suitable for paper. Compiled
-    on the first of each month by GitHub Actions; reproducible
-    locally with <code>ruby scripts/build_print.rb &amp;&amp; bundle
-    exec jekyll build &amp;&amp; node scripts/render_print.js YYYY-MM</code>.
+    Read a month's articles in one edition. Open an edition and use your
+    browser's Print command to print a copy or save a PDF.
   </p>
 
   <ul class="print-archive">
@@ -69,7 +65,10 @@ HTML
 
 months.reverse.each do |ym|
   label = Date.parse("#{ym}-01").strftime('%B %Y')
-  listing << "    <li><strong>#{label}</strong> &mdash; <a href=\"/print/#{ym}.pdf\" rel=\"external\">PDF</a> · <a href=\"/print/#{ym}/\">view in browser</a></li>\n"
+  listing << <<~HTML
+    {%- assign pdf_file = site.static_files | where: 'path', '/print/#{ym}.pdf' | first -%}
+    <li><a href="{{ '/print/#{ym}/' | relative_url }}">#{label} edition</a>{% if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>Download PDF</a>{% endif %}</li>
+  HTML
 end
 listing << "  </ul>\n"
 

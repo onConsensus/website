@@ -61,6 +61,37 @@ For the full architectural picture, read `replit.md`.
    check covers page overflow from 320px to 1440px, the phone type scale,
    Menu keyboard behaviour, and search filters and counts. It exits
    non-zero on any failure.
+
+   When an article changes, refresh its derived reading editions and metadata
+   before opening the PR. Node 20 renders EPUB equations with the vendored
+   KaTeX bundle, without a network download or an npm dependency. With the
+   Ruby gems, Playwright, Chromium, and Poppler available, run:
+
+   ```bash
+   bundle exec ruby scripts/build_permaids.rb
+   bundle exec ruby scripts/build_citations.rb
+   bundle exec ruby scripts/build_feeds.rb
+   bundle exec ruby scripts/build_print.rb
+   bundle exec ruby scripts/build_list_bundles.rb
+   ruby scripts/build_audio.rb
+   JEKYLL_ENV=production bundle exec jekyll build
+   node scripts/render_print.js
+   node scripts/render_list_bundles.js
+   bundle exec ruby scripts/check_editions.rb _site
+   ```
+
+   Copy the regenerated PDFs from `_site/print/` and `_site/lists/` to their
+   matching source directories so a branch-based Pages build serves the same
+   text. Rebuild once to expose any newly available PDF links. Keep generated
+   EPUBs, citation files, feed stubs, and append-only permaid metadata in the
+   same change. The audio generator omits an outdated recording when Piper
+   is unavailable, and the audio workflow regenerates it after publication.
+   Both PDF renderers accept `CHROMIUM_PATH` for an installed Chromium.
+
+   For intentional monthly content changes, refresh the corresponding
+   broadsheet baselines after inspecting the PDF pages. New months require
+   baselines because the visual regression workflow selects the latest month.
+
 4. Commit and push the topic branch. In GitHub open a **draft pull request**
    with base `onConsensus/website:main` and the topic branch as head.
    Include the related issue, affected routes, screenshots and checks run.

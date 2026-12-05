@@ -24,10 +24,10 @@
   {%- assign _kind = "tts" -%}
 {%- endif -%}
 {%- if _src -%}
-<aside class="audio-player" data-audio-kind="{{ _kind }}" aria-labelledby="audio-player-heading">
-  <h2 class="audio-player__heading" id="audio-player-heading">
+<details class="audio-player" data-audio-kind="{{ _kind }}">
+  <summary class="audio-player__heading">
     {%- if _kind == "human" -%}Listen — narrated edition{%- else -%}Listen to this article{%- endif -%}
-  </h2>
+  </summary>
   <audio class="audio-player__audio" controls preload="none" src="{{ _src | relative_url }}">
     Your browser does not support inline audio.
     <a href="{{ _src | relative_url }}" download>Download the MP3</a>.
@@ -44,8 +44,7 @@
     {%- if _kind == "human" -%}
       Hand-narrated by the author.
     {%- else -%}
-      Synthetic narration generated at build time (Piper). Authors may
-      ship a hand-narrated <code>audio_override:</code> instead.
+      Synthetic narration.
     {%- endif -%}
     {%- if _entry and _entry.duration -%}
       · <span class="audio-player__duration">{{ _entry.duration }}</span>
@@ -56,5 +55,5 @@
            type="application/rss+xml" rel="alternate">Subscribe in podcasts</a>
     {%- endif -%}
   </p>
-</aside>
+</details>
 {%- endif -%}

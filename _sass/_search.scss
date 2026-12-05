@@ -418,3 +418,9 @@
 
   .search__hit-thumb { width: 5.5rem; }
 }
+
+.search__section-link {
+  display: inline-block;
+  margin-block: var(--space-2xs);
+  font-size: var(--step--1);
+}

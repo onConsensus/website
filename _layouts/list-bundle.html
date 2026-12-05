@@ -42,20 +42,21 @@ sitemap: false
     <p class="list-bundle__kicker">On Consensus · Reading list</p>
     <h1 class="list-bundle__title">{{ _list.title }}</h1>
     {%- if _list.description -%}
-      <p class="list-bundle__deck">{{ _list.description | strip_newlines }}</p>
+      <p class="list-bundle__deck">{{ _list.description | strip }}</p>
     {%- endif -%}
     <p class="list-bundle__byline">
-      {%- if curator -%}Curated by {{ curator.name }}{%- endif -%}
-      {%- if _list.last_revised -%}
+      {% if curator %}Curated by {{ curator.name }}{% endif %}
+      {% if _list.last_revised %}
         · Revised {{ _list.last_revised | date: "%-d %B %Y" }}
-      {%- endif -%}
+      {% endif %}
       · {{ axis_posts.size }} entr{% if axis_posts.size == 1 %}y{% else %}ies{% endif %}
     </p>
   </header>
 
   {%- if _list.content and _list.content != "" -%}
     <section class="list-bundle__intro">
-      {{ _list.content }}
+      {%- capture public_url -%}href="{{ site.url }}/{%- endcapture -%}
+      {{ _list.content | replace: 'href="/', public_url }}
     </section>
   {%- endif -%}
 
@@ -88,24 +89,24 @@ sitemap: false
           <p class="list-bundle__article-deck">{{ p.subtitle }}</p>
         {%- endif -%}
         <p class="list-bundle__article-byline">
-          By {{ a.name | default: p.author }}
+          {% if site.data.research_revisions[p.slug].kind == "revision" %}Original byline{% else %}By{% endif %} {{ a.name | default: p.author }}
           · <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%-d %B %Y" }}</time>
         </p>
       </header>
       {%- if entry_meta.annotation -%}
         <aside class="list-bundle__annotation">
           <p class="list-bundle__annotation-label">Curator's note</p>
-          <p>{{ entry_meta.annotation | strip_newlines }}</p>
+          <p>{{ entry_meta.annotation | strip }}</p>
         </aside>
       {%- endif -%}
       <div class="list-bundle__article-body">
-        {{ p.content }}
+        {% include edition-body.html post=p %}
       </div>
     </article>
   {%- endfor -%}
 
   <footer class="list-bundle__colophon">
-    <p>© {{ site.time | date: "%Y" }} On Consensus contributors. Released under {{ site.license.content | default: "CC-BY-SA-4.0" }}. Reading list bundle · build {{ site.github.build_revision | default: 'local' | slice: 0, 7 }} · <a href="{{ site.url }}{{ _list.url | relative_url }}">{{ site.url }}{{ _list.url }}</a>.</p>
+    <p>© {{ site.time | date: "%Y" }} On Consensus contributors. Released under {{ site.license.content | default: "CC-BY-SA-4.0" }}. Reading list bundle{% if site.github.build_revision %} · build {{ site.github.build_revision | slice: 0, 7 }}{% endif %} · <a href="{{ site.url }}{{ _list.url | relative_url }}">{{ site.url }}{{ _list.url }}</a>.</p>
   </footer>
 
 </body>

@@ -96,14 +96,22 @@ layout: default
           <p class="article__deck" itemprop="alternativeHeadline">{{ page.subtitle }}</p>
         {%- endif -%}
 
-        {% include byline.html post=page show_words=true %}
+        {% include byline.html post=page show_words=true sealed=embargoed %}
+
+        {%- unless embargoed -%}
+          <div class="reading-actions">
+            <a class="reading-action" href="#article-text">Start reading <span aria-hidden="true">↓</span></a>
+            {%- assign current_revision = site.data.research_revisions[page.slug] -%}
+            {%- if current_revision.status == "draft" -%}
+              <span class="reading-actions__status">AI-assisted draft awaiting editorial review</span>
+            {%- endif -%}
+          </div>
+        {%- endunless -%}
 
         {%- comment -%}
           Trust signals immediately under the byline:
             · "Reproduce this" badge when a methodology directory is shipped
             · "Correction" notice when the article carries logged corrections
-            · author disclosures (collapsed)
-            · "View edit history" (post-publish git commits)
             · "Embargo lifted" ribbon when an article carried an embargo
               and the deadline has now passed
           Each block is self-rendering: empty inputs produce no output.
@@ -154,18 +162,9 @@ layout: default
         {%- if page.corrections and page.corrections.size > 0 -%}
           <p class="article__correction-notice" role="note">
             <span class="article__correction-notice-label">Correction</span>
-            This article has been corrected
-            {{ page.corrections.size }} time{% if page.corrections.size != 1 %}s{% endif %}
-            since publication. <a href="#corrections-heading">See the full log</a>.
+            {{ page.corrections.size }} published correction{% if page.corrections.size != 1 %}s{% endif %}.{% unless embargoed %} <a href="#corrections-heading">Read the log</a>.{% endunless %}
           </p>
         {%- endif -%}
-
-        {%- assign byline_author = site.authors | where: "slug", page.author | first -%}
-        {%- if byline_author and byline_author.disclosures -%}
-          {% include disclosures.html author=byline_author %}
-        {%- endif -%}
-
-        {% include edit-history.html post=page %}
 
         {%- comment -%}
           Audio edition: HTML5 player at the top of the article, between
@@ -218,7 +217,7 @@ layout: default
 
       {% include article-contents.html content=content %}
 
-      <div class="article__body" itemprop="articleBody">
+      <div class="article__body" id="article-text" tabindex="-1" itemprop="articleBody">
         {% include scroll-tables.html html=content %}
       </div>
 
@@ -295,6 +294,13 @@ layout: default
 
       {%- endif -%}{%- comment -%} end !embargoed {%- endcomment -%}
 
+      {%- assign byline_author = site.authors | where: "slug", page.author | first -%}
+      {%- if byline_author and byline_author.disclosures -%}
+        {% include disclosures.html author=byline_author %}
+      {%- endif -%}
+
+      {% include edit-history.html post=page %}
+
       {%- assign research_revision = site.data.research_revisions[page.slug] -%}
       {%- if research_revision.context_include -%}
         <section class="research-background" aria-labelledby="research-background">
@@ -333,17 +339,12 @@ layout: default
             <a href="{{ page.canonical_url }}" rel="canonical external">{{ page.canonical_url }}</a>
           </span>
         {%- endif -%}
-        {%- comment -%}
-          Monthly broadsheet PDF — each article links to the print
-          edition that contains it. The PDF is published by the
-          `broadsheet` workflow on the 1st of the following month;
-          before that runs the link 404s, which is acceptable: the
-          archive page at /print/ explains the cadence.
-        {%- endcomment -%}
-        {%- assign _post_ym = page.date | date: "%Y-%m" -%}
-        <a href="{{ '/print/' | append: _post_ym | append: '.pdf' | relative_url }}" rel="external">
-          Print edition ({{ page.date | date: "%B %Y" }})
-        </a>
+        {%- unless embargoed -%}
+          {%- assign _post_ym = page.date | date: "%Y-%m" -%}
+          <a href="{{ '/print/' | append: _post_ym | append: '/' | relative_url }}">
+            Print edition ({{ page.date | date: "%B %Y" }})
+          </a>
+        {%- endunless -%}
         <a href="{{ '/standards/' | relative_url }}" rel="bookmark">Editorial standards</a>
         {%- if site.github.repository_url -%}
           <a href="{{ site.github.repository_url }}/edit/main/_posts/{{ page.path | remove_first: '_posts/' }}"

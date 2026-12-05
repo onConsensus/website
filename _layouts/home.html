@@ -1,22 +1,6 @@
 ---
 layout: default
 ---
-{%- comment -%}
-  home.html — three-region front page:
-    1. Lead   — the single `featured: true` article (falls back to most recent).
-    2. Latest — 10 most recent articles (excluding the lead).
-    3. By section — 5 columns, one per primary section, latest in each.
-
-  The Home/Archive task (#4) wires editorial choice + responsive tweaks on
-  top of this layout.
-{%- endcomment -%}
-
-{%- comment -%}
-  Filter out currently-embargoed posts from every front-page surface
-  so the seal page is the only public surface for held content.
-  `_includes/visible-posts.html` mirrors the layout's predicate so a
-  post auto-appears the moment its gates lift.
-{%- endcomment -%}
 {% include visible-posts.html %}
 
 {%- assign featured_post = visible_posts | where: "featured", true | first -%}
@@ -52,6 +36,22 @@ layout: default
     {%- endif -%}
   </header>
 
+  {%- assign first_guide = site.papers | where: "slug", "in-search-of-an-understandable-consensus-algorithm" | first -%}
+  <section class="home__start container container--wide" aria-labelledby="home-start-title">
+    <div>
+      <p class="home__start-label">Start learning</p>
+      <h1 id="home-start-title">{% if first_guide %}How do five servers agree when one fails?{% else %}How does distributed consensus work?{% endif %}</h1>
+      {%- if first_guide -%}
+        <p class="home__start-summary">Follow one inventory update through a Raft cluster to see when it is safe to commit.</p>
+      {%- endif -%}
+    </div>
+    <div class="home__start-links">
+      {% if first_guide %}<a class="reading-action" href="{{ first_guide.url | relative_url }}">Read the Raft guide <span aria-hidden="true">→</span></a>
+      {% else %}<a class="reading-action" href="{{ '/papers/' | relative_url }}">Explore the paper guides <span aria-hidden="true">→</span></a>{% endif %}
+      <a href="{{ '/feed/' | relative_url }}">Browse all articles</a>
+    </div>
+  </section>
+
   {%- comment -%} ── 1. LEAD ── {%- endcomment -%}
   {%- if featured_post -%}
     <section class="home__lead container container--wide" aria-labelledby="home-lead-title">
@@ -76,32 +76,27 @@ layout: default
       </header>
       <div class="card-grid card-grid--3 card-grid--latest">
         {%- for post in latest_posts -%}
-          {% include article-card.html post=post variant="standard" %}
+          {% include article-card.html post=post variant="standard" compact_row=true %}
         {%- endfor -%}
       </div>
     </section>
   {%- endif -%}
 
-  {%- comment -%}
-    ── START LEARNING ── (< 48em only)
-    Entry points for a newcomer, built from the real collections: each
-    editor-curated reading list, the annotated papers and the glossary.
-    At desktop width these destinations already sit in the masthead rail.
-  {%- endcomment -%}
   {%- assign learn_lists = site.lists | sort: "last_revised" | reverse -%}
   {%- assign learn_papers = site.papers | sort: "year" -%}
-  <section class="home__learn container" aria-labelledby="home-learn-title">
+  <section class="home__learn container container--wide" aria-labelledby="home-learn-title">
     <header class="home__section-head">
-      <h2 class="home__section-title" id="home-learn-title">Start learning</h2>
+      <h2 class="home__section-title" id="home-learn-title">Learning library</h2>
     </header>
     <ol class="learn-paths">
       {%- for list in learn_lists -%}
+        {% include axis-posts.html axis="list" axis_value=list.slug %}
         {%- assign curator = site.authors | where: "slug", list.curator | first -%}
         <li class="learn-path">
-          <p class="learn-path__kind">Reading list · {{ list.entries | size }} readings</p>
+          <p class="learn-path__kind">Reading list · {{ axis_posts.size }} readings</p>
           <h3 class="learn-path__title"><a href="{{ list.url | relative_url }}">{{ list.title }}</a></h3>
           {%- if list.description -%}
-            <p class="learn-path__note">{{ list.description | strip_newlines | truncatewords: 22 }}</p>
+            <p class="learn-path__note">{{ list.description | truncatewords: 22 }}</p>
           {%- endif -%}
           {%- if curator -%}
             <p class="learn-path__meta">Curated by {{ curator.name }}</p>
@@ -114,7 +109,7 @@ layout: default
           <h3 class="learn-path__title"><a href="{{ '/papers/' | relative_url }}">The foundational literature, annotated</a></h3>
           <ul class="learn-path__items">
             {%- for paper in learn_papers -%}
-              <li><a href="{{ paper.url | relative_url }}">{{ paper.title }}</a>{% if paper.year %} <span>{{ paper.year }}</span>{% endif %}</li>
+              <li><a href="{{ paper.url | relative_url }}">{{ site.data.learning_topics[paper.slug].label | default: paper.title }}</a>{% if paper.year %} <span>{{ paper.year }}</span>{% endif %}</li>
             {%- endfor -%}
           </ul>
         </li>
@@ -128,51 +123,17 @@ layout: default
     </ol>
   </section>
 
-  {%- comment -%} ── 3. BY SECTION ── {%- endcomment -%}
-  {%- assign primary_sections = site.data.sections | where_exp: "s", "s.slug != 'dispatches'" -%}
-  {%- if primary_sections.size > 0 -%}
-    <section class="home__sections container container--wide" aria-labelledby="home-sections-title">
-      <header class="home__section-head">
-        <h2 class="home__section-title" id="home-sections-title">By section</h2>
-      </header>
-      <div class="card-grid card-grid--5">
-        {%- for section in primary_sections limit: 5 -%}
-          {%- assign section_url = '/sections/' | append: section.slug | append: '/' -%}
-          {%- assign section_post = visible_posts | where: "section", section.slug | first -%}
-          <div class="home__section-col">
-            <header class="home__section-col-head" style="--section-accent: {{ section.accent }};">
-              <a class="home__section-col-title" href="{{ section_url | relative_url }}">
-                {{ section.title }}
-              </a>
-              {%- if section.blurb -%}
-                <p class="home__section-col-blurb">{{ section.blurb }}</p>
-              {%- endif -%}
-            </header>
-            {%- if section_post -%}
-              {% include article-card.html post=section_post variant="standard" %}
-            {%- else -%}
-              <p class="home__section-col-empty"><em>Forthcoming.</em></p>
-            {%- endif -%}
-          </div>
-        {%- endfor -%}
-      </div>
-    </section>
-  {%- endif -%}
-
-  {%- comment -%} Dispatches column — link-blog gets its own short stack. {%- endcomment -%}
-  {%- assign dispatches = visible_posts | where: "section", "dispatches" -%}
-  {%- if dispatches.size > 0 -%}
-    <section class="home__dispatches container container--wide" aria-labelledby="home-dispatches-title">
-      <header class="home__section-head">
-        <h2 class="home__section-title" id="home-dispatches-title">Dispatches</h2>
-        <a class="home__section-more" href="{{ '/sections/dispatches/' | relative_url }}">On the wire →</a>
-      </header>
-      <ul class="home__dispatch-list">
-        {%- for post in dispatches limit: 5 -%}
-          <li>{% include article-card.html post=post variant="dispatch" %}</li>
-        {%- endfor -%}
-      </ul>
-    </section>
-  {%- endif -%}
-
+  <section class="home__sections container container--wide" aria-labelledby="home-sections-title">
+    <header class="home__section-head">
+      <h2 class="home__section-title" id="home-sections-title">Explore the desks</h2>
+    </header>
+    <ul class="home__desk-list">
+      {%- for desk in site.data.sections -%}
+        <li>
+          <a href="{{ '/sections/' | append: desk.slug | append: '/' | relative_url }}">{{ desk.title }}</a>
+          <p>{{ desk.blurb }}</p>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </section>
 </div>

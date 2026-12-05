@@ -14,6 +14,10 @@
 
 merkle-tree:
   display: "Merkle tree"
+  aliases: [hash tree]
+  example: A Bitcoin wallet can hash a transaction with the sibling hashes along its branch and compare the result with the Merkle root in the block header.
+  source_label: Bitcoin whitepaper, section 8 and its Merkle branch diagram
+  source_url: https://bitcoin.org/bitcoin.pdf#page=5
   definition: >-
     A binary tree of hashes in which every internal node is the hash of its
     children. Used to commit to large datasets and prove membership of any
@@ -51,6 +55,7 @@ sequencer:
 
 zk-snark:
   display: "zk-SNARK"
+  aliases: [zkSNARK]
   definition: >-
     A zero-knowledge succinct non-interactive argument of knowledge — a
     proof system whose proofs are small and fast to verify, and which
@@ -79,6 +84,7 @@ finality:
 
 reorg:
   display: "Reorg"
+  aliases: [reorganization, reorganisation]
   definition: >-
     A reorganisation of the canonical chain when a longer or
     higher-weighted fork supplants the previously-accepted head. Shallow
@@ -100,7 +106,22 @@ bn254:
 
 incremental-verifiable-computation:
   display: "Incrementally Verifiable Computation"
+  aliases: [IVC]
   definition: >-
     A computation whose progress is endorsed step-by-step by a succinct
     proof, so a verifier can check the final state in time independent of
     the number of steps.
+
+quorum:
+  display: "Quorum"
+  definition: >-
+    A set of participants whose responses are sufficient for a particular
+    protocol step. In a five-server Raft cluster, three servers form a
+    majority. Other protocols use different thresholds and evidence.
+
+liveness:
+  display: "Liveness"
+  definition: >-
+    A guarantee that a protocol eventually makes progress when its stated
+    assumptions hold. For consensus, this can mean a value is eventually
+    chosen after enough participants can communicate again.

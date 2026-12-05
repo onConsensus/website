@@ -4,6 +4,7 @@
   Parameters:
     post      — the post object (defaults to current `page`).
     show_date — bool, default true. Adds dateline + block-height.
+    sealed    — bool, default false. Suppresses reading time and word count.
 {%- endcomment -%}
 
 {%- assign post = include.post | default: page -%}
@@ -56,13 +57,15 @@
     {%- endif -%}
   {%- endif -%}
 
-  <span class="byline__group" title="Reading time at 220 words/min">
-    {{ rt }} min read
-  </span>
-
-  {%- if show_words -%}
-    <span class="byline__group byline__words" title="Word count">
-      {{ words }} words
+  {%- unless include.sealed -%}
+    <span class="byline__group" title="Reading time at 220 words/min">
+      {{ rt }} min read
     </span>
-  {%- endif -%}
+
+    {%- if show_words -%}
+      <span class="byline__group byline__words" title="Word count">
+        {{ words }} words
+      </span>
+    {%- endif -%}
+  {%- endunless -%}
 </p>

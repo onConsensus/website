@@ -13,7 +13,7 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Reframed the essay as a sourced reading guide. Removed unsupported claims about an unnamed recent literary movement and the assertion that literary interpretation necessarily excuses technical falsehood. The earlier text remains in repository history."
-last_modified_at: 2026-12-03
+last_modified_at: 2026-12-04
 ---
 
 {% include research-revision.html slug="against-the-protocol-as-literature" %}
@@ -80,6 +80,49 @@ When reading such evidence, ask what was modeled, which property was checked, an
 
 The next useful artifact may therefore be a test vector, a model, a proof, an implementation comparison, or an operational experiment. Choose it according to the claim.
 
+## Work through the assumptions of a theorem
+
+Consider another **fictional** document, this time with a theorem about a three-replica order register. It promises to preserve acknowledged orders while at most one replica is unavailable. Its model requires a successful write to reach two durable logs, retained protocol state across restarts, and a recovery procedure that brings a replica up to date before it votes again.
+
+A careful review can translate these premises into deployment questions without pretending to have reproduced the proof.
+
+| Premise in the imagined model | Question for the implementation | Evidence to request |
+| --- | --- | --- |
+| An acknowledgment follows two durable records | What operation establishes durability before replying? | Storage configuration and the acknowledgment path |
+| Restart preserves voting history | Can recovery start from an empty data directory? | Startup rules and a restart trace |
+| A recovering replica waits for safe state | Which condition restores its voting rights? | Recovery state transitions |
+| Membership stays fixed during the proof | Can operators replace voters during an outage? | A separate reconfiguration argument |
+| At most one replica is unavailable | Can maintenance overlap with an unrelated failure? | The deployment's actual failure assumptions |
+
+Now construct a counterexample to a proposed implementation shortcut. A and B record an order and acknowledge it. C has not caught up. A restarts from an empty directory, and the shortcut lets it vote immediately. B then becomes unavailable. A and C may now supply a majority without knowing the acknowledged order.
+
+Only one machine need be unavailable at a time in this sequence. The shortcut nevertheless broke the premise about recovery and retained state. The appropriate finding is that the theorem does not cover this implementation behavior. It would be inaccurate to report that majority intersection had been disproved.
+
+The reviewer should mark the exact transition where the implementation leaves the model. That produces a specific engineering question about recovery, followed by a test that exercises that transition. A passing test would support the implementation check. It would still leave the proof's other premises to be assessed.
+
+Timing assumptions deserve the same treatment. The partial-synchrony models of Dwork, Lynch, and Stockmeyer allow bounds that are initially unknown, or bounds that start holding after an unknown time. A progress result under such a model does not by itself promise recovery within a fixed number of seconds after an operator notices trouble.[^partial-reading]
+
+## Read a benchmark as an experiment with a boundary
+
+Suppose the fictional document also reports 12,000 completed writes per second and an 8 millisecond median latency. Assume its methods describe three replicas in one data center, 32-byte values, 100 concurrent clients, and no injected failures. Those invented numbers are a practice case, not results from any cited system.
+
+The result supports a narrow performance statement about that workload and configuration. Before applying it to a service using 4 KB values across three regions, list the differences. Request size, network delay, batching, storage behavior, and client concurrency can change the work done per completed request. A headline throughput value does not specify how those changes interact.
+
+Also inspect what entered the denominator. Were timed-out requests counted among attempted operations? Were retries counted as new logical writes? Did the measurement begin before the client queued a request or after it obtained a connection? A system can report attractive latency for successful requests while omitting the requests that waited longest and failed.
+
+| Claim in the imagined review | What the supplied evidence establishes | Additional evidence needed |
+| --- | --- | --- |
+| The system sustains the reported workload | Completion rate in the described run | Run duration, repetitions, errors, and load generation details |
+| Users usually see low latency | The reported median for the measured population | Tail percentiles and the treatment of failures |
+| A leader failure is inexpensive | Nothing about failure cost from this run | A timed failure experiment with backlog and recovery measurements |
+| The system remains safe under partitions | No safety conclusion from a throughput chart alone | The safety argument and targeted failure traces |
+
+There is a further distinction between the experiment and its interpretation. If increasing client concurrency raises throughput but sharply worsens the 99th-percentile latency, the operator needs to choose a useful service point. The largest number in the chart may describe saturation rather than an acceptable operating target. Record the chosen latency and error constraints alongside the throughput.
+
+A useful revision request is concrete. Ask for the same workload under a declared leader failure, a plot covering the failure interval, and an account of which acknowledged operations survived. That experiment can illuminate recovery behavior without claiming to prove all possible executions safe.
+
+**Exercise.** A model checker explores three replicas and two values without finding a safety violation. A separate benchmark processes a million writes successfully. Does either result establish safety for arbitrary cluster sizes? Neither does on its own. The first covers the explored model and configuration. The second covers the observed executions. A general claim needs an argument connecting those results to the wider class of systems, including the assumptions preserved by that connection.[^formal]
+
 ## Read the social story as carefully as the mechanism
 
 Technical documents also frame choices. They decide which costs are emphasized, who appears as a trusted participant, and which forms of coordination remain outside the protocol. Literary and political analysis can make those choices visible. It does not inherently weaken technical scrutiny.
@@ -104,3 +147,4 @@ For a concrete next step, read [Raft](/papers/in-search-of-an-understandable-con
 [^requirements]: Scott Bradner, [RFC 2119: Key words for use in RFCs to Indicate Requirement Levels](https://www.rfc-editor.org/rfc/rfc2119), 1997, sections 1–6.
 [^capitalization]: Barry Leiba, [RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words](https://www.rfc-editor.org/rfc/rfc8174.html), 2017, section 2.
 [^formal]: Chris Newcombe et al., [How Amazon Web Services Uses Formal Methods](https://www.amazon.science/publications/how-amazon-web-services-uses-formal-methods), *Communications of the ACM*, 2015; also the [author-hosted abridged text](https://lamport.azurewebsites.net/tla/amazon-excerpt.html).
+[^partial-reading]: Cynthia Dwork, Nancy Lynch, and Larry Stockmeyer, [Consensus in the Presence of Partial Synchrony](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf), *JACM* 35(2), 1988, abstract and §2. The timing assumptions should be read separately from a deployment's response-time objective.

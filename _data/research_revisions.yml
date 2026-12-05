@@ -1,38 +1,38 @@
 # Research drafts require human editorial review under /standards/.
 # Original author/annotator fields are retained as archive records, not approval.
 against-the-protocol-as-literature:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _posts/2026-03-25-against-the-protocol-as-literature.md
 folding-schemes-without-romance:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _posts/2026-04-01-folding-schemes-without-romance.md
   legacy_methodology: true
 postmortem-shadow-fork-of-march-third:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _posts/2026-04-08-postmortem-shadow-fork-of-march-third.md
 prover-markets-against-themselves:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _posts/2026-04-15-prover-markets-against-themselves.md
 quiet-violence-of-emergency-multisigs:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _posts/2026-04-22-quiet-violence-of-emergency-multisigs.md
 on-the-wire-april-twenty-ninth:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
@@ -45,26 +45,62 @@ coordination-disclosure-window:
   source_path: _posts/2026-04-30-coordination-disclosure-window.md
   context_include: research-context/coordination-disclosure-window.md
 bitcoin-a-peer-to-peer-electronic-cash-system:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _papers/bitcoin-a-peer-to-peer-electronic-cash-system.md
 in-search-of-an-understandable-consensus-algorithm:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _papers/in-search-of-an-understandable-consensus-algorithm.md
 paxos-made-simple:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _papers/paxos-made-simple.md
 practical-byzantine-fault-tolerance:
-  date: '2026-12-03'
+  date: '2026-12-04'
   kind: revision
   status: draft
   original_commit: 21abfaf4520d0a70ce7daf682c988bb764388f84
   source_path: _papers/practical-byzantine-fault-tolerance.md
+
+why-consensus-can-be-safe-yet-stop:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-why-consensus-can-be-safe-yet-stop.md
+
+making-reads-correct-in-a-replicated-system:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-making-reads-correct-in-a-replicated-system.md
+
+changing-membership-without-losing-agreement:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-changing-membership-without-losing-agreement.md
+
+what-a-quorum-certificate-proves:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-what-a-quorum-certificate-proves.md
+
+data-availability-and-light-clients:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-data-availability-and-light-clients.md
+
+transaction-ordering-mev-and-fairness:
+  date: '2026-12-04'
+  kind: original
+  status: draft
+  source_path: _posts/2026-12-04-transaction-ordering-mev-and-fairness.md

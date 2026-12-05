@@ -16,8 +16,8 @@
 #      `generated_at`).
 #
 # When piper or ffmpeg is missing the script logs once and skips
-# generation, but still emits the manifest based on previously-
-# generated files. This keeps local Jekyll builds working without
+# generation, but only retains previously generated files whose
+# prose hash still matches. This keeps local Jekyll builds working without
 # the TTS toolchain installed (a fresh clone simply has no audio).
 #
 # Embargoed posts and posts with `audio_override:` are deliberately
@@ -174,7 +174,7 @@ piper_ok = have?(PIPER)
 ff_ok    = have?(FFMPEG)
 
 unless piper_ok && ff_ok
-  warn "[build_audio] piper=#{piper_ok} ffmpeg=#{ff_ok} — skipping new generation; manifest reflects existing files only."
+  warn "[build_audio] piper=#{piper_ok} ffmpeg=#{ff_ok} — skipping new generation; retaining only current narrations."
 end
 
 result = {}
@@ -201,7 +201,9 @@ Dir[File.join(POSTS_DIR, '*.md')].sort.each do |path|
   end
 
   unless piper_ok && ff_ok
-    result[slug] = prior if prior  # keep what we have
+    # An earlier narration must not be presented as the revised article.
+    # The audio workflow can regenerate it when the TTS tools are available.
+    warn "[build_audio] omitting outdated or missing narration for #{slug}" if prior
     skipped += 1
     next
   end

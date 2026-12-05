@@ -96,3 +96,6 @@ jobs:
 
       - name: Test source-to-timestamp association
         run: ruby scripts/test_timestamps.rb
+
+      - name: Test narration matches the current article
+        run: ruby scripts/test_audio.rb

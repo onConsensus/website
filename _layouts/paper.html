@@ -41,13 +41,23 @@ layout: default
 <article class="paper container container--wide">
 
   <header class="paper__head">
-    <p class="paper__kicker">Annotated paper</p>
+    <p class="paper__kicker">{% if site.data.learning_topics[page.slug].label %}{{ site.data.learning_topics[page.slug].label }} · {% endif %}Annotated paper</p>
     <h1 class="paper__title article__title">{{ page.title }}</h1>
     {%- if page.deck -%}
-      <p class="paper__deck article__deck">{{ page.deck | strip_newlines }}</p>
+      <p class="paper__deck article__deck">{{ page.deck | strip }}</p>
     {%- endif -%}
 
-    <div class="paper__byline byline">
+    {%- assign guide_start = "guide-text" -%}
+    {%- if content contains '<h2 id="' -%}
+      {%- assign guide_start = content | split: '<h2 id="' | slice: 1 | first | split: '"' | first -%}
+    {%- endif -%}
+    <div class="reading-actions">
+      {% if content and content != "" %}<a class="reading-action" href="#{{ guide_start | escape_once }}">Read the guide <span aria-hidden="true">↓</span></a>{% endif %}
+      {% if page.paper_url %}<a href="{{ page.paper_url }}" rel="external noopener">Original paper</a>{% endif %}
+      {% if research_revision.status == "draft" %}<span class="reading-actions__status">AI-assisted draft awaiting editorial review</span>{% endif %}
+    </div>
+
+    <div class="paper__byline byline article__meta">
       {%- if annotator -%}
         <span class="byline__group">
           <span class="byline__label">{% if research_revision %}Original annotation{% else %}Annotated by{% endif %}</span>
@@ -63,6 +73,17 @@ layout: default
     </div>
   </header>
 
+  {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
+  {%- if content and content != "" -%}
+    <section class="paper__notes" aria-labelledby="paper-notes-heading">
+      <h2 class="paper__notes-heading" id="paper-notes-heading">{% if research_revision %}Reading guide{% else %}Desk notes{% endif %}</h2>
+      {% include article-contents.html content=content %}
+      <div class="paper__body article__body container container--measure" id="guide-text" tabindex="-1">
+        {% include scroll-tables.html html=content %}
+      </div>
+    </section>
+  {%- endif -%}
+
   {%- assign paper_art = site.data.article_images[page.slug] -%}
   {%- assign paper_image = paper_art.src | default: page.featured_image -%}
   {%- assign paper_caption = paper_art.caption | default: page.featured_caption -%}
@@ -74,7 +95,7 @@ layout: default
            alt="{{ paper_art.alt | default: page.featured_alt | default: page.title | escape }}"
            width="{{ paper_art.width | default: 1280 }}"
            height="{{ paper_art.height | default: 720 }}"
-           loading="eager"
+           loading="lazy"
            decoding="async">
       {%- if paper_caption -%}
         <figcaption>{{ paper_caption | escape }}</figcaption>
@@ -154,23 +175,12 @@ layout: default
         <h3 class="paper__key-heading">What it establishes</h3>
         <ul class="paper__key-list">
           {%- for result in page.key_results -%}
-            <li>{{ result | strip_newlines | markdownify | remove: "<p>" | remove: "</p>" }}</li>
+            <li>{{ result | markdownify | remove: "<p>" | remove: "</p>" }}</li>
           {%- endfor -%}
         </ul>
       </div>
     {%- endif -%}
   </section>
-
-  {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
-  {%- if content and content != "" -%}
-    <section class="paper__notes" aria-labelledby="paper-notes-heading">
-      <h2 class="paper__notes-heading" id="paper-notes-heading">{% if research_revision %}Reading guide{% else %}Desk notes{% endif %}</h2>
-      {% include article-contents.html content=content %}
-      <div class="paper__body article__body container container--measure">
-        {% include scroll-tables.html html=content %}
-      </div>
-    </section>
-  {%- endif -%}
 
   {%- comment -%}
     Tags. `scripts/build_feeds.rb` mints a /tags/<slug>/ archive only for tags

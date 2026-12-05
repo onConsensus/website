@@ -233,7 +233,7 @@ function rasterizePdf(pdfPath, ym, dpi) {
   const baseUrl = `http://127.0.0.1:${port}`;
   console.log(`[render_print] static server at ${baseUrl} (rooted at _site/)`);
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   browser.__renderOpts = opts;
   let ok = 0;
   try {

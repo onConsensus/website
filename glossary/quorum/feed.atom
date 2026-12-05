@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: quorum
+permalink: "/glossary/quorum/feed.atom"
+axis_archive_url: "/glossary/quorum/"
+---
