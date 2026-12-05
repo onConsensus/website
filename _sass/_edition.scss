@@ -1,0 +1,252 @@
+// =============================================================================
+// _edition.scss
+// Next-edition layer from the design audit (#36):
+//   1. Front page "reading edition": lead (headline, one deck, art) beside an
+//      editor-curated starting point; phones read lead text, art, start here.
+//   2. Shorter desktop masthead: interior pages get a compact wordmark.
+//   3. Article status cluster: review status beside the byline; a stronger
+//      correction line; the full figure follows the opening paragraphs
+//      (moved in _layouts/post.html).
+// Small red text uses --accent-text (AA on paper-2); rules and fills keep
+// --accent.
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// 1. Start here
+// -----------------------------------------------------------------------------
+
+.start-here {
+  align-self: start;
+  padding: var(--space-m);
+  background: var(--paper-2);
+  border-top: 3px solid var(--accent);
+}
+
+.start-here__kicker,
+.start-here__meta,
+.start-here__time,
+.start-here__held {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.start-here__kicker {
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.start-here__title {
+  margin: var(--space-2xs) 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.15;
+
+  a {
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible { color: var(--accent-text); }
+  }
+}
+
+.start-here__note {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.start-here__list {
+  margin: var(--space-2xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-here__item {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: var(--space-xs) 0;
+  border-top: var(--rule-hairline);
+}
+
+.start-here__num {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--accent-text);
+}
+
+.start-here__link {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible { color: var(--accent-text); }
+}
+
+.start-here__time { white-space: nowrap; }
+
+.start-here__held {
+  padding-top: var(--space-2xs);
+  border-top: 1px dashed var(--rule);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.start-here__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: var(--space-s);
+  padding: var(--space-2xs) var(--space-s);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--accent);
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Front: lead + start here
+// -----------------------------------------------------------------------------
+
+.home__front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-l);
+}
+
+// Phones: the lead reads text first, then its art, then Start here.
+@media (max-width: 47.999em) {
+  .home__front .card--lead {
+    display: flex;
+    flex-direction: column;
+
+    .card__media { order: 2; margin: var(--space-s) 0 0; }
+    .card__body { order: 1; }
+  }
+}
+
+@media (min-width: 64em) {
+  .home__front {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    column-gap: var(--space-xl);
+    align-items: start;
+    padding-top: var(--space-m);
+  }
+
+  // Headline and deck beside a portrait crop of the art.
+  .home__front .card--lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    column-gap: var(--space-l);
+    align-items: start;
+    padding-top: var(--space-m);
+    padding-bottom: var(--space-l);
+
+    .card__media,
+    .card__media--illustration {
+      order: 2;
+      aspect-ratio: 4 / 5;
+      margin: 0;
+    }
+
+    .card__media img { object-position: 50% 70%; }
+
+    .card__body { order: 1; }
+
+    .card__title {
+      font-size: #{"clamp(2.25rem, 1rem + 2.4vw, 3.35rem)"};
+      line-height: 1.04;
+      letter-spacing: -0.012em;
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 2. Desktop masthead height
+// -----------------------------------------------------------------------------
+
+@media (min-width: 48em) {
+  .masthead--home .masthead__wordmark {
+    margin-block: var(--space-xs) var(--space-3xs);
+    font-size: var(--step-6);
+  }
+
+  .masthead:not(.masthead--home) {
+    .masthead__wordmark {
+      margin-block: var(--space-2xs) 0;
+      font-size: var(--step-4);
+    }
+
+    .masthead__tagline { display: none; }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 3. Article status cluster
+// -----------------------------------------------------------------------------
+
+// The layout renders the review notice beside the byline; the copy emitted
+// by the signed post source at the top of its body is hidden.
+.article--status-in-head .article__body .research-revision {
+  display: none;
+}
+
+.research-revision--head {
+  margin-block: var(--space-s) 0;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  color: var(--ink);
+
+  strong { color: var(--ink); }
+
+  a {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+  }
+}
+
+// Corrections stay prominent: a red rule above, label set as a tag.
+.article__correction-notice {
+  margin-top: var(--space-s);
+  border-top: var(--rule-accent);
+}
+
+.article__correction-notice-label {
+  color: var(--accent-text);
+}
+
+// The figure now follows the opening paragraphs inside the body.
+.article__body > .article__hero {
+  margin-block: var(--space-l);
+}

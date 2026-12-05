@@ -35,21 +35,29 @@
       {%- for list in site.lists -%}
         {%- assign cl_slugs = list.entries | map: "slug" -%}
         {%- unless cl_slugs contains page.slug -%}{%- continue -%}{%- endunless -%}
+        {%- comment -%}
+          Position and total count published entries only, so the ending
+          and the list page agree ("3 of 3", not "3 of 4" with a sealed
+          entry the list does not show).
+        {%- endcomment -%}
         {%- assign cl_pos = 0 -%}
+        {%- assign cl_public = 0 -%}
         {%- assign cl_next = nil -%}
         {%- assign cl_found = false -%}
         {%- for entry in list.entries -%}
+          {%- assign cl_candidate = visible_posts | where: "slug", entry.slug | first -%}
+          {%- unless cl_candidate -%}{%- continue -%}{%- endunless -%}
+          {%- assign cl_public = cl_public | plus: 1 -%}
           {%- if cl_found -%}
-            {%- assign cl_candidate = visible_posts | where: "slug", entry.slug | first -%}
-            {%- if cl_candidate -%}{%- assign cl_next = cl_candidate -%}{%- break -%}{%- endif -%}
+            {%- if cl_next == nil -%}{%- assign cl_next = cl_candidate -%}{%- endif -%}
           {%- elsif entry.slug == page.slug -%}
-            {%- assign cl_pos = forloop.index -%}
+            {%- assign cl_pos = cl_public -%}
             {%- assign cl_found = true -%}
           {%- endif -%}
         {%- endfor -%}
         <li class="continue__item">
           <a class="continue__link" href="{{ list.url | relative_url }}">
-            <span class="continue__kind">Reading list · {{ cl_pos }} of {{ list.entries | size }}</span>
+            <span class="continue__kind">Reading list · {{ cl_pos }} of {{ cl_public }}{% if cl_next == nil %} · path complete{% endif %}</span>
             <span class="continue__name">{{ list.title }}</span>
           </a>
           {%- if cl_next -%}

@@ -10,7 +10,7 @@ sitemap: false
 {
   "version": "https://jsonfeed.org/version/1.1",
   "title": {{ site.title | append: " — " | append: axis_label | jsonify }},
-  "description": {{ axis_blurb | default: site.description | strip_newlines | jsonify }},
+  "description": {{ axis_blurb | default: site.description | normalize_whitespace | jsonify }},
   "home_page_url": {{ axis_url | jsonify }},
   "feed_url": {{ page.url | absolute_url | jsonify }},
   "language": {{ site.lang | default: "en" | jsonify }},
@@ -27,8 +27,8 @@ sitemap: false
         "id": {{ post.url | absolute_url | jsonify }},
         "url": {{ post.url | absolute_url | jsonify }},
         "title": {{ post.title | jsonify }},
-        {%- if post.subtitle %}"summary": {{ post.subtitle | strip_newlines | jsonify }},
-        {%- elsif post.excerpt %}"summary": {{ post.excerpt | strip_html | strip_newlines | jsonify }},{%- endif %}
+        {%- if post.subtitle %}"summary": {{ post.subtitle | normalize_whitespace | jsonify }},
+        {%- elsif post.excerpt %}"summary": {{ post.excerpt | strip_html | normalize_whitespace | jsonify }},{%- endif %}
         "content_html": {{ post.content | jsonify }},
         "date_published": {{ post.date | date_to_xmlschema | jsonify }},
         {%- if article_image %}"image": {{ article_image | absolute_url | jsonify }},{%- endif %}

@@ -42,7 +42,7 @@ layout: default
     <p class="reading-list__kicker">Reading list</p>
     <h1 class="reading-list__title article__title">{{ page.title }}</h1>
     {%- if page.description -%}
-      <p class="reading-list__deck article__deck">{{ page.description | strip_newlines }}</p>
+      <p class="reading-list__deck article__deck">{{ page.description | normalize_whitespace }}</p>
     {%- endif -%}
 
     <div class="reading-list__meta byline">
@@ -115,7 +115,7 @@ layout: default
           <div class="reading-list__entry-body">
             {% include article-card.html post=post variant="standard" %}
             {%- if annotation -%}
-              <p class="reading-list__annotation">{{ annotation | strip_newlines }}</p>
+              <p class="reading-list__annotation">{{ annotation | normalize_whitespace }}</p>
             {%- endif -%}
           </div>
         </li>

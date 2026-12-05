@@ -48,7 +48,7 @@ sitemap: true
               <p class="tag-index__byline">{{ paper.paper_authors | join: " · " }}{% if paper.venue %} — {{ paper.venue }}{% endif %}</p>
             {%- endif -%}
             {%- if paper.deck -%}
-              <p class="tag-index__desc">{{ paper.deck | strip_newlines }}</p>
+              <p class="tag-index__desc">{{ paper.deck | normalize_whitespace }}</p>
             {%- endif -%}
           </div>
         </li>

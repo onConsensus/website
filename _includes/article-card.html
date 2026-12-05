@@ -67,6 +67,8 @@
       <p class="card__deck">{{ post.subtitle }}</p>
     {%- endif -%}
 
+    {%- comment -%} A lead with a deck does not repeat it as an excerpt (audit #36). {%- endcomment -%}
+    {%- if variant == "lead" and post.subtitle -%}{%- assign show_excerpt = false -%}{%- endif -%}
     {%- if show_excerpt and post.excerpt -%}
       <p class="card__excerpt">{{ post.excerpt | strip_html | strip_newlines }}</p>
     {%- endif -%}

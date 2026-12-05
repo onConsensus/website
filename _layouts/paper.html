@@ -44,7 +44,7 @@ layout: default
     <p class="paper__kicker">Annotated paper</p>
     <h1 class="paper__title article__title">{{ page.title }}</h1>
     {%- if page.deck -%}
-      <p class="paper__deck article__deck">{{ page.deck | strip_newlines }}</p>
+      <p class="paper__deck article__deck">{{ page.deck | normalize_whitespace }}</p>
     {%- endif -%}
 
     <div class="paper__byline byline">
@@ -154,7 +154,7 @@ layout: default
         <h3 class="paper__key-heading">What it establishes</h3>
         <ul class="paper__key-list">
           {%- for result in page.key_results -%}
-            <li>{{ result | strip_newlines | markdownify | remove: "<p>" | remove: "</p>" }}</li>
+            <li>{{ result | normalize_whitespace | markdownify | remove: "<p>" | remove: "</p>" }}</li>
           {%- endfor -%}
         </ul>
       </div>

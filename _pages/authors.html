@@ -58,7 +58,7 @@ description: Editorial responsibility and article bylines at On Consensus.
             {{ author_posts.size }} article{% if author_posts.size != 1 %}s{% endif %}
           </span>
           {%- if author.bio -%}
-            <p class="author-card__bio">{{ author.bio | strip_newlines | truncate: 220 }}</p>
+            <p class="author-card__bio">{{ author.bio | normalize_whitespace | truncate: 220 }}</p>
           {%- endif -%}
         </div>
       </article>

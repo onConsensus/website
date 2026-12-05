@@ -16,6 +16,7 @@
 
   // Soften the accent — full-saturation oxide red blooms on dark paper.
   --accent:     #d8745e;   // brick red, lifted
+  --accent-text: var(--accent);   // 5.8 : 1 on dark paper
   --accent-ink: #14130f;
 
   --muted:      #8a8377;

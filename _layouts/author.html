@@ -22,7 +22,7 @@ layout: default
       <p class="author-head__kicker">{% if page.editor %}Editor{% else %}Contributor{% endif %}</p>
       <h1 class="author-head__name">{{ page.name }}</h1>
       {%- if page.bio -%}
-        <p class="author-head__bio">{{ page.bio | strip_newlines }}</p>
+        <p class="author-head__bio">{{ page.bio | normalize_whitespace }}</p>
       {%- endif -%}
       {%- if author_posts.size > 0 -%}
         {%- capture _author_feed_base -%}/authors/{{ page.slug }}/{%- endcapture -%}

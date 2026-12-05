@@ -34,7 +34,8 @@ layout: default
 {%- endif -%}
 {%- assign embargo_seal = site.data.embargoes[page.slug] -%}
 
-<article class="article{% if page.retracted %} article--retracted{% endif %}{% if embargoed %} article--embargoed{% endif %}" itemscope itemtype="https://schema.org/Article">
+{%- assign status_revision = site.data.research_revisions[page.slug] -%}
+<article class="article{% if page.retracted %} article--retracted{% endif %}{% if embargoed %} article--embargoed{% endif %}{% if status_revision and status_revision.kind != 'background' %} article--status-in-head{% endif %}" itemscope itemtype="https://schema.org/Article">
 
   {%- comment -%}
     Reading-progress bar. Modern browsers drive `.reading-progress__bar`
@@ -97,6 +98,18 @@ layout: default
         {%- endif -%}
 
         {% include byline.html post=page show_words=true %}
+
+        {%- comment -%}
+          Review status sits with the byline (audit #36, step 5): the reader
+          learns that this is an AI-assisted draft awaiting human review
+          before the art, audio and contents. The copy the post source emits
+          at the top of its body is hidden by `.article--status-in-head`
+          (see _sass/_edition.scss); signed post sources stay untouched.
+        {%- endcomment -%}
+        {%- assign head_revision = site.data.research_revisions[page.slug] -%}
+        {%- if head_revision and head_revision.kind != 'background' -%}
+          {% include research-revision.html slug=page.slug placement="head" %}
+        {%- endif -%}
 
         {%- comment -%}
           Trust signals immediately under the byline:
@@ -196,6 +209,7 @@ layout: default
       {%- assign article_art = site.data.article_images[page.slug] -%}
       {%- assign article_image = article_art.src | default: page.featured_image -%}
       {%- assign article_caption = article_art.caption | default: page.featured_caption -%}
+      {%- capture hero_html -%}
       {%- if article_image -%}
         <figure class="article__hero{% if article_art %} article__hero--illustration{% endif %}">
           <img src="{{ article_image | relative_url }}"
@@ -213,13 +227,34 @@ layout: default
           {%- endif -%}
         </figure>
       {%- endif -%}
+      {%- endcapture -%}
+      {%- assign hero_html = hero_html | strip -%}
 
       {% include series-banner.html %}
 
       {% include article-contents.html content=content %}
 
+      {%- comment -%}
+        The full figure follows the opening paragraphs so the argument starts
+        on the first screen (audit #36). `hero_after` counts closing </p>
+        tags: the two opening paragraphs, plus the three inside the source's
+        own research-revision aside when present. Short bodies keep the
+        figure first.
+      {%- endcomment -%}
+      {%- capture body_html -%}{% include scroll-tables.html html=content %}{%- endcapture -%}
+      {%- assign hero_after = 2 -%}
+      {%- if body_html contains 'class="research-revision"' -%}{%- assign hero_after = 5 -%}{%- endif -%}
+      {%- assign body_parts = body_html | split: '</p>' -%}
       <div class="article__body" itemprop="articleBody">
-        {% include scroll-tables.html html=content %}
+        {%- if hero_html != "" and body_parts.size > hero_after -%}
+          {%- for body_part in body_parts -%}
+            {{- body_part -}}{%- unless forloop.last -%}</p>{%- endunless -%}
+            {%- if forloop.index == hero_after -%}{{ hero_html }}{%- endif -%}
+          {%- endfor -%}
+        {%- else -%}
+          {{ hero_html }}
+          {{ body_html }}
+        {%- endif -%}
       </div>
 
       {%- comment -%}

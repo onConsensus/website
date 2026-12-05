@@ -63,7 +63,7 @@
   "license": {{ page.license | default: site.license.content | jsonify }},
   "isAccessibleForFree": true
   {%- if post_description -%}
-  ,"description": {{ post_description | strip_html | strip_newlines | jsonify }}
+  ,"description": {{ post_description | strip_html | normalize_whitespace | jsonify }}
   {%- endif -%}
   {%- if post_image -%}
   ,"image": {{ post_image | absolute_url | jsonify }}
