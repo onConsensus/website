@@ -1,0 +1,28 @@
+// Library / records (audit #36, board 3): reading-list start action and
+// held-entry note. Public entries only; held entries are counted, never named.
+
+.reading-list__start {
+  margin: var(--space-s) 0 0;
+}
+
+.reading-list__start-link {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  border: var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  text-decoration: none;
+  color: var(--ink);
+
+  &:hover { background: var(--paper-2); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.reading-list__held {
+  margin: var(--space-m) 0 0;
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}

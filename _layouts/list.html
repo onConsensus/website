@@ -52,8 +52,10 @@ layout: default
           <a class="byline__author" href="{{ curator.url | relative_url }}">{{ curator.name }}</a>
         </span>
       {%- endif -%}
+      {%- assign _held_count = page.entries.size | minus: axis_posts.size -%}
       <span class="byline__group">
         {{ axis_posts.size }} entr{% if axis_posts.size == 1 %}y{% else %}ies{% endif %}
+        {%- if _held_count > 0 %} · {{ _held_count }} held{% endif -%}
       </span>
       <span class="byline__group">
         ≈ {{ total_minutes }} min total
@@ -64,6 +66,13 @@ layout: default
         </span>
       {%- endif -%}
     </div>
+
+    {%- if axis_posts.size > 0 -%}
+      {%- assign _first = axis_posts | first -%}
+      <p class="reading-list__start">
+        <a class="reading-list__start-link" href="{{ _first.url | relative_url }}">Start with 01 · {{ _first.title }}</a>
+      </p>
+    {%- endif -%}
 
     {%- capture _list_feed_base -%}/lists/{{ page.slug }}/{%- endcapture -%}
     {% include feed-icons.html base=_list_feed_base label=page.title %}
@@ -123,6 +132,12 @@ layout: default
     </ol>
   {%- else -%}
     <p class="reading-list__empty"><em>No entries yet.</em></p>
+  {%- endif -%}
+
+  {%- if _held_count > 0 -%}
+    <p class="reading-list__held">
+      {{ _held_count }} further entr{% if _held_count == 1 %}y is{% else %}ies are{% endif %} held for publication and will appear here when released.
+    </p>
   {%- endif -%}
 
 </section>
