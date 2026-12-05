@@ -348,3 +348,32 @@
   padding: 0;
   list-style: none;
 }
+
+// Author profile: records strip (papers, lists, disclosures) above the rows.
+.author-records {
+  margin: var(--space-m) 0;
+  border-top: var(--rule-hairline);
+}
+
+.author-records__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: baseline;
+    padding-block: var(--space-2xs);
+    border-bottom: var(--rule-hairline);
+  }
+}
+
+.author-records__kind {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
