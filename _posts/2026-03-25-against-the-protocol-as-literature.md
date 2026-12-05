@@ -13,7 +13,7 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Reframed the essay as a sourced reading guide. Removed unsupported claims about an unnamed recent literary movement and the assertion that literary interpretation necessarily excuses technical falsehood. The earlier text remains in repository history."
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="against-the-protocol-as-literature" %}
@@ -57,6 +57,20 @@ This matters when prose moves between a rule and a rationale. “A node MUST rej
 Read the surrounding text before turning either sentence into a test. A signature check over the wrong message can satisfy an informal slogan while failing the intended security property. Similarly, an example may illustrate one valid message without defining every valid message.
 
 Keep a vocabulary list as you read. If a document uses “confirmed,” “committed,” and “final” interchangeably, check whether it actually defines them that way. Terminology becomes especially consequential when an application decides when it can release goods, display a balance, or acknowledge a write.
+
+### Which bytes does a signature cover?
+
+A real specification lets us make a sharper prediction. Suppose two election monitors sign a JSON tally using the JSON Canonicalization Scheme (JCS) from RFC 8785. One program writes the round number first. The other writes the label first and adds a space. JCS sorts object properties, removes insignificant whitespace and serializes the result as UTF-8. For the ASCII property names and integer in this example, both programs should give the signature algorithm the same 27 bytes.[^jcs]
+
+| Incoming JSON | Bytes after JCS | First eight bytes of SHA-256 |
+| --- | ---: | --- |
+| `{"round":1,"label":"caf\u00e9"}` | 27 | `7f03afb8cd94c3d0` |
+| `{"label":"caf\u00e9", "round":1}` | 27 | `7f03afb8cd94c3d0` |
+| `{"label":"cafe\u0301","round":1}` | 28 | `debf4ee848e49e95` |
+
+The last label may look identical on screen. Its final letter consists of an `e` followed by a combining acute accent. The first two labels use a single accented character. JCS preserves that difference. To reproduce the digest in the first row, hash the UTF-8 encoding of `{"label":"café","round":1}`, with the composed letter and no trailing newline. The digest prefixes display the comparison compactly. A signature implementation uses the complete specified input.[^jcs]
+
+This turns “both monitors sign the same tally” into a question the author can answer. Does the election define equality by the submitted Unicode characters, or must two visually equivalent labels denote one candidate? The canonicalization rule settles the byte order. The election still needs a rule for candidate identity.
 
 ## A worked example: the promise of fast recovery
 
@@ -148,3 +162,4 @@ For a concrete next step, read [Raft](/papers/in-search-of-an-understandable-con
 [^capitalization]: Barry Leiba, [RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words](https://www.rfc-editor.org/rfc/rfc8174.html), 2017, section 2.
 [^formal]: Chris Newcombe et al., [How Amazon Web Services Uses Formal Methods](https://www.amazon.science/publications/how-amazon-web-services-uses-formal-methods), *Communications of the ACM*, 2015; also the [author-hosted abridged text](https://lamport.azurewebsites.net/tla/amazon-excerpt.html).
 [^partial-reading]: Cynthia Dwork, Nancy Lynch, and Larry Stockmeyer, [Consensus in the Presence of Partial Synchrony](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf), *JACM* 35(2), 1988, abstract and §2. The timing assumptions should be read separately from a deployment's response-time objective.
+[^jcs]: A. Rundgren, B. Jordan and S. Erdtman, [RFC 8785, §§3.1–3.2.4](https://www.rfc-editor.org/rfc/rfc8785.html#section-3.1), June 2020. The inputs, lengths and SHA-256 prefixes above are original test cases.

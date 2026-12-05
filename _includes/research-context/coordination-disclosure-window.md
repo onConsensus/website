@@ -57,6 +57,12 @@ For a shared blockchain client, coordination should track affected versions and 
 
 Use an explicit exposure record: affected, remediated, unaffected with evidence, or unknown. An unanswered message belongs in the last category. Broad reassurance is difficult to justify while that category remains material. Public advisories should explain affected versions, available remedies, remaining limitations, and where updates will appear; sensitive implementation details can be staged when necessary.
 
+### Who is still running the affected release?
+
+Suppose a maintainer ships client 2.4.1 on day six. Two of four fictional operators supply deployment records for the new version. A third confirms that it still runs affected 2.4.0. The fourth has yet to report its version. The coordinator can now say that two deployments are confirmed updated, one is confirmed affected, and one is unknown. Of the four, at least one and at most two still run the affected release, assuming the records are accurate and each operator runs one deployment. That range makes the next call clear. Contacting the fourth operator can narrow it. Rechecking the release tag cannot.
+
+The OASIS Common Security Advisory Framework provides a way to express the maintainer’s part of this account. Its Vulnerability Exploitability eXchange (VEX) profile can mark a product version `fixed`, `known_affected`, `known_not_affected` or `under_investigation`. A claim that a version is unaffected needs a justification or a machine-readable flag. The profile also requires an action statement for an affected product. An operator’s silence says something about the coordinator’s knowledge of a deployment. It gives the maintainer no basis to change the status of version 2.4.0. A public update can therefore identify the fixed release and give a defensible count of verified deployments without guessing what happened at the fourth site.[^cvd-vex]
+
 ## 7. Understand what a hash and timestamp establish
 
 A cryptographic **hash** condenses exact file bytes into a digest. Collision resistance makes it computationally difficult to find different inputs with the same digest; this supports checking whether a later file matches an earlier commitment.[^cvd-hash]
@@ -86,3 +92,4 @@ Continue with [emergency multisig authority]({% post_url 2026-04-22-quiet-violen
 [^cvd-first]: FIRST, [Guidelines and Practices for Multi-Party Vulnerability Coordination and Disclosure](https://www.first.org/global/sigs/vulnerability-coordination/multiparty/guidelines-v1-1), especially downstream coordination and guiding practices.
 [^cvd-hash]: NIST Computer Security Resource Center, [Hash function](https://csrc.nist.gov/glossary/term/hash_function), definitions of collision resistance and preimage properties.
 [^cvd-timestamp]: OpenTimestamps, [How it works](https://opentimestamps.org/#how-it-works).
+[^cvd-vex]: OASIS, [Common Security Advisory Framework 2.0, VEX profile](https://docs.oasis-open.org/csaf/csaf/v2.0/os/csaf-v2.0-os.html#45-profile-5-vex), 18 November 2022. The product versions and deployment counts in this example are fictional.

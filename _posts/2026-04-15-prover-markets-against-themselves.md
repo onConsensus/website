@@ -14,7 +14,7 @@ license: CC-BY-SA-4.0
 corrections:
   - date: 2026-12-03
     note: "Removed unsupported claims about Q1 2026 prover counts, 60–75% market shares, competitive hardware costs, universal payment rules, and an unavailable appendix. Replaced them with documented protocol examples, explicitly hypothetical calculations, and a method for studying participation and concentration. Boundless is identified as a historical design following its November 2026 retirement announcement. This revision does not report an empirical market-share survey."
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 math: true
 ---
 
@@ -102,7 +102,7 @@ That makes the selected proof format and authorized services material. A
 proof that a marketplace followed its programmed rules does not establish
 that every eligible bidder was considered or that the price was competitive.
 
-These descriptions were reviewed on **3 December 2026**. They describe the
+These descriptions were reviewed on **5 December 2026**. They describe the
 cited documents, not an independent audit of deployed contracts or evidence
 of achieved decentralization. Match contract addresses, software versions,
 configuration, and governance powers to the documents before drawing a
@@ -300,6 +300,42 @@ the inclusion criteria for jobs, and its operator attribution method. A
 dataset of successful settlements should be labeled as such. It may omit
 unserved requests and bids rejected before settlement.
 
+### Count requests and deliveries separately
+
+A detail in the retired Boundless market shows how an apparently reasonable
+query can overcount jobs. The contract interface says that the first
+`ProofDelivered` event for a request coincides with `RequestFulfilled`.
+Further qualifying deliveries for the same request can also emit
+`ProofDelivered`. A delivery may be recorded even when payment requirements
+failed. Payment therefore needs its own settlement evidence.[^market-events]
+
+Consider four hypothetical requests recorded by one requester. Their
+deadlines have all passed. Letters refer to the prover addresses in the
+delivery events, in chain order.
+
+| Request | First delivery | Later delivery |
+| --- | --- | --- |
+| 101 | A | B |
+| 102 | A | — |
+| 103 | B | — |
+| 104 | — | — |
+
+Dividing four deliveries by four requests would report 100% coverage.
+Counting distinct requests with a first delivery gives three out of four,
+or 75%. The choice changes the picture of the suppliers as well. Counting
+all deliveries gives A and B two each. Counting first deliveries gives
+A two of three and B one of three. For those two definitions, the sum of
+squared shares is respectively $$1/2$$ and $$5/9$$. Both calculations
+assume one address per operator and comparable jobs.
+
+To reproduce the distinction for a historical deployment, keep the chain,
+contract, request ID and signed-request digest with each record. Preserve
+block, transaction and log order. Some requests could enter through an
+off-chain order stream. A requester log that includes 104 supplies
+information that a delivery-only query can never recover. Without a
+complete record of submitted requests, report the distinct delivered
+count and leave the overall coverage unknown.[^order-stream]
+
 Complement that dataset with a documented entry experiment. Start with a
 fresh operator, install the published client, obtain permitted inputs, bid,
 complete jobs, and withdraw earned payment. Record steps requiring
@@ -342,7 +378,10 @@ hypothetical calculations.*
 
 [^rollups]: Ethereum developer documentation, [*Zero-knowledge rollups*](https://ethereum.org/en/developers/docs/scaling/zk-rollups/), consulted 3 December 2026. See validity proofs, state transitions, and operator roles.
 [^availability]: Ethereum developer documentation, [*Data availability*](https://ethereum.org/en/developers/docs/data-availability/), consulted 3 December 2026. Source for the distinction between verification and access to underlying data.
-[^boundless-status]: Boundless Foundation, [*ZKC: Introducing Tokenized AI Inference*](https://boundlessfdn.org/blog/zkc-introducing-tokenized-ai-inference/), 3 November 2026, and the [official repository retirement notice](https://github.com/boundless-xyz/boundless/blob/main/README.md), consulted 3 December 2026.
+[^boundless-status]: Boundless Foundation, [*ZKC: Introducing Tokenized AI Inference*](https://boundlessfdn.org/blog/zkc-introducing-tokenized-ai-inference/), 3 November 2026, and the [official repository retirement notice](https://github.com/boundless-xyz/boundless/blob/a5c8617a6dcc2f5da404ade3d742e836c5bb886a/README.md), revision checked 5 December 2026.
 [^boundless-sdk]: Boundless Foundation, [`boundless-market` 2.0.1 SDK source](https://docs.rs/boundless-market/2.0.1/src/boundless_market/contracts/boundless_market.rs.html). See `lock_request`, `Offer::time_at_price`, `Offer::lock_deadline`, and `Offer::deadline`. Historical implementation source, not a claim about an active service.
-[^succinct]: Succinct Labs, [*Succinct Prover Network Protocol Specification*](https://github.com/succinctlabs/network/blob/main/PROTOCOL.md), consulted 3 December 2026. See participants, auction mechanism, executor/verifier roles, and trust-model limitations. This article describes the published specification, not a verified deployment inventory.
-[^succinct-code]: Succinct Labs, [network repository and reference prover](https://github.com/succinctlabs/network), consulted 3 December 2026.
+[^succinct]: Succinct Labs, [*Succinct Prover Network Protocol Specification*](https://github.com/succinctlabs/network/blob/a7453ac604925da2009f9fd8e030a751a6d6f85e/PROTOCOL.md), revision checked 5 December 2026. See participants, auction mechanism, executor/verifier roles, and trust-model limitations. This article describes the published specification, not a verified deployment inventory.
+[^succinct-code]: Succinct Labs, [network repository and reference prover](https://github.com/succinctlabs/network/tree/a7453ac604925da2009f9fd8e030a751a6d6f85e), revision checked 5 December 2026.
+
+[^market-events]: Boundless Foundation, [market contract interface, event declarations](https://github.com/boundless-xyz/boundless/blob/a5c8617a6dcc2f5da404ade3d742e836c5bb886a/contracts/src/IBoundlessMarket.sol#L40-L57) and [fulfillment implementation, payment result and proof delivery](https://github.com/boundless-xyz/boundless/blob/a5c8617a6dcc2f5da404ade3d742e836c5bb886a/contracts/src/BoundlessMarket.sol#L535-L554). The four requests are invented for the calculation.
+[^order-stream]: Boundless Foundation, [off-chain submission client](https://github.com/boundless-xyz/boundless/blob/a5c8617a6dcc2f5da404ade3d742e836c5bb886a/crates/boundless-market/src/order_stream_client.rs) and [versioned SDK event queries](https://docs.rs/boundless-market/2.0.1/src/boundless_market/contracts/boundless_market.rs.html#1523-1533).

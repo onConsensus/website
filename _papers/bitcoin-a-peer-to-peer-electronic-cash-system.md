@@ -6,7 +6,7 @@ venue: "Self-published white paper, bitcoin.org"
 year: 2008
 paper_url: "https://bitcoin.org/bitcoin.pdf"
 annotator: k-arnaud
-annotated: 2026-12-03
+annotated: 2026-12-05
 deck: "Why signatures cannot stop double spending on their own, how computational work orders competing histories, and what confirmations actually establish."
 key_results:
   - "Bitcoin combines transaction validation with a chain-selection rule weighted by computational work."
@@ -15,7 +15,7 @@ key_results:
   - "Incentives encourage participation, but the security model must also consider malicious behavior and network attacks."
 tags: [consensus, bitcoin, proof-of-work, nakamoto, classical]
 math: true
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="bitcoin-a-peer-to-peer-electronic-cash-system" %}
@@ -69,6 +69,14 @@ Assume nodes agree through block H. Two miners independently produce valid child
 The example illustrates an ordinary temporary fork; disagreement near the tip does not alone prove an attack. Transactions found only in Y must be reconsidered against the selected history. A transaction conflicting with one accepted on the stronger branch cannot simply be copied into it.[^blockchain]
 
 Now imagine Bob's payment was in Y and a conflicting spend was in X. Learning that a payment appeared in one valid block was not the same as establishing durable settlement. This is why confirmation depth matters to the interpretation of a payment.
+
+## What a Merkle branch proves about a payment
+
+Block 170 on Bitcoin mainnet is a small test of the simplified payment verification described in section 8. The block contains two transactions. In the usual display order their identifiers start with `b1fea524` (the block reward) and `f4184fc5` (the transfer). A reader who already has the transfer, its position and the header needs just one other 32-byte hash to check inclusion. That hash is the reward transaction's identifier.[^block170]
+
+To reproduce the check, take both full identifiers from the block record. Reverse the bytes of each from display order to Bitcoin's internal order. Concatenate the reward hash first and the transfer hash second, then hash those 64 bytes twice with SHA-256. Reversing the result for display gives a root beginning `7dac2c56` and ending `cb4c10ff`. The full 32 bytes match the root in the block's 80-byte header. Swapping the leaves changes the root. A reader can perform this check without downloading the reward transaction itself.[^merkle]
+
+Now return to Bob's payment on branch Y. Bob could keep a correct proof tying his payment to Y even after his node selected the branch through X. The original header and Merkle branch would still verify together. His confirmation count on the selected chain would have changed. Checking which chain the header belongs to, and independently validating each spend against earlier outputs, are additional steps with different data requirements.[^spv]
 
 ## What confirmations mean
 
@@ -137,3 +145,7 @@ Read the whitepaper's transaction and network sections before its calculations. 
 [^backbone]: Juan Garay, Aggelos Kiayias, and Nikos Leonardos, [*The Bitcoin Backbone Protocol: Analysis and Applications*](https://eprint.iacr.org/2014/765), EUROCRYPT 2015, with later author revisions available through the linked record. Its guarantees apply to the specified analytical model.
 [^selfish]: Ittay Eyal and Emin Gün Sirer, [*Majority Is Not Enough: Bitcoin Mining Is Vulnerable*](https://www.cs.cornell.edu/~ie53/publications/btcProcFC.pdf), Financial Cryptography 2014.
 [^eclipse]: Ethan Heilman, Alison Kendler, Aviv Zohar, and Sharon Goldberg, [*Eclipse Attacks on Bitcoin's Peer-to-Peer Network*](https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/heilman), USENIX Security 2015.
+
+[^block170]: Bitcoin mainnet [block 170](https://blockstream.info/block/00000000d1145790a8694403d4063f323d499e655c83426834d4ce2f8dd4a2ee), January 2009. The [transaction identifiers in block order](https://blockstream.info/api/block/00000000d1145790a8694403d4063f323d499e655c83426834d4ce2f8dd4a2ee/txids) and the [serialized header](https://blockstream.info/api/block/00000000d1145790a8694403d4063f323d499e655c83426834d4ce2f8dd4a2ee/header) supply the inputs for this calculation. Prefixes and suffixes in the text are display abbreviations.
+[^merkle]: Bitcoin developer reference, [Block Headers and Merkle Trees](https://developer.bitcoin.org/reference/block_chain.html#merkle-trees), including internal byte order and the order of transaction hashes.
+[^spv]: Satoshi Nakamoto, [*Bitcoin: A Peer-to-Peer Electronic Cash System*, §8](https://bitcoin.org/bitcoin.pdf#page=5), on linking a payment to a block and the assumptions of simplified verification.

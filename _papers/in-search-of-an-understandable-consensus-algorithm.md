@@ -7,7 +7,7 @@ year: 2014
 paper_url: "https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro"
 pdf_url: "https://raft.github.io/raft.pdf"
 annotator: r-okafor
-annotated: 2026-12-03
+annotated: 2026-12-05
 deck: "A reading guide to replicated logs: how elections preserve committed history, why a majority needs precise rules, and where the application still has work to do."
 key_results:
   - "Raft organizes replicated-log consensus around leader election, log replication, and safety."
@@ -16,7 +16,7 @@ key_results:
   - "A correct consensus implementation still needs durable storage, careful reads, client retry handling, and safe membership changes."
 tags: [consensus, raft, replication, leader-election]
 math: true
-last_modified_at: 2026-12-04
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="in-search-of-an-understandable-consensus-algorithm" %}
@@ -112,7 +112,15 @@ A **snapshot** summarizes an applied prefix so a service need not retain every o
 
 Membership changes also affect which majority counts. The original Raft paper describes **joint consensus**, requiring majorities of both the old and new configurations during the transition.[^paper] Ongaro's later dissertation adds a simpler membership-change treatment; the author's publication notes explicitly distinguish the two.[^publications]
 
-As an exercise, imagine replacing all five members with five empty machines. Counting three members from either group tells you nothing about whether the new group inherited the old log. Safe transition rules must connect the histories as well as the membership lists.
+Suppose the inventory service moves from A/B/C to C/D/E using the original paper's joint-consensus algorithm. During the joint configuration, a decision needs two votes from A/B/C and two from C/D/E. C belongs to both. With an eligible leader, up-to-date logs and reliable delivery among the listed servers, which sets have enough votes?[^joint]
+
+| Servers available | Old votes | New votes | Enough for a joint majority? |
+| --- | ---: | ---: | --- |
+| A, B, C | 3 | 1 | No |
+| B, C, D | 2 | 2 | Yes |
+| A, B, D, E | 2 | 2 | Yes |
+
+Only four of the ten possible three-server sets qualify. They are A/C/D, A/C/E, B/C/D and B/C/E. C matters when exactly three machines are available. With four, A/B/D/E can meet both thresholds while C is offline. This is why a maintenance dashboard for the transition needs to show *which members* acknowledged an entry. A single count of reachable machines would make the first two rows look identical. Once the new-only configuration is committed, C/D/E supply the voting population and two of those three form a majority.[^joint]
 
 ## A snapshot must represent one applied prefix
 
@@ -162,3 +170,5 @@ Read the paper's Figure 2 together with sections 5.2–5.4, then trace a failure
 [^api]: etcd maintainers, [etcd v3.6 API guarantees](https://etcd.io/docs/v3.6/learning/api_guarantees/), consistency modes, watches, and operation-completion semantics; accessed 3 December 2026.
 [^publications]: Diego Ongaro, [publication notes](https://ongardie.net/pubs/), distinguishing the conference paper, extended version, and dissertation.
 [^tuning]: etcd maintainers, [etcd v3.6 tuning guide](https://etcd.io/docs/v3.6/tuning/), time parameters and storage delays; accessed 3 December 2026.
+
+[^joint]: Diego Ongaro and John Ousterhout, [*In Search of an Understandable Consensus Algorithm*, §6 and Figure 11](https://raft.github.io/raft.pdf#page=11). The table applies the separate-majorities rule during the joint configuration. Implementations using a different reconfiguration protocol have different transition rules.

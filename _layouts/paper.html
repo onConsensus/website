@@ -182,6 +182,8 @@ layout: default
     {%- endif -%}
   </section>
 
+  {% include article-corrections.html %}
+
   {%- comment -%}
     Tags. `scripts/build_feeds.rb` mints a /tags/<slug>/ archive only for tags
     that appear on a *post*, and those archives list posts — a paper is not in
