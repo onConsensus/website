@@ -4,10 +4,48 @@ title: 404 — Page not found
 permalink: /404.html
 sitemap: false
 ---
+{%- comment -%}
+  Unavailable state (audit #36, board 3). Every link below points at a
+  route this repository builds; desks come from _data/sections.yml.
+{%- endcomment -%}
+<div class="not-found">
+  <p class="not-found__lede">The page you asked for is not on the wire. It may have moved, or the address may be mistyped.</p>
 
-The page you asked for is not on the wire.
+  <form class="not-found__search" role="search" action="{{ '/search/' | relative_url }}" method="get">
+    <label class="not-found__label" for="not-found-q">Search the archive</label>
+    <input id="not-found-q" name="q" type="search" autocomplete="off" placeholder="Title, term or phrase">
+    <button class="button" type="submit">Search</button>
+  </form>
 
-[Return to the front page →]({{ '/' | relative_url }})
+  <nav class="not-found__routes" aria-label="Ways back in">
+    <h2 class="not-found__heading">Start again</h2>
+    <ul>
+      <li><a href="{{ '/' | relative_url }}">Front page</a></li>
+      <li><a href="{{ '/feed/' | relative_url }}">The feed: every published article</a></li>
+    </ul>
 
-You can also browse [the feed]({{ '/feed/' | relative_url }}) or one of
-the sections from the masthead above.
+    <h2 class="not-found__heading">Desks</h2>
+    <ul>
+      {%- for section in site.data.sections -%}
+        <li><a href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">{{ section.title }}</a></li>
+      {%- endfor -%}
+    </ul>
+
+    <h2 class="not-found__heading">Library</h2>
+    <ul>
+      <li><a href="{{ '/papers/' | relative_url }}">Annotated papers</a></li>
+      <li><a href="{{ '/glossary/' | relative_url }}">Glossary</a></li>
+      <li><a href="{{ '/lists/' | relative_url }}">Reading lists</a></li>
+      <li><a href="{{ '/series/' | relative_url }}">Series</a></li>
+      <li><a href="{{ '/authors/' | relative_url }}">Authors</a></li>
+    </ul>
+
+    <h2 class="not-found__heading">Records</h2>
+    <ul>
+      <li><a href="{{ '/corrections/' | relative_url }}">Corrections</a></li>
+      <li><a href="{{ '/verify/' | relative_url }}">Verify a record</a></li>
+      <li><a href="{{ '/print/' | relative_url }}">Print editions</a></li>
+      <li><a href="{{ '/podcast/' | relative_url }}">Podcast</a></li>
+    </ul>
+  </nav>
+</div>

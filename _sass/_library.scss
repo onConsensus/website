@@ -143,3 +143,45 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+
+// 404: unavailable state with search and recovery links.
+.not-found__lede { font-size: var(--step-1); }
+
+.not-found__search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  align-items: end;
+  margin: var(--space-m) 0;
+
+  input { flex: 1 1 14rem; min-height: 2.75rem; padding: 0 0.6rem; border: var(--rule-hairline); background: var(--paper); color: var(--ink); }
+}
+
+.not-found__label {
+  flex-basis: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+
+.not-found__routes {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: var(--space-2xs) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a { display: inline-block; padding-block: 0.35rem; }
+}
+
+.not-found__heading {
+  margin: var(--space-s) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
