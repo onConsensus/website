@@ -39,6 +39,12 @@ There are three different explanations to keep straight when reconciling these e
 
 This also matters if the catalog has a compact view and a full view. One can display a prefix of a longer identifier and document that choice. Two systems that request different lengths of SHAKE output for the same input will share that prefix by construction. A protocol that needs independent values for two distinct purposes must distinguish those purposes in its inputs. Simply asking for a different length leaves the shorter value wholly predictable from the longer one.
 
+### The file that exactly fills a block
+
+A second input catches an implementation mistake that *abc* cannot. Give SHA3-256 a file of 135 copies of the byte `61`. One byte remains in the 136-byte rate block. FIPS 202 packs the function suffix and final padding into that last byte, `86` in hex. For SHAKE256 the byte is `9f`. Now give each function 136 copies of `61`. The file fills the block exactly, so the entire padding goes into a second block. Its first byte is `06` for SHA3-256 or `1f` for SHAKE256, and its last byte is `80` in both cases.[^fips]
+
+The first eight bytes of the SHA3-256 digest change from `8094bb53c44cfb1e` to `3fc5559f14db8e45`. An archivist can keep these two short input descriptions alongside the three-letter example. Together they check the choice of function, preservation of the file’s exact length, and handling of a full input block. The padding belongs to the hash computation. It never becomes part of the archived file.
+
 ## How long should a fingerprint be?
 
 A collection that controls the format can make a deliberate choice about width. For a *d*-bit idealized output there are 2<sup>d</sup> possible values. Among *n* independently distributed fingerprints there are *n(n−1)/2* pairs that might match. At around 2<sup>d/2</sup> entries the chance of some matching pair becomes appreciable. This is a statement about finding any pair. Someone trying to match a particular preselected fingerprint faces a different problem.[^strength]
