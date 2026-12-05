@@ -21,3 +21,11 @@ exported bundle or a design described in an issue), follow
   `node tests/mobile/check_mobile.js` against a local server).
 - Keep private design or chat URLs out of the repository and PR. Do not merge,
   deploy, or change secrets or repository permissions.
+
+## Recovering an implementation
+
+Read [the recovery and publication steps](CONTRIBUTING.md#when-a-finished-design-cannot-push)
+if an implementation exists in a chat without GitHub writes. Preserve the work
+using the verified transfer. For an active PR, update its assigned branch.
+Before reporting publication, verify the PR URL, head SHA and draft state on
+GitHub. Report missing checks explicitly.
