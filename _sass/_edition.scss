@@ -1,0 +1,369 @@
+// =============================================================================
+// _edition.scss
+// Next-edition layer from the design audit (#36):
+//   1. Front page "reading edition": lead (headline, one deck, art) beside an
+//      editor-curated starting point; phones read lead text, art, start here.
+//   2. Shorter desktop masthead: interior pages get a compact wordmark.
+//   3. Article status cluster: review status beside the byline; a stronger
+//      correction line; the full figure follows the opening paragraphs
+//      (moved in _layouts/post.html).
+// Small red text uses --accent-text (AA on paper-2); rules and fills keep
+// --accent.
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// 1. Start here
+// -----------------------------------------------------------------------------
+
+.start-here {
+  align-self: start;
+  padding: var(--space-m);
+  background: var(--paper-2);
+  border-top: 3px solid var(--accent);
+}
+
+.start-here__kicker,
+.start-here__meta,
+.start-here__time,
+.start-here__held {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.start-here__kicker {
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.start-here__title {
+  margin: var(--space-2xs) 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.15;
+
+  a {
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible { color: var(--accent-text); }
+  }
+}
+
+.start-here__note {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.start-here__list {
+  margin: var(--space-2xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-here__item {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: var(--space-xs) 0;
+  border-top: var(--rule-hairline);
+}
+
+.start-here__num {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--accent-text);
+}
+
+.start-here__link {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible { color: var(--accent-text); }
+}
+
+.start-here__time { white-space: nowrap; }
+
+.start-here__held {
+  padding-top: var(--space-2xs);
+  border-top: 1px dashed var(--rule);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.start-here__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: var(--space-s);
+  padding: var(--space-2xs) var(--space-s);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--accent);
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Front: lead + start here
+// -----------------------------------------------------------------------------
+
+.home__front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-l);
+}
+
+// Phones: the lead reads text first, then its art, then Start here.
+@media (max-width: 47.999em) {
+  .home__front .card--lead {
+    display: flex;
+    flex-direction: column;
+
+    .card__media { order: 2; margin: var(--space-s) 0 0; }
+    .card__body { order: 1; }
+  }
+}
+
+@media (min-width: 64em) {
+  .home__front {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    column-gap: var(--space-xl);
+    align-items: start;
+    padding-top: var(--space-m);
+  }
+
+  // Headline and deck beside a portrait crop of the art.
+  .home__front .card--lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    column-gap: var(--space-l);
+    align-items: start;
+    padding-top: var(--space-m);
+    padding-bottom: var(--space-l);
+
+    .card__media,
+    .card__media--illustration {
+      order: 2;
+      aspect-ratio: 4 / 5;
+      margin: 0;
+    }
+
+    .card__media img { object-position: 50% 70%; }
+
+    .card__body { order: 1; }
+
+    .card__title {
+      font-size: #{"clamp(2.25rem, 1rem + 2.4vw, 3.35rem)"};
+      line-height: 1.04;
+      letter-spacing: -0.012em;
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 2. Desktop masthead height
+// -----------------------------------------------------------------------------
+
+@media (min-width: 48em) {
+  .masthead--home .masthead__wordmark {
+    margin-block: var(--space-xs) var(--space-3xs);
+    font-size: var(--step-6);
+  }
+
+  .masthead:not(.masthead--home) {
+    .masthead__wordmark {
+      margin-block: var(--space-2xs) 0;
+      font-size: var(--step-4);
+    }
+
+    .masthead__tagline { display: none; }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 3. Article status cluster
+// -----------------------------------------------------------------------------
+
+.research-revision--head {
+  margin-block: var(--space-s) 0;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  color: var(--ink);
+
+  strong { color: var(--ink); }
+
+  a {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+  }
+}
+
+// Corrections stay prominent: a red rule above, label set as a tag.
+.article__correction-notice {
+  margin-top: var(--space-s);
+  border-top: var(--rule-accent);
+}
+
+.article__correction-notice-label {
+  color: var(--accent-text);
+}
+
+// The figure now follows the opening paragraphs inside the body.
+.article__body > .article__hero {
+  margin-block: var(--space-l);
+}
+
+// Article opening and contextual sources from the reading board.
+@media screen {
+  .edition-reader {
+    .article__head { margin: 0 0 .6rem; padding: 0; }
+    .article__title { font-size: 56px; font-size: 3.5rem; line-height: 1.06; margin: .45rem 0 .65rem; }
+    .article__deck { font: 400 1.3rem/1.38 var(--font-body); margin: 0 0 .75rem; }
+    .article__meta { display: flex; gap: .2rem .8rem; flex-wrap: wrap; font: .8125rem/1.4 var(--font-mono); margin: .5rem 0; }
+    .article__meta > span { display: inline-flex; gap: .3em; border: 0; padding: 0; margin: 0; }
+    .article__meta > span::after { content: none; }
+    .article__correction-notice { font: 1rem/1.4 var(--font-body); padding: .45rem .65rem; margin: .4rem 0; }
+    .article-contents { margin: .5rem 0 1rem; padding: 0 .75rem; }
+    .article-contents summary { min-height: 44px; padding-block: .7rem; }
+    .article__body { margin-top: 1rem; }
+    .article__body p { hyphens: none; }
+    .article__body h2 { font-size: 2rem; }
+    .article__body h3 { font-size: 1.55rem; }
+    .article__body a.footnote { font-size: .85rem; padding: .12em .35em; color: var(--accent-text); }
+  }
+  .edition-review {
+    background: var(--paper-2);
+    border-left: 3px solid var(--accent);
+    font: 600 1rem/1.35 var(--font-body);
+    summary { cursor: pointer; padding: .5rem .65rem; }
+    .research-revision { font-weight: 400; }
+  }
+  .edition-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1rem;
+    font: .8125rem/1.4 var(--font-mono);
+    > details[open] { width: 100%; }
+    > details > summary { cursor: pointer; padding: .6rem 0; min-height: 44px; }
+  }
+  .edition-note {
+    position: relative;
+    aside { padding: .8rem; background: var(--paper-2); border-top: 2px solid var(--accent); font: 1rem/1.48 var(--font-body); overflow-wrap: anywhere; }
+    aside > strong { font: .85rem var(--font-mono); }
+    aside p { font: inherit; margin: .6rem 0; }
+    aside > a, button { display: block; margin-top: .5rem; }
+    button { padding: .45em; min-height: 44px; background: var(--ink); color: var(--paper); border: 0; cursor: pointer; }
+  }
+  .lead-status { color: var(--accent-text); font: .8125rem/1.45 var(--font-mono); margin: .6rem 0; }
+  .home__front .card--lead .card__deck { font: 1.3rem/1.4 var(--font-body); }
+  .home__front .card--lead .card__media img { width: 100%; height: 100%; object-fit: cover; }
+  .start-here__title { font: 650 1.6rem/1.1 var(--font-display); }
+}
+@media screen and (min-width: 72em) {
+  .reading.edition-reader {
+    max-width: 76rem; padding: 0 1rem;
+    grid-template-columns: minmax(0,1fr) minmax(0,40rem) minmax(0,1fr);
+    gap: 2rem;
+    .reading__body { grid-column: 2; grid-row: 1; }
+    > .article-contents {
+      grid-column: 1; grid-row: 1; align-self: start;
+      position: sticky; top: 1rem;
+      padding: 0 1rem 0 0; margin: 0; border: 0;
+      border-right: var(--rule-hairline); background: transparent; max-height: 85vh; overflow: auto;
+      ol { display: block; columns: auto; }
+      li { margin-block: .65rem; }
+      a { font: 1rem/1.35 var(--font-body); text-decoration: none; }
+      a[aria-current], a:hover { color: var(--accent-text); text-decoration: underline; }
+    }
+    .edition-note aside {
+      position: absolute; left: calc(100% + 1.5rem); top: var(--note-offset,0);
+      width: 12rem;
+    }
+  }
+}
+@media screen and (min-width: 48em) and (max-width: 63.999em) {
+  .home__front .card--lead { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.4rem;
+    .card__media { order: 2; }
+    .card__title { font-size: 2.25rem; }
+  }
+}
+@media screen and (max-width: 47.999em) {
+  .edition-reader {
+    .article__title { font-size: 2.0625rem; }
+    .article__title--long { font-size: 1.8125rem; }
+    .article__deck { font-size: 1.125rem; }
+    .article__body h2 { font-size: 1.625rem; }
+  }
+  .home__masthead { padding-block: .5rem; }
+  .home__masthead .home__tagline { display: none; }
+  .home__front { gap: .6rem; }
+  .home__front .card--lead {
+    .card__title { font: 700 1.95rem/1.07 var(--font-display); }
+    .card__deck { font-size: 1.125rem; }
+    .card__media { aspect-ratio: 2.65; }
+  }
+  .start-here { padding: .9rem; }
+}
+@media print {
+  .edition-note, .edition-tools { display: none; }
+  .edition-review > :not(summary) { display: block; }
+}
+
+// Keep the large name on the front and a small identifying strip on records.
+@media screen and (min-width: 48em) {
+  .masthead .masthead__inner { gap: .4rem; }
+  .masthead--home .masthead__tagline { margin-bottom: .25rem; }
+  .masthead--home .masthead__nav { margin-top: .4rem; }
+  .masthead--interior .masthead__inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 1.5rem;
+  }
+  .masthead.masthead--interior .masthead__wordmark {
+    grid-column: 1; grid-row: 1; text-align: left;
+    font-size: 1.8rem; margin: 0;
+  }
+  .masthead--interior .masthead__dateline {
+    grid-column: 2; grid-row: 1; border: 0;
+  }
+  .masthead--interior .masthead__nav { grid-column: 1 / -1; }
+  .masthead .masthead__library-panel { right: 0; left: auto; }
+}
+@media screen and (min-width: 64em) {
+  .home__front { column-gap: 1.8rem; grid-template-columns: minmax(0,1fr) 19rem; }
+  .home__front .card--lead { grid-template-columns: minmax(0,1.25fr) minmax(0,.85fr); gap: 1.5rem; }
+}
+.verify-records__table code { display: block; max-width: 18ch; overflow-wrap: anywhere; }

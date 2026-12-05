@@ -27,8 +27,15 @@ layout: default
       <p class="section-archive__deck article__deck">{{ section.blurb }}</p>
     {%- endif -%}
     {%- capture _section_feed_base -%}/sections/{{ section_slug }}/{%- endcapture -%}
-    {% include feed-icons.html base=_section_feed_base label=section.title %}
-    {% include podcast-subscribe.html section_slug=section_slug section_title=section.title %}
+    {%- comment -%} Offer the desk podcast only when it carries at least one narrated episode. {%- endcomment -%}
+    {%- assign _section_podcast = nil -%}
+    {%- for post in section_posts -%}
+      {%- if site.data.audio[post.slug] or post.audio_override -%}
+        {%- capture _section_podcast -%}/podcast/{{ section_slug }}.xml{%- endcapture -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {% include feed-icons.html base=_section_feed_base label=section.title podcast=_section_podcast %}
   </header>
 
   {%- if content and content != "" -%}
@@ -38,17 +45,20 @@ layout: default
   {%- endif -%}
 
   {%- if section_posts.size > 0 -%}
-    <div class="section-archive__list card-grid card-grid--3">
+    <div class="section-archive__list feed-archive__rows">
       {%- for post in section_posts -%}
-        {% if forloop.first and section_slug != "dispatches" %}
-          {% include article-card.html post=post variant="lead" %}
-        {% else %}
-          {% include article-card.html post=post variant="standard" %}
-        {% endif %}
+        {% include article-card.html post=post variant="standard" %}
       {%- endfor -%}
     </div>
   {%- else -%}
-    <p class="section-archive__empty"><em>No articles in this section yet.</em></p>
+    <p class="section-archive__empty"><em>No published articles on this desk yet.</em></p>
+  {%- endif -%}
+
+  {%- comment -%} Held work on this desk is counted, never listed here (see /feed/). {%- endcomment -%}
+  {%- assign _desk_all = site.posts | where: "section", section_slug -%}
+  {%- assign _desk_held = _desk_all.size | minus: section_posts.size -%}
+  {%- if _desk_held > 0 -%}
+    <p class="section-archive__held">{{ _desk_held }} further article{% if _desk_held != 1 %}s are{% else %} is{% endif %} held for publication on this desk. <a href="{{ '/feed/' | relative_url }}#feed-held-heading">See held work</a>.</p>
   {%- endif -%}
 
 </section>

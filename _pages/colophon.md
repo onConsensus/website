@@ -143,3 +143,24 @@ The masthead was corrected on 4 December 2026 to identify
 [Guillaume Lauzier](/authors/) as the publication’s sole current editor.
 
 *Set in Source Serif 4 and Newsreader. Built {{ site.time | date: "%-d %B %Y" }}.*
+
+## Print production {#print-production}
+
+The [monthly broadsheet](/print/) groups published articles by month.
+To reproduce an edition in a checkout with Ruby, Bundler and Playwright
+installed, replace `YYYY-MM` with the edition month and run these commands.
+
+```sh
+ruby scripts/build_print.rb
+bundle exec jekyll build
+node scripts/render_print.js YYYY-MM
+```
+
+## Recorded audio editions {#audio-override}
+
+To replace synthetic narration with a recorded edition, add the MP3 to
+the repository and set `audio_override: /audio/<slug>.mp3` in the article's
+frontmatter. The build reads the local file size for podcast enclosures.
+Remote recordings need a stable `Content-Length`; the build cannot probe
+arbitrary remote files, so those enclosures currently have a zero length
+and some podcast clients may skip them.

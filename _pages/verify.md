@@ -12,6 +12,15 @@ records support specific checks about files and their provenance. They do
 not establish that an article's factual claims are true or that a method is
 correct. Read the status attached to each record before relying on it.
 
+## Records on file {#records}
+
+Each published article's current source digest and proof status. The
+digest identifies the complete Markdown source, including its frontmatter.
+The source link points to the build revision when available, or to the default
+branch otherwise. Hash the linked file and compare its digest with the record. The full method is under [Timestamps](#timestamps) below.
+
+{% include verify-records.html %}
+
 ----
 
 ## Timestamps {#timestamps}

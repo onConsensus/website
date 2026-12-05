@@ -44,7 +44,11 @@ layout: default
 {%- else -%}
 <section class="axis-archive container container--wide">
   <header class="axis-archive__head">
-    <p class="axis-archive__kicker">{{ page.axis | capitalize }}</p>
+    {%- if page.axis == "glossary" -%}
+      <p class="axis-archive__kicker"><a class="axis-archive__return" href="{{ '/glossary/' | relative_url }}">← Glossary A–Z</a></p>
+    {%- else -%}
+      <p class="axis-archive__kicker">{{ page.axis | capitalize }}</p>
+    {%- endif -%}
     <h1 class="axis-archive__title article__title">{{ axis_label }}</h1>
     {%- if axis_blurb -%}
       <p class="axis-archive__deck article__deck">{{ axis_blurb }}</p>
@@ -62,14 +66,42 @@ layout: default
     </div>
   {%- endif -%}
 
+  {%- comment -%}
+    Related terms (glossary only): other glossary terms marked up with
+    <dfn data-term> in the same published articles. Derived from the
+    articles themselves; nothing is curated by hand here.
+  {%- endcomment -%}
+  {%- if page.axis == "glossary" and axis_posts.size > 0 -%}
+    {%- capture _related_html -%}
+      {%- assign _terms = site.data.glossary | sort -%}
+      {%- for pair in _terms -%}
+        {%- if pair[0] == page.axis_value -%}{%- continue -%}{%- endif -%}
+        {%- capture _needle -%}data-term="{{ pair[0] }}"{%- endcapture -%}
+        {%- for post in axis_posts -%}
+          {%- if post.content contains _needle -%}
+            <li><a href="{{ '/glossary/' | append: pair[0] | append: '/' | relative_url }}">{{ pair[1].display | default: pair[0] }}</a></li>
+            {%- break -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- assign _related_html = _related_html | strip -%}
+    {%- if _related_html != "" -%}
+      <nav class="axis-archive__related" aria-label="Related terms">
+        <h2 class="axis-archive__related-heading">Used alongside</h2>
+        <ul class="axis-archive__related-list">{{ _related_html }}</ul>
+      </nav>
+    {%- endif -%}
+  {%- endif -%}
+
   {%- if axis_posts.size > 0 -%}
-    <div class="axis-archive__list card-grid card-grid--3">
+    <div class="axis-archive__list feed-archive__rows">
       {%- for post in axis_posts -%}
         {% include article-card.html post=post variant="standard" %}
       {%- endfor -%}
     </div>
   {%- else -%}
-    <p class="axis-archive__empty"><em>No articles tagged here yet.</em></p>
+    <p class="axis-archive__empty"><em>{% if page.axis == "glossary" %}No published article uses this term yet.{% else %}No published articles carry this tag yet.{% endif %}</em></p>
   {%- endif -%}
 </section>
 {%- endif -%}

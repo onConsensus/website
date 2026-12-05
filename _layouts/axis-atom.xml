@@ -40,8 +40,8 @@ sitemap: false
     {%- for tag in post.tags -%}
     <category term="{{ tag | xml_escape }}" scheme="{{ '/tags/' | absolute_url }}"/>
     {%- endfor -%}
-    {%- if post.subtitle -%}<summary type="text">{{ post.subtitle | strip_newlines | xml_escape }}</summary>
-    {%- elsif post.excerpt -%}<summary type="text">{{ post.excerpt | strip_html | strip_newlines | xml_escape }}</summary>{%- endif -%}
+    {%- if post.subtitle -%}<summary type="text">{{ post.subtitle | normalize_whitespace | xml_escape }}</summary>
+    {%- elsif post.excerpt -%}<summary type="text">{{ post.excerpt | strip_html | normalize_whitespace | xml_escape }}</summary>{%- endif -%}
     <rights>{{ post.license | default: site.license.content | xml_escape }}</rights>
     <content type="html" xml:base="{{ post.url | absolute_url }}"><![CDATA[{{ post.content }}]]></content>
   </entry>

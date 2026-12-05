@@ -41,7 +41,7 @@ sitemap: true
           {%- if section.blurb -%}
             <p class="tag-index__desc">{{ section.blurb }}</p>
           {%- endif -%}
-          {% include feed-icons.html base=section_url label=section.title %}
+          {% include feed-icons.html base=section_url label=section.title inline=true %}
         </li>
       {%- endfor -%}
     </ul>

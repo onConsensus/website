@@ -25,8 +25,8 @@
 {%- endcapture -%}
 {%- if _article_toc_count >= 3 -%}
   <nav class="article-contents" aria-label="On this page">
-    <details class="article-contents__details" open>
-      <summary>On this page</summary>
+    <details class="article-contents__details"{% unless include.compact %} open{% endunless %}>
+      <summary>{% if include.compact %}Contents · {{ _article_toc_count }} sections{% else %}On this page{% endif %}</summary>
       <ol class="article-contents__list">{{ _article_toc_links }}</ol>
     </details>
   </nav>

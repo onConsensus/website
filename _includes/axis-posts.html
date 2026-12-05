@@ -31,13 +31,13 @@
   {%- assign axis_posts = visible_posts | where: "author", _axis_value -%}
   {%- assign _author = site.authors | where: "slug", _axis_value | first -%}
   {%- assign axis_label = _author.name | default: _axis_value -%}
-  {%- assign axis_blurb = _author.bio | strip_newlines -%}
+  {%- assign axis_blurb = _author.bio | normalize_whitespace -%}
 
 {%- elsif _axis == "series" -%}
   {%- assign axis_posts = visible_posts | where: "series", _axis_value -%}
   {%- assign _series = site.series | where: "slug", _axis_value | first -%}
   {%- assign axis_label = _series.title | default: _axis_value -%}
-  {%- assign axis_blurb = _series.description | strip_newlines -%}
+  {%- assign axis_blurb = _series.description | normalize_whitespace -%}
 
 {%- elsif _axis == "tag" -%}
   {%- assign _tag_matches = "" | split: "" -%}
@@ -61,7 +61,7 @@
   {%- endfor -%}
   {%- assign axis_posts = _glossary_matches -%}
   {%- assign axis_label = _glossary_entry.display | default: _axis_value -%}
-  {%- assign axis_blurb = _glossary_entry.definition | strip_newlines -%}
+  {%- assign axis_blurb = _glossary_entry.definition | normalize_whitespace -%}
 
 {%- elsif _axis == "list" -%}
   {%- assign _list = site.lists | where: "slug", _axis_value | first -%}
@@ -77,7 +77,7 @@
   {%- endif -%}
   {%- assign axis_posts = _list_matches -%}
   {%- assign axis_label = _list.title | default: _axis_value -%}
-  {%- assign axis_blurb = _list.description | strip_newlines -%}
+  {%- assign axis_blurb = _list.description | normalize_whitespace -%}
 
 {%- else -%}
   {%- assign axis_posts = visible_posts -%}

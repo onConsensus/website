@@ -299,3 +299,98 @@
     update();
   }
 })();
+
+// Move the same contents disclosure between the text and the left margin.
+(function () {
+  var frame = document.querySelector('.edition-reader');
+  if (!frame) return;
+  var nav = frame.querySelector('.reading__body > .article-contents');
+  if (nav) {
+    var spot = document.createComment('contents');
+    nav.before(spot);
+    var desktop = matchMedia('(min-width: 72em)');
+    function position() {
+      if (desktop.matches) frame.prepend(nav);
+      else spot.after(nav);
+      nav.querySelector('details').open = desktop.matches;
+    }
+    desktop.addEventListener('change', position);
+    position();
+    var sections = Array.from(nav.querySelectorAll('a')).map(function (a) {
+      return [a, document.getElementById(decodeURIComponent(a.hash.slice(1)))];
+    });
+    var pending = false;
+    function locate() {
+      pending = false;
+      var current;
+      sections.forEach(function (pair) {
+        if (pair[1] && pair[1].getBoundingClientRect().top < 150) current = pair[0];
+      });
+      sections.forEach(function (pair) {
+        if (pair[0] === current) pair[0].setAttribute('aria-current', 'location');
+        else pair[0].removeAttribute('aria-current');
+      });
+    }
+    locate();
+    window.addEventListener('scroll', function () {
+      if (!pending) { pending = true; requestAnimationFrame(locate); }
+    }, {passive: true});
+  }
+
+  // Enhance ordinary citation links with a contextual note. Modified clicks,
+  // direct fragments and the authoritative list keep native link behaviour.
+  var active, panel, origin;
+  function close(restore) {
+    if (!panel) return;
+    panel.remove();
+    active.removeAttribute('aria-expanded');
+    if (restore) active.focus();
+    panel = null;
+  }
+  frame.addEventListener('click', function (event) {
+    var a = event.target.closest('a.footnote[href^="#"],a[role="doc-noteref"][href^="#"]');
+    if (!a || event.defaultPrevented || event.button || event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+    var target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    var body = a.closest('.article__body');
+    if (!target || !target.closest('.footnotes') || !body || a.closest('.edition-note')) return;
+    event.preventDefault();
+    if (active === a && panel) { close(true); return; }
+    close(false);
+    active = a;
+    origin = a;
+    while (origin.parentElement !== body) origin = origin.parentElement;
+    var copy = target.cloneNode(true);
+    copy.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+    copy.querySelectorAll('.reversefootnote,[role="doc-backlink"]').forEach(function (n) { n.remove(); });
+    panel = document.createElement('div');
+    panel.className = 'edition-note';
+    var note = document.createElement('aside');
+    note.tabIndex = -1;
+    var label = document.createElement('strong');
+    label.textContent = 'Source ' + a.textContent;
+    note.setAttribute('aria-label', label.textContent);
+    var full = document.createElement('a');
+    full.href = a.hash;
+    full.textContent = 'View in sources';
+    full.onclick = function () {
+      var parent = target.closest('details');
+      if (parent) parent.open = true;
+    };
+    var back = document.createElement('button');
+    back.type = 'button';
+    back.textContent = 'Back to the sentence';
+    back.onclick = function () { close(true); };
+    note.append(label, ...copy.childNodes, full, back);
+    note.onkeydown = function (e) { if (e.key === 'Escape') close(true); };
+    panel.append(note);
+    origin.after(panel);
+    align();
+    a.setAttribute('aria-expanded','true');
+    note.focus();
+  });
+  function align() {
+    if (panel) panel.style.setProperty('--note-offset', (active.getBoundingClientRect().top - panel.getBoundingClientRect().top)+'px');
+  }
+  window.addEventListener('resize', align);
+  window.addEventListener('hashchange', function () { close(false); });
+})();

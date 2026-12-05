@@ -132,7 +132,10 @@ write_if_changed(
        description: 'Audio editions of every On Consensus article. Synthetic narration unless marked otherwise.')
 )
 
-# Human-readable /podcast/ index linking every feed URL.
+# Human-readable /podcast/ index linking every feed URL. Reader copy only
+# (audit #36, board 3): episode counts come from published posts with
+# narration, and a feed with no episodes shows an unavailable state
+# instead of a link a podcast app would find empty.
 listing = +<<~HTML
   ---
   layout: page
@@ -140,27 +143,42 @@ listing = +<<~HTML
   permalink: /podcast/
   sitemap: true
   ---
+  {% include visible-posts.html %}
+  {%- assign _narrated = 0 -%}
+  {%- for p in visible_posts -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _narrated = _narrated | plus: 1 -%}{%- endif -%}{%- endfor -%}
 
   <p class="article__deck">
-    Every On Consensus article ships with a build-time narration. Subscribe in
-    any podcast client by pasting one of the feed URLs below. Authors may
-    replace the synthetic narration with a hand-recorded edition by setting
-    <code>audio_override:</code> in the article's frontmatter.
+    Listen to On Consensus articles as audio. Copy a feed link below and
+    paste it into any podcast app that accepts a feed URL. Narration is
+    synthetic unless an episode says otherwise.
   </p>
 
-  <h2>Combined feed</h2>
+  <h2>Everything</h2>
   <ul class="podcast-feeds">
     <li>
-      <a href="/podcast.xml" type="application/rss+xml" rel="alternate">/podcast.xml</a>
-      &mdash; everything On Consensus publishes.
+      {%- if _narrated > 0 -%}
+        <a href="{{ '/podcast.xml' | relative_url }}" type="application/rss+xml" rel="alternate">All episodes</a>
+        &mdash; {{ _narrated }} episode{% if _narrated != 1 %}s{% endif %} from every desk.
+      {%- else -%}
+        <span class="podcast-feeds__unavailable">No episodes yet.</span> The feed opens with the first narrated article.
+      {%- endif -%}
     </li>
   </ul>
 
-  <h2>Per-section feeds</h2>
+  <h2>By desk</h2>
   <ul class="podcast-feeds">
 HTML
 SECTIONS.each do |s|
-  listing << "    <li><a href=\"/podcast/#{s['slug']}.xml\" type=\"application/rss+xml\" rel=\"alternate\">/podcast/#{s['slug']}.xml</a> &mdash; <strong>#{s['title']}.</strong> #{s['blurb']}</li>\n"
+  listing << <<~ITEM.gsub(/^/, '    ')
+    {%- assign _n = 0 -%}
+    {%- for p in visible_posts -%}{%- if p.section == "#{s['slug']}" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
+    <li>
+      <strong>#{s['title']}.</strong> #{s['blurb']}
+      {%- if _n > 0 %} <a href="{{ '/podcast/#{s['slug']}.xml' | relative_url }}" type="application/rss+xml" rel="alternate">#{s['title']} feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
+      {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
+      {%- endif %}
+    </li>
+  ITEM
 end
 listing << "  </ul>\n"
 

@@ -12,7 +12,7 @@
 {%- assign is_home = false -%}
 {%- if page.layout == 'home' or page.url == '/' -%}{%- assign is_home = true -%}{%- endif -%}
 
-<header class="masthead page__masthead{% if is_home %} masthead--home{% endif %}" role="banner" data-masthead>
+<header class="masthead page__masthead{% if is_home %} masthead--home{% else %} masthead--interior{% endif %}" role="banner" data-masthead>
 
   {%- comment -%}
     Phone bar (< 48em). A 56px sticky row: Menu, wordmark, Search. The
@@ -73,10 +73,10 @@
     {%- endif -%}
 
     {%- comment -%}
-      Section nav. The six desks come from `_data/sections.yml`; Papers and
-      Glossary are appended after them.
+      Section nav. The six desks come from `_data/sections.yml`; a Library
+      disclosure (papers, glossary, lists, series, authors) follows them.
 
-      Those two are standing *reference* surfaces, not desks: nothing is
+      Those are standing *reference* surfaces, not desks: nothing is
       filed to them, they have no editor, and no post carries
       `section: papers`. They sit in the same bar because that is where a
       reader looks for them, but they are deliberately outside the
@@ -96,22 +96,28 @@
           </li>
         {%- endfor -%}
         {%- comment -%}
-          `page.url contains` rather than `==` so a paper or glossary entry
-          keeps its parent lit, not just the index itself.
+          Library: one disclosure for the standing reference surfaces
+          (audit #36, board 1/3). A native <details>, so it opens from the
+          keyboard and without JavaScript. `page.url contains` keeps it lit on
+          a paper, term, list, series or author page, not just the indexes.
         {%- endcomment -%}
+        {%- assign in_library = false -%}
+        {%- if page.url contains '/papers/' or page.url contains '/glossary/' or page.url contains '/lists/' or page.url contains '/series/' or page.url contains '/authors/' -%}
+          {%- assign in_library = true -%}
+        {%- endif -%}
         <li class="masthead__nav-item masthead__nav-item--reference">
-          <a class="masthead__nav-link"
-             href="{{ '/papers/' | relative_url }}"
-             {% if page.url contains '/papers/' %}aria-current="page"{% endif %}>
-            Papers
-          </a>
-        </li>
-        <li class="masthead__nav-item masthead__nav-item--reference">
-          <a class="masthead__nav-link"
-             href="{{ '/glossary/' | relative_url }}"
-             {% if page.url contains '/glossary/' %}aria-current="page"{% endif %}>
-            Glossary
-          </a>
+          <details class="masthead__library">
+            <summary class="masthead__nav-link masthead__library-summary"{% if in_library %} data-current{% endif %}>
+              Library{% if in_library %}<span class="visually-hidden"> (current section)</span>{% endif %}
+            </summary>
+            <ul class="masthead__library-panel">
+              <li><a href="{{ '/papers/' | relative_url }}"{% if page.url contains '/papers/' %} aria-current="page"{% endif %}>Annotated papers</a></li>
+              <li><a href="{{ '/glossary/' | relative_url }}"{% if page.url contains '/glossary/' %} aria-current="page"{% endif %}>Glossary</a></li>
+              <li><a href="{{ '/lists/' | relative_url }}"{% if page.url contains '/lists/' %} aria-current="page"{% endif %}>Reading lists</a></li>
+              <li><a href="{{ '/series/' | relative_url }}"{% if page.url contains '/series/' %} aria-current="page"{% endif %}>Series</a></li>
+              <li><a href="{{ '/authors/' | relative_url }}"{% if page.url contains '/authors/' %} aria-current="page"{% endif %}>Authors</a></li>
+            </ul>
+          </details>
         </li>
       </ul>
 

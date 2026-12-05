@@ -89,11 +89,11 @@ sitemap: false
         {%- if author -%}<dc:creator>{{ author.name | xml_escape }}</dc:creator>{%- endif -%}
         {%- if post_section -%}<category>{{ post_section.title | xml_escape }}</category>{%- endif -%}
         {%- if post.subtitle -%}
-          <description>{{ post.subtitle | strip_html | strip_newlines | xml_escape }}</description>
-          <itunes:subtitle>{{ post.subtitle | strip_html | strip_newlines | xml_escape }}</itunes:subtitle>
+          <description>{{ post.subtitle | strip_html | normalize_whitespace | xml_escape }}</description>
+          <itunes:subtitle>{{ post.subtitle | strip_html | normalize_whitespace | xml_escape }}</itunes:subtitle>
         {%- elsif post.excerpt -%}
-          <description>{{ post.excerpt | strip_html | strip_newlines | xml_escape }}</description>
-          <itunes:subtitle>{{ post.excerpt | strip_html | strip_newlines | xml_escape }}</itunes:subtitle>
+          <description>{{ post.excerpt | strip_html | normalize_whitespace | xml_escape }}</description>
+          <itunes:subtitle>{{ post.excerpt | strip_html | normalize_whitespace | xml_escape }}</itunes:subtitle>
         {%- endif -%}
         {%- if author -%}<itunes:author>{{ author.name | xml_escape }}</itunes:author>{%- endif -%}
         {%- if _audio_dur -%}<itunes:duration>{{ _audio_dur }}</itunes:duration>{%- endif -%}

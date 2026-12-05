@@ -8,7 +8,8 @@
  *    contenteditable is focused, while a modifier key is held, and inside
  *    composition events (so it never eats CJK IME input).
  *
- * 2. On /search/ only:  fetch /search.json once, build a Lunr index, and
+ * 2. On /search/ only:  fetch /search.json once (articles, papers and
+ *    glossary terms), build a Lunr index, and
  *    render results live as the user types (debounced). If the URL already
  *    carries `?q=…` (because the masthead form just submitted), pre-run that
  *    query so the page lands with results already on screen.
@@ -164,7 +165,8 @@
           'Read section: ' + escapeHtml(match.title) + '</a>';
       }
     }
-    var kind = doc.type === 'paper' ? 'Annotated paper' : doc.section;
+    var kind = doc.type === 'paper' ? 'Annotated paper' :
+               doc.type === 'glossary' ? 'Glossary term' : doc.section;
     var byline = doc.type === 'paper' && doc.paper_authors ? doc.paper_authors : doc.author;
     return '<li class="search__hit' + (doc.thumbnail ? ' search__hit--thumb' : '') + '">' +
         '<a class="search__hit-link" href="' + escapeHtml(doc.url) + '">' +
@@ -207,10 +209,24 @@
         hits = [];
       }
     }
-    var resolved = [];
+    // Exact matches first: a record whose title, tags or text contains the
+    // query verbatim (case-insensitive) outranks a stemmed Lunr hit, so
+    // "BN254" or "Paxos" lands on the term and the papers that name it.
+    var needle = query.toLowerCase();
+    var titled = [], exactMatches = [], seen = Object.create(null);
+    for (var k = 0; k < order.length; k++) {
+      var d = order[k];
+      if (String(d.title || '').toLowerCase().indexOf(needle) !== -1) {
+        titled.push(d);
+      } else if (haystack(d).indexOf(needle) !== -1) {
+        exactMatches.push(d);
+      }
+    }
+    var resolved = titled.concat(exactMatches);
+    for (var r = 0; r < resolved.length; r++) seen[resolved[r].url] = true;
     for (var i = 0; i < hits.length; i++) {
       var doc = docs[hits[i].ref];
-      if (doc) resolved.push(doc);
+      if (doc && !seen[doc.url]) { resolved.push(doc); seen[doc.url] = true; }
     }
     // A named definition or algorithm should precede readings that mention it.
     var exact = query.toLowerCase();
@@ -228,6 +244,17 @@
     }
     // Stable sort keeps Lunr's relevance order within each priority.
     return resolved.sort(function (a, b) { return priority(b) - priority(a); });
+  }
+
+  function haystack(doc) {
+    if (doc._hay == null) {
+      doc._hay = [doc.title, (doc.tags || []).join(' '), doc.author,
+                  doc.paper_authors, doc.excerpt, doc.body, doc.label,
+                  (doc.aliases || []).join(' '), doc.keywords,
+                  (doc.sections || []).map(function (section) { return section.title; }).join(' ')]
+        .join(' ').toLowerCase();
+    }
+    return doc._hay;
   }
 
   function run() {
@@ -257,7 +284,7 @@
     if (!query && !filter) {
       resultsEl.innerHTML = '';
       if (emptyEl) emptyEl.hidden = true;
-      setStatus('Indexed ' + order.length + ' readings and definitions. Type to search, or pick a filter to browse.');
+      setStatus('Indexed ' + order.length + ' articles, papers and glossary terms. Type to search, or pick a filter to browse.');
       return;
     }
 
@@ -302,6 +329,7 @@
       this.field('headings', { boost: 4 });
       this.field('keywords', { boost: 3 });
       this.field('excerpt');
+      this.field('body');
       // Keep the original casing/diacritics in the documents we hand back to
       // the renderer — Lunr only sees the tokenised form.
       this.metadataWhitelist = [];
@@ -320,7 +348,8 @@
           names:   [r.label || ''].concat(r.aliases || []).join(' '),
           headings: (r.sections || []).map(function (section) { return section.title; }).join(' '),
           keywords: r.keywords || '',
-          excerpt: r.excerpt || ''
+          excerpt: r.excerpt || '',
+          body:    r.body    || ''
         });
       }
     });

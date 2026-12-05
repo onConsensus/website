@@ -1,7 +1,7 @@
 {%- assign revision_slug = include.slug | default: page.slug -%}
 {%- assign revision = site.data.research_revisions[revision_slug] -%}
 {%- if revision -%}
-<aside class="research-revision" role="note" aria-label="Research revision status">
+<aside class="research-revision{% if include.placement %} research-revision--{{ include.placement }}{% endif %}" role="note" aria-label="Research revision status">
   <p><strong>AI-assisted research draft · <time datetime="{{ revision.date }}">{{ revision.date | date: "%-d %B %Y" }}</time></strong></p>
   {%- if revision.kind == 'background' -%}
   <p>This background guide is separate from the sealed article. It does not change its source, verify its reporting, or form part of its cryptographic seal.</p>
