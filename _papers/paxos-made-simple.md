@@ -63,11 +63,11 @@ Use three acceptors, A, B, and C. A quorum contains two. For one slot, let `blue
 | Proposal 7 is accepted | `(7, blue)` | `(7, blue)` | No accepted proposal |
 | A becomes unreachable | Unreachable | `(7, blue)` | No accepted proposal |
 | Proposal 8 prepares with B and C | — | Reports `(7, blue)` | Reports none |
-| Proposal 8 sends its value | — | Must receive `blue` | Must receive `blue` |
+| Proposer sends phase 2 requests for ballot 8 | — | Sent `(8, blue)` | Sent `(8, blue)` |
 
 At the first step, two acceptors have accepted the same proposal, so `blue` is chosen. The proposer might crash before telling a learner. That changes who knows the answer, not whether a decision occurred.
 
-A replacement contacting B and C cannot choose `red` merely because C has no record. B supplies evidence of `blue`, and the highest accepted proposal reported by this quorum is 7. Proposal 8 therefore carries `blue`.
+A replacement contacting B and C cannot choose `red` merely because C has no record. B supplies evidence of `blue`, and the highest accepted proposal reported by this quorum is 7. Proposal 8 therefore carries `blue`. Sending the requests does not guarantee that either one arrives.
 
 To check the arithmetic yourself, list the possible majorities: `{A,B}`, `{A,C}`, and `{B,C}`. Every pair overlaps. Then ask what would happen if the shared acceptor could forget its history or report a fabricated value. The overlap would still exist, but its protective purpose would disappear. This is why quorum intersection, durable protocol state, and the proposal rules belong in one argument.
 
