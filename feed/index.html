@@ -7,6 +7,18 @@ sitemap: true
 ---
 
 {%- assign posts = paginator.posts | default: site.posts -%}
+{%- comment -%}
+  Public rows and held entries are kept apart (audit #36, board 3). The
+  paginator pages over site.posts, so a held (embargoed) post is skipped
+  in the rows and listed once, on page 1, in the held preview below. That
+  preview shows only what the seal page at its URL already shows: desk,
+  title and when it opens. No excerpt, deck or image.
+{%- endcomment -%}
+{% include visible-posts.html %}
+{%- assign held_posts = "" | split: "" -%}
+{%- for p in site.posts -%}
+  {%- unless visible_slugs contains p.slug -%}{%- assign held_posts = held_posts | push: p -%}{%- endunless -%}
+{%- endfor -%}
 {%- assign total_pages = paginator.total_pages | default: 1 -%}
 {%- assign current_page = paginator.page | default: 1 -%}
 
@@ -21,10 +33,13 @@ sitemap: true
     {%- if total_pages > 1 -%}
       <p class="feed-archive__page" aria-live="polite">
         Page {{ current_page }} of {{ total_pages }}
-        · {{ paginator.total_posts }} article{% if paginator.total_posts != 1 %}s{% endif %}
+        · {{ visible_posts.size }} published article{% if visible_posts.size != 1 %}s{% endif %}
+        {%- if held_posts.size > 0 %} · {{ held_posts.size }} held{% endif -%}
       </p>
     {%- else -%}
-      <p class="feed-archive__page">{{ posts.size }} article{% if posts.size != 1 %}s{% endif %}</p>
+      <p class="feed-archive__page">{{ visible_posts.size }} published article{% if visible_posts.size != 1 %}s{% endif %}
+        {%- if held_posts.size > 0 %} · {{ held_posts.size }} held{% endif -%}
+      </p>
     {%- endif -%}
     {%- comment -%}
       Off-platform reach. Audio editions ship via per-section + combined
@@ -37,14 +52,37 @@ sitemap: true
     </p>
   </header>
 
-  {%- if posts and posts.size > 0 -%}
-    <div class="feed-archive__list card-grid card-grid--3">
-      {%- for post in posts -%}
+  {%- assign page_public = posts | where_exp: "p", "visible_slugs contains p.slug" -%}
+  {%- if page_public.size > 0 -%}
+    <div class="feed-archive__list feed-archive__rows">
+      {%- for post in page_public -%}
         {% include article-card.html post=post variant="standard" %}
       {%- endfor -%}
     </div>
   {%- else -%}
     <p class="feed-archive__empty"><em>No articles published yet.</em></p>
+  {%- endif -%}
+
+  {%- assign _feed_page = paginator.page | default: 1 -%}
+  {%- if held_posts.size > 0 and _feed_page == 1 -%}
+    <section class="feed-archive__held" aria-labelledby="feed-held-heading">
+      <h2 class="feed-archive__held-heading" id="feed-held-heading">Held for publication</h2>
+      <p class="feed-archive__held-note">Sealed before publication. Each link opens the public seal record; the text appears when every gate has passed.</p>
+      <ul class="feed-archive__held-list">
+        {%- for post in held_posts -%}
+          {%- assign held_section = site.data.sections | where: "slug", post.section | first -%}
+          <li class="feed-archive__held-item">
+            {%- if held_section -%}<span class="feed-archive__held-desk">{{ held_section.title }}</span>{%- endif -%}
+            <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+            {%- if post.embargo_until -%}
+              <span class="feed-archive__held-when">Opens <time datetime="{{ post.embargo_until | date_to_xmlschema }}">{{ post.embargo_until | date: "%-d %B %Y" }}</time></span>
+            {%- elsif post.embargo_block -%}
+              <span class="feed-archive__held-when">Opens at Bitcoin block {{ post.embargo_block }}</span>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    </section>
   {%- endif -%}
 
   {%- if total_pages > 1 -%}
