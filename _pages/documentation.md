@@ -853,3 +853,23 @@ The reputation of the writer will be based on historical performance metrics and
 <p>
         <code>Total Score = 0.20 * Score<sub>RV</sub> + 0.15 * Score<sub>NV</sub> + 0.15 * Score<sub>GL</sub> + 0.15 * Score<sub>TS</sub> + 0.15 * Score<sub>QR</sub> + 0.10 * Score<sub>OC</sub> + 0.05 * Score<sub>NA</sub> + 0.05 * Score<sub>VS</sub></code>
 </p>
+
+## Audio editions and `audio_override` {#audio-override}
+
+Every published article gets a build-time text-to-speech narration
+linked from a player at the top of the post and shipped as an episode
+in the [combined and per-section podcast feeds](/podcast/). To replace
+the synthetic narration with a hand-recorded edition, drop the file
+into the repo (e.g. `/audio/<slug>.mp3`) and add `audio_override:` to
+the article's frontmatter pointing at that path.
+
+Two rules to keep podcast clients happy:
+
+- **Prefer in-repo files.** When `audio_override:` starts with `/`
+  the build pipeline resolves the byte size and emits a correct
+  `<enclosure length>` in the RSS. Apple Podcasts and several
+  aggregators silently drop items whose enclosure length is zero.
+- **If you must host remotely**, use a server that returns a stable
+  `Content-Length`. The build cannot probe arbitrary URLs at
+  generation time, so remote overrides currently ship with
+  `length="0"` and are best-effort only.
