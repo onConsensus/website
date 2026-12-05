@@ -7,7 +7,7 @@ year: 1999
 paper_url: "https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf"
 pdf_url: "https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf"
 annotator: m-vellum
-annotated: 2026-12-03
+annotated: 2026-12-05
 deck: "A guide to agreement when replicas can lie: authenticated messages, quorum evidence, and preserving history across leadership changes."
 key_results:
   - "The standard configuration uses $$3f+1$$ replicas to tolerate up to $$f$$ Byzantine faults under its stated model."
@@ -16,7 +16,7 @@ key_results:
   - "The paper demonstrates a working replicated service; its performance measurements describe that experiment, not a universal overhead."
 tags: [consensus, bft, byzantine, replication, classical]
 math: true
-last_modified_at: 2026-12-03
+last_modified_at: 2026-12-05
 ---
 
 {% include research-revision.html slug="practical-byzantine-fault-tolerance" %}
@@ -87,6 +87,17 @@ Restored communication and an effective view-change mechanism can permit progres
 
 Exchanging prepare and commit messages among replicas creates substantial communication as the group grows. Later protocols reconsider both the normal path and leadership replacement. HotStuff, for example, targets linear communication and responsiveness after the network becomes synchronous, using a different structure for quorum evidence and view changes.[^hotstuff] That is a specific design comparison, not a claim that every later BFT protocol is interchangeable.
 
+### How can one benchmark show both 3% and 26% overhead?
+
+Castro and Liskov timed the Andrew file-system benchmark, a five-phase workload that includes copying a source tree and compiling it. The same replicated file system, BFS-strict, completed the workload in a mean of 64.48 seconds. Tables 2 and 3 of the paper compare that one result to two different baselines. Each mean covers ten runs.[^andrew]
+
+| Baseline | Mean elapsed time | Extra time for BFS-strict |
+| --- | ---: | ---: |
+| Digital Unix NFS V2 (NFS-std) | 62.52 seconds | 1.96 seconds, or 3.1% |
+| Authors' file system with replication disabled (BFS-nr) | 51.07 seconds | 13.41 seconds, or 26.3% |
+
+A team deciding whether it could replace the existing NFS server would care about the first comparison. A team investigating the cost within the authors' implementation would start with the second and examine the durability contract. BFS-nr could reply before its modified state reached disk. Its lower time came with a weaker acknowledgment. Neither comparison measured a view change or state transfer. Quoting the runtime with its baseline and workload makes the original result usable for both decisions.[^andrew]
+
 For system design, list authentication, state transfer, recovery, and client behavior alongside application execution and network placement before drawing conclusions from a historical benchmark. PBFT protects agreement within an authenticated group. It does not itself provide open membership or a governance process for replacing operators. Those are additional design questions; calling a system “BFT” does not answer them.
 
 ## Check your understanding
@@ -107,3 +118,5 @@ Read sections 2–3 of the original paper before section 4's protocol. Draw the 
 [^partial]: Cynthia Dwork, Nancy Lynch, and Larry Stockmeyer, [*Consensus in the Presence of Partial Synchrony*](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf), 1988. The timing model is background for understanding progress, not a claim that every PBFT timeout detail is identical to this paper's protocols.
 [^recovery]: Miguel Castro and Barbara Liskov, [*Practical Byzantine Fault Tolerance and Proactive Recovery*](https://pages.cs.wisc.edu/~remzi/Classes/739/Papers/p398-castro.pdf), ACM Transactions on Computer Systems 20(4), 2002.
 [^hotstuff]: Maofan Yin and colleagues, [*HotStuff: BFT Consensus in the Lens of Blockchain*](https://arxiv.org/abs/1803.05069), 2019 version, model, quorum certificates, and comparison with PBFT.
+
+[^andrew]: Miguel Castro and Barbara Liskov, [*Practical Byzantine Fault Tolerance*, §7.3, Tables 2–3](https://css.csail.mit.edu/6.824/2014/papers/castro-practicalbft.pdf#page=12). Percentages here use the published total times and each row's own baseline, rounded to one decimal place.
