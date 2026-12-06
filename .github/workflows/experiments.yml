@@ -6,12 +6,14 @@ on:
     paths:
       - 'methodology/experiment-*/**'
       - 'scripts/run_experiments.py'
+      - 'scripts/experiment-tools/**'
       - '.github/workflows/experiments.yml'
   push:
     branches: [main]
     paths:
       - 'methodology/experiment-*/**'
       - 'scripts/run_experiments.py'
+      - 'scripts/experiment-tools/**'
       - '.github/workflows/experiments.yml'
   workflow_dispatch:
 
@@ -48,3 +50,49 @@ jobs:
           echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
           sha256sum _experiment-results/experiment-*.json >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+
+  developer-scenarios:
+    name: Check developer scenarios and implementation fixtures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the research revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Set up Go for the external verifier
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Check calculations and cross-language verifier fixtures
+        run: python -m unittest discover -s scripts/experiment-tools -v
+      - name: Show developer decisions in the run summary
+        run: |
+          python scripts/experiment-tools/example_report.py --output-dir "$RUNNER_TEMP/developer-scenarios"
+          cat "$RUNNER_TEMP/developer-scenarios/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Replay fixtures against the upstream Go verifier
+        working-directory: scripts/experiment-tools/go-example
+        shell: bash
+        run: |
+          set -o pipefail
+          go version | tee "$RUNNER_TEMP/developer-scenarios/go-verifier.txt"
+          go test -mod=readonly -count=1 -v ./... | tee -a "$RUNNER_TEMP/developer-scenarios/go-verifier.txt"
+          echo 'The upstream Go verifier passed the same fixture set. See go-verifier.txt in the artifact for the case results.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach scenario outputs and portable Merkle fixtures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: developer-scenarios-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/developer-scenarios/
+          if-no-files-found: error
+          retention-days: 14
