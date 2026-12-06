@@ -1,0 +1,31 @@
+{
+  "attempt": "1",
+  "case": "C",
+  "go": "go1.27.4",
+  "inputs": {
+    "methodology/experiment-council-handover/pilot/README.md": "c73fbdbd2f591ed15eecd127abcb0ee39f4ea73ced0cd830853249b33c61cbdd",
+    "methodology/experiment-council-handover/pilot/go.mod": "0d39328c74a004b0060bd7ec82d65379fb9455c4a92265c12f25512fc4b58792",
+    "methodology/experiment-council-handover/pilot/go.sum": "b086ca3092d0577dcc3a7f174c141bafbec3dd366d23280714363bf5c236fb3c",
+    "methodology/experiment-council-handover/pilot/main.go": "0c83335e27e6a13d1f3acbdbbd2bfd9962ec1f450ffe0b5a8778afa3658ee204",
+    "methodology/experiment-council-handover/pilot/reference-C.json": "acdb51125b4bb1b1e367e4e74c71a43bde6fc536ed2363f9a4f1eccbb7960dd6",
+    "methodology/experiment-council-handover/pilot/reference-all.json": "bff286db9559c13550fa5a06d904a7904746b3b164a47bfdf761d14c6bb1e576",
+    "methodology/experiment-council-handover/result.json": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8",
+    "scripts/run_council_pilot.py": "c954c5979ae2fd032c081e7cf14e8a830a0285aec6f33b0506e095be7223ad1d"
+  },
+  "machine": "x86_64",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "profile": "reference",
+  "python": "3.12.12",
+  "replay": "python3 scripts/run_council_pilot.py --profile reference --case C --seed-start 0 --seeds 1 --ticks 12",
+  "run_id": "47718390763",
+  "runner_image": {
+    "os": "ubuntu24",
+    "version": "20261129.29.1"
+  },
+  "seed_start": 0,
+  "seeds": 1,
+  "source_commit": "ac0488c9508c7bca60383d9d858c5d6ba8c539c4",
+  "summary_sha256": "acdb51125b4bb1b1e367e4e74c71a43bde6fc536ed2363f9a4f1eccbb7960dd6",
+  "ticks": 12,
+  "workflow_sha": "ac0488c9508c7bca60383d9d858c5d6ba8c539c4"
+}
