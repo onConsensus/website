@@ -210,6 +210,8 @@ does.
 
 ## Continuous integration
 
+For scientific studies, run `python3 scripts/run_experiments.py` from the repository root. The [experiment guide](methodology/README.md) lists the studies, shows how to vary an assumption in Codespaces, and explains how to cite a result from GitHub Actions.
+
 `.github/workflows/build-check.yml` runs on every pull request and
 push to `main`:
 

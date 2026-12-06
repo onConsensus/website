@@ -1,0 +1,50 @@
+name: Scientific experiments
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'methodology/experiment-*/**'
+      - 'scripts/run_experiments.py'
+      - '.github/workflows/experiments.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'methodology/experiment-*/**'
+      - 'scripts/run_experiments.py'
+      - '.github/workflows/experiments.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the research revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Reproduce results and verify controls
+        run: python -I scripts/run_experiments.py
+      - name: Attach the results and receipt to this run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: experiment-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _experiment-results/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Show verified results
+        run: |
+          echo '### Reproduced experiment results' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The artifact contains the result files and source and runtime receipt.' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
+          sha256sum _experiment-results/experiment-*.json >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
