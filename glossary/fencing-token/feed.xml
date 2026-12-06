@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: fencing-token
+permalink: "/glossary/fencing-token/feed.xml"
+axis_archive_url: "/glossary/fencing-token/"
+---

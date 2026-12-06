@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: emergency-pause
+permalink: "/glossary/emergency-pause/feed.atom"
+axis_archive_url: "/glossary/emergency-pause/"
+---

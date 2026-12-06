@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: read-index
+permalink: "/glossary/read-index/feed.json"
+axis_archive_url: "/glossary/read-index/"
+---

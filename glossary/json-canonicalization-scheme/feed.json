@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: json-canonicalization-scheme
+permalink: "/glossary/json-canonicalization-scheme/feed.json"
+axis_archive_url: "/glossary/json-canonicalization-scheme/"
+---

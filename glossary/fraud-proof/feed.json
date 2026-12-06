@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: fraud-proof
+permalink: "/glossary/fraud-proof/feed.json"
+axis_archive_url: "/glossary/fraud-proof/"
+---
