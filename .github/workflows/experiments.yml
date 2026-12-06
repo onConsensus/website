@@ -1,97 +1,119 @@
 name: Scientific experiments
 
+# The final Scientific evidence status is emitted for EVERY PR. Keep the
+# relevance decision inside the workflow so an unrelated edit cannot leave a
+# required check pending. Main pushes replay the actual merged revision.
 on:
   pull_request:
-    branches: [main]
-    paths:
-      - 'methodology/experiment-*/**'
-      - 'scripts/run_experiments.py'
-      - 'scripts/experiment-tools/**'
-      - '.github/workflows/experiments.yml'
   push:
     branches: [main]
-    paths:
-      - 'methodology/experiment-*/**'
-      - 'scripts/run_experiments.py'
-      - 'scripts/experiment-tools/**'
-      - '.github/workflows/experiments.yml'
   workflow_dispatch:
+    inputs:
+      study:
+        type: choice
+        options: [all, council-handover-pilot]
+        default: all
+      profile:
+        type: choice
+        options: [reference, explore]
+        default: reference
+      seed_start:
+        description: 'First schedule seed (0..31; validated by the runner)'
+        default: '0'
+      seeds:
+        description: 'Number of consecutive seeds (1..8; must end by seed 31)'
+        default: '1'
+      ticks:
+        description: 'Logical-tick stopping limit (1..40; reference fixes 12)'
+        default: '12'
 
 permissions:
   contents: read
 
 jobs:
-  reproduce:
+  relevance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      pilot: ${{ steps.decide.outputs.pilot }}
+      archive: ${{ steps.decide.outputs.archive }}
     steps:
-      - name: Check out the research revision
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: decide
+        env:
+          STUDY: ${{ inputs.study }}
+        run: python3 scripts/experiment_ci.py relevance
+
+  reproduce:
+    needs: relevance
+    if: needs.relevance.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact research revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12.12'
-      - name: Set up Node for the key-wrap vectors
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Set up Go for the Raft experiment
-        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.27.4'
           cache: false
-      - name: Record study runtimes
-        run: |
-          node --version
-          go version
-      - name: Reproduce results and verify controls
+      - name: Reproduce all ten studies and verify article figures
         run: python -I scripts/run_experiments.py
-      - name: Attach the results and receipt to this run
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Verify stale figures, provenance and status decisions
+        run: python -m unittest discover -s scripts -p 'test_experiment_evidence.py' -v
+      - name: Test replay without temporary Actions artifacts
+        run: |
+          python scripts/archive_experiment_evidence.py _experiment-results
+          python scripts/replay_experiment_evidence.py "methodology/evidence/$(git rev-parse HEAD)"
+          # The archive is a test output here. Only a trusted main-push job
+          # below has permission to persist it after all prerequisites pass.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: experiment-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: _experiment-results/
           if-no-files-found: error
           retention-days: 14
-      - name: Show verified results
-        run: |
-          echo '### Reproduced experiment results' >> "$GITHUB_STEP_SUMMARY"
-          echo 'The artifact contains the result files and source and runtime receipt.' >> "$GITHUB_STEP_SUMMARY"
-          echo '~~~text' >> "$GITHUB_STEP_SUMMARY"
-          sha256sum _experiment-results/experiment-*.json >> "$GITHUB_STEP_SUMMARY"
-          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - name: Show the article values actually verified
+        run: cat _experiment-results/summary.md >> "$GITHUB_STEP_SUMMARY"
 
-  developer-scenarios:
+  developer_scenarios:
     name: Check developer scenarios and implementation fixtures
+    needs: relevance
+    if: needs.relevance.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Check out the research revision
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12.12'
-      - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Set up Go for the external verifier
-        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.27.4'
           cache: false
-      - name: Check calculations and cross-language verifier fixtures
-        run: python -m unittest discover -s scripts/experiment-tools -v
-      - name: Show developer decisions in the run summary
+      - run: python -m unittest discover -s scripts/experiment-tools -v
+      - name: Generate developer decisions
         run: |
           python scripts/experiment-tools/example_report.py --output-dir "$RUNNER_TEMP/developer-scenarios"
           cat "$RUNNER_TEMP/developer-scenarios/summary.md" >> "$GITHUB_STEP_SUMMARY"
@@ -102,11 +124,126 @@ jobs:
           set -o pipefail
           go version | tee "$RUNNER_TEMP/developer-scenarios/go-verifier.txt"
           go test -mod=readonly -count=1 -v ./... | tee -a "$RUNNER_TEMP/developer-scenarios/go-verifier.txt"
-          echo 'The upstream Go verifier passed the same fixture set. See go-verifier.txt in the artifact for the case results.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Attach scenario outputs and portable Merkle fixtures
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: developer-scenarios-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/developer-scenarios/
+          retention-days: 14
+
+  pilot_regression:
+    name: Check fixed Raft application trace
+    needs: relevance
+    if: needs.relevance.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - run: python scripts/run_council_pilot.py --case C
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pilot-regression-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _experiment-results/pilot/
           if-no-files-found: error
           retention-days: 14
+
+  broader_pilot:
+    name: Manually bounded council handover pilot
+    needs: relevance
+    if: needs.relevance.outputs.pilot == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Replay all five paired cases under the declared bound
+        env:
+          PROFILE: ${{ inputs.profile }}
+          SEED_START: ${{ inputs.seed_start }}
+          SEEDS: ${{ inputs.seeds }}
+          TICKS: ${{ inputs.ticks }}
+        run: python scripts/run_council_pilot.py --profile "$PROFILE" --seed-start "$SEED_START" --seeds "$SEEDS" --ticks "$TICKS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: council-pilot-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _experiment-results/pilot/
+          if-no-files-found: error
+          retention-days: 14
+
+  archive:
+    name: Preserve reviewed evidence on main
+    needs: [relevance, reproduce, developer_scenarios, pilot_regression]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.relevance.outputs.archive == 'true' && needs.reproduce.result == 'success' &&
+      needs.developer_scenarios.result == 'success' && needs.pilot_regression.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: archive-scientific-evidence-main
+      cancel-in-progress: false
+    steps:
+      # This write token is never available to a PR. All PR jobs above retain
+      # read-only access; only code already merged to main can archive evidence.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: experiment-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _experiment-results/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pilot-regression-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _experiment-results/pilot/
+      - name: Commit compact results, cited inputs, trace and immutable receipt
+        run: |
+          python3 scripts/archive_experiment_evidence.py _experiment-results
+          git config user.name on-consensus-evidence-bot
+          git config user.email evidence@onconsensus.com
+          git add methodology/evidence/ _data/experiment_evidence.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'research: archive verified experiment evidence'
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          exit 1
+
+  evidence:
+    name: Scientific evidence
+    needs: [relevance, reproduce, developer_scenarios, pilot_regression, broader_pilot, archive]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Propagate every failed prerequisite or complete the unrelated status
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/experiment_ci.py status

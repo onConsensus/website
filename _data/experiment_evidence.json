@@ -1,0 +1,72 @@
+{
+  "experiment-apportionment": {
+    "controls": 5,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-council-handover": {
+    "controls": 6,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-federated-drift": {
+    "controls": 5,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-maine-ranked-choice": {
+    "controls": 6,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "8b07dcf9463a5ed2eab8a5d1f372639137a85c3dfe91f329e0b7c06570ef10e8",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-merkle-inclusion": {
+    "controls": 5,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-penguin-islands": {
+    "controls": 3,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "d8430e562148112a3403c59880d91b465684176bb91ed18c06b768ab75f470b8",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-quorum-availability": {
+    "controls": 10,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "59a51ccc313296bb1396872f62d8f6f2928a54c48cd9ba737224d6f59195867f",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-raft-prevote": {
+    "controls": 4,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "0b1559b60b91234e3e756fea1fbf29777b501485e5ed6bf82a32770f6e0c49b4",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-randomized-response": {
+    "controls": 4,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "8a98b7b293e918b7fe6f64094a0da83ffc4d47fbea9e9137f3e508c64054f8b8",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  },
+  "experiment-wrapped-key-lengths": {
+    "controls": 5,
+    "package": "/methodology/evidence/1b1076d2e50c2c752509af99766c421fad85475f",
+    "result_sha256": "d27c815f723ce44154598052be03dd3f488a123866c765c86201b59c94b6d6cb",
+    "run_id": "47663788780",
+    "source_commit": "1b1076d2e50c2c752509af99766c421fad85475f"
+  }
+}

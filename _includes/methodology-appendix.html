@@ -20,6 +20,24 @@
       relying on the contents.
     </p>
     {%- endif -%}
+    {%- assign reviewed = site.data.experiment_evidence[post.slug] -%}
+    {%- if reviewed -%}
+      {%- assign evidence_revision = site.github.build_revision -%}
+      {%- capture evidence_base -%}{% if evidence_revision %}https://github.com/onConsensus/website/blob/{{ evidence_revision }}{% endif %}{{ reviewed.package }}{%- endcapture -%}
+      <div class="methodology__evidence">
+        <h3>Reviewed experimental evidence</h3>
+        <p>The run checked source <code>{{ reviewed.source_commit }}</code> and passed {{ reviewed.controls }} controls.
+          Its reproduced result has SHA-256 <code>{{ reviewed.result_sha256 }}</code>.</p>
+        <ul>
+          <li><a href="{{ evidence_base }}/receipt.json">Reviewed run receipt and verified article values</a></li>
+          <li><a href="{{ evidence_base }}/manifest.json">Permanent input and dependency digest inventory</a></li>
+          <li><a href="{{ evidence_base }}/results/{{ post.slug }}.json">Reviewed result</a></li>
+          <li><a href="https://github.com/onConsensus/website/tree/{{ reviewed.source_commit }}/methodology/{{ post.slug }}">Method and public fixtures at the checked revision</a></li>
+        </ul>
+        <p>In a checkout containing this package, replay its preserved inputs without an Actions download:</p>
+        <pre><code>python3 scripts/replay_experiment_evidence.py methodology/evidence/{{ reviewed.source_commit }} --study {{ post.slug }}</code></pre>
+      </div>
+    {%- endif -%}
     <div class="table-scroll" role="region" tabindex="0" aria-label="Methodology files, scrolls sideways">
     <table class="methodology__files">
       <thead>

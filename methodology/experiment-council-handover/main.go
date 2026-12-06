@@ -234,6 +234,7 @@ func main() {
 		}
 	}
 	result := map[string]any{
+		"old_roster": strings.Split(oldRoster, ""), "new_roster": strings.Split(newRoster, ""),
 		"model":                   "One approved-roster-change candidate. Each present validator supplies one authenticated affirmative acknowledgement. Missing replies remain pending. No clocks, negative votes, replication, commits or adversarial behavior.",
 		"governance_payload_utf8": string(ballot("authorize", 41)), "validator_payload_utf8": string(ballot("acknowledge", 41)),
 		"governance_credentials": governors, "validator_credentials": validators,

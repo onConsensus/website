@@ -289,6 +289,20 @@
   "governance_payload_utf8": "handoff-v1\nnetwork=archive-coop\ncharter=three-institutions-v1\nfrom=40\nto=41\nold=ABCDE\nnew=ABCFG\npurpose=authorize\n",
   "institutional_threshold_met": 16,
   "model": "One approved-roster-change candidate. Each present validator supplies one authenticated affirmative acknowledgement. Missing replies remain pending. No clocks, negative votes, replication, commits or adversarial behavior.",
+  "new_roster": [
+    "A",
+    "B",
+    "C",
+    "F",
+    "G"
+  ],
+  "old_roster": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
   "retain_e_joint_ready": 5,
   "retire_both_joint_ready": 2,
   "retirement_schedule_pairs": [

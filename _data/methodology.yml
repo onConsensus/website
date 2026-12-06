@@ -9,6 +9,56 @@ experiment-apportionment:
     sha256: 179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0
     bytes: 46167
     url: "/methodology/experiment-apportionment/result.json"
+experiment-council-handover:
+  files:
+  - name: claims.json
+    sha256: 437d8b2567bd81c89f290bba0c53131364f86dbe929cd22d62bc69b5f0777171
+    bytes: 7016
+    url: "/methodology/experiment-council-handover/claims.json"
+  - name: experiment.py
+    sha256: f3652218a7aa2e4bebb5961e27c3822e2b37f35775d77ca1d03b892999d3af9a
+    bytes: 563
+    url: "/methodology/experiment-council-handover/experiment.py"
+  - name: go.mod
+    sha256: b786c4f99d7021cd88b7304490fe0fea341d0f6a911b3ff58a87f0c267a22d47
+    bytes: 94
+    url: "/methodology/experiment-council-handover/go.mod"
+  - name: go.sum
+    sha256: d22ac7f838714c1e10cbf61467eb40e402421c6851d7932ca8a9fee6fc9c1d38
+    bytes: 1014
+    url: "/methodology/experiment-council-handover/go.sum"
+  - name: main.go
+    sha256: 3532986967bfa063cbcc6d717e15ccc10cdfd621ff9f920748348afb35a3f345
+    bytes: 8637
+    url: "/methodology/experiment-council-handover/main.go"
+  - name: pilot/README.md
+    sha256: c73fbdbd2f591ed15eecd127abcb0ee39f4ea73ced0cd830853249b33c61cbdd
+    bytes: 4991
+    url: "/methodology/experiment-council-handover/pilot/README.md"
+  - name: pilot/go.mod
+    sha256: 0d39328c74a004b0060bd7ec82d65379fb9455c4a92265c12f25512fc4b58792
+    bytes: 253
+    url: "/methodology/experiment-council-handover/pilot/go.mod"
+  - name: pilot/go.sum
+    sha256: b086ca3092d0577dcc3a7f174c141bafbec3dd366d23280714363bf5c236fb3c
+    bytes: 4646
+    url: "/methodology/experiment-council-handover/pilot/go.sum"
+  - name: pilot/main.go
+    sha256: 0c83335e27e6a13d1f3acbdbbd2bfd9962ec1f450ffe0b5a8778afa3658ee204
+    bytes: 11647
+    url: "/methodology/experiment-council-handover/pilot/main.go"
+  - name: pilot/reference-C.json
+    sha256: acdb51125b4bb1b1e367e4e74c71a43bde6fc536ed2363f9a4f1eccbb7960dd6
+    bytes: 8442
+    url: "/methodology/experiment-council-handover/pilot/reference-C.json"
+  - name: pilot/reference-all.json
+    sha256: bff286db9559c13550fa5a06d904a7904746b3b164a47bfdf761d14c6bb1e576
+    bytes: 35788
+    url: "/methodology/experiment-council-handover/pilot/reference-all.json"
+  - name: result.json
+    sha256: 9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8
+    bytes: 26313
+    url: "/methodology/experiment-council-handover/result.json"
 experiment-federated-drift:
   files:
   - name: experiment.py
