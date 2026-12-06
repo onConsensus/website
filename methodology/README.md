@@ -10,6 +10,7 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 - **[Merkle inclusion proofs](experiment-merkle-inclusion/experiment.py)**. How many hash bytes does a verifier need for one record as a log grows? The study checks every position at 73 tree sizes and records the distribution of path lengths.
 - **[Merkle checkpoint consistency](experiment-checkpoint-consistency/experiment.py)**. Verify prefix relationships between log checkpoints and measure the proof material a client needs.
 - **[Key-wrap interoperability](experiment-wrapped-key-lengths/measure.mjs)**. Compare KW and KWP output lengths across forty public inputs, with three published known-answer tests.
+- **[DNSSEC key rollover](experiment-dnssec-rollover-cache/experiment.py)**. Follow cached signing keys and signed data through a modeled zone-signing key rollover.
 - **[Raft preliminary elections](experiment-raft-prevote/main.go)**. Replay a partitioned follower rejoining a three-member etcd Raft group with a stale or current log.
 - **[Raft membership transitions](experiment-raft-handover-trace/experiment.py)**. Follow a proposed validator retirement through committed entries and locally applied membership changes.
 - **[Federated training on Palmer Penguins](experiment-penguin-islands/experiment.py)**. Compare six training runs on two later-season holdouts and inspect per-island confusion matrices. [Data credit](experiment-penguin-islands/DATA-SOURCE.md)
