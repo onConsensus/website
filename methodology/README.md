@@ -8,6 +8,71 @@ The five pilot studies use public, synthetic inputs. Python's standard library i
 - **[Apportionment](experiment-apportionment/experiment.py)**. Can a group lose a representative when the council gains one seat? The study enumerates integer allocations on a specified grid and records the inputs and outcomes for every seat loss and quota violation.
 - **[Merkle inclusion proofs](experiment-merkle-inclusion/experiment.py)**. How many hash bytes does a verifier need for one record as a log grows? The study checks every position at 73 tree sizes and records the distribution of path lengths.
 
+## Use the experiments in development
+
+The developer tools print JSON for a proposed configuration or check an implementation against reference cases. Run these commands from `scripts/experiment-tools/` in a checkout or Codespace. The Python programs use the standard library. The proof checker runs in Node. Each execution of the Scientific experiments workflow also includes a **Check developer scenarios and implementation fixtures** job with a decision summary and downloadable example outputs.
+
+### Place a quorum across failure domains
+
+```sh
+python3 quorum.py --domains 2,2,1 \
+  --domain-up 0.9 --phase1 4 --phase2 2
+```
+
+Repeat with `--domains 2,1,1,1` to evaluate a fourth rack. The chance of enough reachable acceptors for a replacement leader increases from 81% to 87.48% in this model. Each output lists the result of losing a specific domain with all others up. Decimal or fractional up probabilities can be supplied in domain order. All acceptors in a domain share its state, and domains fail independently. Intersecting quorums are one protocol condition. Scheduling, leader election and elapsed recovery time require observations from a running service. [Flexible Paxos](https://www.repository.cam.ac.uk/items/a5c0cc04-40dc-4744-9ba4-40217a4e708d)
+
+### Size a private telemetry cohort
+
+```sh
+python3 privacy.py --flip 0.25 \
+  --margin-pp 2 --confidence 0.95
+```
+
+For a fixed cohort sending one independently randomized bit each, 18,445 reports suffice for a 95% bound on absolute error within two percentage points. The guarantee holds for any composition of the fixed cohort. The two-sided Hoeffding bound can be conservative. A separate target of two percentage points of root mean squared error takes 1,875 reports. The output includes per-report epsilon. Selection bias, dropout, repeat contributors and privacy across releases require separate analysis. [Hoeffding’s probability bound](https://doi.org/10.1080/01621459.1963.10500830) · [Discrete distribution estimation under local privacy](https://proceedings.mlr.press/v48/kairouz16.html)
+
+### Compare training schedules at a target loss
+
+```sh
+python3 federated.py --profile unequal \
+  --target-loss .05 --max-rounds 40 \
+  --max-gradients 120
+```
+
+For each of the six schedules the output gives the first round to meet the target, or the final affordable round and remaining error. In the published three-client model, one local FedAvg step reaches the target in eight rounds using 24 client gradient evaluations. Four local steps take four rounds and 48 evaluations. The target uses the sample-weighted excess objective. The reported loss is a decimal string, and the comparison uses exact arithmetic. Running the same schedules on a real model would also require validation error, bytes transferred and wall time. [Published federated experiment](experiment-federated-drift/experiment.py)
+
+### Preview a governance rule change
+
+```sh
+python3 apportionment.py \
+  --weights 2,6,22 --seats 7
+```
+
+The output compares a council of seven with a council of eight. It gives each group's allocation, lower and upper proportional quotas, Hamilton cutoff ties and losses for both rules. Input order breaks ties, and group indices start at zero. Check this tie convention and minimum-seat policy against the charter before using a result. For a second regression case, weights `1,1,28` with 14 starting seats expose a Jefferson upper-quota breach after the expansion. [Published allocation method](experiment-apportionment/experiment.py)
+
+### Test a Merkle verifier from your codebase
+
+```sh
+node check-merkle.mjs
+node check-merkle.mjs --verifier ./adapter.mjs
+```
+
+The first command runs the bundled Node verifier. For the second, export a `verifyInclusion({leaf, leafIndex, treeSize, siblings, root})` function from your adapter. Return a boolean or a promise resolving to a boolean. The harness supplies Node buffers for the leaf, sibling digests and expected root. Siblings are ordered from leaf to root. For a different language, read the UTF-8 JSON fixtures and hex-decode their byte fields. Each of the 18 cases has an expected verdict. A mismatch prints the case ID and fails CI. The vectors cover membership at a supplied root. Signed-head authentication, append-only consistency and transport encoding need additional tests. [Portable fixture file](../scripts/experiment-tools/merkle-vectors.json) · [RFC 9162 verification](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1.3.2)
+
+Actions also replays the same fixtures through an external Go verifier. To exercise its public API locally, run the following from `scripts/experiment-tools/`. The module pins the upstream version and checksum. The Actions artifact includes each case verdict. [Upstream verifier source](https://github.com/transparency-dev/merkle/blob/v0.0.2/proof/verify.go)
+
+```sh
+cd go-example
+go test -mod=readonly -count=1 -v ./...
+cd ..
+```
+
+To generate all example JSON files, the Merkle fixture and the run summary together, run the following from the same directory.
+
+```sh
+python3 example_report.py \
+  --output-dir /tmp/onconsensus-decisions
+```
+
 ## Reproduce a result
 
 Open a Codespace on the revision you want to investigate, or use a checkout. From the repository root, run:
