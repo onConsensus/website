@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: chain-quality
+permalink: "/glossary/chain-quality/feed.xml"
+axis_archive_url: "/glossary/chain-quality/"
+---

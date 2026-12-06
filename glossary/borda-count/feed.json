@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: borda-count
+permalink: "/glossary/borda-count/feed.json"
+axis_archive_url: "/glossary/borda-count/"
+---

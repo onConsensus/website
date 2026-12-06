@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: double-spending
+permalink: "/glossary/double-spending/feed.json"
+axis_archive_url: "/glossary/double-spending/"
+---

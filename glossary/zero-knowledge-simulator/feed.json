@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: zero-knowledge-simulator
+permalink: "/glossary/zero-knowledge-simulator/feed.json"
+axis_archive_url: "/glossary/zero-knowledge-simulator/"
+---

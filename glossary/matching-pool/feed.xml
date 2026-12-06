@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: matching-pool
+permalink: "/glossary/matching-pool/feed.xml"
+axis_archive_url: "/glossary/matching-pool/"
+---

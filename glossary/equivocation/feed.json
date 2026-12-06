@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: equivocation
+permalink: "/glossary/equivocation/feed.json"
+axis_archive_url: "/glossary/equivocation/"
+---

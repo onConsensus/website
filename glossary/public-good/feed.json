@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: public-good
+permalink: "/glossary/public-good/feed.json"
+axis_archive_url: "/glossary/public-good/"
+---

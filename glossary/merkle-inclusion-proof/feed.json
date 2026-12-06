@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: merkle-inclusion-proof
+permalink: "/glossary/merkle-inclusion-proof/feed.json"
+axis_archive_url: "/glossary/merkle-inclusion-proof/"
+---

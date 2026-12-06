@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: global-stabilization-time
+permalink: "/glossary/global-stabilization-time/feed.json"
+axis_archive_url: "/glossary/global-stabilization-time/"
+---

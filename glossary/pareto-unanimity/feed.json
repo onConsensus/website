@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: pareto-unanimity
+permalink: "/glossary/pareto-unanimity/feed.json"
+axis_archive_url: "/glossary/pareto-unanimity/"
+---

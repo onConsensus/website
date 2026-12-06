@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: condorcet-cycle
+permalink: "/glossary/condorcet-cycle/feed.atom"
+axis_archive_url: "/glossary/condorcet-cycle/"
+---
