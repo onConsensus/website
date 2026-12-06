@@ -1,0 +1,1193 @@
+{
+  "by_number_missing_from_union": [
+    {
+      "states": 1,
+      "old_only": 0,
+      "new_only": 0,
+      "both": 1,
+      "neither": 0
+    },
+    {
+      "states": 7,
+      "old_only": 0,
+      "new_only": 0,
+      "both": 7,
+      "neither": 0
+    },
+    {
+      "states": 21,
+      "old_only": 0,
+      "new_only": 0,
+      "both": 21,
+      "neither": 0
+    },
+    {
+      "states": 35,
+      "old_only": 9,
+      "new_only": 9,
+      "both": 16,
+      "neither": 1
+    },
+    {
+      "states": 35,
+      "old_only": 9,
+      "new_only": 9,
+      "both": 1,
+      "neither": 16
+    },
+    {
+      "states": 21,
+      "old_only": 0,
+      "new_only": 0,
+      "both": 0,
+      "neither": 21
+    },
+    {
+      "states": 7,
+      "old_only": 0,
+      "new_only": 0,
+      "both": 0,
+      "neither": 7
+    },
+    {
+      "states": 1,
+      "old_only": 0,
+      "new_only": 0,
+      "both": 0,
+      "neither": 1
+    }
+  ],
+  "checks": {
+    "all_zero_one_two_missing_patterns_have_both_majorities": true,
+    "changing_stage_or_destination_epoch_rejects_all_13_original_signatures": true,
+    "etcd_joint_and_component_votes_agree_with_counts_on_all_128_snapshots": true,
+    "paired_retirement_schedules_preserve_incoming_majority_but_change_joint_readiness": true,
+    "rfc8032_section_7_1_test_1": true,
+    "twenty_three_credential_bundles_including_four_same_seat_pairs": true
+  },
+  "credential_threshold_met": 20,
+  "governance_bundles": [
+    {
+      "credentials": [
+        "A1",
+        "A2",
+        "B1"
+      ],
+      "distinct_signing_institutions": 2,
+      "charter_authorized": false
+    },
+    {
+      "credentials": [
+        "A1",
+        "A2",
+        "C1"
+      ],
+      "distinct_signing_institutions": 2,
+      "charter_authorized": false
+    },
+    {
+      "credentials": [
+        "A1",
+        "B1",
+        "C1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A2",
+        "B1",
+        "C1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A1",
+        "A2",
+        "D1"
+      ],
+      "distinct_signing_institutions": 2,
+      "charter_authorized": false
+    },
+    {
+      "credentials": [
+        "A1",
+        "B1",
+        "D1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A2",
+        "B1",
+        "D1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A1",
+        "C1",
+        "D1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A2",
+        "C1",
+        "D1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "B1",
+        "C1",
+        "D1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A1",
+        "A2",
+        "E1"
+      ],
+      "distinct_signing_institutions": 2,
+      "charter_authorized": false
+    },
+    {
+      "credentials": [
+        "A1",
+        "B1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A2",
+        "B1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A1",
+        "C1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A2",
+        "C1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "B1",
+        "C1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A1",
+        "D1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "A2",
+        "D1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "B1",
+        "D1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    },
+    {
+      "credentials": [
+        "C1",
+        "D1",
+        "E1"
+      ],
+      "distinct_signing_institutions": 3,
+      "charter_authorized": true
+    }
+  ],
+  "governance_credentials": [
+    {
+      "id": "A1",
+      "institution": "A",
+      "public_key_base64": "hMmA9immEuuQBIhnaMkn9y6nRrtfXTV4UL6i2bb9CyA=",
+      "signature_base64": "h+ILNf/VYfDRzk8+mNsbunGZRdDuY7Bnu20t1eWICJf1ne/G9p2c/07v+aYZ7EUmin8mwT7BN0ULgprmIeSKAg=="
+    },
+    {
+      "id": "A2",
+      "institution": "A",
+      "public_key_base64": "3rWX7uvlx4QZ3zpqNT32v10jb6peEvIzA/cPxOexnqY=",
+      "signature_base64": "3LR9MFpK3v+j3WTFccvU3DdRCOzOAuPpvXiC4Zv2GX1t92zzQdhP+HBwvnwXtZjzi3fsv5cOIPZAcViIUsjNDg=="
+    },
+    {
+      "id": "B1",
+      "institution": "B",
+      "public_key_base64": "eoZ2ZdJORl/Q+3c+xW+0fzVSYbZK5xt7VQy/58SfNHE=",
+      "signature_base64": "uzAjjm1XtBxHpB5e4BETlxbhw8UGnjDFMhvHrYL/7HPtgVFEVcxU8flRf7cWuwHo4O7qEXISrqNFzYqyrexgAg=="
+    },
+    {
+      "id": "C1",
+      "institution": "C",
+      "public_key_base64": "0spjBxmIWO9BP3mIacUHMD3CQeov3uFBMEKRaUyBYZc=",
+      "signature_base64": "W+KXMzObXGovFWSQ/iqhSuleJLQsUGtKlVS0lePwvJ8y/G6TxgaQgI9DMicUa16PT5WGvXVFmw8SNW+SnLpPDw=="
+    },
+    {
+      "id": "D1",
+      "institution": "D",
+      "public_key_base64": "s7mrBjZeWcbE14UlBfeGWe3ZuzkV7z1UJAvozQaz10U=",
+      "signature_base64": "GMLMP2fKkYpxHuIE5bPGq7FR6KZs0oSHOrtGLSz2GRTQdiCA1IvVwV4G5wdmJYGxw1PP5NEWrUzeZjc6p564Ag=="
+    },
+    {
+      "id": "E1",
+      "institution": "E",
+      "public_key_base64": "KGW73q+SPln77O0eFDlCw3WvlxYSKiq3KyZAMbuE9nw=",
+      "signature_base64": "5YraH3hqf8V5LsYRWJbP9KrGcy4aJBTIJFUHFqCwaHPL1OEHuODRuQY/XH8a35ltR0j9N9yxh5V9yek9ySOHCw=="
+    }
+  ],
+  "governance_payload_utf8": "handoff-v1\nnetwork=archive-coop\ncharter=three-institutions-v1\nfrom=40\nto=41\nold=ABCDE\nnew=ABCFG\npurpose=authorize\n",
+  "institutional_threshold_met": 16,
+  "model": "One approved-roster-change candidate. Each present validator supplies one authenticated affirmative acknowledgement. Missing replies remain pending. No clocks, negative votes, replication, commits or adversarial behavior.",
+  "retain_e_joint_ready": 5,
+  "retire_both_joint_ready": 2,
+  "retirement_schedule_pairs": [
+    {
+      "maintenance_member": "A",
+      "retire_d_and_e_before_handoff": {
+        "affirmative_responders": "BCFG",
+        "old_count": 2,
+        "new_count": 4,
+        "joint_won": false
+      },
+      "retain_e_until_handoff": {
+        "affirmative_responders": "BCEFG",
+        "old_count": 3,
+        "new_count": 4,
+        "joint_won": true
+      }
+    },
+    {
+      "maintenance_member": "B",
+      "retire_d_and_e_before_handoff": {
+        "affirmative_responders": "ACFG",
+        "old_count": 2,
+        "new_count": 4,
+        "joint_won": false
+      },
+      "retain_e_until_handoff": {
+        "affirmative_responders": "ACEFG",
+        "old_count": 3,
+        "new_count": 4,
+        "joint_won": true
+      }
+    },
+    {
+      "maintenance_member": "C",
+      "retire_d_and_e_before_handoff": {
+        "affirmative_responders": "ABFG",
+        "old_count": 2,
+        "new_count": 4,
+        "joint_won": false
+      },
+      "retain_e_until_handoff": {
+        "affirmative_responders": "ABEFG",
+        "old_count": 3,
+        "new_count": 4,
+        "joint_won": true
+      }
+    },
+    {
+      "maintenance_member": "F",
+      "retire_d_and_e_before_handoff": {
+        "affirmative_responders": "ABCG",
+        "old_count": 3,
+        "new_count": 4,
+        "joint_won": true
+      },
+      "retain_e_until_handoff": {
+        "affirmative_responders": "ABCEG",
+        "old_count": 4,
+        "new_count": 4,
+        "joint_won": true
+      }
+    },
+    {
+      "maintenance_member": "G",
+      "retire_d_and_e_before_handoff": {
+        "affirmative_responders": "ABCF",
+        "old_count": 3,
+        "new_count": 4,
+        "joint_won": true
+      },
+      "retain_e_until_handoff": {
+        "affirmative_responders": "ABCEF",
+        "old_count": 4,
+        "new_count": 4,
+        "joint_won": true
+      }
+    }
+  ],
+  "validator_credentials": [
+    {
+      "id": "A",
+      "institution": "A",
+      "public_key_base64": "Tg7CYpsHi4uwNM79yat503cUOv7QMX/DstGYfkZQlB4=",
+      "signature_base64": "FHqQjSF5sAgiwYOmi/j0Y2FhRnox0A8woaRPI4JYFd37XdybuLI7Y/H2EW/CqlyWLePfHiUTRBYqHXWBaR0pAQ=="
+    },
+    {
+      "id": "B",
+      "institution": "B",
+      "public_key_base64": "OyiXgaAmlZ3uWMQljbXuwZR+5bcMNyui+ZEtxm35kK4=",
+      "signature_base64": "SDu0OyT9yb+pFhpqIS53BKWG22Js98+Ctc/rU9GK36ic7GbUYcIGVETKHLQOwNwXKhXAUfb5MzLEoZ3Z141PCg=="
+    },
+    {
+      "id": "C",
+      "institution": "C",
+      "public_key_base64": "/vL/cv7fSLrgYumOLyO1Wc8cyx8nfN1yLK9czG/0Oto=",
+      "signature_base64": "jZLLnTNDEOfOVbkbSi80yuls/oxtQrS746230g7DCLURHhHjNUxHqEXswcZELAV+Ac2+bNOpcrKMS2/H7IIcAQ=="
+    },
+    {
+      "id": "D",
+      "institution": "D",
+      "public_key_base64": "RvQ0RYeEoiRXmJYSCgmvSQ/60qFy4E31la00ByvR1Uw=",
+      "signature_base64": "pF2cQe09z6g5McZzhtGj1QZ1rMvAO+AcG9hcO3I28CwPBkhCwm91LNThncPfubNiPX4PK/vyfJRtPLTTGNKDAQ=="
+    },
+    {
+      "id": "E",
+      "institution": "E",
+      "public_key_base64": "542zbQrZWYOe50qdVHg5lWdeHbi7SRNPhiu2a80BDUE=",
+      "signature_base64": "86upCKFx+ybkDegW6tKPZ3l69RYYjvitCRQcLUdCAMmr8eDPFzRh9jwiz2rIf/NCMx2swqtpGSganxeGypNKCQ=="
+    },
+    {
+      "id": "F",
+      "institution": "F",
+      "public_key_base64": "LAzb8/yuOXE3qyvL/0wksQ0KkLzOqLienJpQNMEf3bc=",
+      "signature_base64": "z1IhZityH+GOf3ahhkJ+FxcyoQZsuUEJ4Anur1y2nsoQFYbBqbBYuZOalxjDBbDAy/4nuqJWaQQ1KQqqcTVxDw=="
+    },
+    {
+      "id": "G",
+      "institution": "G",
+      "public_key_base64": "ptD8ekNJ+8gnefIQJC1alRfgABLgv25IDb2V7gTgdAs=",
+      "signature_base64": "Bstquyl+auYGyP/Yl7tHiqfpZHNz/2Lo5gA/uZc6yzCe3QkbV2GU6CqWURaexhEQZ5wWRe4lKqor45i8FWnJAg=="
+    }
+  ],
+  "validator_payload_utf8": "handoff-v1\nnetwork=archive-coop\ncharter=three-institutions-v1\nfrom=40\nto=41\nold=ABCDE\nnew=ABCFG\npurpose=acknowledge\n",
+  "validator_snapshots": [
+    {
+      "affirmative_responders": "",
+      "old_count": 0,
+      "new_count": 0,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "A",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "B",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AB",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "C",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AC",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BC",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABC",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "D",
+      "old_count": 1,
+      "new_count": 0,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AD",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BD",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABD",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "CD",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACD",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BCD",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABCD",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "E",
+      "old_count": 1,
+      "new_count": 0,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AE",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BE",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABE",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "CE",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACE",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BCE",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABCE",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DE",
+      "old_count": 2,
+      "new_count": 0,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADE",
+      "old_count": 3,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BDE",
+      "old_count": 3,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABDE",
+      "old_count": 4,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "CDE",
+      "old_count": 3,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACDE",
+      "old_count": 4,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BCDE",
+      "old_count": 4,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABCDE",
+      "old_count": 5,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "F",
+      "old_count": 0,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AF",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BF",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABF",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "CF",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACF",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BCF",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABCF",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DF",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADF",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BDF",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABDF",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CDF",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACDF",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCDF",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCDF",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "EF",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AEF",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BEF",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABEF",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CEF",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACEF",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCEF",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCEF",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DEF",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADEF",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BDEF",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABDEF",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CDEF",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACDEF",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCDEF",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCDEF",
+      "old_count": 5,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "G",
+      "old_count": 0,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AG",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BG",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "CG",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BCG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABCG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DG",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BDG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABDG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CDG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACDG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCDG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCDG",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "EG",
+      "old_count": 1,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AEG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BEG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABEG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CEG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACEG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCEG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCEG",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DEG",
+      "old_count": 2,
+      "new_count": 1,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADEG",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BDEG",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABDEG",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CDEG",
+      "old_count": 3,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACDEG",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCDEG",
+      "old_count": 4,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCDEG",
+      "old_count": 5,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "FG",
+      "old_count": 0,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AFG",
+      "old_count": 1,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BFG",
+      "old_count": 1,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABFG",
+      "old_count": 2,
+      "new_count": 4,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "CFG",
+      "old_count": 1,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACFG",
+      "old_count": 2,
+      "new_count": 4,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BCFG",
+      "old_count": 2,
+      "new_count": 4,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABCFG",
+      "old_count": 3,
+      "new_count": 5,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DFG",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADFG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BDFG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABDFG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CDFG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACDFG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCDFG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCDFG",
+      "old_count": 4,
+      "new_count": 5,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "EFG",
+      "old_count": 1,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "AEFG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "BEFG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ABEFG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CEFG",
+      "old_count": 2,
+      "new_count": 3,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ACEFG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCEFG",
+      "old_count": 3,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCEFG",
+      "old_count": 4,
+      "new_count": 5,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "DEFG",
+      "old_count": 2,
+      "new_count": 2,
+      "joint_won": false
+    },
+    {
+      "affirmative_responders": "ADEFG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BDEFG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABDEFG",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "CDEFG",
+      "old_count": 3,
+      "new_count": 3,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ACDEFG",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "BCDEFG",
+      "old_count": 4,
+      "new_count": 4,
+      "joint_won": true
+    },
+    {
+      "affirmative_responders": "ABCDEFG",
+      "old_count": 5,
+      "new_count": 5,
+      "joint_won": true
+    }
+  ],
+  "validator_totals": {
+    "states": 128,
+    "old_only": 18,
+    "new_only": 18,
+    "both": 46,
+    "neither": 46
+  }
+}
