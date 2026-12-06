@@ -1,0 +1,16 @@
+{
+  "name": "On Consensus research replay",
+  "image": "ghcr.io/onconsensus/website-research@sha256:f365d547161d71bfedbfd14f3cbbe106d92edbc118de4db3ac6e2e4dae288db5",
+  "containerEnv": {
+    "GOPROXY": "file://${containerWorkspaceFolder}/_third_party/go-modules",
+    "GOSUMDB": "off",
+    "GOTOOLCHAIN": "local",
+    "GOFLAGS": "-mod=readonly",
+    "COLD_REPLAY_IMAGE_DIGEST": "sha256:f365d547161d71bfedbfd14f3cbbe106d92edbc118de4db3ac6e2e4dae288db5"
+  },
+  "capAdd": ["SYS_ADMIN"],
+  "securityOpt": ["seccomp=unconfined"],
+  "hostRequirements": {
+    "cpus": 2
+  }
+}
