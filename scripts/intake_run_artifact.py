@@ -22,11 +22,14 @@ import functools
 import hashlib
 import io
 import json
+import lzma
 import re
 import stat
 import subprocess
 import sys
 import zipfile
+import zlib
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +45,8 @@ GO = 'go1.27.4'
 MAX_MEMBERS = 64
 MAX_MEMBER_BYTES = 4 * 1024 * 1024
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
+MAX_FILE_BYTES = 64 * 1024 * 1024
+COMPRESSION = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
 CRITERIA = ('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8')
 RECOMPUTED = ('E1', 'E2', 'E3', 'E4', 'E5', 'E6')
 STATUSES = ('pass', 'fail', 'not_performed')
@@ -58,13 +63,19 @@ MAIN_REFS = ('refs/remotes/origin/main', 'refs/heads/main')
 # Keys every record carries, keys a record that keeps its ZIP adds, and optional keys.
 COMMON_KEYS = ('schema_version', 'decision', 'class', 'run', 'artifact', 'criteria', 'superseded_by', 'rights', 'limits')
 ZIP_KEYS = ('job', 'parameters', 'inventory', 'cases', 'negative_controls', 'checks', 'regeneration')
-OPTIONAL_KEYS = ('notes',)
+OPTIONAL_KEYS = ('notes', 'corrections')
+RUN_KEYS = ('id', 'run_attempt', 'event', 'head_branch', 'head_sha', 'path', 'created_at', 'run_started_at', 'updated_at', 'html_url')
+ARTIFACT_KEYS = ('id', 'name', 'created_at', 'expires_at')
+COMMAND = re.compile(r'python3 scripts/run_council_pilot\.py --profile (\S+) --seed-start (\d+) --seeds (\d+) --ticks (\d+) ')
+DATE = re.compile(r'\d{4}-\d\d-\d\d')
 DIGEST_KEYS = ('role', 'computed_at', 'sha256', 'how')
 REGENERATION_KEYS = ('command', 'source_commit', 'toolchain', 'where', 'performed_at', 'summary_sha256', 'observation')
 NOT_REGENERATED = {'status': 'not_performed', 'observation': 'regeneration was not performed'}
+ARCHIVE_ERRORS = (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, NotImplementedError, zlib.error,
+                  lzma.LZMAError, EOFError, ValueError, OSError)
 # A malformed package can raise these from deep inside a check; they are reported as
 # intake failures, never as a traceback.
-MALFORMED = (KeyError, IndexError, TypeError, AttributeError, ValueError, OSError)
+MALFORMED = (KeyError, IndexError, TypeError, AttributeError, ValueError, OSError, RecursionError, MemoryError)
 
 
 class IntakeError(Exception):
@@ -89,13 +100,18 @@ def guarded(function):
         except IntakeError:
             raise
         except MALFORMED as error:
-            raise IntakeError(f'malformed package: {type(error).__name__}: {error}') from None
+            raise IntakeError(f'malformed input: {type(error).__name__}: {str(error)[:300]}') from None
     return wrapper
 
 
 def read_bytes(path):
+    path = Path(path)
+    require(not path.is_symlink(), f'{path} is a symbolic link; a package holds regular files only')
     try:
-        return Path(path).read_bytes()
+        info = path.stat()
+        require(stat.S_ISREG(info.st_mode), f'{path} is not a regular file')
+        require(info.st_size <= MAX_FILE_BYTES, f'{path} is larger than {MAX_FILE_BYTES} bytes')
+        return path.read_bytes()
     except FileNotFoundError:
         raise IntakeError(f'missing file: {path}') from None
     except OSError as error:
@@ -117,6 +133,8 @@ def parse_json(raw, label):
         raise IntakeError(f'{label} is not UTF-8 text') from None
     except json.JSONDecodeError as error:
         raise IntakeError(f'{label} is not valid JSON: {error}') from None
+    except RecursionError:
+        raise IntakeError(f'{label} is nested too deeply') from None
     require(isinstance(value, dict), f'{label} must hold a JSON object')
     return value
 
@@ -129,13 +147,24 @@ def is_text(value):
     return isinstance(value, str) and value.strip() != ''
 
 
+def utc(value, label):
+    """Parse a UTC time written as 2026-12-06T22:52:35Z (fractions of a second allowed in API records)."""
+    require(isinstance(value, str), f'{label} must be a UTC time')
+    for layout in ('%Y-%m-%dT%H:%M:%SZ', '%Y-%m-%dT%H:%M:%S.%fZ'):
+        try:
+            return datetime.strptime(value, layout)
+        except ValueError:
+            pass
+    raise IntakeError(f'{label} is not a valid UTC time: {value!r}')
+
+
 # ---------------------------------------------------------------- ZIP reading
 
 def read_zip(data):
     """Return {name: bytes} after the safety checks. Never touches the disk."""
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as error:
+    except ARCHIVE_ERRORS as error:
         raise IntakeError(f'artifact.zip is not a ZIP file: {error}') from None
     infos = archive.infolist()
     require(len(infos) <= MAX_MEMBERS, f'artifact.zip has {len(infos)} members; at most {MAX_MEMBERS} are allowed')
@@ -149,6 +178,7 @@ def read_zip(data):
         require(name not in names, f'repeated member name: {name!r}')
         names.add(name)
         require(not info.flag_bits & 0x1, f'encrypted member: {name!r}')
+        require(info.compress_type in COMPRESSION, f'member uses compression method {info.compress_type}: {name!r}')
         mode = info.external_attr >> 16
         require(not info.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG), f'member is not a regular file: {name!r}')
         require(info.file_size <= MAX_MEMBER_BYTES, f'member larger than 4 MiB: {name!r} ({info.file_size} bytes)')
@@ -156,7 +186,7 @@ def read_zip(data):
         require(total <= MAX_TOTAL_BYTES, 'archive is larger than 32 MiB uncompressed')
         try:
             out[name] = archive.read(info)
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+        except ARCHIVE_ERRORS as error:
             raise IntakeError(f'cannot read member {name!r}: {error}') from None
         require(len(out[name]) == info.file_size, f'member size differs from its header: {name!r}')
     return out
@@ -231,6 +261,8 @@ def check_e2(run, job, artifact_api, receipt, log_text, zip_digest):
     require(isinstance(workflow_run, dict), 'E2: the artifact record names no workflow run')
     require(workflow_run.get('id') == run['id'], 'E2: the artifact record names another run')
     require(workflow_run.get('head_sha') == head, 'E2: the artifact record names another head SHA')
+    require(artifact_api.get('name') == f'council-pilot-{run["id"]}-1',
+            f'E2: the artifact is named {artifact_api.get("name")!r}, not council-pilot-{run["id"]}-1')
     require(job.get('run_id') == run['id'], f'E2: the pilot job in jobs.json belongs to run {job.get("run_id")!r}')
     require(job.get('run_attempt') == 1, 'E2: the pilot job is not from attempt 1')
     require(job.get('head_sha') == head, 'E2: the pilot job names another head SHA')
@@ -253,21 +285,32 @@ def check_e2(run, job, artifact_api, receipt, log_text, zip_digest):
 
 
 def git(*args, repo):
-    return subprocess.run(['git', '-C', str(repo), *args], capture_output=True)
+    try:
+        return subprocess.run(['git', '-C', str(repo), *args], capture_output=True)
+    except FileNotFoundError:
+        raise IntakeError('git is not installed') from None
 
 
 def main_ref(repo, override=None):
-    """The ref that stands for main: --main-ref if given, else origin/main, else main."""
-    for ref in ([override] if override else MAIN_REFS):
+    """The ref that stands for main: --main-ref if given (a branch named main), else origin/main, else main."""
+    require(git('rev-parse', '--git-dir', repo=repo).returncode == 0, f'{repo} is not a git repository')
+    if override:
+        require(override == 'main' or override.endswith('/main'),
+                f'--main-ref must name a main branch (main, or a ref ending in /main), not {override!r}')
+        require(git('rev-parse', '--verify', '--quiet', f'{override}^{{commit}}', repo=repo).returncode == 0,
+                f'--main-ref {override!r} does not name a commit in {repo}')
+        return override
+    for ref in MAIN_REFS:
         if git('rev-parse', '--verify', '--quiet', f'{ref}^{{commit}}', repo=repo).returncode == 0:
             return ref
-    raise IntakeError(f'E3: no main branch in {repo} (looked for {override or " and ".join(MAIN_REFS)}); pass --main-ref')
+    raise IntakeError(f'E3: no main branch in {repo} (looked for {" and ".join(MAIN_REFS)}); pass --main-ref')
 
 
 def check_e3(run, receipt, repo, ref):
     head = run['head_sha']
-    result = git('cat-file', '-e', f'{head}^{{commit}}', repo=repo)
+    result = git('cat-file', '-t', head, repo=repo)
     require(result.returncode == 0, f'E3: commit {head} is not in this clone (a shallow clone cannot verify E3)')
+    require(result.stdout.strip() == b'commit', f'E3: {head} is a {result.stdout.strip().decode()}, not a commit')
     result = git('merge-base', '--is-ancestor', head, ref, repo=repo)
     require(result.returncode == 0, f'E3: commit {head} is not an ancestor of main ({ref})')
     inputs = receipt.get('inputs')
@@ -299,6 +342,9 @@ def check_e4(receipt, summary, logged):
 def check_e5(members, summary, receipt):
     cases = list_of_objects(summary.get('cases'), 'E5: summary.json cases')
     controls = list_of_objects(summary.get('negative_controls'), 'E5: summary.json negative_controls')
+    per_seed = len(MEMBERS) * len(POLICIES) + 1
+    require(1 <= summary['seeds'] and summary['seeds'] * per_seed + 2 <= MAX_MEMBERS,
+            f'E5: {summary["seeds"]} seeds cannot fit in {MAX_MEMBERS} members')
     seeds = range(summary['seed_start'], summary['seed_start'] + summary['seeds'])
     planned = {(s, m, p) for s in seeds for m in MEMBERS for p in POLICIES}
     seen, repeated = set(), []
@@ -348,6 +394,14 @@ def workflow_digest(head, repo):
     return sha256(shown.stdout)
 
 
+def run_block(run):
+    return {key: run[key] for key in RUN_KEYS} | {'actor': run['actor']['login']}
+
+
+def artifact_block(artifact_api):
+    return {key: artifact_api[key] for key in ARTIFACT_KEYS}
+
+
 def derive(package, repo, ref):
     """Recompute E1 to E6 and every derived block of intake.json from the package and git."""
     run, jobs, artifact_api, log_text = provenance(package)
@@ -366,13 +420,10 @@ def derive(package, repo, ref):
     results['E5'] = check_e5(members, summary, receipt)
     results['E6'] = check_e6(summary)
     blocks = {
-        'run': {key: run[key] for key in ('id', 'run_attempt', 'event', 'head_branch', 'head_sha', 'path',
-                                          'created_at', 'run_started_at', 'updated_at', 'html_url')}
-               | {'actor': run['actor']['login'], 'workflow_sha256': workflow_digest(run['head_sha'], repo)},
+        'run': run_block(run) | {'workflow_sha256': workflow_digest(run['head_sha'], repo)},
         'job': {'id': job['id'], 'name': job['name'], 'conclusion': job['conclusion'], 'started_at': job['started_at'],
                 'completed_at': job['completed_at'], 'inputs_from_log': logged},
-        'artifact': {'id': artifact_api['id'], 'name': artifact_api['name'], 'bytes': len(zip_bytes), 'sha256': zip_digest,
-                     'created_at': artifact_api['created_at'], 'expires_at': artifact_api['expires_at']},
+        'artifact': artifact_block(artifact_api) | {'bytes': len(zip_bytes), 'sha256': zip_digest},
         'parameters': {'profile': summary['profile'], 'seed_start': summary['seed_start'], 'seeds': summary['seeds'],
                        'logical_tick_limit': summary['logical_tick_limit']},
         'inventory': inventory(members),
@@ -382,7 +433,8 @@ def derive(package, repo, ref):
         'checks': summary['checks'],
         'criteria': {key: {'status': 'pass', 'observation': results[key]} for key in RECOMPUTED},
     }
-    return blocks, {'zip_digest': zip_digest, 'summary_sha256': sha256(members['summary.json']), 'run': run}
+    return blocks, {'zip_digest': zip_digest, 'summary_sha256': sha256(members['summary.json']), 'run': run,
+                    'artifact_api': artifact_api}
 
 
 def first_difference(recorded, expected, path):
@@ -393,15 +445,15 @@ def first_difference(recorded, expected, path):
                 return f'{path}.{key} is missing'
             if key not in expected:
                 return f'{path}.{key} is not expected'
-            if recorded[key] != expected[key] or type(recorded[key]) is not type(expected[key]):
+            if not same(recorded[key], expected[key]):
                 return first_difference(recorded[key], expected[key], f'{path}.{key}')
     if isinstance(recorded, list) and isinstance(expected, list):
         if len(recorded) != len(expected):
             return f'{path} has {len(recorded)} entries; the package gives {len(expected)}'
         for index, (a, b) in enumerate(zip(recorded, expected)):
-            if a != b or type(a) is not type(b):
+            if not same(a, b):
                 return first_difference(a, b, f'{path}[{index}]')
-    return f'{path} is {recorded!r}; the package gives {expected!r}'
+    return f'{path} is {json.dumps(recorded)[:200]}; the package gives {json.dumps(expected)[:200]}'
 
 
 def same(recorded, expected):
@@ -411,25 +463,27 @@ def same(recorded, expected):
 
 # ---------------------------------------------------------------- the record
 
-def check_shape(record, package):
+def check_shape(record, package, run):
     require(type(record.get('schema_version')) is int and record['schema_version'] == SCHEMA_VERSION,
             f'intake.json schema_version must be {SCHEMA_VERSION}')
     require(record.get('class') == 'exploratory', 'intake.json class must be "exploratory"')
     decision = record.get('decision')
     require(decision in DECISIONS, f'intake.json decision must be one of {DECISIONS}')
-    required = COMMON_KEYS + (ZIP_KEYS if decision in WITH_ZIP else ())
-    allowed = COMMON_KEYS + ZIP_KEYS + OPTIONAL_KEYS
-    missing = [key for key in required if key not in record]
-    unknown = sorted(set(record) - set(allowed))
-    require(not missing, f'intake.json is missing {missing}')
-    require(not unknown, f'intake.json has unknown keys {unknown}')
-    has_zip = (package / 'artifact.zip').exists()
-    if decision in WITH_ZIP:
+    keeps_zip = decision in WITH_ZIP
+    has_zip = (package / 'artifact.zip').exists() or (package / 'artifact.zip').is_symlink()
+    if keeps_zip:
         require(has_zip, f'decision "{decision}" requires artifact.zip')
     else:
         require(not has_zip, f'decision "{decision}" must not ship artifact.zip')
-    for name in PROVENANCE:
-        require((package / 'provenance' / name).is_file(), f'missing provenance/{name}')
+    required = COMMON_KEYS + (ZIP_KEYS if keeps_zip else ())
+    allowed = required + OPTIONAL_KEYS
+    missing = [key for key in required if key not in record]
+    unknown = sorted(set(record) - set(allowed))
+    require(not missing, f'intake.json is missing {missing}')
+    require(not unknown, f'intake.json has keys {unknown} that decision "{decision}" does not allow')
+    require(type(run.get('id')) is int and run['id'] > 0, 'provenance/run.json has no numeric run id')
+    require(package.name == f'council-pilot-{run["id"]}',
+            f'the package folder is named {package.name!r}, not council-pilot-{run["id"]} after the run it holds')
     criteria = record['criteria']
     require(isinstance(criteria, dict) and set(criteria) == set(CRITERIA), f'intake.json criteria must name exactly {CRITERIA}')
     for key in CRITERIA:
@@ -440,53 +494,76 @@ def check_shape(record, package):
     require(is_text(record['rights']), 'intake.json rights must be a statement')
     require(is_text(record['limits']), 'intake.json limits must be a statement')
     require('notes' not in record or is_text(record['notes']), 'intake.json notes must be text')
+    corrections = record.get('corrections', [])
+    require(isinstance(corrections, list) and all(
+        isinstance(c, dict) and set(c) == {'date', 'change'} and isinstance(c['date'], str)
+        and DATE.fullmatch(c['date']) and is_text(c['change']) for c in corrections),
+        'corrections must be a list of {"date": "YYYY-MM-DD", "change": <text>}')
     superseded = record['superseded_by']
     if superseded is not None:
         require(isinstance(superseded, dict) and set(superseded) == {'run_id', 'reason'}
-                and type(superseded['run_id']) is int and is_text(superseded['reason']),
-                'superseded_by must be null or {"run_id": <integer>, "reason": <text>}')
-    passing = lambda keys: [k for k in keys if criteria[k]['status'] != 'pass']  # noqa: E731
+                and type(superseded['run_id']) is int and superseded['run_id'] > 0 and is_text(superseded['reason']),
+                'superseded_by must be null or {"run_id": <positive integer>, "reason": <text>}')
+        require(superseded['run_id'] != run['id'], 'a record cannot be superseded by its own run')
+    status = lambda keys, wanted: [k for k in keys if criteria[k]['status'] != wanted]  # noqa: E731
     if decision == 'retained':
-        failed = passing(RECOMPUTED + ('E8',))
+        failed = status(RECOMPUTED + ('E8',), 'pass')
         require(not failed, f'decision "retained" needs E1 to E6 and E8 to pass; not passing: {failed}')
     elif decision == 'pending_review':
-        failed = passing(RECOMPUTED)
+        failed = status(RECOMPUTED, 'pass')
         require(not failed, f'decision "pending_review" needs E1 to E6 to pass; not passing: {failed}')
     elif decision == 'excluded':
         require(any(criteria[k]['status'] == 'fail' for k in CRITERIA), 'decision "excluded" needs at least one failed criterion')
+        require(criteria['E7']['status'] != 'pass', 'decision "excluded" keeps no ZIP, so E7 cannot be recorded as pass')
     else:
-        require(criteria['E1']['status'] == 'not_performed', 'decision "expired_before_intake" cannot record E1: no bytes were obtained')
+        recorded = status(('E1', 'E4', 'E5', 'E6', 'E7'), 'not_performed')
+        require(not recorded, f'decision "expired_before_intake" has no bytes, so {recorded} must be not_performed')
     return decision
 
 
-def check_digests(record, decision, zip_digest):
+def role_key(role):
+    return ' '.join(role.split()).casefold()
+
+
+def check_digests(record, decision, zip_digest, artifact_api, minimum=None):
     entries = record['artifact'].get('digest_computed_by')
     require(isinstance(entries, list), 'artifact.digest_computed_by must be a list')
+    created = utc(artifact_api.get('created_at'), 'provenance/artifact.json created_at')
     for entry in entries:
         require(isinstance(entry, dict) and set(entry) == set(DIGEST_KEYS),
                 f'each digest_computed_by entry must hold exactly {DIGEST_KEYS}')
         require(is_text(entry['role']) and is_text(entry['how']), 'each digest_computed_by entry needs a role and how')
-        require(isinstance(entry['computed_at'], str) and TIMESTAMP.fullmatch(entry['computed_at']),
-                'digest_computed_by computed_at must be a UTC time such as 2026-12-06T22:52:35Z')
+        require(utc(entry['computed_at'], 'digest_computed_by computed_at') >= created,
+                f'the digest recorded by {entry["role"]!r} is dated before the artifact existed')
         require(entry['sha256'] == zip_digest, f'the digest recorded by {entry["role"]!r} differs from artifact.zip')
-    roles = [entry['role'] for entry in entries]
+    roles = [role_key(entry['role']) for entry in entries]
     require(len(set(roles)) == len(roles), 'digest_computed_by names the same role twice')
-    if decision == 'retained':
+    if minimum is not None:
+        require(len(entries) >= minimum, f'digest_computed_by needs at least {minimum} entries')
+    elif decision == 'retained':
         require(len(entries) >= 2, 'decision "retained" needs two independent digests')
     else:
         require(len(entries) >= 1, f'decision "{decision}" needs the operator digest')
 
 
-def check_regeneration(record, run, summary_digest):
+def check_regeneration(record, run, parameters, summary_digest):
     regeneration, e7 = record['regeneration'], record['criteria']['E7']
     if regeneration is None:
-        require(e7 == NOT_REGENERATED, f'E7 without a regeneration block must be {NOT_REGENERATED}')
+        require(e7['status'] == 'not_performed', 'E7 without a regeneration block must be not_performed')
         return
     require(isinstance(regeneration, dict) and set(regeneration) == set(REGENERATION_KEYS),
             f'regeneration must hold exactly {REGENERATION_KEYS}')
     require(all(is_text(regeneration[k]) for k in REGENERATION_KEYS), 'every regeneration field must be text')
     require(regeneration['source_commit'] == run['head_sha'], 'regeneration source_commit differs from the run head SHA')
-    require(TIMESTAMP.fullmatch(regeneration['performed_at']), 'regeneration performed_at must be a UTC time')
+    require(regeneration['toolchain'].startswith(GO + ' '), f'regeneration toolchain must start with {GO}')
+    command = COMMAND.match(regeneration['command'] + ' ')
+    require(command, 'regeneration command must be "python3 scripts/run_council_pilot.py --profile ... --seed-start ... '
+                     '--seeds ... --ticks ..."')
+    profile, seed_start, seeds, ticks = command.groups()
+    require({'profile': profile, 'seed_start': int(seed_start), 'seeds': int(seeds), 'logical_tick_limit': int(ticks)}
+            == parameters, 'regeneration command parameters differ from the run parameters')
+    require(utc(regeneration['performed_at'], 'regeneration performed_at') >= utc(run['created_at'], 'run created_at'),
+            'regeneration performed_at is before the run')
     require(HEX64.fullmatch(regeneration['summary_sha256']), 'regeneration summary_sha256 must be a SHA-256')
     expected = 'pass' if regeneration['summary_sha256'] == summary_digest else 'fail'
     require(e7['status'] == expected, f'E7 is recorded as {e7["status"]} but the regenerated summary digest '
@@ -494,19 +571,50 @@ def check_regeneration(record, run, summary_digest):
     require(e7['observation'] == regeneration['observation'], 'E7 observation differs from regeneration observation')
 
 
+def check_without_zip(record, run, artifact_api):
+    """A record that keeps no ZIP: its identity must equal the saved API records."""
+    head = run.get('head_sha')
+    require(isinstance(head, str) and HEX40.fullmatch(head), f'provenance/run.json head_sha {head!r} is not a full commit ID')
+    require(isinstance(record['run'], dict), 'intake.json run must be an object')
+    recorded_run = {k: v for k, v in record['run'].items() if k != 'workflow_sha256'}
+    require(same(recorded_run, run_block(run)),
+            'intake.json run differs from provenance/run.json: ' + first_difference(recorded_run, run_block(run), 'run'))
+    workflow = record['run'].get('workflow_sha256')
+    require(workflow is None or (isinstance(workflow, str) and HEX64.fullmatch(workflow)),
+            'intake.json run.workflow_sha256 must be a SHA-256')
+    require(isinstance(record['artifact'], dict), 'intake.json artifact must be an object')
+    expected = artifact_block(artifact_api)
+    recorded = {k: v for k, v in record['artifact'].items() if k in ARTIFACT_KEYS}
+    require(same(recorded, expected), 'intake.json artifact differs from provenance/artifact.json: '
+            + first_difference(recorded, expected, 'artifact'))
+    extra = sorted(set(record['artifact']) - set(ARTIFACT_KEYS) - {'bytes', 'sha256', 'digest_computed_by'})
+    require(not extra, f'intake.json artifact has keys {extra} that a record without a ZIP does not allow')
+    if record['decision'] == 'expired_before_intake':
+        require(not record['artifact'].get('digest_computed_by') and 'sha256' not in record['artifact'],
+                'an expired record has no bytes, so it cannot record a digest')
+    elif 'digest_computed_by' in record['artifact']:
+        digest = str(artifact_api.get('digest', '')).removeprefix('sha256:')
+        check_digests(record, 'excluded', digest, artifact_api, minimum=0)
+    if 'bytes' in record['artifact'] or 'sha256' in record['artifact']:
+        require(record['artifact'].get('bytes') == artifact_api.get('size_in_bytes')
+                and f'sha256:{record["artifact"].get("sha256")}' == artifact_api.get('digest'),
+                'intake.json artifact size or SHA-256 differs from provenance/artifact.json')
+
+
 @guarded
 def check_record(record, package, repo=ROOT, ref=None):
     """Check a record (a dict) against its package. Returns the lines verify prints."""
     package = Path(package)
-    decision = check_shape(record, package)
-    lines = [f'{package.name}: decision {decision}, class exploratory']
+    for name in PROVENANCE:
+        require((package / 'provenance' / name).is_file() and not (package / 'provenance' / name).is_symlink(),
+                f'missing provenance/{name}')
     run, _, artifact_api, _ = provenance(package)
+    decision = check_shape(record, package, run)
+    lines = [f'{package.name}: decision {decision}, class exploratory']
     if decision not in WITH_ZIP:
-        require(isinstance(record['run'], dict) and record['run'].get('id') == run.get('id')
-                and record['run'].get('head_sha') == run.get('head_sha'), 'intake.json run differs from provenance/run.json')
-        require(isinstance(record['artifact'], dict) and record['artifact'].get('id') == artifact_api.get('id'),
-                'intake.json artifact differs from provenance/artifact.json')
-        lines.append('no artifact.zip by design; provenance present')
+        check_without_zip(record, run, artifact_api)
+        lines.append('no artifact.zip by design; run and artifact identity equal the saved API records; '
+                     'criteria are as recorded and are not recomputed')
         for key in CRITERIA:
             lines.append(f'{key} {record["criteria"][key]["status"]} (recorded): {record["criteria"][key]["observation"]}')
         return lines
@@ -517,8 +625,8 @@ def check_record(record, package, repo=ROOT, ref=None):
     for key, expected in blocks.items():
         require(same(recorded[key], expected),
                 f'intake.json {key} differs from what the package recomputes: {first_difference(recorded[key], expected, key)}')
-    check_digests(record, decision, facts['zip_digest'])
-    check_regeneration(record, facts['run'], facts['summary_sha256'])
+    check_digests(record, decision, facts['zip_digest'], facts['artifact_api'])
+    check_regeneration(record, facts['run'], blocks['parameters'], facts['summary_sha256'])
     for key in RECOMPUTED:
         lines.append(f'{key} pass: {blocks["criteria"][key]["observation"]}')
     for key in ('E7', 'E8'):
@@ -538,6 +646,11 @@ def record(package, decision, superseded_by, regeneration, digests, rights, limi
     package = Path(package)
     require(decision in WITH_ZIP, 'record writes packages that keep the ZIP; write other decisions by hand')
     require(not (package / 'intake.json').exists(), 'intake.json already exists; it is written once')
+    require(isinstance(rights, dict) and set(rights) == {'criterion', 'statement'},
+            'context rights must hold "criterion" (the E8 status and observation) and "statement"')
+    require(regeneration is None or (isinstance(regeneration, dict) and isinstance(regeneration.get('summary_sha256'), str)
+                                     and is_text(regeneration.get('observation'))),
+            'context regeneration must be null or hold at least summary_sha256 and observation')
     blocks, facts = derive(package, repo, main_ref(repo, ref))
     criteria = dict(blocks['criteria'])
     if regeneration:

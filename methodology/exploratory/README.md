@@ -48,9 +48,14 @@ this one.
 equal to the ZIP's SHA-256. `pending_review` keeps the bytes when the second person's review is not
 finished; it needs E1 to E6 to pass and the operator's digest. An excluded record keeps the metadata
 and provenance but no ZIP, and names at least one failed criterion. An `expired_before_intake`
-record has no ZIP and records E1 as `not_performed`. The class is always `exploratory`, whatever the
-decision. That two digests come from two different people is attested by those people; the tool
-checks only that the roles differ and the digests match.
+record has no ZIP and records E1 and E4 to E7 as `not_performed`. The class is always `exploratory`,
+whatever the decision. That two digests come from two different people is attested by those people;
+the tool checks only that the roles differ (ignoring case and spacing) and the digests match.
+
+A record is written once. A later change, such as the second editor's review moving a record from
+`pending_review` to `retained`, is a new commit that edits `decision` and the digests and adds an
+entry `{"date": "YYYY-MM-DD", "change": "..."}` to a `corrections` list. It never alters
+`artifact.zip` or `provenance/`.
 
 ## Verify a record
 
@@ -64,9 +69,20 @@ python3 -I scripts/intake_run_artifact.py verify methodology/exploratory/council
 field of `intake.json` (run, job, artifact, parameters, inventory, cases, negative controls, checks
 and the E1 to E6 observations) from the bytes, the saved API records, the job log and git history,
 and requires each to be equal. The fields only people supply are checked for shape and against the
-bytes: each recorded digest must equal the ZIP's SHA-256, and E7 must read `pass` exactly when the
-regenerated summary digest equals the ZIP's. E3 looks for `main` as `origin/main`, then `main`; pass
-`--main-ref <ref>` if the clone names it otherwise. To check the bytes independently:
+bytes: each recorded digest must equal the ZIP's SHA-256 and be dated after the artifact was
+created; the regeneration must name the run's parameters, source commit and Go version; and E7 must
+read `pass` exactly when the regenerated summary digest equals the ZIP's. The package folder must be
+named after the run it holds. E3 looks for `main` as `origin/main`, then `main`; pass
+`--main-ref <ref>` (a branch named `main`, such as `upstream/main`) if the clone names it otherwise.
+
+For a record without a ZIP (`excluded` or `expired_before_intake`), `verify` checks only that its
+run and artifact identity equal the saved API records; its criteria are printed as recorded.
+
+What `verify` cannot show: the saved API records and job log are copies made at intake. `verify`
+checks that they agree with each other and with the ZIP, not that they are complete or unedited
+copies of what GitHub served, which can no longer be fetched once the run expires. The ZIP itself
+is bound to the digest GitHub published, which is also quoted in issue #129. To check the bytes
+independently:
 
 ```
 sha256sum methodology/exploratory/council-pilot-*/artifact.zip
