@@ -8,6 +8,7 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 - **[Apportionment](experiment-apportionment/experiment.py)**. Can a group lose a representative when the council gains one seat? The study enumerates integer allocations on a specified grid and records the inputs and outcomes for every seat loss and quota violation.
 - **[Council voting power](experiment-council-voting-power/experiment.py)**. Enumerate the coalitions and joining orders under both qualified-majority rules in the 1957 EEC treaty.
 - **[Merkle inclusion proofs](experiment-merkle-inclusion/experiment.py)**. How many hash bytes does a verifier need for one record as a log grows? The study checks every position at 73 tree sizes and records the distribution of path lengths.
+- **[Merkle checkpoint consistency](experiment-checkpoint-consistency/experiment.py)**. Verify prefix relationships between log checkpoints and measure the proof material a client needs.
 - **[Key-wrap interoperability](experiment-wrapped-key-lengths/measure.mjs)**. Compare KW and KWP output lengths across forty public inputs, with three published known-answer tests.
 - **[Raft preliminary elections](experiment-raft-prevote/main.go)**. Replay a partitioned follower rejoining a three-member etcd Raft group with a stale or current log.
 - **[Raft membership transitions](experiment-raft-handover-trace/experiment.py)**. Follow a proposed validator retirement through committed entries and locally applied membership changes.
