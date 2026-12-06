@@ -1,0 +1,593 @@
+{
+  "schema_version": 1,
+  "decision": "pending_review",
+  "class": "exploratory",
+  "run": {
+    "id": 47662885144,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "head_branch": "codex/issue-114-evidence-replay",
+    "head_sha": "7aeb042e8728353515ba621d69ad657d40090b5f",
+    "path": ".github/workflows/experiments.yml",
+    "created_at": "2026-12-06T14:46:50Z",
+    "run_started_at": "2026-12-06T14:46:50Z",
+    "updated_at": "2026-12-06T14:47:56Z",
+    "html_url": "https://github.com/onConsensus/website/actions/runs/47662885144",
+    "actor": "guillaumelauzier",
+    "workflow_sha256": "a10ac7037c240b220ce8d2f8aec79b278f1826c4037463033ba51fcb8920c8dc"
+  },
+  "job": {
+    "id": 146124234608,
+    "name": "Manually bounded council handover pilot",
+    "conclusion": "success",
+    "started_at": "2026-12-06T14:47:01Z",
+    "completed_at": "2026-12-06T14:47:38Z",
+    "inputs_from_log": {
+      "PROFILE": {
+        "value": "explore",
+        "logged_at": "2026-12-06T14:47:22.2609967Z"
+      },
+      "SEED_START": {
+        "value": "1",
+        "logged_at": "2026-12-06T14:47:22.2610152Z"
+      },
+      "SEEDS": {
+        "value": "3",
+        "logged_at": "2026-12-06T14:47:22.2610403Z"
+      },
+      "TICKS": {
+        "value": "16",
+        "logged_at": "2026-12-06T14:47:22.2610599Z"
+      }
+    }
+  },
+  "artifact": {
+    "id": 15992867431,
+    "name": "council-pilot-47662885144-1",
+    "bytes": 176943,
+    "sha256": "a1f457903a87002acb57ba184e3b6fd409222e791944516cae7b04ab4260aab5",
+    "created_at": "2026-12-06T14:47:34Z",
+    "expires_at": "2026-12-20T14:47:32Z",
+    "digest_computed_by": [
+      {
+        "role": "operator: the maintainer, working through a Claude Code session",
+        "computed_at": "2026-12-06T22:55:34Z",
+        "sha256": "a1f457903a87002acb57ba184e3b6fd409222e791944516cae7b04ab4260aab5",
+        "how": "downloaded through GET /repos/onConsensus/website/actions/artifacts/<id>/zip; sha256 of the bytes"
+      }
+    ]
+  },
+  "parameters": {
+    "profile": "explore",
+    "seed_start": 1,
+    "seeds": 3,
+    "logical_tick_limit": 16
+  },
+  "inventory": [
+    {
+      "name": "receipt.json",
+      "bytes": 1714,
+      "sha256": "c5d353093c169af0a99f3d0bc076efdd3150a38abfadea4702443fc79dd47a20"
+    },
+    {
+      "name": "seed-1-A-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "b98d321ad6aacb9cdd9d90d34364005bc700bec8c5445669d77f21a0a2f89ced"
+    },
+    {
+      "name": "seed-1-A-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "170716d340983d77750c36bac0fde9921638c605d920608b356803cde399fb42"
+    },
+    {
+      "name": "seed-1-B-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "2ae1549f4697646b62ef49702c62e705cd964f07624b4c0cbef510eb171b1ce4"
+    },
+    {
+      "name": "seed-1-B-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "42fafae26bbc4e6b32d102cfe0d1c267152463a74e6b4d224b98673d23b3d132"
+    },
+    {
+      "name": "seed-1-C-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "6bd33b32bc80608ba483cb518725ce818c7506dd09bd7d87dcb515dcb850f0b0"
+    },
+    {
+      "name": "seed-1-C-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "c29d0f3bee682ff461adfde24e8713d1f76b486d11b4529d5e79b7844d1924f9"
+    },
+    {
+      "name": "seed-1-F-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "bd63a2c08125e1c3695b4faed738ed7c35f42b652ac5af72d4ba684e1c2cd131"
+    },
+    {
+      "name": "seed-1-F-retire_d_and_e_before_handoff.json",
+      "bytes": 33531,
+      "sha256": "6e7e418ca8a2bcee187687e25cbde3438349620f44ca4e0866421dcd200dc776"
+    },
+    {
+      "name": "seed-1-G-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "38624ebf860eb953c48d69ee0a1c09b38a96b5aa613683c37143c8760242c413"
+    },
+    {
+      "name": "seed-1-G-retire_d_and_e_before_handoff.json",
+      "bytes": 33531,
+      "sha256": "bb5f5373724cbe3cf3f250d5dcb3fe56908bbbaf32fafa75eda02a1a6fe0f316"
+    },
+    {
+      "name": "seed-1-invalid-authorization.json",
+      "bytes": 118927,
+      "sha256": "e93b8c24e18846936f580b9f7e5fff7811c65a7c87591b717d6295c29f5af423"
+    },
+    {
+      "name": "seed-2-A-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "211ab1fdaf9bd6d3b3ac02f77f202b6cfac7f0e563c37d09474b0f7f9a9fd9b7"
+    },
+    {
+      "name": "seed-2-A-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "105aa4445d215736e5a3a7de44b2c8d5c3412188c9fda3b25773abc6f4c73908"
+    },
+    {
+      "name": "seed-2-B-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "cfd6046d81fb7a376d3da5a5a2243d04740554671aa1e8e1f360658913ec2c12"
+    },
+    {
+      "name": "seed-2-B-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "448d2533e163390995aef4bc197b5bc28a2ab4ede25016e9a5043c3dc65b5bce"
+    },
+    {
+      "name": "seed-2-C-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "34d04fec67b8cc285ba3937f64c96a0e300df50ce5c532140139fa3ceb225b2d"
+    },
+    {
+      "name": "seed-2-C-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "ac954cea696e36c4e4b54fd876457e0a32284b3d6f643ad3115ca6c264e86501"
+    },
+    {
+      "name": "seed-2-F-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "fdbc17179e283d120410874da003af2e21a4ad2379552210585f9ef366ca7524"
+    },
+    {
+      "name": "seed-2-F-retire_d_and_e_before_handoff.json",
+      "bytes": 33531,
+      "sha256": "6a0608f2ea7eacb1f224c0b2424ef3185aa7e74ec690a8b5b0c6b36bf558d335"
+    },
+    {
+      "name": "seed-2-G-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "c84fd4d809fce0866c75b373ccbf30bbc164432ba8ca7748e008fc1f89c5a950"
+    },
+    {
+      "name": "seed-2-G-retire_d_and_e_before_handoff.json",
+      "bytes": 33531,
+      "sha256": "f5cc1bc3720cf76cf63efa5c59c8e9459e1ee64def65f94bbab218ed62d7a563"
+    },
+    {
+      "name": "seed-2-invalid-authorization.json",
+      "bytes": 118927,
+      "sha256": "b999f51d1fea2f2876911aa512c7768e9e4d0617fd667ea86f62b384c2e5d028"
+    },
+    {
+      "name": "seed-3-A-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "751f523e99c71d1e95900b47e4b0f2b10f9daaf384eb9bcd6e0e1a69e1805c90"
+    },
+    {
+      "name": "seed-3-A-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "430bc21568fd77d80661de92ba645e50def0e834d1aa1c09027715eb7d32accc"
+    },
+    {
+      "name": "seed-3-B-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "f9777f998065b6524e5e0e1198ac1683c314da124bb0e3279c96ac524f72d0ed"
+    },
+    {
+      "name": "seed-3-B-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "e8622832473baa35f574ffa1dafa1170255f230bb9d8926b9b637d1f95a358c9"
+    },
+    {
+      "name": "seed-3-C-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "f97ac297934fc808d7178847fb65d7bae966805c7dece11d61627f7bf06944d3"
+    },
+    {
+      "name": "seed-3-C-retire_d_and_e_before_handoff.json",
+      "bytes": 116856,
+      "sha256": "87f3e17c3f8c1a4695740c2bd9795f68702ec41f2879f8dc2bedbaab9321858a"
+    },
+    {
+      "name": "seed-3-F-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "57c08d2466bedaecabfad1272a565f1dae7c34fc4bf398e25ed4469a72b35573"
+    },
+    {
+      "name": "seed-3-F-retire_d_and_e_before_handoff.json",
+      "bytes": 33531,
+      "sha256": "8d9195b57abf96be9d845e57eb4e9937e7e6c920622d125acb0ecf779d537347"
+    },
+    {
+      "name": "seed-3-G-retain_e_until_handoff.json",
+      "bytes": 34822,
+      "sha256": "2904e1f08fff8f636b82f63c1b0d738e9d60c1c62fa880a8694c9fb0668e60d7"
+    },
+    {
+      "name": "seed-3-G-retire_d_and_e_before_handoff.json",
+      "bytes": 33531,
+      "sha256": "645579363be78b2934824c156cbe077d08a4986beb07fe9cd69df7f2ed4ca482"
+    },
+    {
+      "name": "seed-3-invalid-authorization.json",
+      "bytes": 118927,
+      "sha256": "a1e0551c0ce81279829b7ec4fe434c188ab1e83d1b75456f18fefb25813e7878"
+    },
+    {
+      "name": "summary.json",
+      "bytes": 92884,
+      "sha256": "dd0690e8358c2b33647d609afd0eaa95a8f2447eb2f2814d20a173b4c2a10741"
+    }
+  ],
+  "cases": [
+    {
+      "seed": 1,
+      "maintenance_member": "A",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-1-A-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "170716d340983d77750c36bac0fde9921638c605d920608b356803cde399fb42"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "A",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-A-retain_e_until_handoff.json",
+      "trace_sha256": "b98d321ad6aacb9cdd9d90d34364005bc700bec8c5445669d77f21a0a2f89ced"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "B",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-1-B-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "42fafae26bbc4e6b32d102cfe0d1c267152463a74e6b4d224b98673d23b3d132"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "B",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-B-retain_e_until_handoff.json",
+      "trace_sha256": "2ae1549f4697646b62ef49702c62e705cd964f07624b4c0cbef510eb171b1ce4"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "C",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-1-C-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "c29d0f3bee682ff461adfde24e8713d1f76b486d11b4529d5e79b7844d1924f9"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "C",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-C-retain_e_until_handoff.json",
+      "trace_sha256": "6bd33b32bc80608ba483cb518725ce818c7506dd09bd7d87dcb515dcb850f0b0"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "F",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-F-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "6e7e418ca8a2bcee187687e25cbde3438349620f44ca4e0866421dcd200dc776"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "F",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-F-retain_e_until_handoff.json",
+      "trace_sha256": "bd63a2c08125e1c3695b4faed738ed7c35f42b652ac5af72d4ba684e1c2cd131"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "G",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-G-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "bb5f5373724cbe3cf3f250d5dcb3fe56908bbbaf32fafa75eda02a1a6fe0f316"
+    },
+    {
+      "seed": 1,
+      "maintenance_member": "G",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-1-G-retain_e_until_handoff.json",
+      "trace_sha256": "38624ebf860eb953c48d69ee0a1c09b38a96b5aa613683c37143c8760242c413"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "A",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-2-A-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "105aa4445d215736e5a3a7de44b2c8d5c3412188c9fda3b25773abc6f4c73908"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "A",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-A-retain_e_until_handoff.json",
+      "trace_sha256": "211ab1fdaf9bd6d3b3ac02f77f202b6cfac7f0e563c37d09474b0f7f9a9fd9b7"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "B",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-2-B-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "448d2533e163390995aef4bc197b5bc28a2ab4ede25016e9a5043c3dc65b5bce"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "B",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-B-retain_e_until_handoff.json",
+      "trace_sha256": "cfd6046d81fb7a376d3da5a5a2243d04740554671aa1e8e1f360658913ec2c12"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "C",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-2-C-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "ac954cea696e36c4e4b54fd876457e0a32284b3d6f643ad3115ca6c264e86501"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "C",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-C-retain_e_until_handoff.json",
+      "trace_sha256": "34d04fec67b8cc285ba3937f64c96a0e300df50ce5c532140139fa3ceb225b2d"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "F",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-F-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "6a0608f2ea7eacb1f224c0b2424ef3185aa7e74ec690a8b5b0c6b36bf558d335"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "F",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-F-retain_e_until_handoff.json",
+      "trace_sha256": "fdbc17179e283d120410874da003af2e21a4ad2379552210585f9ef366ca7524"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "G",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-G-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "f5cc1bc3720cf76cf63efa5c59c8e9459e1ee64def65f94bbab218ed62d7a563"
+    },
+    {
+      "seed": 2,
+      "maintenance_member": "G",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-2-G-retain_e_until_handoff.json",
+      "trace_sha256": "c84fd4d809fce0866c75b373ccbf30bbc164432ba8ca7748e008fc1f89c5a950"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "A",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-3-A-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "430bc21568fd77d80661de92ba645e50def0e834d1aa1c09027715eb7d32accc"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "A",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-A-retain_e_until_handoff.json",
+      "trace_sha256": "751f523e99c71d1e95900b47e4b0f2b10f9daaf384eb9bcd6e0e1a69e1805c90"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "B",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-3-B-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "e8622832473baa35f574ffa1dafa1170255f230bb9d8926b9b637d1f95a358c9"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "B",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-B-retain_e_until_handoff.json",
+      "trace_sha256": "f9777f998065b6524e5e0e1198ac1683c314da124bb0e3279c96ac524f72d0ed"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "C",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": false,
+      "final_logical_tick": 16,
+      "trace": "seed-3-C-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "87f3e17c3f8c1a4695740c2bd9795f68702ec41f2879f8dc2bedbaab9321858a"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "C",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-C-retain_e_until_handoff.json",
+      "trace_sha256": "f97ac297934fc808d7178847fb65d7bae966805c7dece11d61627f7bf06944d3"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "F",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-F-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "8d9195b57abf96be9d845e57eb4e9937e7e6c920622d125acb0ecf779d537347"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "F",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-F-retain_e_until_handoff.json",
+      "trace_sha256": "57c08d2466bedaecabfad1272a565f1dae7c34fc4bf398e25ed4469a72b35573"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "G",
+      "policy": "retire_d_and_e_before_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-G-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "645579363be78b2934824c156cbe077d08a4986beb07fe9cd69df7f2ed4ca482"
+    },
+    {
+      "seed": 3,
+      "maintenance_member": "G",
+      "policy": "retain_e_until_handoff",
+      "complete": true,
+      "final_logical_tick": 0,
+      "trace": "seed-3-G-retain_e_until_handoff.json",
+      "trace_sha256": "2904e1f08fff8f636b82f63c1b0d738e9d60c1c62fa880a8694c9fb0668e60d7"
+    }
+  ],
+  "negative_controls": [
+    {
+      "seed": 1,
+      "rejected_before_proposal": true,
+      "trace": "seed-1-invalid-authorization.json",
+      "trace_sha256": "e93b8c24e18846936f580b9f7e5fff7811c65a7c87591b717d6295c29f5af423"
+    },
+    {
+      "seed": 2,
+      "rejected_before_proposal": true,
+      "trace": "seed-2-invalid-authorization.json",
+      "trace_sha256": "b999f51d1fea2f2876911aa512c7768e9e4d0617fd667ea86f62b384c2e5d028"
+    },
+    {
+      "seed": 3,
+      "rejected_before_proposal": true,
+      "trace": "seed-3-invalid-authorization.json",
+      "trace_sha256": "a1e0551c0ce81279829b7ec4fe434c188ab1e83d1b75456f18fefb25813e7878"
+    }
+  ],
+  "checks": {
+    "authorized_completion_has_committed_and_applied_index_three": true,
+    "incomplete_cases_reach_declared_limit": true,
+    "invalid_authorization_never_reaches_raft_proposal": true,
+    "paired_starting_state_digests_match": true,
+    "retain_e_commits_and_applies_all_specified_cases": true,
+    "retire_both_waits_for_shared_voters_and_completes_other_cases": true
+  },
+  "criteria": {
+    "E1": {
+      "status": "pass",
+      "observation": "176943 bytes, SHA-256 a1f457903a87002acb57ba184e3b6fd409222e791944516cae7b04ab4260aab5; equal to the saved API record and to intake.json"
+    },
+    "E2": {
+      "status": "pass",
+      "observation": "successful workflow_dispatch of .github/workflows/experiments.yml, attempt 1, head 7aeb042e8728353515ba621d69ad657d40090b5f; receipt.json run_id, attempt, source_commit and go agree with the API record"
+    },
+    "E3": {
+      "status": "pass",
+      "observation": "7aeb042e8728353515ba621d69ad657d40090b5f is an ancestor of HEAD; all 8 receipt inputs hash to their recorded digests at that commit"
+    },
+    "E4": {
+      "status": "pass",
+      "observation": "profile explore, first seed 1, 3 seeds, 16 logical ticks in receipt.json, summary.json and the job log"
+    },
+    "E5": {
+      "status": "pass",
+      "observation": "30 cases, one for each of 3 seeds x 5 members x 2 policies; 3 negative controls; 35 members, each trace matching its digest"
+    },
+    "E6": {
+      "status": "pass",
+      "observation": "all 6 semantic checks in summary.json are true"
+    },
+    "E7": {
+      "status": "pass",
+      "observation": "summary.json regenerated byte for byte (SHA-256 equal to the ZIP and to receipt.summary_sha256), and all 33 traces are byte-identical to the ZIP members"
+    },
+    "E8": {
+      "status": "pass",
+      "observation": "operator statement: every byte was generated by repository code from repository-authored public test keys and the etcd Raft module go.etcd.io/raft/v3 v3.6.0; no third-party dataset and no personal data. Confirmation by the second editor is pending"
+    }
+  },
+  "regeneration": {
+    "command": "python3 scripts/run_council_pilot.py --profile explore --seed-start 1 --seeds 3 --ticks 16 --output-dir <temporary folder>",
+    "source_commit": "7aeb042e8728353515ba621d69ad657d40090b5f",
+    "toolchain": "go1.27.4 linux/amd64 (fetched with GOTOOLCHAIN=go1.27.4); Python 3.13.18 (the run used 3.12.12)",
+    "where": "a cloud sandbox, in a git worktree checked out at the source commit; no workflow was dispatched",
+    "performed_at": "2026-12-06T22:55:34Z",
+    "summary_sha256": "dd0690e8358c2b33647d609afd0eaa95a8f2447eb2f2814d20a173b4c2a10741",
+    "observation": "summary.json regenerated byte for byte (SHA-256 equal to the ZIP and to receipt.summary_sha256), and all 33 traces are byte-identical to the ZIP members"
+  },
+  "superseded_by": {
+    "run_id": 47663300311,
+    "reason": "This run used an earlier harness (source 7aeb042): nodes start in the joint configuration, the leader proposes only the exit, and completion means configuration index 3 is applied. Run 47663300311, four minutes later at 5c1578e, starts from old voters ABCDE with learners F and G, proposes the joint entry and completes at index 4. The two runs answer different questions and are not replicates; this one is kept as the only hosted record of the exit-only design."
+  },
+  "rights": "Generated by repository code from repository-authored public test keys and go.etcd.io/raft/v3 v3.6.0. No third-party dataset and no personal data. The licence for generated evidence data is not yet decided (overview owner decision 12).",
+  "limits": "Exploratory only. The parameters (explore profile, first seed 1, 3 seeds, 16 logical ticks) were chosen ad hoc, without a registered protocol. Logical ticks are not time. The run supports no finding and cannot be cited as reviewed evidence; it records that these bytes existed, match the digest published in issue #129, and contain what this record lists.",
+  "notes": "Merged with decision \"pending_review\" under the fallback of the research desk plan (overview owner decision 1): the second editor has not been named yet, so this record carries only the operator digest. A later commit changes the decision after the second editor has computed an independent digest and reviewed the record; it never alters artifact.zip or provenance/."
+}
