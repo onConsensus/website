@@ -6,12 +6,16 @@ protocol, its evidence and its article (#126, with the claim contract of
 Nothing in the experiment suite enforces them yet. Later pull requests turn
 them on one record at a time.
 
-| Schema | Record | Location |
-|---|---|---|
-| [`claims.schema.json`](claims.schema.json) | Claim bindings, version 2: which numbers in an article are bound to which result fields | `methodology/<study>/claims.json` |
-| [`protocol.schema.json`](protocol.schema.json) | A registered protocol version | `methodology/<study>/protocol/v<N>.json` |
-| [`edition.schema.json`](edition.schema.json) | A research edition manifest | `methodology/editions/<study>/v<MAJOR>.<MINOR>/edition.json` |
-| [`case-ledger.schema.json`](case-ledger.schema.json) | One line of a case ledger (JSON Lines, one line per planned case) | Named by `edition.case_ledger.path` |
+- [`claims.schema.json`](claims.schema.json): claim bindings, version 2,
+  saying which numbers in an article are bound to which result fields. Read
+  from `methodology/<study>/claims.json`.
+- [`protocol.schema.json`](protocol.schema.json): a registered protocol
+  version, `methodology/<study>/protocol/v<N>.json`.
+- [`edition.schema.json`](edition.schema.json): a research edition manifest,
+  `methodology/editions/<study>/v<MAJOR>.<MINOR>/edition.json`.
+- [`case-ledger.schema.json`](case-ledger.schema.json): one line of a case
+  ledger (JSON Lines, one line per planned case), the file named by
+  `edition.case_ledger.path`.
 
 `examples/` holds one valid and at least two invalid instances per schema.
 The invalid ones show what is rejected. The valid ones are
