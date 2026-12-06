@@ -16,8 +16,13 @@ let screens=0,checks=0;
 const check=(ok,msg)=>{checks++;if(!ok)failures.push(msg);};
 const specimen='/feed/prover-markets-against-themselves';
 const legacy='.reading{display:grid;grid-template-columns:minmax(0,680px) 224px}.reading__body{max-width:680px}';
-async function inspect(page,base,route,w){
-  await page.goto(base+route,{waitUntil:'domcontentloaded'});
+async function inspect(page,base,route,w,note=''){
+  // Measure what a reader can be shown: wait for `load`, which every stylesheet
+  // delays. Without JavaScript no deferred script holds DOMContentLoaded back,
+  // so main.css could still be in flight, and reading scrollWidth then lays out
+  // the unstyled page, which is never painted (hero image at its natural
+  // 1280px: scrollWidth 1328 at any width).
+  await page.goto(base+route,{waitUntil:'load'});
   const m=await page.evaluate(async()=>{
     await document.fonts.ready;
     const rect=sel=>{let a=document.querySelector(sel);return a?a.getBoundingClientRect().toJSON():null;};
@@ -28,7 +33,7 @@ async function inspect(page,base,route,w){
       script:document.querySelector('script[src*="/js/reading.js"]')?.src};
   });
   screens++;
-  const label=route+' '+w+'px';
+  const label=route+' '+w+'px'+note;
   check(m.wide<=w+1,label+' overflow '+m.wide);
   check(m.heads===1,label+' headings '+m.heads);
   if (!m.post)return;
@@ -57,7 +62,7 @@ async function inspect(page,base,route,w){
   for (const js of [true,false]){
     const page=await browser.newPage({javaScriptEnabled:js,reducedMotion:'reduce'});
     for(const w of [390,959,960,1024,1151,1152,1280,1719,2048]){
-      await page.setViewportSize({width:w,height:900});await inspect(page,base,specimen,w);
+      await page.setViewportSize({width:w,height:900});await inspect(page,base,specimen,w,js?'':' without JavaScript');
     }
     await page.close();
   }
