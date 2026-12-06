@@ -4,7 +4,8 @@ name: Cold replay
 # with nothing fetched. B1 checks the staged Go module bytes without Go or
 # network; B2 replays a permanent package with empty caches inside a network
 # namespace and checks that each missing prerequisite fails with one
-# actionable line.
+# actionable line. B4 adds image_cold: the same replay inside the pinned
+# research image (.devcontainer/devcontainer.json) with docker --network none.
 on:
   pull_request:
     paths:
@@ -199,3 +200,77 @@ jobs:
             env PATH="$RUNNER_TEMP/no-go" python3 scripts/cold_replay.py "$PACKAGE" --offline
           expect_refusal 'refusing to replay: --require-netns' \
             env COLD_REPLAY_SIMULATE_NO_NETNS=1 python3 scripts/cold_replay.py "$PACKAGE" --offline --netns auto --require-netns
+
+  image_cold:
+    name: Replay inside the pinned research image with the network off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Choose the package and the pinned image
+        id: package
+        env:
+          REQUESTED: ${{ inputs.package }}
+        run: |
+          set -euo pipefail
+          if [ -z "$REQUESTED" ]; then
+            echo "path=indexed" >> "$GITHUB_OUTPUT"
+          elif [[ "$REQUESTED" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "path=methodology/evidence/$REQUESTED" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::package must be a 40-character source commit"; exit 1
+          fi
+          image="$(jq -r .image .devcontainer/devcontainer.json)"
+          [[ "$image" =~ ^ghcr\.io/onconsensus/website-research@sha256:[0-9a-f]{64}$ ]] || {
+            echo "::error file=.devcontainer/devcontainer.json::image must be pinned by digest: $image"; exit 1; }
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      # Bootstrap: the only network use is pulling the image.
+      - name: Pull the image
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          IMAGE: ${{ steps.package.outputs.image }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker pull "$IMAGE"
+          docker logout ghcr.io
+      - name: Replay the acceptance study and the full package with --network none
+        env:
+          IMAGE: ${{ steps.package.outputs.image }}
+          PACKAGE: ${{ steps.package.outputs.path }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/replay"
+          chmod 777 "$RUNNER_TEMP/replay"
+          for scope in acceptance full; do
+            args=(); [ "$scope" = acceptance ] && args=(--study experiment-raft-prevote)
+            docker run --rm --network none \
+              -v "$PWD:/work:ro" -v "$RUNNER_TEMP/replay:/out" -w /work \
+              -e COLD_REPLAY_IMAGE_DIGEST="${IMAGE#*@}" -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e ImageVersion \
+              -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/work \
+              "$IMAGE" python3 scripts/cold_replay.py "$PACKAGE" "${args[@]}" --offline --require-netns \
+              --receipt-out "/out/image-$scope.json"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: cold-replay-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/replay/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Show the replay receipts
+        if: always()
+        run: |
+          for receipt in "$RUNNER_TEMP"/replay/*.json; do
+            [ -f "$receipt" ] || continue
+            {
+              echo "### $(basename "$receipt" .json)"
+              jq -r '"\(.outcome): \(.studies | length) studies, \(.controls) controls, pilot \(.pilot), isolation \(.isolation), image \(.image_digest), \(.wall_seconds) s, package \(.package.source_commit)"' "$receipt"
+              echo '```json'; cat "$receipt"; echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
