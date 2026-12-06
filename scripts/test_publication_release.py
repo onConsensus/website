@@ -1,0 +1,459 @@
+"""Tests for the release assembler, the directory verifier and the release stores (B8, #127)."""
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+
+import edition_release as release
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tests/_research_editions/release'))
+import build_fixture  # noqa: E402
+
+STUDY, VERSION, FOLDER = build_fixture.STUDY, build_fixture.VERSION, build_fixture.FOLDER
+TAG = release.tag_name(STUDY, VERSION)
+BUNDLE, TABLES = release.asset_names(STUDY, VERSION)
+
+
+class Case(unittest.TestCase):
+    """Each test gets its own copy of one fixture repository built for the class."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._template = tempfile.TemporaryDirectory()
+        cls.template = build_fixture.FixtureRepository(Path(cls._template.name) / 'repo')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._template.cleanup()
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.work = Path(temporary.name)
+        shutil.copytree(self.template.root, self.work / 'repo', symlinks=True)
+        self.fixture = object.__new__(build_fixture.FixtureRepository)
+        self.fixture.__dict__.update(self.template.__dict__, root=self.work / 'repo')
+        self.count = 0
+
+    def out(self):
+        self.count += 1
+        return self.work / f'out-{self.count}'
+
+    def assemble(self, mode='dry-run', **options):
+        return self.fixture.assemble(self.out(), mode, **options)
+
+    def reviewed(self, **changes):
+        """Dry run at C1, then commit the review that cites it (C2)."""
+        dry = self.assemble()
+        self.fixture.review(dry['edition_digest'], dry['bundle_manifest_sha256'], **changes)
+        return dry
+
+    def released(self):
+        self.reviewed()
+        out = self.out()
+        self.fixture.assemble(out, 'release')
+        return out
+
+    def edit_manifest(self, change):
+        manifest = self.fixture.read_manifest()
+        change(manifest['edition'])
+        self.fixture.write_manifest(manifest)
+
+
+class AssembleTests(Case):
+    def test_assembling_twice_gives_byte_identical_files(self):
+        first, second = self.out(), self.out()
+        self.fixture.assemble(first)
+        self.fixture.assemble(second)
+        names = sorted(p.name for p in first.iterdir())
+        self.assertEqual(names, sorted(p.name for p in second.iterdir()))
+        for name in names:
+            self.assertEqual((first / name).read_bytes(), (second / name).read_bytes(), name)
+        self.assertEqual([BUNDLE, TABLES, release.SUMS, release.BUNDLE_MANIFEST, 'edition.json'],
+                         sorted(names, key=lambda n: (not n.endswith(('.tar', '.csv')), n)))
+
+    def test_verify_dir_accepts_the_assembled_files(self):
+        outcome = self.assemble()
+        checked = release.verify_dir(self.work / 'out-1', outcome['edition_digest'], outcome['sums_sha256'])
+        self.assertEqual(outcome['edition_digest'], checked['edition_digest'])
+        self.assertEqual(0, release.main(['verify-dir', str(self.work / 'out-1')]))
+
+    def test_bundle_is_plain_sorted_and_timeless(self):
+        self.assemble()
+        with tarfile.open(self.work / 'out-1' / BUNDLE) as tar:
+            members = tar.getmembers()
+        names = [m.name for m in members]
+        self.assertEqual(sorted(names), names)
+        self.assertTrue(all(m.isfile() and m.mtime == 0 and m.uid == 0 and m.mode == 0o644 for m in members))
+        self.assertIn(f'{FOLDER}/edition.json', names)
+        self.assertIn(f'methodology/evidence/{self.fixture.source}/receipt.json', names)
+        self.assertIn(f'_drafts/{STUDY}.md', names)
+        self.assertIn(f'methodology/{STUDY}/protocol/v1.json', names)
+
+    def test_tables_list_every_bound_value(self):
+        self.assemble()
+        rows = (self.work / 'out-1' / TABLES).read_text().splitlines()
+        self.assertEqual(','.join(release.TABLE_COLUMNS), rows[0])
+        self.assertEqual(['ready,ratio,body,reported.ready,4,reported.cases,5,fixture cases,4 of 5 fixture cases',
+                          'ready,ratio,excerpt,reported.ready,4,reported.cases,5,fixture cases,4 of 5 fixture cases'],
+                         rows[1:])
+
+    def test_review_commit_keeps_the_bundle_digest_it_cites(self):
+        dry = self.reviewed()
+        released = self.assemble('release')
+        self.assertEqual(dry['bundle_manifest_sha256'], released['bundle_manifest_sha256'])
+        self.assertEqual(dry['edition_digest'], released['edition_digest'])
+        self.assertIn('methods-review.json', released['files'])
+        release.verify_dir(self.work / 'out-2')
+
+    def test_outputs_file_receives_the_digests(self):
+        outputs = self.work / 'outputs'
+        candidate = self.fixture.git('rev-parse', 'HEAD')
+        code = release.main(['assemble', '--root', str(self.fixture.root), '--study', STUDY, '--version', VERSION,
+                             '--candidate', candidate, '--out', str(self.out()), '--main-ref', 'main',
+                             '--outputs', str(outputs)])
+        self.assertEqual(0, code)
+        keys = dict(line.split('=', 1) for line in outputs.read_text().splitlines())
+        self.assertEqual({'edition_digest', 'bundle_manifest_sha256', 'sums_sha256', 'tag'}, set(keys))
+        self.assertEqual(TAG, keys['tag'])
+
+
+class AssembleRefusalTests(Case):
+    def test_candidate_not_on_main_is_refused(self):
+        self.fixture.git('checkout', '-q', '-b', 'side')
+        self.fixture.write('notes.txt', 'side branch\n')
+        side = self.fixture.commit('side')
+        with self.assertRaisesRegex(release.WrongRefError, 'not on main'):
+            self.assemble(candidate=side)
+
+    def test_candidate_other_than_the_checkout_is_refused(self):
+        with self.assertRaisesRegex(release.WrongRefError, 'not the checked-out commit'):
+            self.assemble(candidate=self.fixture.archive)
+
+    def test_short_candidate_is_refused(self):
+        with self.assertRaises(release.WrongRefError):
+            self.assemble(candidate=self.fixture.candidate[:12])
+
+    def test_absent_package_is_refused(self):
+        shutil.rmtree(self.fixture.root / f'methodology/evidence/{self.fixture.source}')
+        self.fixture.commit('remove package')
+        with self.assertRaisesRegex(release.PackageError, 'absent'):
+            self.assemble()
+
+    def test_altered_package_is_refused(self):
+        result = self.fixture.root / f'methodology/evidence/{self.fixture.source}/results/{STUDY}.json'
+        result.write_text(result.read_text().replace('"ready": 4', '"ready": 5'))
+        self.fixture.commit('alter result')
+        with self.assertRaisesRegex(release.PackageError, 'digest mismatch'):
+            self.assemble()
+
+    def test_failing_control_is_refused_even_in_a_consistent_package(self):
+        package = self.fixture.root / f'methodology/evidence/{self.fixture.source}'
+        receipt = json.loads((package / 'receipt.json').read_text())
+        receipt['results'][0]['controls']['ready_listed'] = False
+        (package / 'receipt.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+        manifest = json.loads((package / 'manifest.json').read_text())
+        raw = (package / 'receipt.json').read_bytes()
+        manifest['files']['receipt.json'] = {'sha256': release.sha256(raw), 'bytes': len(raw)}
+        (package / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
+
+        def repoint(edition):
+            edition['source']['package_manifest_sha256'] = release.sha256((package / 'manifest.json').read_bytes())
+            edition['runs'][0]['receipt_sha256'] = release.sha256(raw)
+        self.edit_manifest(repoint)
+        self.fixture.commit('forged control')
+        with self.assertRaisesRegex(release.PackageError, r"failing control\(s\) \['ready_listed'\]"):
+            self.assemble()
+
+    def test_article_different_from_the_manifest_is_refused(self):
+        article = self.fixture.root / build_fixture.ARTICLE
+        article.write_text(article.read_text() + '\nAn added sentence.\n')
+        self.fixture.commit('edit article')
+        with self.assertRaisesRegex(release.ArticleError, 'differs from article.sha256'):
+            self.assemble()
+
+    def test_stale_figure_in_the_article_is_refused(self):
+        article = self.fixture.root / build_fixture.ARTICLE
+        article.write_text(article.read_text().replace('4 of 5 fixture cases', '3 of 5 fixture cases'))
+        self.edit_manifest(lambda e: e['article'].update(sha256=release.sha256(article.read_bytes())))
+        self.fixture.commit('stale figure')
+        with self.assertRaisesRegex(release.ArticleError, "expected 1 × '4 of 5 fixture cases'.*'3 of 5"):
+            self.assemble()
+
+    def test_primary_claim_text_must_match_the_result(self):
+        self.edit_manifest(lambda e: e['article']['primary'][0].update(expected='3 of 5 fixture cases'))
+        self.fixture.commit('stale primary')
+        with self.assertRaisesRegex(release.ArticleError, 'primary claim ready'):
+            self.assemble()
+
+    def test_wrong_edition_digest_is_refused(self):
+        manifest = self.fixture.read_manifest()
+        manifest['edition']['class'] = 'exploratory'
+        self.fixture.write_manifest(manifest, digest=False)
+        self.fixture.commit('edit without digest')
+        with self.assertRaisesRegex(release.ManifestError, 'recomputed'):
+            self.assemble()
+
+    def test_schema_violation_is_refused(self):
+        self.edit_manifest(lambda e: e.update(rehearsal='no'))
+        self.fixture.commit('bad type')
+        with self.assertRaisesRegex(release.ManifestError, r'\$\.edition\.rehearsal'):
+            self.assemble()
+
+    def test_working_tree_changes_are_ignored(self):
+        expected = self.assemble()
+        (self.fixture.root / build_fixture.ARTICLE).write_text('uncommitted\n')
+        self.assertEqual(expected['sums_sha256'], self.assemble()['sums_sha256'])
+
+    def test_failing_edition_verifier_is_honoured_once_present(self):
+        self.fixture.write('scripts/experiment_edition.py', 'import sys\nsys.exit("verify: refused by A11b")\n')
+        self.fixture.commit('stand-in verifier')
+        with self.assertRaisesRegex(release.ManifestError, 'refused by A11b'):
+            self.assemble()
+
+    def test_release_mode_needs_the_review(self):
+        with self.assertRaisesRegex(release.ReviewError, 'methods-review.json is absent'):
+            self.assemble('release')
+
+    def test_review_citing_another_bundle_digest_is_refused(self):
+        dry = self.assemble()
+        self.fixture.review(dry['edition_digest'], 'f' * 64)
+        with self.assertRaisesRegex(release.ReviewError, 'cites bundle manifest'):
+            self.assemble('release')
+
+    def test_review_citing_another_edition_digest_is_refused(self):
+        dry = self.assemble()
+        self.fixture.review('e' * 64, dry['bundle_manifest_sha256'])
+        with self.assertRaisesRegex(release.ReviewError, 'cites edition digest'):
+            self.assemble('release')
+
+    def test_review_decision_reject_is_refused(self):
+        self.reviewed(decision='reject')
+        with self.assertRaisesRegex(release.ReviewError, "decision is 'reject'"):
+            self.assemble('release')
+
+    def test_accept_with_limits_needs_a_limit(self):
+        self.reviewed(decision='accept_with_limits')
+        with self.assertRaisesRegex(release.ReviewError, 'at least one stated limit'):
+            self.assemble('release')
+
+    def test_bundle_change_after_review_is_refused(self):
+        self.reviewed()
+        self.edit_manifest(lambda e: e['deviations'].append({'from_protocol': 'none', 'reason': 'late edit'}))
+        self.fixture.commit('edit after review')
+        with self.assertRaises(release.ReviewError):
+            self.assemble('release')
+
+
+class VerifyDirTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.directory = self.released()
+
+    def test_tampered_asset_is_refused(self):
+        path = self.directory / BUNDLE
+        raw = bytearray(path.read_bytes())
+        raw[len(raw) // 2] ^= 0x01
+        path.write_bytes(bytes(raw))
+        with self.assertRaisesRegex(release.TamperError, BUNDLE):
+            release.verify_dir(self.directory)
+
+    def test_rebuilt_bundle_with_matching_sums_is_refused(self):
+        with tarfile.open(self.directory / BUNDLE) as tar:
+            members = {m.name: tar.extractfile(m).read() for m in tar.getmembers()}
+        name = f'methodology/evidence/{self.fixture.source}/results/{STUDY}.json'
+        members[name] = members[name].replace(b'"ready": 4', b'"ready": 5')
+        (self.directory / BUNDLE).write_bytes(release.deterministic_tar(members))
+        sums = ''.join(f'{release.sha256((self.directory / n).read_bytes())}  {n}\n'
+                       for n in sorted(release.read_sums(self.directory)))
+        (self.directory / release.SUMS).write_text(sums)
+        with self.assertRaisesRegex(release.TamperError, 'differs from bundle-manifest.json'):
+            release.verify_dir(self.directory)
+
+    def test_expected_sums_digest_is_enforced(self):
+        with self.assertRaisesRegex(release.TamperError, 'expected digest'):
+            release.verify_dir(self.directory, expected_sums='0' * 64)
+
+    def test_missing_asset_is_refused(self):
+        (self.directory / TABLES).unlink()
+        with self.assertRaisesRegex(release.IncompleteError, TABLES):
+            release.verify_dir(self.directory)
+
+    def test_unlisted_file_is_refused(self):
+        (self.directory / 'extra.txt').write_text('not listed\n')
+        with self.assertRaisesRegex(release.IncompleteError, 'extra.txt'):
+            release.verify_dir(self.directory)
+
+    def test_command_names_the_error(self):
+        (self.directory / TABLES).unlink()
+        result = subprocess.run([sys.executable, str(ROOT / 'scripts/edition_release.py'), 'verify-dir',
+                                 str(self.directory)], capture_output=True, text=True)
+        self.assertEqual(1, result.returncode)
+        self.assertIn('IncompleteError', result.stderr)
+
+
+class DroppingStore(release.LocalStore):
+    """Loses one upload without an error, as an interrupted transfer could."""
+
+    def upload(self, tag, path):
+        if Path(path).name != TABLES:
+            super().upload(tag, path)
+
+
+class CorruptingStore(release.LocalStore):
+    """Stores altered bytes for the bundle."""
+
+    def upload(self, tag, path):
+        super().upload(tag, path)
+        if Path(path).name == BUNDLE:
+            stored = self._folder(tag) / 'assets' / BUNDLE
+            raw = bytearray(stored.read_bytes())
+            raw[-2000] ^= 0x01
+            stored.write_bytes(bytes(raw))
+
+
+class StageTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.directory = self.released()
+        self.candidate = self.fixture.git('rev-parse', 'HEAD')
+
+    def stage(self, store, **options):
+        return release.stage(store, self.directory, self.candidate, log=lambda *_: None, **options)
+
+    def test_publish_creates_the_release_and_tag(self):
+        store = release.LocalStore(self.work / 'store')
+        self.stage(store, publish=True)
+        found = store.lookup(TAG)
+        self.assertTrue(found['tag_exists'])
+        self.assertFalse(found['release']['draft'])
+        self.assertEqual(sorted(p.name for p in self.directory.iterdir()), found['release']['assets'])
+        self.assertEqual(self.candidate, found['release']['target'])
+
+    def test_without_publish_the_draft_is_deleted(self):
+        store = release.LocalStore(self.work / 'store')
+        self.stage(store)
+        self.assertEqual({'tag_exists': False, 'release': None}, store.lookup(TAG))
+
+    def test_retry_after_a_leftover_draft_succeeds(self):
+        store = release.LocalStore(self.work / 'store')
+        store.create_draft(TAG, self.candidate, TAG, 'interrupted attempt')
+        store.upload(TAG, self.directory / BUNDLE)
+        self.stage(store, publish=True)
+        self.assertFalse(store.lookup(TAG)['release']['draft'])
+
+    def test_partial_upload_is_refused_and_leaves_no_draft(self):
+        store = DroppingStore(self.work / 'store')
+        with self.assertRaisesRegex(release.IncompleteError, 'the draft holds'):
+            self.stage(store, publish=True)
+        self.assertEqual({'tag_exists': False, 'release': None}, store.lookup(TAG))
+
+    def test_tampered_upload_is_refused_and_leaves_no_draft(self):
+        store = CorruptingStore(self.work / 'store')
+        with self.assertRaises(release.TamperError):
+            self.stage(store, publish=True)
+        self.assertEqual({'tag_exists': False, 'release': None}, store.lookup(TAG))
+
+    def test_published_release_is_a_duplicate(self):
+        store = release.LocalStore(self.work / 'store')
+        self.stage(store, publish=True)
+        with self.assertRaisesRegex(release.DuplicateReleaseError, 'already exists'):
+            self.stage(store, publish=True)
+
+    def test_existing_tag_is_a_duplicate(self):
+        store = release.LocalStore(self.work / 'store')
+        store.add_tag(TAG, self.candidate)
+        with self.assertRaisesRegex(release.DuplicateReleaseError, 'already exists'):
+            self.stage(store, publish=True)
+        self.assertIsNone(store.lookup(TAG)['release'])
+
+    def test_rehearsal_manifest_is_never_published(self):
+        manifest = json.loads((self.directory / 'edition.json').read_text())
+        self.assertFalse(manifest['edition']['rehearsal'])
+        self.fixture.git('reset', '-q', '--hard', self.fixture.archive)
+        built = self.fixture.manifest()
+        built['edition']['rehearsal'] = True
+        self.fixture.write_manifest(built)
+        self.fixture.commit('rehearsal manifest')
+        directory = self.out()
+        self.fixture.assemble(directory)
+        store = release.LocalStore(self.work / 'store')
+        with self.assertRaises(release.RehearsalError):
+            release.stage(store, directory, self.fixture.git('rev-parse', 'HEAD'), publish=True, log=lambda *_: None)
+        release.stage(store, directory, self.fixture.git('rev-parse', 'HEAD'), log=lambda *_: None)
+
+    def test_tampered_directory_is_refused_before_any_write(self):
+        (self.directory / TABLES).write_text('altered\n')
+        store = release.LocalStore(self.work / 'store')
+        with self.assertRaises(release.TamperError):
+            self.stage(store, publish=True)
+        self.assertEqual([], list((self.work / 'store/releases').iterdir()))
+
+
+class GitHubStoreTests(unittest.TestCase):
+    """The gh commands, recorded by a fake runner. No network."""
+
+    def setUp(self):
+        self.calls = []
+        self.releases = []
+        self.refs = []
+
+        def run(args):
+            self.calls.append(args)
+            if args[:2] == ['gh', 'api'] and 'matching-refs' in args[-1]:
+                return json.dumps(self.refs)
+            if args[:2] == ['gh', 'api'] and '/releases?' in args[-1]:
+                page = int(args[-1].rsplit('=', 1)[1])
+                return json.dumps(self.releases[(page - 1) * 100:page * 100])
+            return ''
+        self.store = release.GitHubStore('owner/repo', run=run)
+
+    def test_lookup_pages_through_drafts(self):
+        self.releases = [{'tag_name': f'other/{n}', 'draft': False, 'assets': [], 'target_commitish': 'x', 'id': n}
+                         for n in range(150)]
+        self.releases.append({'tag_name': TAG, 'draft': True, 'assets': [{'name': 'b'}, {'name': 'a'}],
+                              'target_commitish': 'c' * 40, 'id': 999})
+        found = self.store.lookup(TAG)
+        self.assertEqual({'tag_exists': False, 'release': {'draft': True, 'assets': ['a', 'b'], 'target': 'c' * 40}},
+                         found)
+        self.assertIn(f'repos/owner/repo/releases?per_page=100&page=2', self.calls[-1][-1])
+
+    def test_tag_lookup_needs_an_exact_ref(self):
+        self.refs = [{'ref': f'refs/tags/{TAG}-old'}]
+        self.assertFalse(self.store.lookup(TAG)['tag_exists'])
+        self.refs.append({'ref': f'refs/tags/{TAG}'})
+        self.assertTrue(self.store.lookup(TAG)['tag_exists'])
+
+    def test_commands_create_drafts_and_never_clobber(self):
+        self.store.create_draft(TAG, 'c' * 40, TAG, 'notes')
+        self.store.upload(TAG, Path('/tmp/x/file.tar'))
+        self.store.download(TAG, 'file.tar', Path('/tmp/y'))
+        self.store.publish(TAG)
+        flat = [part for call in self.calls for part in call]
+        self.assertIn('--draft', self.calls[0])
+        self.assertEqual(['--target', 'c' * 40], self.calls[0][self.calls[0].index('--target'):][:2])
+        self.assertNotIn('--clobber', flat)
+        self.assertEqual(['gh', 'release', 'edit', TAG, '--repo', 'owner/repo', '--draft=false'], self.calls[-1])
+
+    def test_delete_refuses_a_published_release(self):
+        self.releases = [{'tag_name': TAG, 'draft': False, 'assets': [], 'target_commitish': 'x', 'id': 7}]
+        with self.assertRaises(release.DuplicateReleaseError):
+            self.store.delete_draft(TAG)
+        self.releases[0]['draft'] = True
+        self.store.delete_draft(TAG)
+        self.assertEqual(['gh', 'api', '-X', 'DELETE', 'repos/owner/repo/releases/7'], self.calls[-1])
+
+    def test_store_specification(self):
+        self.assertIsInstance(release.open_store('github:owner/repo'), release.GitHubStore)
+        with self.assertRaises(release.ReleaseError):
+            release.open_store('s3:bucket')
+
+
+if __name__ == '__main__':
+    unittest.main()
