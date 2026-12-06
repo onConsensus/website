@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: validity-proof
+permalink: "/glossary/validity-proof/feed.atom"
+axis_archive_url: "/glossary/validity-proof/"
+---

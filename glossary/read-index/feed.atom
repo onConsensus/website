@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: read-index
+permalink: "/glossary/read-index/feed.atom"
+axis_archive_url: "/glossary/read-index/"
+---

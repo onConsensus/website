@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: idempotency
+permalink: "/glossary/idempotency/feed.atom"
+axis_archive_url: "/glossary/idempotency/"
+---

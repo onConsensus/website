@@ -407,3 +407,299 @@ witness:
     the prover uses the input as the witness. Anyone can see the digest.
   source_label: "Mouris, Gouert and Tsoutsos, Privacy-Preserving IP Verification, hash-preimage example"
   source_url: https://eprint.iacr.org/2022/827.pdf#page=4
+
+aggregate-signature:
+  display: "Aggregate signature"
+  aliases: ["aggregate signatures", "signature aggregation", "aggregate of signatures"]
+  definition: >-
+    A single signature formed by combining signatures produced with separate
+    keys. A verifier checks the aggregate against the signers’ public keys
+    and the messages they signed.
+  example: >-
+    Five validators sign the same vote with BLS keys. Once their proofs of key
+    possession have been checked, a node can verify one combined signature
+    against the vote and the five public keys.
+  source_label: "BLS Signatures, CFRG draft 07, section 3.3, proof-of-possession scheme"
+  source_url: https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-bls-signature-07#section-3.3
+
+batch-auction:
+  display: "Batch auction"
+  aliases: [batch auctions]
+  definition: >-
+    An auction that collects orders during an interval and matches them
+    together when the interval closes. The auction rules determine the
+    clearing price and how the available quantity is allocated.
+  example: >-
+    Two buyers bid up to 12 and 10 credits for one unit each. If two units
+    are offered at 10 and the batch clears at a uniform price of 10,
+    both buyers pay 10, including the buyer who bid 12.
+  source_label: Budish, Cramton and Shim, The High-Frequency Trading Arms Race
+  source_url: https://cramton.umd.edu/papers2015-2019/budish-cramton-shim-hft-frequent-batch-auctions.pdf
+
+emergency-pause:
+  display: "Emergency pause"
+  aliases: [emergency stop]
+  definition: >-
+    A mechanism that lets an authorized party temporarily disable specified
+    operations. Its scope depends on which operations check the pause state.
+  example: >-
+    Suppose a vault checks the pause flag on deposits and leaves withdrawals
+    open. Activating the pause blocks a new deposit while existing users can
+    still withdraw their funds.
+  source_label: OpenZeppelin Contracts, Pausable
+  source_url: https://docs.openzeppelin.com/contracts/5.x/api/utils#Pausable
+
+encrypted-mempool:
+  display: "Encrypted mempool"
+  aliases: [encrypted mempools]
+  definition: >-
+    A pool that holds pending transactions in encrypted form. A protocol
+    can delay decryption until the party ordering the transactions has
+    committed to their positions.
+  example: >-
+    A buyer submits an encrypted order. A sequencer commits to placing it
+    third in a batch, and a group of key holders then releases the
+    decryption material so the network can execute it.
+  source_label: Shutter, The Road Towards an Encrypted Mempool on Ethereum
+  source_url: https://docs.shutter.network/docs/shutter/research/the_road_towards_an_encrypted_mempool_on_ethereum
+
+failure-detector:
+  display: "Failure detector"
+  aliases: [failure detectors]
+  definition: >-
+    A source of information about which processes may have crashed.
+    Its guarantees specify which crashes it must eventually report and
+    when it may wrongly suspect a healthy process.
+  example: >-
+    A replica misses three heartbeats and suspects its neighbour.
+    When a delayed heartbeat arrives, it can withdraw that suspicion.
+    Both observations are consistent with a neighbour that kept running.
+  source_label: Chandra and Toueg, Unreliable Failure Detectors for Reliable Distributed Systems, section 2
+  source_url: https://www.cs.toronto.edu/~christoff/files/UnreliableFailureDetectorsForReliableDistributedSystems.pdf
+
+fencing-token:
+  display: "Fencing token"
+  aliases: [fencing epoch]
+  definition: >-
+    A value that distinguishes one grant of authority over a resource
+    from another, often by numbering them in order. The service that performs a protected operation checks
+    the token so it can reject requests from a former holder.
+  example: >-
+    A storage service has accepted generation 12 for a file. When a
+    delayed write arrives carrying generation 11, the service checks
+    the generation and rejects the write before changing the file.
+  source_label: Burrows, The Chubby Lock Service for Loosely-Coupled Distributed Systems, section 2.4
+  source_url: https://www.usenix.org/legacy/event/osdi06/tech/full_papers/burrows/burrows.pdf#page=5
+
+fraud-proof:
+  display: "Fraud proof"
+  aliases: ["fraud proofs"]
+  definition: >-
+    Evidence that lets a verifier establish a specific violation of a protocol
+    rule. To challenge an incorrect state update, someone needs access to the
+    data that exposes the error.
+  example: >-
+    A challenger supplies the authenticated inputs for one disputed transfer.
+    Replaying it yields a different balance from the one committed in the
+    published trace, so the verifier can reject the claimed update.
+  source_label: "Al-Bassam, Sonnino and Buterin, Fraud and Data Availability Proofs, section 4"
+  source_url: https://arxiv.org/html/1809.09044v5#S4
+
+idempotency:
+  display: "Idempotency"
+  aliases: [idempotence, idempotent]
+  definition: >-
+    The property of an operation whose intended effect is the same
+    whether it is applied once or repeated in succession. A receiver
+    can return different responses on successive attempts.
+  example: >-
+    A client deletes a saved filter and loses the reply. If nobody
+    recreates the filter, retrying the deletion leaves it absent.
+    The second response may report that the filter was already gone.
+  source_label: IETF RFC 9110, HTTP Semantics, section 9.2.2
+  source_url: https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2
+
+json-canonicalization-scheme:
+  display: "JSON Canonicalization Scheme"
+  aliases: [JCS]
+  definition: >-
+    A set of rules for writing a JSON value as a reproducible sequence of
+    bytes. Programs that follow the rules can independently hash or sign the
+    same data even if their original JSON files used different spacing or
+    property order.
+  example: >-
+    One election monitor receives {"yes":7,"no":3} and another receives
+    { "no": 3, "yes": 7 }. Both produce the same bytes for {"no":3,"yes":7}
+    before checking a signature on the tally.
+  source_label: RFC 8785, section 3.2 on canonical JSON data generation
+  source_url: https://www.rfc-editor.org/rfc/rfc8785.html#section-3.2
+
+model-checking:
+  display: "Model checking"
+  aliases: [model checker]
+  definition: >-
+    A method for checking whether the possible behaviours of a model satisfy
+    a stated property. When a safety check fails, the checker can show a
+    sequence of steps that reaches the forbidden state.
+  example: >-
+    Model a queue with two senders that both read its last free slot. Ask
+    whether both can receive a booking confirmation for that slot. A sequence
+    that produces both confirmations pinpoints the race in the model.
+  source_label: Leslie Lamport, The Alternating Bit Protocol, checking safety with TLC
+  source_url: https://lamport.azurewebsites.net/tla/tutorial/session11-1.html
+
+normative-requirement:
+  display: "Normative requirement"
+  aliases: [normative requirements]
+  definition: >-
+    A statement in a specification that sets a condition for conformance.
+    In specifications that adopt the IETF's requirement keywords, MUST
+    makes a rule mandatory and SHOULD allows a justified exception.
+  example: >-
+    If a voting protocol says a verifier MUST reject an unsigned ballot,
+    counting that ballot violates the specification even when its contents
+    look correct.
+  source_label: RFC 2119, sections 1 and 3 on MUST and SHOULD
+  source_url: https://www.rfc-editor.org/rfc/rfc2119.html
+
+proposer-builder-separation:
+  display: "Proposer-builder separation"
+  aliases: [PBS]
+  definition: >-
+    A division of block production in which a builder selects and orders
+    transactions and a proposer chooses a candidate for the network. A bid
+    can let the proposer choose before seeing the full transaction list.
+  example: >-
+    One builder offers a block with trade A first, another a block with
+    trade B first. Choosing a bid selects a block whose transaction order
+    the builder has already set.
+  source_label: EIP-7732, Enshrined Proposer-Builder Separation
+  source_url: https://eips.ethereum.org/EIPS/eip-7732
+
+raft-learner:
+  display: "Raft learner"
+  aliases: [non-voting member]
+  definition: >-
+    A member that receives the Raft log while it has no vote in
+    elections or decisions to commit entries. In etcd, an operator
+    can promote a learner once it has caught up sufficiently.
+  example: >-
+    A three-voter cluster adds a learner to copy its history. Two
+    original voters can still form a majority while the copy runs.
+    Promoting the learner creates four voters and raises the majority
+    to three.
+  source_label: etcd v3.5 documentation, Raft Learner
+  source_url: https://etcd.io/docs/v3.5/learning/design-learner/#raft-learner
+
+read-index:
+  display: "Read index"
+  aliases: [ReadIndex]
+  definition: >-
+    In Raft's quorum-based read procedure, a position in the committed
+    log. A replica must apply every entry up to that position before it
+    answers the read. After
+    committing an entry in its term, the leader records the position
+    and confirms its leadership with a fresh majority response.
+  example: >-
+    A follower receives a read index of 57 while its local state
+    reflects only the first 55 entries. It applies entries 56 and 57
+    before looking up the requested value.
+  source_label: "Ongaro, Consensus: Bridging Theory and Practice, section 6.4"
+  source_url: https://ongardie.net/var/blurbs/pubs/dissertation.pdf#page=89
+
+role-based-access-control:
+  display: "Role-based access control"
+  aliases: [RBAC, role-based permissions]
+  definition: >-
+    A way to manage permissions by assigning actions to named roles and
+    assigning accounts to those roles. An account can hold several roles,
+    each with its own powers.
+  example: >-
+    A publishing contract lets editors submit revisions and reviewers approve
+    them. Granting a new account the editor role lets it submit a revision
+    while leaving approval with the reviewers.
+  source_label: OpenZeppelin Contracts, Role-Based Access Control
+  source_url: https://docs.openzeppelin.com/contracts/5.x/access-control#role_based_access_control
+
+sha-256:
+  display: "SHA-256"
+  aliases: ["SHA256"]
+  definition: >-
+    A cryptographic hash function that maps input bytes to a 256-bit digest,
+    usually written as 64 hexadecimal digits. A reader can recompute the digest
+    to check a file against a trusted copy of its hash.
+  example: >-
+    The SHA-256 digest of the three ASCII letters abc begins with ba7816bf.
+    Add a single line-feed byte and the digest begins with edeaaff3.
+  source_label: "NIST FIPS 180-4, Secure Hash Standard, section 6.2"
+  source_url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+
+signing-threshold:
+  display: "Signing threshold"
+  aliases: [approval threshold, signing thresholds]
+  definition: >-
+    In a multisig that counts approvals, the minimum number of distinct
+    authorised signers whose approval is needed to carry out an action.
+  example: >-
+    In a three-of-five multisig, two owners can be offline and the other
+    three can still authorize a payment. If a third owner goes offline,
+    the remaining two must wait.
+  source_label: Safe documentation, Smart Account Concepts
+  source_url: https://docs.safe.global/advanced/smart-account-concepts
+
+trusted-setup:
+  display: "Trusted setup"
+  definition: >-
+    A procedure for generating public cryptographic parameters whose security
+    depends on how they were created. Some schemes require secret values used
+    during setup to remain unknown afterward.
+  example: >-
+    Ethereum’s KZG ceremony let many people contribute randomness to the same
+    public parameters. If even one participant generated their secret independently and erased
+    it, the other participants could not reconstruct the combined secret.
+  source_label: "Ethereum Foundation, Announcing the KZG Ceremony"
+  source_url: https://blog.ethereum.org/2023/01/16/announcing-kzg-ceremony
+
+validity-proof:
+  display: "Validity proof"
+  aliases: ["validity proofs"]
+  definition: >-
+    Cryptographic evidence that a result follows from specified inputs under
+    the rules encoded by the verifier. In a validity rollup, the result is the state
+    reached after processing a batch of transactions.
+  example: >-
+    A rollup contract can check that a batch of transfers takes accounts from
+    the previous state root to the proposed new root. A wallet recovering its
+    own balance still needs the relevant account data.
+  source_label: "Ethereum developer documentation, Zero-knowledge rollups, validity proofs"
+  source_url: https://ethereum.org/en/developers/docs/scaling/zk-rollups/#validity-proofs
+
+view-change:
+  display: "View change"
+  aliases: [view-change, view changes]
+  definition: >-
+    The procedure a protocol such as PBFT uses to move to a new leader
+    while preserving earlier decisions. Replicas send evidence from the
+    old view so the new leader can determine which requests to carry
+    forward.
+  example: >-
+    A PBFT primary stops responding. If the evidence for the new view
+    identifies request X as the highest-view prepared request at
+    position 24 above the selected checkpoint, the replacement must
+    propose X at that position.
+  source_label: Castro and Liskov, Practical Byzantine Fault Tolerance, section 4.4
+  source_url: https://static.usenix.org/publications/library/proceedings/osdi99/full_papers/castro/castro_html/node4.html
+
+zero-knowledge:
+  display: "Zero-knowledge"
+  aliases: ["zero knowledge"]
+  definition: >-
+    A property of a proof system in which a verifier learns only what already
+    follows from the public statement being true. Information deliberately
+    included in that statement remains visible.
+  example: >-
+    A Zcash shielded spend can prove that the note being spent has a
+    commitment in the public tree while keeping the identity of that
+    commitment private.
+  source_label: "Zcash Protocol Specification, payment scheme and zero-knowledge proving system"
+  source_url: https://zips.z.cash/protocol/protocol.pdf
