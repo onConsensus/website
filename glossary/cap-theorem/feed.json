@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: cap-theorem
+permalink: "/glossary/cap-theorem/feed.json"
+axis_archive_url: "/glossary/cap-theorem/"
+---

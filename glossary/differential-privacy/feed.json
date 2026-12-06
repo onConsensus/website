@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: differential-privacy
+permalink: "/glossary/differential-privacy/feed.json"
+axis_archive_url: "/glossary/differential-privacy/"
+---

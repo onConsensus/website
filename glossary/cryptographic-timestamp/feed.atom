@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: cryptographic-timestamp
+permalink: "/glossary/cryptographic-timestamp/feed.atom"
+axis_archive_url: "/glossary/cryptographic-timestamp/"
+---

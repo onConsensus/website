@@ -703,3 +703,361 @@ zero-knowledge:
     commitment private.
   source_label: "Zcash Protocol Specification, payment scheme and zero-knowledge proving system"
   source_url: https://zips.z.cash/protocol/protocol.pdf
+
+anonymity-set:
+  display: "Anonymity set"
+  definition: >-
+    The people who could have performed a particular action, given what a
+    particular observer knows. Different observers can have different sets
+    for the very same message.
+  example: >-
+    A branch receives one anonymous request from a batch of four readers’
+    messages. If a clerk knows that two of the readers wrote to other
+    branches, only two remain possible senders of this request.
+  source_label: "RFC 6973, sections 3.3 and 6.1.1, anonymity and identifiability"
+  source_url: https://www.rfc-editor.org/rfc/rfc6973.html#section-3.3
+
+bivalence:
+  display: "Bivalence"
+  aliases: [bivalent configuration, bivalent]
+  definition: >-
+    A property of a state in a binary consensus protocol. Starting from
+    exactly that state, one allowed sequence of steps can lead to a
+    decision of zero and another can lead to a decision of one.
+  example: >-
+    Save every replica's state and all pending messages. If two permitted
+    delivery schedules from that saved state lead to different decisions,
+    the saved state is bivalent. Each run can still end in unanimous agreement.
+  source_label: Fischer, Lynch and Paterson, Impossibility of Distributed Consensus with One Faulty Process, section 3
+  source_url: https://groups.csail.mit.edu/tds/papers/Lynch/jacm85.pdf#page=4
+
+cap-theorem:
+  display: "CAP theorem"
+  aliases: ["Brewer’s conjecture", "Brewer's conjecture"]
+  definition: >-
+    If messages between replicas can be lost indefinitely, a read/write service
+    cannot guarantee both linearizability and a successful response to every
+    request at every functioning replica. The conflict arises when the replicas
+    need to agree about a value that may have changed across the partition.
+  example: >-
+    East confirms that a booking is cancelled. West has heard nothing from East.
+    A reader at West sees exactly the same local evidence as if the booking were
+    still active. Waiting for East can leave the read unanswered indefinitely.
+  source_label: Gilbert and Lynch, Brewer’s Conjecture, section 3.1, Theorem 1
+  source_url: https://www.comp.nus.edu.sg/~gilbert/pubs/BrewersConjecture-SigAct.pdf#page=4
+
+common-pool-resource:
+  display: "Common-pool resource"
+  aliases: [common-pool resources]
+  definition: >-
+    A resource whose use by one person leaves less for others and from
+    which it is difficult or costly to exclude users.
+  example: >-
+    Several villages draw from the same aquifer. A farm that pumps 100
+    cubic metres leaves that much less water in storage, while monitoring
+    every well across the villages takes staff and equipment.
+  source_label: Elinor Ostrom, Beyond Markets and States, figure 1
+  source_url: https://www.aeaweb.org/articles?id=10.1257/aer.100.3.641
+
+common-prefix:
+  display: "Common prefix"
+  aliases: [common prefix property]
+  definition: >-
+    An agreement property for a chain protocol, measured at a chosen depth.
+    The original Bitcoin Backbone formulation compares two honest participants’
+    chains in the same round. Trimming that many blocks from either chain must
+    leave an initial segment of the other.
+  example: >-
+    Two chains both start with A, B and C. One ends with D and E, the
+    other with X and Y. These observations satisfy the test at depth two because
+    trimming either chain leaves A, B and C. At depth one, D and X still disagree.
+  source_label: Garay, Kiayias and Leonardos, The Bitcoin Backbone Protocol, section 3.2, definition 2
+  source_url: https://iacr.org/archive/eurocrypt2015/90560288/90560288.pdf#page=17
+
+consistent-cut:
+  display: "Consistent cut"
+  aliases: [consistent cuts]
+  definition: >-
+    A boundary through several processes' event histories that includes
+    every causal predecessor of each event it includes. A message can
+    cross the boundary on its way to a receiver.
+  example: >-
+    A printer receives a job from a laptop. If the printer's record
+    includes the receipt, the laptop's record must include the send.
+    Recording the laptop after sending and the printer before receiving
+    also makes a consistent cut for this exchange.
+  source_label: Babaoğlu and Marzullo, Consistent Global States of Distributed Systems, consistency of cuts
+  source_url: https://courses.cs.washington.edu/courses/cse452/22wi/papers/babaoglu-marzullo-consistent-global-states.pdf#page=10
+
+cryptographic-timestamp:
+  display: "Cryptographic timestamp"
+  aliases: ["cryptographic time-stamp"]
+  definition: >-
+    Verifiable evidence that a particular sequence of bytes existed by a given
+    time. A timestamp can bind the time to a document’s digest while its owner
+    keeps the document private.
+  example: >-
+    A journal receives a timestamp for the digest of a sealed submission on
+    Friday. When it discloses the file, a reader can check the digest against
+    the receipt. The author’s claim to have drafted it on Monday still needs
+    separate evidence.
+  source_label: "Haber and Stornetta, How to Time-Stamp a Digital Document, sections 4–6"
+  source_url: https://doi.org/10.1007/BF00196791
+
+differential-privacy:
+  display: "Differential privacy"
+  definition: >-
+    A guarantee limiting how much the probability of any observable result
+    can change between two datasets that differ in one protected contribution.
+    The bound depends on the privacy parameters and on what counts as one
+    contribution.
+  example: >-
+    Suppose a survey release uses pure differential privacy with epsilon
+    equal to the natural logarithm of two. If a particular range of results
+    has a 10% chance on one dataset, its chance on any neighboring dataset
+    must lie between 5% and 20%.
+  source_label: "Dwork, McSherry, Nissim and Smith, Calibrating Noise to Sensitivity in Private Data Analysis"
+  source_url: https://www.microsoft.com/en-us/research/wp-content/uploads/2006/03/dmns06.pdf
+
+diffie-hellman-key-agreement:
+  display: "Diffie–Hellman key agreement"
+  aliases: ["Diffie-Hellman key agreement", "Diffie–Hellman key exchange", "Diffie-Hellman key exchange"]
+  definition: >-
+    A way for two parties to compute a shared secret by exchanging public
+    values and combining each received value with a private one. Authenticating
+    the peer requires evidence of who controls its public value.
+  example: >-
+    In a toy group with base 5 modulo 23, private exponents 3 and 4 produce
+    public values 10 and 4. One party computes 4 cubed and the other computes
+    10 to the fourth power. Both obtain the remainder 18.
+  source_label: "Diffie and Hellman, New Directions in Cryptography, section III"
+  source_url: https://www-ee.stanford.edu/~hellman/publications/24.pdf
+
+distributed-snapshot:
+  display: "Distributed snapshot"
+  aliases: [distributed snapshots]
+  definition: >-
+    A record of local process states and messages in transit that together
+    describe a possible global state. Chandy and Lamport use markers on
+    reliable channels that preserve send order to collect such a record
+    while the processes keep working.
+  example: >-
+    A dispatcher owns six delivery tokens. A snapshot records two at the
+    dispatch desk and three at a depot. One transfer message carrying the
+    sixth token is in the channel record, accounting for all six.
+  source_label: Chandy and Lamport, Distributed Snapshots, sections 3.2–4
+  source_url: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Determining-Global-States-of-a-Distributed-System.pdf#page=8
+
+end-to-end-argument:
+  display: "End-to-end argument"
+  aliases: [end-to-end principle, end-to-end arguments]
+  definition: >-
+    A principle for deciding where to check a guarantee. When only the
+    applications at the endpoints know what counts as success, they need a way
+    to check it there. Checks along the way can still make recovery cheaper.
+  example: >-
+    A library receives every packet of a scanned book, but a disk write fails.
+    The transfer protocol reports delivery. Reading back the saved file and
+    comparing its digest with the sender’s copy catches the missing pages.
+  source_label: Saltzer, Reed and Clark, End-to-End Arguments in System Design, file-transfer example
+  source_url: https://web.mit.edu/Saltzer/www/publications/endtoend/endtoend.pdf#page=2
+
+global-sensitivity:
+  display: "Global sensitivity"
+  definition: >-
+    The largest possible change in a query’s answer across any pair of
+    neighboring datasets. For a query that returns several numbers, the
+    bound also depends on how the distance between answers is measured.
+  example: >-
+    Each ballot names one of three routes. Replacing one ballot can lower
+    one route’s count by one and raise another’s by one. For the full tally,
+    the largest sum of absolute changes is two.
+  source_label: "Dwork, McSherry, Nissim and Smith, Calibrating Noise to Sensitivity in Private Data Analysis, section 3"
+  source_url: https://www.microsoft.com/en-us/research/wp-content/uploads/2006/03/dmns06.pdf
+
+independence-of-irrelevant-alternatives:
+  display: "Independence of irrelevant alternatives"
+  aliases: [IIA]
+  definition: >-
+    In Arrow's framework, a rule for combining rankings has this property
+    when the group's ranking of any two options depends only on how each
+    voter ranks those two against each other.
+  example: >-
+    Five reviewers submit revised rankings after a third proposal changes.
+    If each reviewer still puts the same one of the first two proposals
+    ahead of the other, their collective comparison of that pair must
+    also stay the same.
+  source_label: Kenneth J. Arrow, 1972 Nobel lecture on collective choice
+  source_url: https://www.nobelprize.org/uploads/2018/06/arrow-lecture.pdf#page=21
+
+linearization-point:
+  display: "Linearization point"
+  aliases: [linearisation point]
+  definition: >-
+    The instant between an operation’s invocation and response at which it
+    can be treated as having taken effect. The chosen instants must put all
+    operations on the object in an order allowed by its rules.
+  example: >-
+    A balance starts at 40. During a single deposit of 5, a customer reads 40
+    and then 45 in two successive calls. The deposit can take effect after
+    the first read takes effect and before the second does.
+  source_label: Herlihy and Wing, Linearizability, introduction and section 2.2
+  source_url: https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf
+
+logical-clock:
+  display: "Logical clock"
+  aliases: [logical clocks, Lamport clock]
+  definition: >-
+    A clock that labels events according to their order in a computation.
+    In Lamport's scalar clock, a possible chain of influence from one
+    event to another requires the second event to have a larger label.
+  example: >-
+    A process at 4 receives a message stamped 9. With unit increments,
+    it records the receipt at 10. An unrelated process can also reach
+    10 through local events alone.
+  source_label: Lamport, Time, Clocks, and the Ordering of Events in a Distributed System, implementation rules IR1–IR2
+  source_url: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Time-Clocks-and-the-Ordering-of-Events-in-a-Distributed-System.pdf#page=3
+
+mix-network:
+  display: "Mix network"
+  aliases: ["mixnet"]
+  definition: >-
+    A system of relays that transforms and reorders messages to make it hard
+    for an observer to link what enters the network to what leaves it.
+    In Chaum’s design, each relay removes an encryption layer and forwards
+    equal-sized messages in batches.
+  example: >-
+    Three library requests arrive at a mix in the order A, B, C. The relay
+    removes a layer from each and sorts the results. B’s request leaves
+    first. Someone watching only arrival and departure times cannot match
+    that request to B by its position in the batch.
+  source_label: "David Chaum, Untraceable Electronic Mail, Return Addresses, and Digital Pseudonyms"
+  source_url: https://users.ece.cmu.edu/~adrian/731-sp04/readings/Chaum81.pdf
+
+network-partition:
+  display: "Network partition"
+  aliases: [network partitions]
+  definition: >-
+    A communication failure that separates groups of nodes. Nodes on
+    each side can remain active and serve local clients while messages
+    between the groups fail to arrive.
+  example: >-
+    Three of five voting replicas can still exchange messages with
+    each other, and so can the remaining two. If the link between
+    the groups fails, only the group of three can gather a majority.
+  source_label: Gilbert and Lynch, Brewer’s Conjecture, sections 2.3 and 3.1
+  source_url: https://www.comp.nus.edu.sg/~gilbert/pubs/BrewersConjecture-SigAct.pdf#page=3
+
+polycentric-governance:
+  display: "Polycentric governance"
+  definition: >-
+    An arrangement in which several decision-making bodies each have
+    authority of their own over related matters. Their decisions can
+    affect one another and may require coordination.
+  example: >-
+    Each town controls its fire crews and stations. Neighboring towns
+    jointly set the terms for dispatching crews across town lines, while
+    each town retains authority over its own staffing.
+  source_label: Elinor Ostrom, Beyond Markets and States, section II.A
+  source_url: https://www.aeaweb.org/articles?id=10.1257/aer.100.3.641
+
+proof-of-work:
+  display: "Proof of work"
+  aliases: [PoW, proof-of-work]
+  definition: >-
+    Evidence that is inexpensive to check and requires computational effort
+    on average to produce. In Bitcoin, a miner searches for a block header
+    whose hash falls at or below the network’s target.
+  example: >-
+    Suppose a toy rule accepts a hash whose first eight bits are zero.
+    With independent uniform hash outputs, one attempt in 256 succeeds on
+    average. A verifier checks the submitted header with a single hash
+    calculation, however many attempts the search took.
+  source_label: Nakamoto, Bitcoin, section 4 on proof of work
+  source_url: https://bitcoin.org/bitcoin.pdf#page=3
+
+quadratic-funding:
+  display: "Quadratic funding"
+  definition: >-
+    A matching rule that rewards support from many distinct contributors.
+    The basic rule adds the square roots of their individual contributions,
+    then squares the sum to set the project's total funding target.
+  example: >-
+    Two people give 4 and 9 dollars. Their square roots add to 5, so the
+    target is 25 dollars. With the full match available, the sponsor adds
+    12 dollars to the 13 already donated.
+  source_label: Buterin, Hitzig and Weyl, A Flexible Design for Funding Public Goods
+  source_url: https://arxiv.org/abs/1809.06421
+
+shamir-secret-sharing:
+  display: "Shamir secret sharing"
+  aliases: ["Shamir’s secret sharing", "Shamir's secret sharing"]
+  definition: >-
+    A method that makes the secret the constant term of a polynomial over a
+    finite field. Each holder gets the value at a distinct, nonzero input.
+    A threshold number of genuine shares recovers the secret, while
+    any smaller set reveals no information about it when the other polynomial
+    coefficients are chosen uniformly at random.
+  example: >-
+    In a two-share threshold example using arithmetic modulo 11, the shares
+    (1, 7) and (2, 10) fix a line with slope 3. One step back from 7 gives
+    the secret, 4. A holder of just the first point cannot determine the slope.
+  source_label: "Adi Shamir, How to Share a Secret, section 2"
+  source_url: https://courses.csail.mit.edu/6.857/2018/files/L09-shamir.pdf
+
+slot-leader:
+  display: "Slot leader"
+  aliases: [slot leaders]
+  definition: >-
+    A participant authorised to produce a block during a particular time
+    interval. In the original fixed-stake Ouroboros model, each slot has
+    one leader drawn with probability proportional to its stake.
+  example: >-
+    A participant with one tenth of the stake has a one-in-ten chance
+    for each slot in the idealised model. It can be selected for two
+    consecutive slots, or for none of the next ten.
+  source_label: Kiayias, Russell, David and Oliynykov, Ouroboros, expanded paper, section 4.1
+  source_url: https://eprint.iacr.org/2016/889.pdf#page=13
+
+strategic-voting:
+  display: "Strategic voting"
+  aliases: [tactical voting]
+  definition: >-
+    Casting a ballot that differs from a sincere expression of one's
+    preferences in order to obtain a preferred election outcome.
+  example: >-
+    A voter prefers A, then B, then C. The other votes give A one, B three
+    and C three, with ties awarded to C. Voting for A elects C, but voting
+    for B gives B a fourth vote and the win.
+  source_label: Allan Gibbard, Manipulation of Voting Schemes, section 2
+  source_url: https://www.eecs.harvard.edu/cs286r/courses/fall11/papers/Gibbard73.pdf#page=5
+
+strategy-proofness:
+  display: "Strategy-proofness"
+  aliases: [strategy-proof, strategyproofness]
+  definition: >-
+    A property of a voting rule under which reporting one's true preferences
+    always gives an outcome at least as good for that voter as any other
+    report, however the others vote.
+  example: >-
+    In a majority vote between keeping and replacing a chair, four other
+    members split two apiece. A fifth member who prefers replacement gets
+    it by voting sincerely. Even when the others agree four to zero,
+    switching sides cannot improve that member's outcome.
+  source_label: Allan Gibbard, Manipulation of Voting Schemes, section 2
+  source_url: https://www.eecs.harvard.edu/cs286r/courses/fall11/papers/Gibbard73.pdf#page=5
+
+sybil-resistance:
+  display: "Sybil resistance"
+  aliases: [Sybil-resistant]
+  definition: >-
+    A system's ability to limit the extra influence one participant can
+    gain by appearing under multiple identities. The protection depends
+    on what the system accepts as evidence of separate participants or
+    as a basis for allocating influence.
+  example: >-
+    A consortium records one vote per enrolled library. A library may
+    register two signing keys for staff cover, but ballots from either key
+    count against that library's single vote.
+  source_label: John R. Douceur, The Sybil Attack
+  source_url: https://www.microsoft.com/en-us/research/publication/the-sybil-attack/

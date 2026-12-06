@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: strategy-proofness
+permalink: "/glossary/strategy-proofness/feed.atom"
+axis_archive_url: "/glossary/strategy-proofness/"
+---

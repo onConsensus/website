@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: logical-clock
+permalink: "/glossary/logical-clock/feed.json"
+axis_archive_url: "/glossary/logical-clock/"
+---

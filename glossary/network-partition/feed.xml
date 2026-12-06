@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: network-partition
+permalink: "/glossary/network-partition/feed.xml"
+axis_archive_url: "/glossary/network-partition/"
+---

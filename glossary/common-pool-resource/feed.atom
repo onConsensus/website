@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: common-pool-resource
+permalink: "/glossary/common-pool-resource/feed.atom"
+axis_archive_url: "/glossary/common-pool-resource/"
+---

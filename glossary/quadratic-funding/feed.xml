@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: quadratic-funding
+permalink: "/glossary/quadratic-funding/feed.xml"
+axis_archive_url: "/glossary/quadratic-funding/"
+---

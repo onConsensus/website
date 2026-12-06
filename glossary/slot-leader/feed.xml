@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: slot-leader
+permalink: "/glossary/slot-leader/feed.xml"
+axis_archive_url: "/glossary/slot-leader/"
+---

@@ -24,7 +24,7 @@ paxos-made-simple:
 in-search-of-an-understandable-consensus-algorithm:
   label: Raft
   keywords: state machine replication, leader election, linearizable reads
-  terms: [quorum, liveness, safety, joint-consensus, linearizability, read-index]
+  terms: [quorum, liveness, safety, joint-consensus, linearizability, read-index, network-partition]
   next:
     - paper: paxos-made-simple
       reason: Trace a single decision through two phases.
@@ -35,7 +35,7 @@ in-search-of-an-understandable-consensus-algorithm:
 bitcoin-a-peer-to-peer-electronic-cash-system:
   label: Bitcoin
   keywords: Nakamoto consensus, confirmations, cumulative work
-  terms: [fork-choice, reorg, finality, light-client, sha-256]
+  terms: [fork-choice, reorg, finality, light-client, sha-256, sybil-resistance, common-prefix]
   next:
     - paper: practical-byzantine-fault-tolerance
       reason: Compare proof of work with an authenticated committee.
@@ -48,6 +48,7 @@ bitcoin-a-peer-to-peer-electronic-cash-system:
 a-difficulty-in-the-concept-of-social-welfare:
   label: Arrow’s impossibility theorem
   keywords: social choice, preference aggregation, majority cycle, voting
+  terms: [independence-of-irrelevant-alternatives]
   next:
     - paper: a-flexible-design-for-funding-public-goods
       reason: See how the decision changes when people allocate contributions to projects.
@@ -56,6 +57,7 @@ a-difficulty-in-the-concept-of-social-welfare:
 time-clocks-and-the-ordering-of-events:
   label: Lamport clocks
   keywords: happened-before, logical time, causality, concurrent events
+  terms: [logical-clock]
   next:
     - paper: paxos-made-simple
       reason: Move from ordering events to choosing one value that survives a crash.
@@ -64,6 +66,7 @@ time-clocks-and-the-ordering-of-events:
 new-directions-in-cryptography:
   label: Diffie–Hellman key exchange
   keywords: public-key cryptography, key agreement, discrete logarithm
+  terms: [diffie-hellman-key-agreement]
   next:
     - paper: the-sybil-attack
       reason: Ask what a public key can tell you about who controls it.
@@ -78,7 +81,7 @@ the-byzantine-generals-problem:
 impossibility-of-distributed-consensus:
   label: FLP impossibility
   keywords: Fischer Lynch Paterson, asynchronous consensus, crash failure, bivalence
-  terms: [liveness]
+  terms: [liveness, bivalence]
   next:
     - paper: consensus-in-the-presence-of-partial-synchrony
       reason: See which timing assumptions let a deterministic protocol finish.
@@ -101,18 +104,21 @@ the-knowledge-complexity-of-interactive-proof-systems:
 how-to-time-stamp-a-digital-document:
   label: Digital timestamping
   keywords: Haber Stornetta, linked timestamps, document hashes, certificates
+  terms: [cryptographic-timestamp]
   next:
     - paper: bitcoin-a-peer-to-peer-electronic-cash-system
       reason: See how Bitcoin uses proof of work to choose among competing histories.
 the-sybil-attack:
   label: Sybil identities
   keywords: peer identity, independent participants, membership, Sybil resistance
+  terms: [sybil-resistance]
   next:
     - paper: a-flexible-design-for-funding-public-goods
       reason: Calculate how much a matching fund pays when one contributor appears as several.
 beyond-markets-and-states:
   label: Polycentric governance
   keywords: Elinor Ostrom, commons, collective action, common-pool resources
+  terms: [common-pool-resource, polycentric-governance]
   next:
     - paper: a-difficulty-in-the-concept-of-social-welfare
       reason: Examine the separate problem of how a group ranks its choices.
@@ -126,13 +132,14 @@ hotstuff:
 a-flexible-design-for-funding-public-goods:
   label: Quadratic funding
   keywords: matching funds, public goods, grants, independent contributors
+  terms: [quadratic-funding, sybil-resistance]
   next:
     - paper: beyond-markets-and-states
       reason: Examine how communities decide who can participate and who monitors a shared resource.
 linearizability:
   label: Linearizability
   keywords: Herlihy and Wing, atomic operations, concurrent objects, real-time order
-  terms: [linearizability]
+  terms: [linearizability, linearization-point]
   next:
     - paper: brewers-conjecture
       reason: See what happens to this guarantee when two replicas cannot communicate.
@@ -141,13 +148,14 @@ linearizability:
 distributed-snapshots:
   label: Chandy–Lamport snapshots
   keywords: consistent cut, global state, FIFO channels, markers, messages in transit
+  terms: [consistent-cut, distributed-snapshot]
   next:
     - paper: time-clocks-and-the-ordering-of-events
       reason: Trace the causal links a consistent snapshot must preserve.
 brewers-conjecture:
   label: The CAP theorem
   keywords: Gilbert and Lynch, atomic consistency, availability, network partitions
-  terms: [linearizability]
+  terms: [linearizability, cap-theorem, network-partition]
   next:
     - paper: linearizability
       reason: Examine the read and write histories behind CAP’s consistency requirement.
@@ -156,25 +164,28 @@ brewers-conjecture:
 how-to-share-a-secret:
   label: Shamir secret sharing
   keywords: threshold secret sharing, polynomial interpolation, recovery, key custody
+  terms: [shamir-secret-sharing]
   next:
     - paper: new-directions-in-cryptography
       reason: Compare splitting a stored secret with agreeing on a new one over a public channel.
 untraceable-electronic-mail:
   label: Chaum’s mix networks
   keywords: anonymous communication, mixes, metadata privacy, digital pseudonyms
+  terms: [mix-network, anonymity-set]
   next:
     - paper: new-directions-in-cryptography
       reason: Revisit the public-key tools a sender uses to address successive mixes.
 calibrating-noise-to-sensitivity:
   label: Differential privacy
   keywords: Dwork McSherry Nissim Smith, Laplace mechanism, global sensitivity, privacy loss
+  terms: [global-sensitivity]
   next:
     - paper: the-knowledge-complexity-of-interactive-proof-systems
       reason: Compare what a published statistic reveals with what a proof reveals to its verifier.
 the-bitcoin-backbone-protocol:
   label: The Bitcoin backbone
   keywords: common prefix, chain quality, chain growth, proof of work, settlement
-  terms: [fork-choice, finality]
+  terms: [fork-choice, finality, common-prefix]
   next:
     - paper: bitcoin-a-peer-to-peer-electronic-cash-system
       reason: Return to the double-spending problem that motivates the formal model.
@@ -183,26 +194,28 @@ the-bitcoin-backbone-protocol:
 ouroboros:
   label: Ouroboros proof of stake
   keywords: slots, epochs, stake distribution, slot leaders, probabilistic settlement
-  terms: [fork-choice, finality]
+  terms: [fork-choice, finality, slot-leader]
   next:
     - paper: the-bitcoin-backbone-protocol
       reason: Compare how two protocols establish a stable prefix under different participation rules.
 manipulation-of-voting-schemes:
   label: Gibbard’s voting theorem
   keywords: social choice, strategy-proofness, preference rankings, strategic voting
+  terms: [strategic-voting, strategy-proofness]
   next:
     - paper: a-difficulty-in-the-concept-of-social-welfare
       reason: Compare a rule that chooses a winner with one that produces a collective ranking.
 end-to-end-arguments-in-system-design:
   label: End-to-end arguments
   keywords: Saltzer Reed Clark, reliable file transfer, delivery acknowledgements, checksums
+  terms: [end-to-end-argument]
   next:
     - paper: linearizability
       reason: Ask what a client may conclude once an operation has returned.
 postmortem-shadow-fork-of-march-third:
   terms: [fork-choice, finality, reorg, attestation]
 on-the-wire-april-twenty-ninth:
-  terms: [sequencer, quorum, multisig, timelock, voting-delegation, voting-snapshot, role-based-access-control, emergency-pause, sha-256]
+  terms: [sequencer, quorum, multisig, timelock, voting-delegation, voting-snapshot, role-based-access-control, emergency-pause, sha-256, network-partition]
 folding-schemes-without-romance:
   terms: [folding-scheme, incremental-verifiable-computation, prover, zk-snark, pasta-cycle, bn254, witness, fiat-shamir-transform, trusted-setup, zero-knowledge]
 prover-markets-against-themselves:
@@ -210,13 +223,13 @@ prover-markets-against-themselves:
 quiet-violence-of-emergency-multisigs:
   terms: [multisig, security-council, timelock, signing-threshold, emergency-pause]
 against-the-protocol-as-literature:
-  terms: [liveness, json-canonicalization-scheme, model-checking, normative-requirement, sha-256]
+  terms: [liveness, json-canonicalization-scheme, model-checking, normative-requirement, sha-256, sybil-resistance, network-partition]
 why-consensus-can-be-safe-yet-stop:
   keywords: FLP, partial synchrony, failure detectors, GST, termination, randomization
-  terms: [liveness, quorum, safety, partial-synchrony, failure-detector]
+  terms: [liveness, quorum, safety, partial-synchrony, failure-detector, bivalence, network-partition]
 making-reads-correct-in-a-replicated-system:
   keywords: linearizability, ReadIndex, leases, stale reads, fencing, retries, idempotency
-  terms: [quorum, liveness, linearizability, fencing-token, read-index, idempotency]
+  terms: [quorum, liveness, linearizability, fencing-token, read-index, idempotency, linearization-point]
 changing-membership-without-losing-agreement:
   keywords: reconfiguration, joint consensus, learner, voter, configuration epoch, Raft
   terms: [quorum, liveness, joint-consensus, quorum-intersection, raft-learner]
@@ -228,4 +241,4 @@ data-availability-and-light-clients:
   terms: [merkle-tree, finality, zk-snark, data-availability-sampling, erasure-coding, light-client, kzg-commitment, validity-proof, fraud-proof]
 transaction-ordering-mev-and-fairness:
   keywords: MEV, transaction inclusion, censorship, encrypted mempool, ordering fairness, builder
-  terms: [sequencer, liveness, finality, maximal-extractable-value, inclusion-list, order-fairness, threshold-encryption, proposer-builder-separation, batch-auction, encrypted-mempool]
+  terms: [sequencer, liveness, finality, maximal-extractable-value, inclusion-list, order-fairness, threshold-encryption, proposer-builder-separation, batch-auction, encrypted-mempool, logical-clock]

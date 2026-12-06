@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: mix-network
+permalink: "/glossary/mix-network/feed.atom"
+axis_archive_url: "/glossary/mix-network/"
+---

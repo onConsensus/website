@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: diffie-hellman-key-agreement
+permalink: "/glossary/diffie-hellman-key-agreement/feed.atom"
+axis_archive_url: "/glossary/diffie-hellman-key-agreement/"
+---
