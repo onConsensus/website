@@ -43,24 +43,32 @@ bitcoin-a-peer-to-peer-electronic-cash-system:
       reason: Explore agreement among replicas that can crash.
     - paper: how-to-time-stamp-a-digital-document
       reason: Follow the linked timestamp receipts cited in the Bitcoin white paper.
+    - paper: the-bitcoin-backbone-protocol
+      reason: Work through the mathematical test for agreement on older blocks.
 a-difficulty-in-the-concept-of-social-welfare:
   label: Arrow’s impossibility theorem
   keywords: social choice, preference aggregation, majority cycle, voting
   next:
     - paper: a-flexible-design-for-funding-public-goods
       reason: See how the decision changes when people allocate contributions to projects.
+    - paper: manipulation-of-voting-schemes
+      reason: Ask when a voter can benefit from reporting a different ranking.
 time-clocks-and-the-ordering-of-events:
   label: Lamport clocks
   keywords: happened-before, logical time, causality, concurrent events
   next:
     - paper: paxos-made-simple
       reason: Move from ordering events to choosing one value that survives a crash.
+    - paper: distributed-snapshots
+      reason: Follow a message in transit while two processes record their local states.
 new-directions-in-cryptography:
   label: Diffie–Hellman key exchange
   keywords: public-key cryptography, key agreement, discrete logarithm
   next:
     - paper: the-sybil-attack
       reason: Ask what a public key can tell you about who controls it.
+    - paper: untraceable-electronic-mail
+      reason: Follow encrypted messages through a mix and ask which sender a recipient can identify.
 the-byzantine-generals-problem:
   label: The Byzantine generals
   keywords: Byzantine agreement, equivocation, oral messages, signed messages
@@ -88,6 +96,8 @@ the-knowledge-complexity-of-interactive-proof-systems:
   next:
     - paper: new-directions-in-cryptography
       reason: Compare what a verifier can learn with what two parties can keep secret.
+    - paper: calibrating-noise-to-sensitivity
+      reason: Examine a privacy guarantee for publishing population counts.
 how-to-time-stamp-a-digital-document:
   label: Digital timestamping
   keywords: Haber Stornetta, linked timestamps, document hashes, certificates
@@ -119,6 +129,76 @@ a-flexible-design-for-funding-public-goods:
   next:
     - paper: beyond-markets-and-states
       reason: Examine how communities decide who can participate and who monitors a shared resource.
+linearizability:
+  label: Linearizability
+  keywords: Herlihy and Wing, atomic operations, concurrent objects, real-time order
+  terms: [linearizability]
+  next:
+    - paper: brewers-conjecture
+      reason: See what happens to this guarantee when two replicas cannot communicate.
+    - paper: in-search-of-an-understandable-consensus-algorithm
+      reason: Follow a replicated log from leader election to a client-visible result.
+distributed-snapshots:
+  label: Chandy–Lamport snapshots
+  keywords: consistent cut, global state, FIFO channels, markers, messages in transit
+  next:
+    - paper: time-clocks-and-the-ordering-of-events
+      reason: Trace the causal links a consistent snapshot must preserve.
+brewers-conjecture:
+  label: The CAP theorem
+  keywords: Gilbert and Lynch, atomic consistency, availability, network partitions
+  terms: [linearizability]
+  next:
+    - paper: linearizability
+      reason: Examine the read and write histories behind CAP’s consistency requirement.
+    - paper: impossibility-of-distributed-consensus
+      reason: Compare a partitioned register with agreement in an asynchronous network.
+how-to-share-a-secret:
+  label: Shamir secret sharing
+  keywords: threshold secret sharing, polynomial interpolation, recovery, key custody
+  next:
+    - paper: new-directions-in-cryptography
+      reason: Compare splitting a stored secret with agreeing on a new one over a public channel.
+untraceable-electronic-mail:
+  label: Chaum’s mix networks
+  keywords: anonymous communication, mixes, metadata privacy, digital pseudonyms
+  next:
+    - paper: new-directions-in-cryptography
+      reason: Revisit the public-key tools a sender uses to address successive mixes.
+calibrating-noise-to-sensitivity:
+  label: Differential privacy
+  keywords: Dwork McSherry Nissim Smith, Laplace mechanism, global sensitivity, privacy loss
+  next:
+    - paper: the-knowledge-complexity-of-interactive-proof-systems
+      reason: Compare what a published statistic reveals with what a proof reveals to its verifier.
+the-bitcoin-backbone-protocol:
+  label: The Bitcoin backbone
+  keywords: common prefix, chain quality, chain growth, proof of work, settlement
+  terms: [fork-choice, finality]
+  next:
+    - paper: bitcoin-a-peer-to-peer-electronic-cash-system
+      reason: Return to the double-spending problem that motivates the formal model.
+    - paper: ouroboros
+      reason: Compare the assumptions needed for a stable chain when stake selects leaders.
+ouroboros:
+  label: Ouroboros proof of stake
+  keywords: slots, epochs, stake distribution, slot leaders, probabilistic settlement
+  terms: [fork-choice, finality]
+  next:
+    - paper: the-bitcoin-backbone-protocol
+      reason: Compare how two protocols establish a stable prefix under different participation rules.
+manipulation-of-voting-schemes:
+  label: Gibbard’s voting theorem
+  keywords: social choice, strategy-proofness, preference rankings, strategic voting
+  next:
+    - paper: a-difficulty-in-the-concept-of-social-welfare
+      reason: Compare a rule that chooses a winner with one that produces a collective ranking.
+end-to-end-arguments-in-system-design:
+  label: End-to-end arguments
+  keywords: Saltzer Reed Clark, reliable file transfer, delivery acknowledgements, checksums
+  next:
+    - paper: linearizability
+      reason: Ask what a client may conclude once an operation has returned.
 postmortem-shadow-fork-of-march-third:
   terms: [fork-choice, finality, reorg, attestation]
 on-the-wire-april-twenty-ninth:
