@@ -235,16 +235,18 @@
 
     summary {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-s);
+      gap: 0 var(--space-s);
       min-height: var(--tap);
     }
   }
-  .article-contents__label { flex: 0 0 auto; }
+  .article-contents__label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .article-contents__current {
     display: block;
-    flex: 1 1 auto;
+    flex: 1 1 6rem;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     font-family: var(--font-body);
     font-size: .9375rem;

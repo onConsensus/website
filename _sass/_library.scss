@@ -11,6 +11,7 @@
 
 .reading-list__meta {
   margin: var(--space-2xs) 0 0;
+  hyphens: manual;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.7;
@@ -68,8 +69,10 @@
 
 .reading-list__next-link {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35em;
+  gap: 0 0.35em;
+  max-width: 100%;
   min-height: 48px;
   padding: 0 1.1rem;
   background: var(--paper);
@@ -152,9 +155,17 @@
   .is-read > & { color: var(--muted); }
 }
 
+// Narrow columns (a 320px screen, or larger text, which scales this em
+// query): the number sits above the entry so the text keeps the width.
+@media (max-width: 22em) {
+  .reading-list__entry { grid-template-columns: minmax(0, 1fr); }
+  .reading-list__num { font-size: 1.5rem; }
+}
+
 .reading-list__entry-meta {
   display: flex;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 0.35rem 0.6rem;
   margin: 0;
