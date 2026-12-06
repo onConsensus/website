@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = ROOT / "methodology"
-STUDIES = ("experiment-quorum-availability", "experiment-federated-drift",
+STUDIES = ("experiment-council-handover", "experiment-quorum-availability", "experiment-federated-drift",
            "experiment-randomized-response", "experiment-apportionment",
            "experiment-merkle-inclusion")
 
