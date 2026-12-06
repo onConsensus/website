@@ -1,4 +1,44 @@
 ---
+experiment-apportionment:
+  files:
+  - name: experiment.py
+    sha256: 58aeac36cc6286446bb5522e08fe9710e659020e17e91aedfd6a3e1b69a6874b
+    bytes: 4557
+    url: "/methodology/experiment-apportionment/experiment.py"
+  - name: result.json
+    sha256: 179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0
+    bytes: 46167
+    url: "/methodology/experiment-apportionment/result.json"
+experiment-federated-drift:
+  files:
+  - name: experiment.py
+    sha256: 1b556dd835dcb0c366665f900041458394d267e4ed08533a4d3690c9e2cd49c8
+    bytes: 4581
+    url: "/methodology/experiment-federated-drift/experiment.py"
+  - name: result.json
+    sha256: '08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52'
+    bytes: 4560
+    url: "/methodology/experiment-federated-drift/result.json"
+experiment-quorum-availability:
+  files:
+  - name: experiment.py
+    sha256: b0934f086638d4bb09091ee6d1845e9cea580c9d112a4b08b6eb9e9cfab29d28
+    bytes: 4080
+    url: "/methodology/experiment-quorum-availability/experiment.py"
+  - name: result.json
+    sha256: 59a51ccc313296bb1396872f62d8f6f2928a54c48cd9ba737224d6f59195867f
+    bytes: 2333
+    url: "/methodology/experiment-quorum-availability/result.json"
+experiment-randomized-response:
+  files:
+  - name: experiment.py
+    sha256: 15b1d35892976be3216bfe1edf7aeb53a152f572547e7440ac790f7fc2094ac8
+    bytes: 4609
+    url: "/methodology/experiment-randomized-response/experiment.py"
+  - name: result.json
+    sha256: 8a98b7b293e918b7fe6f64094a0da83ffc4d47fbea9e9137f3e508c64054f8b8
+    bytes: 12433
+    url: "/methodology/experiment-randomized-response/result.json"
 folding-schemes-without-romance:
   files:
   - name: README.md
