@@ -8,6 +8,8 @@ practical-byzantine-fault-tolerance:
       reason: Compare agreement when replicas can crash.
     - paper: bitcoin-a-peer-to-peer-electronic-cash-system
       reason: Explore participation weighted by computational work.
+    - paper: the-byzantine-generals-problem
+      reason: Trace the fault model back to the conflicting orders that gave it its name.
 paxos-made-simple:
   label: Paxos
   keywords: state machine replication, acceptor, proposer
@@ -17,6 +19,8 @@ paxos-made-simple:
       reason: Follow agreement through a replicated log.
     - paper: practical-byzantine-fault-tolerance
       reason: Explore what changes when replicas can lie.
+    - paper: impossibility-of-distributed-consensus
+      reason: See why a safe protocol can wait forever for a decision.
 in-search-of-an-understandable-consensus-algorithm:
   label: Raft
   keywords: state machine replication, leader election, linearizable reads
@@ -26,6 +30,8 @@ in-search-of-an-understandable-consensus-algorithm:
       reason: Trace a single decision through two phases.
     - paper: practical-byzantine-fault-tolerance
       reason: Compare crash and Byzantine fault models.
+    - paper: consensus-in-the-presence-of-partial-synchrony
+      reason: Examine the timing assumption behind progress after an election.
 bitcoin-a-peer-to-peer-electronic-cash-system:
   label: Bitcoin
   keywords: Nakamoto consensus, confirmations, cumulative work
@@ -35,6 +41,84 @@ bitcoin-a-peer-to-peer-electronic-cash-system:
       reason: Compare proof of work with an authenticated committee.
     - paper: paxos-made-simple
       reason: Explore agreement among replicas that can crash.
+    - paper: how-to-time-stamp-a-digital-document
+      reason: Follow the linked timestamp receipts cited in the Bitcoin white paper.
+a-difficulty-in-the-concept-of-social-welfare:
+  label: Arrow’s impossibility theorem
+  keywords: social choice, preference aggregation, majority cycle, voting
+  next:
+    - paper: a-flexible-design-for-funding-public-goods
+      reason: See how the decision changes when people allocate contributions to projects.
+time-clocks-and-the-ordering-of-events:
+  label: Lamport clocks
+  keywords: happened-before, logical time, causality, concurrent events
+  next:
+    - paper: paxos-made-simple
+      reason: Move from ordering events to choosing one value that survives a crash.
+new-directions-in-cryptography:
+  label: Diffie–Hellman key exchange
+  keywords: public-key cryptography, key agreement, discrete logarithm
+  next:
+    - paper: the-sybil-attack
+      reason: Ask what a public key can tell you about who controls it.
+the-byzantine-generals-problem:
+  label: The Byzantine generals
+  keywords: Byzantine agreement, equivocation, oral messages, signed messages
+  next:
+    - paper: practical-byzantine-fault-tolerance
+      reason: Follow the agreement problem into a replicated service.
+impossibility-of-distributed-consensus:
+  label: FLP impossibility
+  keywords: Fischer Lynch Paterson, asynchronous consensus, crash failure, bivalence
+  terms: [liveness]
+  next:
+    - paper: consensus-in-the-presence-of-partial-synchrony
+      reason: See which timing assumptions let a deterministic protocol finish.
+consensus-in-the-presence-of-partial-synchrony:
+  label: Partial synchrony
+  keywords: DLS, global stabilization time, message delay, timeouts
+  terms: [liveness]
+  next:
+    - paper: hotstuff
+      reason: See how a leader can make progress once the network stabilizes.
+the-knowledge-complexity-of-interactive-proof-systems:
+  label: Zero-knowledge proofs
+  keywords: GMR, interactive proofs, simulator, verifier, quadratic residuosity
+  terms: [prover]
+  next:
+    - paper: new-directions-in-cryptography
+      reason: Compare what a verifier can learn with what two parties can keep secret.
+how-to-time-stamp-a-digital-document:
+  label: Digital timestamping
+  keywords: Haber Stornetta, linked timestamps, document hashes, certificates
+  next:
+    - paper: bitcoin-a-peer-to-peer-electronic-cash-system
+      reason: See how Bitcoin uses proof of work to choose among competing histories.
+the-sybil-attack:
+  label: Sybil identities
+  keywords: peer identity, independent participants, membership, Sybil resistance
+  next:
+    - paper: a-flexible-design-for-funding-public-goods
+      reason: Calculate how much a matching fund pays when one contributor appears as several.
+beyond-markets-and-states:
+  label: Polycentric governance
+  keywords: Elinor Ostrom, commons, collective action, common-pool resources
+  next:
+    - paper: a-difficulty-in-the-concept-of-social-welfare
+      reason: Examine the separate problem of how a group ranks its choices.
+hotstuff:
+  label: HotStuff
+  keywords: Byzantine fault tolerance, quorum certificate, locking, view change, responsiveness
+  terms: [quorum, liveness]
+  next:
+    - paper: practical-byzantine-fault-tolerance
+      reason: Compare the evidence a replacement leader gathers in each protocol.
+a-flexible-design-for-funding-public-goods:
+  label: Quadratic funding
+  keywords: matching funds, public goods, grants, independent contributors
+  next:
+    - paper: beyond-markets-and-states
+      reason: Examine how communities decide who can participate and who monitors a shared resource.
 postmortem-shadow-fork-of-march-third:
   terms: [fork-choice, finality, reorg, attestation]
 on-the-wire-april-twenty-ninth:

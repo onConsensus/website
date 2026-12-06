@@ -105,3 +105,75 @@ transaction-ordering-mev-and-fairness:
   kind: original
   status: draft
   source_path: _posts/2026-12-04-transaction-ordering-mev-and-fairness.md
+
+a-difficulty-in-the-concept-of-social-welfare:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/a-difficulty-in-the-concept-of-social-welfare.md
+
+time-clocks-and-the-ordering-of-events:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/time-clocks-and-the-ordering-of-events.md
+
+new-directions-in-cryptography:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/new-directions-in-cryptography.md
+
+the-byzantine-generals-problem:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/the-byzantine-generals-problem.md
+
+impossibility-of-distributed-consensus:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/impossibility-of-distributed-consensus.md
+
+consensus-in-the-presence-of-partial-synchrony:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/consensus-in-the-presence-of-partial-synchrony.md
+
+the-knowledge-complexity-of-interactive-proof-systems:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/the-knowledge-complexity-of-interactive-proof-systems.md
+
+how-to-time-stamp-a-digital-document:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/how-to-time-stamp-a-digital-document.md
+
+the-sybil-attack:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/the-sybil-attack.md
+
+beyond-markets-and-states:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/beyond-markets-and-states.md
+
+hotstuff:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/hotstuff.md
+
+a-flexible-design-for-funding-public-goods:
+  date: '2026-12-06'
+  kind: original
+  status: draft
+  source_path: _papers/a-flexible-design-for-funding-public-goods.md
