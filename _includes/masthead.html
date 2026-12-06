@@ -85,6 +85,11 @@
     {%- endcomment -%}
     <nav class="masthead__nav" aria-label="Sections">
       <ul class="masthead__nav-list">
+        {%- comment -%} The whole archive comes first (design handoff, task 1). {%- endcomment -%}
+        <li class="masthead__nav-item masthead__nav-item--archive">
+          <a class="masthead__nav-link" href="{{ '/feed/' | relative_url }}"
+             {% if page.url == '/feed/' or page.url contains '/feed/page' %}aria-current="page"{% endif %}>All articles</a>
+        </li>
         {%- for section in site.data.sections -%}
           {%- assign section_url = '/sections/' | append: section.slug | append: '/' -%}
           <li class="masthead__nav-item">

@@ -142,6 +142,7 @@
 
 .masthead__nav-item {
   flex: 0 0 auto;
+  margin: 0;               // no prose list spacing: every cell shares one baseline
   display: flex;           // so the link can stretch + center inside the cell
   align-items: stretch;
 

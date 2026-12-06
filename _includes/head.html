@@ -158,6 +158,15 @@
   {%- endif -%}
 
   {%- comment -%}
+    Wide tables, code and equations: focus, a visible "how to scroll" line
+    and a Wrap lines switch, only where the box really overflows. After
+    js/math.js in source order so KaTeX output exists when it measures.
+  {%- endcomment -%}
+  {%- if page.layout == 'post' or page.layout == 'paper' or page.math -%}
+    <script defer src="{{ '/js/overflow.js' | relative_url }}?v={{ asset_revision }}"></script>
+  {%- endif -%}
+
+  {%- comment -%}
     Reading-Experience JS: footnote rail, glossary popovers, reading-progress
     JS fallback. Post-pages-only — drop caps, pull-quotes, and the
     scroll-timeline progress bar are CSS-only and ride for free elsewhere.

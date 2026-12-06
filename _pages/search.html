@@ -57,19 +57,25 @@ excerpt_separator: ""
       </div>
     </div>
 
+    {%- comment -%}
+      Design handoff, task 2: one four-way type switch instead of rows of
+      desk chips, so the first result stays on the opening phone screen. The
+      desk choice belongs to articles only, so it appears under Articles.
+      The URL keeps a single `in` value: empty, `articles`, `papers`,
+      `glossary`, or a desk slug (which selects Articles plus that desk), so
+      earlier `?in=governance` links still work.
+    {%- endcomment -%}
     <fieldset class="search__filters" data-search-filters>
-      <legend class="search__label">Filter</legend>
-      <div class="search__chips">
+      <legend class="search__label">Show</legend>
+      <div class="search__chips search__types">
         <label class="search__chip">
           <input type="radio" name="in" value="" checked>
           <span>All <span class="search__chip-count" data-count=""></span></span>
         </label>
-        {%- for section in site.data.sections -%}
-          <label class="search__chip">
-            <input type="radio" name="in" value="{{ section.slug }}">
-            <span>{{ section.title }} <span class="search__chip-count" data-count="{{ section.slug }}"></span></span>
-          </label>
-        {%- endfor -%}
+        <label class="search__chip">
+          <input type="radio" name="in" value="articles">
+          <span>Articles <span class="search__chip-count" data-count="articles"></span></span>
+        </label>
         <label class="search__chip">
           <input type="radio" name="in" value="papers">
           <span>Papers <span class="search__chip-count" data-count="papers"></span></span>
@@ -78,6 +84,15 @@ excerpt_separator: ""
           <input type="radio" name="in" value="glossary">
           <span>Glossary <span class="search__chip-count" data-count="glossary"></span></span>
         </label>
+      </div>
+      <div class="search__desk" data-search-desk hidden>
+        <label class="search__label" for="search-desk">Desk</label>
+        <select class="search__desk-select" id="search-desk" name="desk" data-search-desk-select>
+          <option value="">All desks</option>
+          {%- for section in site.data.sections -%}
+            <option value="{{ section.slug }}" data-desk-title="{{ section.title }}">{{ section.title }}</option>
+          {%- endfor -%}
+        </select>
       </div>
     </fieldset>
   </form>
@@ -90,13 +105,20 @@ excerpt_separator: ""
     Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %} and {{ site.data.glossary | size }} glossary terms.
   </p>
 
+  <p class="search__share" data-search-share aria-live="polite" hidden>
+    <button class="search__copy" type="button" data-search-copy>Copy link to these results</button>
+  </p>
+
   <section class="search__results" aria-label="Search results">
     <ol class="search__results-list" id="search-results" data-search-results></ol>
   </section>
 
   {%- comment -%} Empty-state routes, shown by js/search.js when nothing matches. {%- endcomment -%}
   <nav class="search__empty" aria-label="Browse instead" data-search-empty hidden>
-    <p class="search__empty-lede">Try a broader term, another filter, or browse:</p>
+    <p class="search__widen" data-search-widen-wrap hidden>
+      <button class="button search__widen-button" type="button" data-search-widen>Search all content</button>
+    </p>
+    <p class="search__empty-lede">Try a broader term or a different spelling, or browse:</p>
     <ul class="search__empty-links">
       {%- for section in site.data.sections -%}
         <li><a href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">{{ section.title }}</a></li>
@@ -112,7 +134,7 @@ excerpt_separator: ""
       Search needs JavaScript to run in your browser — Lunr.js indexes the
       archive locally, so nothing leaves the page, but it does need a script
       runtime. Without JS you can still browse
-      <a href="{{ '/feed/' | relative_url }}">the firehose</a>,
+      <a href="{{ '/feed/' | relative_url }}">all articles</a>,
       <a href="{{ '/authors/' | relative_url }}">the masthead</a>, and the
       individual section feeds (e.g.
       <a href="{{ '/sections/governance/' | relative_url }}">Governance</a>).

@@ -52,10 +52,13 @@
   // 2. /search/ page — Lunr index, filters and live results.
   //
   // States: loading index → ready (prompt) → results | no matches | error.
-  // Filters are the native `in` radios of the GET form (desk slug, `papers`,
-  // or empty). Each filter shows how many of the current matches it holds;
+  // Filters are the native `in` radios of the GET form (empty, `articles`,
+  // `papers` or `glossary`) plus a desk select that applies to articles only.
+  // The combined filter is one value: a type, or a desk slug for "articles on
+  // that desk". Each type shows how many of the current matches it holds;
   // with an empty query that is how many indexed records it holds.
-  // The URL is kept in step (`?q=…&in=…`) with history.replaceState.
+  // The URL is kept in step (`?q=…&in=…`) with history.replaceState, and a
+  // desk is written as `in=<desk>` so older desk links keep working.
   // ---------------------------------------------------------------------------
 
   var pageInput   = document.getElementById('search-input');
@@ -68,6 +71,13 @@
   var emptyEl     = document.querySelector('[data-search-empty]');
   var filterEls   = form ? form.querySelectorAll('input[name="in"]') : [];
   var countEls    = document.querySelectorAll('[data-count]');
+  var deskWrap    = document.querySelector('[data-search-desk]');
+  var deskSel     = document.querySelector('[data-search-desk-select]');
+  var shareWrap   = document.querySelector('[data-search-share]');
+  var copyBtn     = document.querySelector('[data-search-copy]');
+  var widenWrap   = document.querySelector('[data-search-widen-wrap]');
+  var widenBtn    = document.querySelector('[data-search-widen]');
+  var TYPES       = { '': 1, articles: 1, papers: 1, glossary: 1 };
 
   var script      = document.currentScript ||
                     document.querySelector('script[data-search-index]');
@@ -92,14 +102,36 @@
       .replace(/'/g, '&#39;');
   }
 
-  function currentFilter() {
+  function currentType() {
     for (var i = 0; i < filterEls.length; i++) {
       if (filterEls[i].checked) return filterEls[i].value;
     }
     return '';
   }
 
+  function currentFilter() {
+    var type = currentType();
+    if (type === 'articles' && deskSel && deskSel.value) return deskSel.value;
+    return type;
+  }
+
+  function isDesk(value) {
+    if (!deskSel || !value || TYPES[value]) return false;
+    for (var i = 0; i < deskSel.options.length; i++) {
+      if (deskSel.options[i].value === value) return true;
+    }
+    return false;
+  }
+
+  function syncDesk() {
+    if (deskWrap) deskWrap.hidden = currentType() !== 'articles';
+  }
+
   function filterLabel(value) {
+    if (isDesk(value)) {
+      var opt = deskSel.querySelector('option[value="' + value + '"]');
+      return opt ? (opt.getAttribute('data-desk-title') || opt.textContent) : value;
+    }
     for (var i = 0; i < filterEls.length; i++) {
       if (filterEls[i].value === value) {
         var label = filterEls[i].closest('label');
@@ -111,14 +143,25 @@
   }
 
   function setFilter(value) {
+    var desk = isDesk(value);
+    var type = desk ? 'articles' : (TYPES[value] ? value : '');
     for (var i = 0; i < filterEls.length; i++) {
-      filterEls[i].checked = filterEls[i].value === value;
+      filterEls[i].checked = filterEls[i].value === type;
     }
+    if (deskSel) deskSel.value = desk ? value : '';
+    syncDesk();
+  }
+
+  function typeOf(doc) {
+    if (doc.type === 'paper') return 'papers';
+    if (doc.type === 'glossary') return 'glossary';
+    return 'articles';
   }
 
   function matchesFilter(doc, filter) {
     if (!filter) return true;
-    return doc.section_slug === filter;
+    if (TYPES[filter]) return typeOf(doc) === filter;
+    return typeOf(doc) === 'articles' && doc.section_slug === filter;
   }
 
   function syncUrl(query, filter) {
@@ -132,9 +175,21 @@
 
   function renderCounts(pool) {
     var counts = { '': pool.length };
+    var desks = {};
     for (var i = 0; i < pool.length; i++) {
-      var key = pool[i].section_slug || '';
-      if (key) counts[key] = (counts[key] || 0) + 1;
+      var key = typeOf(pool[i]);
+      counts[key] = (counts[key] || 0) + 1;
+      if (key === 'articles' && pool[i].section_slug) {
+        desks[pool[i].section_slug] = (desks[pool[i].section_slug] || 0) + 1;
+      }
+    }
+    if (deskSel) {
+      for (var d = 0; d < deskSel.options.length; d++) {
+        var opt = deskSel.options[d];
+        var title = opt.value ? (opt.getAttribute('data-desk-title') || opt.value) : 'All desks';
+        var n = opt.value ? (desks[opt.value] || 0) : (counts.articles || 0);
+        opt.textContent = ready ? title + ' (' + n + ')' : title;
+      }
     }
     for (var j = 0; j < countEls.length; j++) {
       var key2 = countEls[j].getAttribute('data-count');
@@ -259,8 +314,11 @@
 
   function run() {
     var query = (pageInput.value || '').trim();
+    syncDesk();
     var filter = currentFilter();
     if (clearBtn) clearBtn.hidden = !(query || filter);
+    if (shareWrap) shareWrap.hidden = true;
+    if (widenWrap) widenWrap.hidden = true;
     syncUrl(query, filter);
 
     if (failed) return;
@@ -292,6 +350,11 @@
     if (!shown.length) {
       resultsEl.innerHTML = '';
       if (emptyEl) emptyEl.hidden = false;
+      // Recovery: when only the filter hides matches, offer them in one step.
+      if (widenWrap && filter && pool.length) {
+        widenWrap.hidden = false;
+        if (widenBtn) widenBtn.textContent = 'Show all ' + pool.length + ' result' + (pool.length === 1 ? '' : 's') + ' for “' + query + '”';
+      }
       setStatus(query
         ? 'No matches for “' + query + '”' + where + (filter && pool.length ? ' — ' + pool.length + ' in other filters.' : '.')
         : 'Nothing filed' + where + ' yet.');
@@ -302,6 +365,8 @@
     var html = '';
     for (var j = 0; j < shown.length; j++) html += hitHtml(shown[j], query);
     resultsEl.innerHTML = html;
+    if (shareWrap) shareWrap.hidden = false;
+    if (copyBtn) copyBtn.textContent = 'Copy link to these results';
     setStatus(shown.length + ' result' + (shown.length === 1 ? '' : 's') +
               (query ? ' for “' + query + '”' : '') + where + '.');
   }
@@ -358,7 +423,10 @@
   function readParams() {
     try {
       var params = new URLSearchParams(window.location.search);
-      return { q: params.get('q') || '', filter: params.get('in') || '' };
+      var filter = params.get('in') || '';
+      // A no-JS submit sends `in=articles&desk=<slug>`; fold it into one value.
+      if (filter === 'articles' && params.get('desk')) filter = params.get('desk');
+      return { q: params.get('q') || '', filter: filter };
     } catch (_) {
       return { q: '', filter: '' };
     }
@@ -380,7 +448,32 @@
     pageInput.addEventListener('input', debounce(run, 120));
 
     for (var i = 0; i < filterEls.length; i++) {
-      filterEls[i].addEventListener('change', run);
+      filterEls[i].addEventListener('change', function () {
+        if (deskSel && currentType() !== 'articles') deskSel.value = '';
+        run();
+      });
+    }
+    if (deskSel) deskSel.addEventListener('change', run);
+
+    if (widenBtn) {
+      widenBtn.addEventListener('click', function () {
+        setFilter('');
+        run();
+        var first = resultsEl.querySelector('.search__hit-link');
+        if (first) first.focus();
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var url = window.location.href;
+        var done = function () { copyBtn.textContent = 'Link copied'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+        } else {
+          window.prompt('Copy this link:', url);
+        }
+      });
     }
 
     // Submitting the form on the search page itself shouldn't reload — we are

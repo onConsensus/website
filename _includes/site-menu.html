@@ -12,7 +12,8 @@
   focus returns to the Menu control. The appearance controls need script to
   persist, so they stay hidden until js/menu.js reveals them.
 
-  Expects `now_iso`, `latest_height` and `post_count` from masthead.html.
+  Expects `now_iso`, `latest_height`, `post_count` and `visible_posts` from
+  masthead.html.
 {%- endcomment -%}
 <div class="site-menu" id="site-menu" role="dialog" aria-modal="true"
      aria-labelledby="site-menu-title" data-site-menu>
@@ -27,6 +28,19 @@
   </div>
 
   <div class="site-menu__body">
+    {%- comment -%}
+      Reading entry points first (design handoff, task 1): the full archive
+      is the first destination, ahead of search and the desk list.
+    {%- endcomment -%}
+    <nav class="site-menu__group site-menu__group--primary" aria-labelledby="site-menu-read">
+      <h3 class="site-menu__heading" id="site-menu-read">Read</h3>
+      <ul class="site-menu__list site-menu__list--primary">
+        <li><a class="site-menu__link site-menu__link--primary" href="{{ '/feed/' | relative_url }}" {% if page.url == '/feed/' or page.url contains '/feed/page' %}aria-current="page"{% endif %}><span class="site-menu__link-title">All articles</span><span class="site-menu__link-note">{{ post_count }} published, newest first</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/#home-latest-title' | relative_url }}"><span class="site-menu__link-title">Latest</span></a></li>
+        <li><a class="site-menu__link" href="{{ '/#start-here-title' | relative_url }}"><span class="site-menu__link-title">Start here</span></a></li>
+      </ul>
+    </nav>
+
     <form class="site-menu__search" role="search"
           action="{{ '/search/' | relative_url }}" method="get">
       <label class="site-menu__label" for="site-menu-q">Search the archive</label>
@@ -44,10 +58,11 @@
       <ul class="site-menu__list site-menu__list--desks">
         {%- for section in site.data.sections -%}
           {%- assign section_url = '/sections/' | append: section.slug | append: '/' -%}
+          {%- assign desk_count = visible_posts | where: "section", section.slug | size -%}
           <li>
             <a class="site-menu__link" href="{{ section_url | relative_url }}"
                {% if page.section == section.slug or page.url == section_url %}aria-current="page"{% endif %}>
-              <span class="site-menu__link-title">{{ section.title }}</span>
+              <span class="site-menu__link-title">{{ section.title }} <span class="site-menu__count">{{ desk_count }}<span class="visually-hidden"> published</span></span></span>
               {%- if section.blurb -%}
                 <span class="site-menu__link-note">{{ section.blurb }}</span>
               {%- endif -%}
@@ -63,7 +78,6 @@
         <li><a class="site-menu__link" href="{{ '/papers/' | relative_url }}" {% if page.url contains '/papers/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Papers</span><span class="site-menu__link-note">Annotated foundational literature</span></a></li>
         <li><a class="site-menu__link" href="{{ '/glossary/' | relative_url }}" {% if page.url contains '/glossary/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Glossary</span><span class="site-menu__link-note">{{ site.data.glossary | size }} defined terms</span></a></li>
         <li><a class="site-menu__link" href="{{ '/lists/' | relative_url }}" {% if page.url contains '/lists/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Reading lists</span><span class="site-menu__link-note">Curated paths through the archive</span></a></li>
-        <li><a class="site-menu__link" href="{{ '/feed/' | relative_url }}" {% if page.url == '/feed/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">All articles</span><span class="site-menu__link-note">{{ post_count }} published</span></a></li>
         <li><a class="site-menu__link" href="{{ '/series/' | relative_url }}" {% if page.url contains '/series/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Series</span></a></li>
         <li><a class="site-menu__link" href="{{ '/authors/' | relative_url }}" {% if page.url == '/authors/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Masthead</span></a></li>
         <li><a class="site-menu__link" href="{{ '/corrections/' | relative_url }}" {% if page.url == '/corrections/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Corrections</span></a></li>

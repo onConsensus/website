@@ -1,6 +1,6 @@
 ---
 layout: default
-title: The Feed
+title: All articles
 description: Published articles and previews, in publication order.
 sitemap: true
 ---
@@ -49,6 +49,19 @@ sitemap: true
       <a href="{{ '/podcast/' | relative_url }}">Listen — podcast feeds</a>
       · <a href="{{ '/print/' | relative_url }}">Monthly print editions</a>
     </p>
+    {%- comment -%}
+      Topic entry points beside the chronological list (design handoff,
+      task 1): each desk with its published count, linking to its page.
+    {%- endcomment -%}
+    <nav class="feed-archive__desks" aria-labelledby="feed-desks-heading">
+      <h2 class="feed-archive__desks-heading" id="feed-desks-heading">By desk</h2>
+      <ul class="feed-archive__desk-list">
+        {%- for section in site.data.sections -%}
+          {%- assign desk_count = visible_posts | where: "section", section.slug | size -%}
+          <li><a href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">{{ section.title }} <span class="feed-archive__desk-count">{{ desk_count }}</span></a></li>
+        {%- endfor -%}
+      </ul>
+    </nav>
   </header>
 
   {%- assign page_public = posts | where_exp: "p", "visible_slugs contains p.slug" -%}
