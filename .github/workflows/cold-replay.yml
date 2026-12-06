@@ -1,0 +1,43 @@
+name: Cold replay
+
+# B1 of the #128 plan: the staged Go module bytes are checked without Go and
+# without network. B2 adds the hosted network-disabled replay to this file.
+on:
+  pull_request:
+    paths:
+      - '_third_party/**'
+      - '**/go.mod'
+      - '**/go.sum'
+      - 'scripts/stage_go_modules.py'
+      - 'scripts/test_publication_go_modules.py'
+      - '.github/workflows/cold-replay.yml'
+  push:
+    branches: [main]
+    paths:
+      - '_third_party/**'
+      - '**/go.mod'
+      - '**/go.sum'
+      - 'scripts/stage_go_modules.py'
+      - 'scripts/test_publication_go_modules.py'
+      - '.github/workflows/cold-replay.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staged_modules:
+    name: Verify staged Go modules against every go.sum
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Verify module hashes, requirements and licence table (no Go, no network)
+        run: python3 -I scripts/stage_go_modules.py verify
+      - name: Unit tests
+        run: python -m unittest discover -s scripts -p 'test_publication_go_modules.py' -v

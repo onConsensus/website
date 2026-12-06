@@ -1,0 +1,3 @@
+# Unmodified third-party Go module files (B1, #128): never diff, merge or
+# normalise their bytes; scripts/stage_go_modules.py verify checks them.
+_third_party/go-modules/** binary

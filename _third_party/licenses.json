@@ -1,0 +1,154 @@
+{
+  "modules": [
+    {
+      "confirmed_by": null,
+      "files": {
+        "info": {
+          "bytes": 50,
+          "path": "github.com/gogo/protobuf/@v/v1.3.2.info",
+          "sha256": "f4f11444a6b265631d8f9be34d983bb0372c03443b49b5ba1dbc66eb77ad472b"
+        },
+        "mod": {
+          "bytes": 215,
+          "path": "github.com/gogo/protobuf/@v/v1.3.2.mod",
+          "sha256": "966ea4df61e985609676423eebcfbe5f08c86652d3aaddf6f78c28c72c81e9dc"
+        },
+        "zip": {
+          "bytes": 2700673,
+          "path": "github.com/gogo/protobuf/@v/v1.3.2.zip",
+          "sha256": "dd2b73f163c8183941626360196c8f844addd95423d341a0412e1b22d0104ff7"
+        }
+      },
+      "go_mod_h1": "h1:P1XiOD3dCwIKUDQYPy72D8LYyHL2YPYrpS2s69NZV8Q=",
+      "h1": "h1:Ov1cvc58UF3b5XjBnZv7+opcTcQFZebYjWzi34vdm4Q=",
+      "licence_file": "LICENSE",
+      "licence_sha256": "3f571768c0ba2f330e5fee90de89bfe5141f48c1939be8008fa61461c30ca07f",
+      "module": "github.com/gogo/protobuf",
+      "notice_files": [],
+      "spdx": "BSD-3-Clause",
+      "upstream": "https://pkg.go.dev/github.com/gogo/protobuf@v1.3.2",
+      "version": "v1.3.2"
+    },
+    {
+      "confirmed_by": null,
+      "files": {
+        "info": {
+          "bytes": 191,
+          "path": "github.com/golang/protobuf/@v/v1.5.4.info",
+          "sha256": "724770b5dd45877bd2061c9821bcff28f31cd2efecee1cbb032fd987b84a162e"
+        },
+        "mod": {
+          "bytes": 193,
+          "path": "github.com/golang/protobuf/@v/v1.5.4.mod",
+          "sha256": "c5f873c621cfaaf563f8b66a0501a5be14390cb0859e5187ce616d0312a6c8f8"
+        },
+        "zip": {
+          "bytes": 208060,
+          "path": "github.com/golang/protobuf/@v/v1.5.4.zip",
+          "sha256": "9a2f43d3eac8ceda506ebbeb4f229254b87235ce90346692a0e233614182190b"
+        }
+      },
+      "go_mod_h1": "h1:lnTiLA8Wa4RWRcIUkrtSVa5nRhsEGBg48fD6rSs7xps=",
+      "h1": "h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=",
+      "licence_file": "LICENSE",
+      "licence_sha256": "8778a9fc1eaffb03ab873caae251df2d224f6b5502be8777d3cd573a4dd43903",
+      "module": "github.com/golang/protobuf",
+      "notice_files": [],
+      "spdx": "BSD-3-Clause",
+      "upstream": "https://pkg.go.dev/github.com/golang/protobuf@v1.5.4",
+      "version": "v1.5.4"
+    },
+    {
+      "confirmed_by": null,
+      "files": {
+        "info": {
+          "bytes": 199,
+          "path": "github.com/transparency-dev/merkle/@v/v0.0.2.info",
+          "sha256": "8355e12ec5df1818b9097f7cdc641717f6b96dd53428763e23e68d26f763fdb2"
+        },
+        "mod": {
+          "bytes": 92,
+          "path": "github.com/transparency-dev/merkle/@v/v0.0.2.mod",
+          "sha256": "632f77736d1cae2ff57f820a3f3b60d8bf91d83fcddd2dca3f00b7e7515a1fef"
+        },
+        "zip": {
+          "bytes": 160416,
+          "path": "github.com/transparency-dev/merkle/@v/v0.0.2.zip",
+          "sha256": "bff8072eb052d166df4f8f3d144451ca83b98f1c0382995167008c44abc383fd"
+        }
+      },
+      "go_mod_h1": "h1:pqSy+OXefQ1EDUVmAJ8MUhHB9TXGuzVAT58PqBoHz1A=",
+      "h1": "h1:Q9nBoQcZcgPamMkGn7ghV8XiTZ/kRxn1yCG81+twTK4=",
+      "licence_file": "LICENSE",
+      "licence_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "module": "github.com/transparency-dev/merkle",
+      "notice_files": [],
+      "spdx": "Apache-2.0",
+      "upstream": "https://pkg.go.dev/github.com/transparency-dev/merkle@v0.0.2",
+      "version": "v0.0.2"
+    },
+    {
+      "confirmed_by": null,
+      "files": {
+        "info": {
+          "bytes": 188,
+          "path": "go.etcd.io/raft/v3/@v/v3.6.0.info",
+          "sha256": "cfaa981b35355a23ed5f6ee9635ac1d38fe6e3d28db65f915c14c2c60cbc2439"
+        },
+        "mod": {
+          "bytes": 455,
+          "path": "go.etcd.io/raft/v3/@v/v3.6.0.mod",
+          "sha256": "b0fe97ce1279b8b0516ca43f7329a741c9615e70c2456c7b3747cdadc77c6e50"
+        },
+        "zip": {
+          "bytes": 406837,
+          "path": "go.etcd.io/raft/v3/@v/v3.6.0.zip",
+          "sha256": "ab9b6ce6e21003c688ab129f93dde62037cde3d98eff5bae9320117d739e7750"
+        }
+      },
+      "go_mod_h1": "h1:nLvLevg6+xrVtHUmVaTcTz603gQPHfh7kUAwV6YpfGo=",
+      "h1": "h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ=",
+      "licence_file": "LICENSE",
+      "licence_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "module": "go.etcd.io/raft/v3",
+      "notice_files": [],
+      "spdx": "Apache-2.0",
+      "upstream": "https://pkg.go.dev/go.etcd.io/raft/v3@v3.6.0",
+      "version": "v3.6.0"
+    },
+    {
+      "confirmed_by": null,
+      "files": {
+        "info": {
+          "bytes": 195,
+          "path": "google.golang.org/protobuf/@v/v1.33.0.info",
+          "sha256": "6821ee9fbff0ec457800e22fafa8207e5d231aad37887934d07c6b8aef1fa959"
+        },
+        "mod": {
+          "bytes": 201,
+          "path": "google.golang.org/protobuf/@v/v1.33.0.mod",
+          "sha256": "d1006aa580b9cc7caf2e1fa1c2005e39ab8733c41ce6851c1fbc17f98058e55c"
+        },
+        "zip": {
+          "bytes": 1813552,
+          "path": "google.golang.org/protobuf/@v/v1.33.0.zip",
+          "sha256": "2cc1c98e12903009bd4bf0d5e938a421ca2f88ae87b0fc50004b2c7598b1fd24"
+        }
+      },
+      "go_mod_h1": "h1:c6P6GXX6sHbq/GpV6MGZEdwhWPcYBgnhAHhKbcUYpos=",
+      "h1": "h1:uNO2rsAINq/JlFpSdYEKIZ0uKD/R9cpdv0T+yoGwGmI=",
+      "licence_file": "LICENSE",
+      "licence_sha256": "4835612df0098ca95f8e7d9e3bffcb02358d435dbb38057c844c99d7f725eb20",
+      "module": "google.golang.org/protobuf",
+      "notice_files": [
+        "PATENTS"
+      ],
+      "spdx": "BSD-3-Clause",
+      "upstream": "https://pkg.go.dev/google.golang.org/protobuf@v1.33.0",
+      "version": "v1.33.0"
+    }
+  ],
+  "note": "Unmodified module files from the Go module proxy. spdx is a text match; confirmed_by records the person who read each licence file.",
+  "retrieved": "2026-12-06",
+  "schema_version": 1
+}
