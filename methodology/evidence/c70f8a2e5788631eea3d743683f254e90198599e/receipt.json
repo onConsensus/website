@@ -1,0 +1,811 @@
+{
+  "attempt": "1",
+  "event": "push",
+  "go_dependencies": {
+    "methodology/experiment-council-handover": {
+      "go_version": "go1.27.4",
+      "modules": [
+        {
+          "path": "go.etcd.io/raft/v3",
+          "sum": "h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ=",
+          "version": "v3.6.0"
+        },
+        {
+          "path": "onconsensus.com/research/council-handoff",
+          "sum": "",
+          "version": ""
+        }
+      ]
+    },
+    "methodology/experiment-council-handover/pilot": {
+      "go_version": "go1.27.4",
+      "modules": [
+        {
+          "path": "github.com/gogo/protobuf",
+          "sum": "h1:Ov1cvc58UF3b5XjBnZv7+opcTcQFZebYjWzi34vdm4Q=",
+          "version": "v1.3.2"
+        },
+        {
+          "path": "github.com/golang/protobuf",
+          "sum": "h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=",
+          "version": "v1.5.4"
+        },
+        {
+          "path": "go.etcd.io/raft/v3",
+          "sum": "h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ=",
+          "version": "v3.6.0"
+        },
+        {
+          "path": "google.golang.org/protobuf",
+          "sum": "h1:uNO2rsAINq/JlFpSdYEKIZ0uKD/R9cpdv0T+yoGwGmI=",
+          "version": "v1.33.0"
+        },
+        {
+          "path": "onconsensus.com/research/council-handoff-pilot",
+          "sum": "",
+          "version": ""
+        }
+      ]
+    },
+    "methodology/experiment-raft-prevote": {
+      "go_version": "go1.27.4",
+      "modules": [
+        {
+          "path": "github.com/gogo/protobuf",
+          "sum": "h1:Ov1cvc58UF3b5XjBnZv7+opcTcQFZebYjWzi34vdm4Q=",
+          "version": "v1.3.2"
+        },
+        {
+          "path": "github.com/golang/protobuf",
+          "sum": "h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=",
+          "version": "v1.5.4"
+        },
+        {
+          "path": "go.etcd.io/raft/v3",
+          "sum": "h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ=",
+          "version": "v3.6.0"
+        },
+        {
+          "path": "google.golang.org/protobuf",
+          "sum": "h1:uNO2rsAINq/JlFpSdYEKIZ0uKD/R9cpdv0T+yoGwGmI=",
+          "version": "v1.33.0"
+        },
+        {
+          "path": "onconsensus.com/research/raft-prevote",
+          "sum": "",
+          "version": ""
+        }
+      ]
+    }
+  },
+  "inputs": {
+    ".github/workflows/experiments.yml": "a10ac7037c240b220ce8d2f8aec79b278f1826c4037463033ba51fcb8920c8dc",
+    "Gemfile": "4a6246e1eb01fd95590c7ce9122b4157c3f9f19a3f1857f655ef22d447b00ef3",
+    "Gemfile.lock": "b9dde50173ad42efb43dd9c458fd61e32944a992853229d9b68c5e2c980ba81b",
+    "_config.yml": "b8771489004ef2f48a14001a44b4dd8a7e9629bc224e7720b6c0663c2573f58e",
+    "_drafts/experiment-council-handover.md": "d4f5cc4ee2680e12943e96b045f236a0cb3afedacd823e1626406dd5cdfb022e",
+    "_includes/article-card.html": "c74f30ab8cc85c0049a0ed9a3a09bc7894cdfa8a8098267f2d4f928b8a18f3a1",
+    "_includes/methodology-appendix.html": "0de9673aafbb394f0e183e60d851acabba98ebfda1bd4581894ea32836fe8a3e",
+    "_layouts/post.html": "2b8227a479fcb33cc3aa6861c9fa7f330e57e0b90a9862b78017fd9185db792f",
+    "methodology/experiment-apportionment/experiment.py": "58aeac36cc6286446bb5522e08fe9710e659020e17e91aedfd6a3e1b69a6874b",
+    "methodology/experiment-apportionment/result.json": "179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0",
+    "methodology/experiment-council-handover/claims.json": "437d8b2567bd81c89f290bba0c53131364f86dbe929cd22d62bc69b5f0777171",
+    "methodology/experiment-council-handover/experiment.py": "f3652218a7aa2e4bebb5961e27c3822e2b37f35775d77ca1d03b892999d3af9a",
+    "methodology/experiment-council-handover/go.mod": "b786c4f99d7021cd88b7304490fe0fea341d0f6a911b3ff58a87f0c267a22d47",
+    "methodology/experiment-council-handover/go.sum": "d22ac7f838714c1e10cbf61467eb40e402421c6851d7932ca8a9fee6fc9c1d38",
+    "methodology/experiment-council-handover/main.go": "3532986967bfa063cbcc6d717e15ccc10cdfd621ff9f920748348afb35a3f345",
+    "methodology/experiment-council-handover/pilot/README.md": "c73fbdbd2f591ed15eecd127abcb0ee39f4ea73ced0cd830853249b33c61cbdd",
+    "methodology/experiment-council-handover/pilot/go.mod": "0d39328c74a004b0060bd7ec82d65379fb9455c4a92265c12f25512fc4b58792",
+    "methodology/experiment-council-handover/pilot/go.sum": "b086ca3092d0577dcc3a7f174c141bafbec3dd366d23280714363bf5c236fb3c",
+    "methodology/experiment-council-handover/pilot/main.go": "0c83335e27e6a13d1f3acbdbbd2bfd9962ec1f450ffe0b5a8778afa3658ee204",
+    "methodology/experiment-council-handover/pilot/reference-C.json": "acdb51125b4bb1b1e367e4e74c71a43bde6fc536ed2363f9a4f1eccbb7960dd6",
+    "methodology/experiment-council-handover/pilot/reference-all.json": "bff286db9559c13550fa5a06d904a7904746b3b164a47bfdf761d14c6bb1e576",
+    "methodology/experiment-council-handover/result.json": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8",
+    "methodology/experiment-federated-drift/experiment.py": "1b556dd835dcb0c366665f900041458394d267e4ed08533a4d3690c9e2cd49c8",
+    "methodology/experiment-federated-drift/result.json": "08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52",
+    "methodology/experiment-maine-ranked-choice/experiment.py": "375ff0917dcdc92b18d45925423be19b7ee4985c5bb7ac5061cb1bc3a41325c1",
+    "methodology/experiment-maine-ranked-choice/result.json": "8b07dcf9463a5ed2eab8a5d1f372639137a85c3dfe91f329e0b7c06570ef10e8",
+    "methodology/experiment-maine-ranked-choice/rounds.json": "e80b531994bf6d12edc2f0c4b4f45ca7fa2cd7f6e6f6cbcb4a7727fe45d385de",
+    "methodology/experiment-merkle-inclusion/experiment.py": "9741bba0dc922e6e695f410128313516ce4a643367bd54f63c2fe573e038afbd",
+    "methodology/experiment-merkle-inclusion/result.json": "7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02",
+    "methodology/experiment-penguin-islands/DATA-SOURCE.md": "0977682efa086b97a7b987475b1ebb3e9586414b823ffcad3a4f9d6178535725",
+    "methodology/experiment-penguin-islands/experiment.py": "31d39964d52a9276e7d021707f7b3ce19db3f1151ecf555b8259eb800820aa8a",
+    "methodology/experiment-penguin-islands/penguins.csv": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93",
+    "methodology/experiment-penguin-islands/result.json": "d8430e562148112a3403c59880d91b465684176bb91ed18c06b768ab75f470b8",
+    "methodology/experiment-quorum-availability/experiment.py": "b0934f086638d4bb09091ee6d1845e9cea580c9d112a4b08b6eb9e9cfab29d28",
+    "methodology/experiment-quorum-availability/result.json": "59a51ccc313296bb1396872f62d8f6f2928a54c48cd9ba737224d6f59195867f",
+    "methodology/experiment-raft-prevote/experiment.py": "b562536035817be07467a7f1487f29c35c8250c64b05f8f6b280fd85722a7392",
+    "methodology/experiment-raft-prevote/go.mod": "9971e24262afb773df9618b54d45514d7b66599a7299ce2c9005839931668d3d",
+    "methodology/experiment-raft-prevote/go.sum": "b086ca3092d0577dcc3a7f174c141bafbec3dd366d23280714363bf5c236fb3c",
+    "methodology/experiment-raft-prevote/main.go": "5d17a2b6f24559b3906e360ac6a4d2e82696bd6c5393dfebf17695ce30b30ce6",
+    "methodology/experiment-raft-prevote/result.json": "0b1559b60b91234e3e756fea1fbf29777b501485e5ed6bf82a32770f6e0c49b4",
+    "methodology/experiment-randomized-response/experiment.py": "15b1d35892976be3216bfe1edf7aeb53a152f572547e7440ac790f7fc2094ac8",
+    "methodology/experiment-randomized-response/result.json": "8a98b7b293e918b7fe6f64094a0da83ffc4d47fbea9e9137f3e508c64054f8b8",
+    "methodology/experiment-wrapped-key-lengths/experiment.py": "dea5f664d6adf41c9de14a3bb8d311ef833bc6de9bb5bc9ae1811ae58dd57493",
+    "methodology/experiment-wrapped-key-lengths/measure.mjs": "5c1b9ab219218e2d1ff90e87b170cf4346eafbd5038db07f3fb951c8c85515a2",
+    "methodology/experiment-wrapped-key-lengths/result.json": "d27c815f723ce44154598052be03dd3f488a123866c765c86201b59c94b6d6cb",
+    "scripts/archive_experiment_evidence.py": "0655f5e9dcc0c277460ee8cde49b7f356502b4b643df9de1bbe06ff3d6c26950",
+    "scripts/build_methodology.rb": "06be4272b1b7c2e213de82813c35c9c3520d2a3dbc0c6ce1edea1eae4ae8ef74",
+    "scripts/experiment-tools/apportionment.py": "c4a52d0160fa15c86a31317f3e1b9671f9eba8c7466fe4502ce0aedb90314987",
+    "scripts/experiment-tools/check-merkle.mjs": "9a8be4fc0dc41c98ec119484dad6e99cc1cd435209a0b752b4d524ae9c173ab9",
+    "scripts/experiment-tools/example_report.py": "49df9631f0f4ffb339871fbac02d72d1ddb11deffe804149267971789eab6768",
+    "scripts/experiment-tools/federated.py": "40786353e777a7b2b60cae4d56c669b6d9a7fd70c18dffc87b29eb4f4b5d074f",
+    "scripts/experiment-tools/go-example/go.mod": "4c7a1c944724419cf2544c5e16eb784cad7a019c47be87438884337101cf7721",
+    "scripts/experiment-tools/go-example/go.sum": "d4db73741bf62b3721885c532bcc31395f5e08497de580e6516fc5728cd9d04e",
+    "scripts/experiment-tools/go-example/verify_test.go": "bf2bfe2d25dd9759a74a3a21c1bc26bed7597e2154597570ef95b60e1548a58f",
+    "scripts/experiment-tools/make_merkle_vectors.py": "4157c078c1eff47b7f8d0aaa77da932354bbe3bcb1f707fc8dc1cc9fedee35bc",
+    "scripts/experiment-tools/merkle-vectors.json": "d51d0f5f5241e4684ef6850c79f045e728db9506566696e4ac31b6be5e25e2b9",
+    "scripts/experiment-tools/privacy.py": "0808956bb133a02d38d81632dd60f76b0b5b749bac9f58611de8b79d117a77fe",
+    "scripts/experiment-tools/quorum.py": "20f9eb0c8a7a544548d39cc7db4e7da2c098ebdcd36b1486fb8eb10c25023e1e",
+    "scripts/experiment-tools/test_apportionment.py": "4f736e9aed0b173b8fcf19c95b3dd0ad8c036074ef7da56a2522c6031cd36fa0",
+    "scripts/experiment-tools/test_federated.py": "c1569cb88e615ce5d21256da6d2cba4bc7d2f3cc98e3516dae3a40318c2ea52f",
+    "scripts/experiment-tools/test_merkle.py": "215554a10917f1af9d87ff12c3a3849df0f1cefed13bf1fd88c3728fc3cdfc27",
+    "scripts/experiment-tools/test_privacy.py": "ccf02173e375cc6a0536f66b5214eefd9161584db68610bdff58b72cebcd6618",
+    "scripts/experiment-tools/test_quorum.py": "44865c0d98bee7dc5da018bec6274ec2c85808184108d47ade1e7330e9639254",
+    "scripts/experiment_ci.py": "4653b4402356cde6477a02a649ca7b7ddfab0804d75551fd746cbcd04271d55d",
+    "scripts/experiment_evidence.py": "a9ecf50e5d668daaa672fa9fba97026f4f5c6a5f61d6606810352f8478d3cccb",
+    "scripts/replay_experiment_evidence.py": "a474d0f3c4b59454b4df6e44fea676b36e3387fa006895789c0a9f87f1f706b9",
+    "scripts/run_council_pilot.py": "c954c5979ae2fd032c081e7cf14e8a830a0285aec6f33b0506e095be7223ad1d",
+    "scripts/run_experiments.py": "907cdefaf612d48bae2678c11964aa314039667fec45250fc4927dea49fe1877",
+    "scripts/test_experiment_evidence.py": "4c4787760985481844e314b15e09603ea2002b49eb0c5fa8475d07b8b49a0c46"
+  },
+  "machine": "x86_64",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "replay": "python3 scripts/run_experiments.py",
+  "results": [
+    {
+      "controls": {
+        "all_zero_one_two_missing_patterns_have_both_majorities": true,
+        "changing_stage_or_destination_epoch_rejects_all_13_original_signatures": true,
+        "etcd_joint_and_component_votes_agree_with_counts_on_all_128_snapshots": true,
+        "paired_retirement_schedules_preserve_incoming_majority_but_change_joint_readiness": true,
+        "rfc8032_section_7_1_test_1": true,
+        "twenty_three_credential_bundles_including_four_same_seat_pairs": true
+      },
+      "result_sha256": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8",
+      "script_sha256": "f3652218a7aa2e4bebb5961e27c3822e2b37f35775d77ca1d03b892999d3af9a",
+      "study": "experiment-council-handover",
+      "verified_article_values": [
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "retire",
+          "denominator": 5,
+          "denominator_field": "retirement_schedule_pairs",
+          "expected": "2 of 5 maintenance cases",
+          "field": "retire_both_joint_ready",
+          "observed": [
+            "2 of 5 maintenance cases"
+          ],
+          "region": "excerpt",
+          "unit": "maintenance cases",
+          "value": 2
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "retire",
+          "denominator": 5,
+          "denominator_field": "retirement_schedule_pairs",
+          "expected": "2 of 5 maintenance cases",
+          "field": "retire_both_joint_ready",
+          "observed": [
+            "2 of 5 maintenance cases"
+          ],
+          "region": "body",
+          "unit": "maintenance cases",
+          "value": 2
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "retain",
+          "denominator": 5,
+          "denominator_field": "retirement_schedule_pairs",
+          "expected": "5 of 5 maintenance cases",
+          "field": "retain_e_joint_ready",
+          "observed": [
+            "5 of 5 maintenance cases"
+          ],
+          "region": "excerpt",
+          "unit": "maintenance cases",
+          "value": 5
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "retain",
+          "denominator": 5,
+          "denominator_field": "retirement_schedule_pairs",
+          "expected": "5 of 5 maintenance cases",
+          "field": "retain_e_joint_ready",
+          "observed": [
+            "5 of 5 maintenance cases"
+          ],
+          "region": "body",
+          "unit": "maintenance cases",
+          "value": 5
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "a-retire-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "2 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.old_count",
+          "observed": [
+            "2 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 2
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "a-retire-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "a-retire-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Pending",
+          "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.joint_won",
+          "observed": [
+            "Pending"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": false
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "a-retain-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "3 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.0.retain_e_until_handoff.old_count",
+          "observed": [
+            "3 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 3
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "a-retain-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.0.retain_e_until_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "a-retain-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.0.retain_e_until_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "b-retire-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "2 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.1.retire_d_and_e_before_handoff.old_count",
+          "observed": [
+            "2 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 2
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "b-retire-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.1.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "b-retire-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Pending",
+          "field": "retirement_schedule_pairs.1.retire_d_and_e_before_handoff.joint_won",
+          "observed": [
+            "Pending"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": false
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "b-retain-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "3 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.1.retain_e_until_handoff.old_count",
+          "observed": [
+            "3 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 3
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "b-retain-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.1.retain_e_until_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "b-retain-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.1.retain_e_until_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "c-retire-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "2 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.2.retire_d_and_e_before_handoff.old_count",
+          "observed": [
+            "2 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 2
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "c-retire-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.2.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "c-retire-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Pending",
+          "field": "retirement_schedule_pairs.2.retire_d_and_e_before_handoff.joint_won",
+          "observed": [
+            "Pending"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": false
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "c-retain-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "3 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.2.retain_e_until_handoff.old_count",
+          "observed": [
+            "3 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 3
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "c-retain-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.2.retain_e_until_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "c-retain-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.2.retain_e_until_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "f-retire-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "3 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.3.retire_d_and_e_before_handoff.old_count",
+          "observed": [
+            "3 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 3
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "f-retire-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.3.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "f-retire-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.3.retire_d_and_e_before_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "f-retain-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "4 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.3.retain_e_until_handoff.old_count",
+          "observed": [
+            "4 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "f-retain-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.3.retain_e_until_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "f-retain-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.3.retain_e_until_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "g-retire-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "3 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.4.retire_d_and_e_before_handoff.old_count",
+          "observed": [
+            "3 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 3
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "g-retire-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.4.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "g-retire-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.4.retire_d_and_e_before_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "g-retain-old",
+          "denominator": 5,
+          "denominator_field": "old_roster",
+          "expected": "4 of 5 outgoing voters",
+          "field": "retirement_schedule_pairs.4.retain_e_until_handoff.old_count",
+          "observed": [
+            "4 of 5 outgoing voters"
+          ],
+          "region": "body",
+          "unit": "outgoing voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "g-retain-new",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.4.retain_e_until_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "g-retain-status",
+          "denominator": null,
+          "denominator_field": null,
+          "expected": "Joint majority",
+          "field": "retirement_schedule_pairs.4.retain_e_until_handoff.joint_won",
+          "observed": [
+            "Joint majority"
+          ],
+          "region": "body",
+          "unit": "joint-quorum verdict",
+          "value": true
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "incoming",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "excerpt",
+          "unit": "incoming voters",
+          "value": 4
+        },
+        {
+          "article": "_drafts/experiment-council-handover.md",
+          "claim": "incoming",
+          "denominator": 5,
+          "denominator_field": "new_roster",
+          "expected": "4 of 5 incoming voters",
+          "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.new_count",
+          "observed": [
+            "4 of 5 incoming voters"
+          ],
+          "region": "body",
+          "unit": "incoming voters",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "controls": {
+        "detect_disjoint_negative_control": true,
+        "independent_acceptors_all_up_and_all_down": true,
+        "independent_acceptors_expected_live_acceptors": true,
+        "independent_acceptors_total_probability_one": true,
+        "independent_binomial": true,
+        "majority_and_flexible_intersect": true,
+        "rack_closed_forms": true,
+        "shared_racks_all_up_and_all_down": true,
+        "shared_racks_expected_live_acceptors": true,
+        "shared_racks_total_probability_one": true
+      },
+      "result_sha256": "59a51ccc313296bb1396872f62d8f6f2928a54c48cd9ba737224d6f59195867f",
+      "script_sha256": "b0934f086638d4bb09091ee6d1845e9cea580c9d112a4b08b6eb9e9cfab29d28",
+      "study": "experiment-quorum-availability",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "all_iterated_endpoints_match_closed_form_exactly": true,
+        "all_round_maps_are_contractions": true,
+        "one_step_matches_pooled_gradient_descent": true,
+        "same_pooled_minimizer_and_curvature": true,
+        "shared_curvature_has_zero_fixed_point_error": true
+      },
+      "result_sha256": "08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52",
+      "script_sha256": "1b556dd835dcb0c366665f900041458394d267e4ed08533a4d3690c9e2cd49c8",
+      "study": "experiment-federated-drift",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "all_simulated_mses_within_eight_percent_of_analytic_mse": true,
+        "direct_counts_match_truth": true,
+        "each_histogram_accounts_for_all_trials": true,
+        "exact_four_record_normalization_mean_and_mse": true
+      },
+      "result_sha256": "8a98b7b293e918b7fe6f64094a0da83ffc4d47fbea9e9137f3e508c64054f8b8",
+      "script_sha256": "15b1d35892976be3216bfe1edf7aeb53a152f572547e7440ac790f7fc2094ac8",
+      "study": "experiment-randomized-response",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "enumeration_count": true,
+        "equal_groups_at_six": true,
+        "exhibits_hamilton_loss_without_cutoff_ties": true,
+        "exhibits_jefferson_quota_violation": true,
+        "house_monotone_jefferson": true
+      },
+      "result_sha256": "179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0",
+      "script_sha256": "58aeac36cc6286446bb5522e08fe9710e659020e17e91aedfd6a3e1b69a6874b",
+      "study": "experiment-apportionment",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "all_paths_verified_by_index_and_size": true,
+        "overlong_path_rejected_for_each_size": true,
+        "perfect_tree_paths_match_log2_size": true,
+        "recursive_roots_match_level_order_roster_roots": true,
+        "wrong_leaf_rejected_for_each_size": true
+      },
+      "result_sha256": "7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02",
+      "script_sha256": "9741bba0dc922e6e695f410128313516ce4a643367bd54f63c2fe573e038afbd",
+      "study": "experiment-merkle-inclusion",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "all_40_kwp_round_trips_preserve_trailing_zero": true,
+        "all_four_eligible_kw_round_trips_preserve_trailing_zero": true,
+        "equal_lengths_distinct_encodings_for_four_shared_inputs": true,
+        "every_kwp_length_agrees_with_formula": true,
+        "three_published_vectors_in_both_directions": true
+      },
+      "result_sha256": "d27c815f723ce44154598052be03dd3f488a123866c765c86201b59c94b6d6cb",
+      "script_sha256": "dea5f664d6adf41c9de14a3bb8d311ef833bc6de9bb5bc9ae1811ae58dd57493",
+      "study": "experiment-wrapped-key-lengths",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "four_distinct_matched_cases": true,
+        "isolated_terms_reflect_preliminary_or_real_campaigns": true,
+        "leaders_at_message_boundary_match_expected_cases": true,
+        "no_committed_index_moves_backwards": true
+      },
+      "result_sha256": "0b1559b60b91234e3e756fea1fbf29777b501485e5ed6bf82a32770f6e0c49b4",
+      "script_sha256": "b562536035817be07467a7f1487f29c35c8250c64b05f8f6b280fd85722a7392",
+      "study": "experiment-raft-prevote",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "pooled_and_federated_one_step_agree_within_1e-12": true,
+        "site_counts_reconcile": true,
+        "verified_input_sha256": true
+      },
+      "result_sha256": "d8430e562148112a3403c59880d91b465684176bb91ed18c06b768ab75f470b8",
+      "script_sha256": "31d39964d52a9276e7d021707f7b3ce19db3f1151ecf555b8259eb800820aa8a",
+      "study": "experiment-penguin-islands",
+      "verified_article_values": []
+    },
+    {
+      "controls": {
+        "candidate_sums_match_continuing_rows": true,
+        "every_row_transfer_matches_its_change": true,
+        "inactive_growth_matches_lost_continuing": true,
+        "printed_majority_thresholds_match": true,
+        "released_votes_reconcile": true,
+        "total_population_conserved": true
+      },
+      "result_sha256": "8b07dcf9463a5ed2eab8a5d1f372639137a85c3dfe91f329e0b7c06570ef10e8",
+      "script_sha256": "375ff0917dcdc92b18d45925423be19b7ee4985c5bb7ac5061cb1bc3a41325c1",
+      "study": "experiment-maine-ranked-choice",
+      "verified_article_values": []
+    }
+  ],
+  "run_id": "47664579403",
+  "runner_image": {
+    "os": "ubuntu24",
+    "version": "20261129.29.1"
+  },
+  "runtimes": {
+    "go": "go version go1.27.4 linux/amd64",
+    "node": "v24.22.3",
+    "python": "3.12.12"
+  },
+  "schema_version": 2,
+  "source_commit": "c70f8a2e5788631eea3d743683f254e90198599e",
+  "source_modified": false,
+  "workflow_ref": "onConsensus/website/.github/workflows/experiments.yml@refs/heads/main",
+  "workflow_sha": "c70f8a2e5788631eea3d743683f254e90198599e",
+  "workflow_sha256": "a10ac7037c240b220ce8d2f8aec79b278f1826c4037463033ba51fcb8920c8dc"
+}
