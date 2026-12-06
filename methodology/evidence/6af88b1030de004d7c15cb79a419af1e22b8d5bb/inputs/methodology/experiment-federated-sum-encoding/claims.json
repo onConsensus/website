@@ -1,0 +1,38 @@
+{
+  "article_slug": "experiment-federated-sum-encoding",
+  "prefix": "encoding",
+  "claims": {
+    "four": {
+      "field": "profiles.4.wrap_cohorts",
+      "unit": "cohorts",
+      "denominator": "model.ordered_cohorts",
+      "uses": {
+        "body": 1,
+        "excerpt": 1
+      }
+    },
+    "five": {
+      "field": "profiles.5.wrap_cohorts",
+      "unit": "cohorts",
+      "denominator": "model.ordered_cohorts",
+      "uses": {
+        "body": 1
+      }
+    },
+    "six": {
+      "field": "profiles.6.wrap_cohorts",
+      "unit": "cohorts",
+      "denominator": "model.ordered_cohorts",
+      "uses": {
+        "body": 1
+      }
+    },
+    "width": {
+      "field": "profiles.4.minimum_safe_signed_bits",
+      "unit": "bits",
+      "uses": {
+        "body": 1
+      }
+    }
+  }
+}
