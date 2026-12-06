@@ -1,0 +1,10 @@
+{
+  "article_slug": "experiment-ffg-finality",
+  "prefix": "ffg",
+  "claims": {
+    "schedules": {"field": "scenarios", "uses": {"body": 1}, "unit": "schedules"},
+    "matched": {"field": "both_threshold_scenarios", "uses": {"excerpt": 1, "body": 1}, "unit": "schedules"},
+    "outcomes": {"field": "distinct_finalized_with_both_threshold", "uses": {"excerpt": 1, "body": 1}, "unit": "different finalized epochs"},
+    "at-eight": {"field": "both_threshold_finalized_epoch_counts.8", "denominator": "both_threshold_scenarios", "uses": {"body": 1}, "unit": "schedules"}
+  }
+}
