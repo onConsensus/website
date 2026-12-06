@@ -219,6 +219,63 @@
   .story-frame > .article-contents { border: 0; border-bottom: var(--rule-hairline); padding: 0; }
   .story-frame .story-text { margin-top: 1.25rem; }
 }
+// The section-in-view label belongs to the phone/tablet bar only.
+.article-contents__current { display: none; }
+
+// Contents bar below the rail breakpoint (js/reading.js adds .is-bar): it
+// sticks under the phone bar, names the section in view, and opens its list
+// beneath. Anchor jumps land below both bars.
+@media screen and (max-width: 59.999em) {
+  .story-frame > .article-contents.is-bar {
+    position: sticky;
+    top: 0;
+    z-index: calc(var(--z-sticky) - 1);
+    background: var(--paper);
+    border-bottom: 1px solid var(--ink);
+
+    summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 var(--space-s);
+      min-height: var(--tap);
+    }
+  }
+  .article-contents__label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .article-contents__current {
+    display: block;
+    flex: 1 1 6rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: .9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: right;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--muted);
+  }
+  .article-contents.is-bar details[open] .article-contents__current { visibility: hidden; }
+  .article-contents.is-bar .article-contents__list {
+    max-height: min(60vh, 28rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  html.has-contents-bar { scroll-padding-top: calc(var(--tap) + var(--space-s)); }
+  .has-contents-bar .story-text {
+    h2, h3 { scroll-margin-block-start: 0; }
+  }
+}
+@media screen and (max-width: 47.99em) {
+  .story-frame > .article-contents.is-bar { top: var(--bar-h); }
+  html.has-contents-bar { scroll-padding-top: calc(var(--bar-h) + var(--tap) + var(--space-s)); }
+}
+@media print {
+  .article-contents__current { display: none; }
+}
 @media screen and (max-width: 47.999em) {
   .story-opening .article__title { font-size: 2.0625rem; margin-block: .25rem .5rem; }
   .story-opening .article__title--long { font-size: 1.8125rem; }

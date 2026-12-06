@@ -1,0 +1,80 @@
+---
+layout: page
+title: Subscribe without an account
+permalink: /follow/
+description: Follow On Consensus in any feed reader — everything we publish, or one desk, list, series, tag or glossary term. No email, no tracker.
+---
+{%- comment -%}
+  /follow/ (design handoff, Channels board "#follow"). Lists the feeds this
+  build actually publishes: the site-wide Atom feed (/feed.xml, also served
+  at /atom.xml) and JSON Feed (/feed.json), then the per-axis feeds that
+  live on each desk, list, series, tag and term page. Copy buttons are an
+  enhancement (js/copy-link.js); without JavaScript the full addresses stay
+  visible and selectable.
+{%- endcomment -%}
+<div class="follow-page">
+  <section class="follow-page__group" aria-labelledby="follow-all">
+    <h2 id="follow-all">Everything we publish</h2>
+    <p>Copy one link and paste it into your feed reader.</p>
+    <ul class="follow-page__feeds">
+      {%- assign _feeds = "Atom|works in most feed readers|/feed.xml|application/atom+xml,JSON Feed|for scripts and developer tools|/feed.json|application/feed+json" | split: "," -%}
+      {%- for _f in _feeds -%}
+        {%- assign _p = _f | split: "|" -%}
+        <li class="follow-page__feed">
+          <span class="follow-page__feed-text">
+            <a href="{{ _p[2] | relative_url }}" type="{{ _p[3] }}" rel="alternate"><strong>{{ _p[0] }}</strong></a>
+            <span class="follow-page__hint">· {{ _p[1] }}</span>
+            <code class="follow-page__url">{{ _p[2] | absolute_url }}</code>
+          </span>
+          <button class="follow-page__copy" type="button" data-copy="{{ _p[2] | absolute_url }}" data-copy-name="{{ _p[0] }}" hidden>Copy link<span class="visually-hidden">: {{ _p[0] }} feed</span></button>
+        </li>
+      {%- endfor -%}
+    </ul>
+    <p class="follow-page__note">
+      The site-wide feed is Atom; <a href="{{ '/atom.xml' | relative_url }}" type="application/atom+xml" rel="alternate"><code>/atom.xml</code></a>
+      is a second address for the same items. Desk, byline, series, tag, term and list feeds also offer RSS.
+    </p>
+    <p class="follow-page__status" role="status" aria-live="polite" data-copy-status></p>
+  </section>
+
+  <section class="follow-page__group" aria-labelledby="follow-thread">
+    <h2 id="follow-thread">Or follow one thread</h2>
+    <dl class="follow-page__axes">
+      <dt>Desk</dt>
+      <dd>
+        {%- for section in site.data.sections -%}
+          <a href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">{{ section.title }}</a>{% unless forloop.last %} · {% endunless %}
+        {%- endfor -%}
+      </dd>
+      {%- if site.lists.size > 0 -%}
+        <dt>Reading list</dt>
+        <dd>
+          {%- for list in site.lists -%}
+            <a href="{{ list.url | relative_url }}">{{ list.title }}</a>{% unless forloop.last %} · {% endunless %}
+          {%- endfor -%}
+        </dd>
+      {%- endif -%}
+      {%- if site.series.size > 0 -%}
+        <dt>Series</dt>
+        <dd>
+          {%- for series in site.series -%}
+            <a href="{{ series.url | relative_url }}">{{ series.title }}</a>{% unless forloop.last %} · {% endunless %}
+          {%- endfor -%}
+        </dd>
+      {%- endif -%}
+      <dt>Byline</dt>
+      <dd>Each author page carries its own Follow links. <a href="{{ '/authors/' | relative_url }}">Masthead</a></dd>
+      <dt>Tag · term</dt>
+      <dd>Each tag and glossary page carries its own Follow links. <a href="{{ '/tags/' | relative_url }}">All tags</a> · <a href="{{ '/glossary/' | relative_url }}">Glossary</a></dd>
+    </dl>
+
+    <details class="follow-page__help">
+      <summary>Which format should I choose?</summary>
+      <p>
+        Most readers accept <strong>Atom</strong> and <strong>RSS</strong>; pick RSS on a desk or tag if your
+        reader is older. <strong>JSON Feed</strong> suits scripts and developer tools. All three carry the same items.
+        For audio, see the <a href="{{ '/podcast/' | relative_url }}">podcast feeds</a>.
+      </p>
+    </details>
+  </section>
+</div>

@@ -102,7 +102,8 @@ excerpt_separator: ""
      data-search-status
      role="status"
      aria-live="polite">
-    Type to search {{ site.posts | size }} article{% if site.posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %} and {{ site.data.glossary | size }} glossary terms.
+    {%- include visible-posts.html -%}
+    Type to search {{ visible_posts | size }} article{% if visible_posts.size != 1 %}s{% endif %} and {{ site.papers | size }} annotated paper{% if site.papers.size != 1 %}s{% endif %} and {{ site.data.glossary | size }} glossary terms.
   </p>
 
   <p class="search__share" data-search-share aria-live="polite" hidden>
@@ -110,7 +111,7 @@ excerpt_separator: ""
   </p>
 
   <section class="search__results" aria-label="Search results">
-    <ol class="search__results-list" id="search-results" data-search-results></ol>
+    <div class="search__results-groups" id="search-results" data-search-results></div>
   </section>
 
   {%- comment -%} Empty-state routes, shown by js/search.js when nothing matches. {%- endcomment -%}

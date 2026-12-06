@@ -383,6 +383,99 @@
   padding: 0;
 }
 
+// Grouped results (design handoff, Search board).
+.search__group + .search__group { margin-top: var(--space-m); }
+
+.search__group-title {
+  margin: 0 0 var(--space-2xs);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.search__group-note {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.search__hit-snippet mark {
+  padding: 0 0.1em;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.search__hit-mentions {
+  margin: var(--space-3xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.search__group-title--more {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.search__more-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-s);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: var(--rule-hairline);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.search__more-mark { font-size: 1.1rem; }
+
+.search__more-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &[hidden] { display: none; }
+}
+
+.search__hit--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  padding: var(--space-2xs) 0;
+
+  .search__hit-link {
+    display: inline;
+    padding: 0;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: var(--soft-rule, currentColor);
+    text-underline-offset: 0.15em;
+  }
+
+  .search__hit-section {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}
+
 .search__hit {
   border-top: var(--rule-hairline);
 

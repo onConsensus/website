@@ -13,7 +13,10 @@ page URL and can be included in the link you share.
 ## Reading preferences
 
 Choosing a light or dark theme saves the choice in this browser’s local
-storage. Choosing System clears that preference. The [colophon](/colophon/#network)
+storage. Choosing System clears that preference. Marking a reading-list entry as read
+saves the article's short name in the same local storage, so the list can
+show your next unread entry; unmarking every entry removes it. None of this is
+sent to On Consensus. The [colophon](/colophon/#network)
 describes the publication’s hosting and analytics settings.
 
 ## Contacting the publication

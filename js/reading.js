@@ -314,6 +314,33 @@
     }
     desktop.addEventListener('change', position);
     position();
+
+    // Below the rail breakpoint the contents become a sticky bar (design
+    // handoff, Article board): the summary names the section in view, the
+    // list opens beneath it, and Escape closes it and returns focus to the
+    // summary. CSS applies the bar only under 60em; the class is inert above.
+    var summary = details.querySelector('summary');
+    var inView = null;
+    if (summary) {
+      var label = document.createElement('span');
+      label.className = 'article-contents__label';
+      while (summary.firstChild) label.appendChild(summary.firstChild);
+      summary.appendChild(label);
+      inView = document.createElement('span');
+      inView.className = 'article-contents__current';
+      // Visual only: the list marks the same section with aria-current.
+      inView.setAttribute('aria-hidden', 'true');
+      summary.appendChild(inView);
+      nav.classList.add('is-bar');
+      document.documentElement.classList.add('has-contents-bar');
+      nav.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || desktop.matches || !details.open) return;
+        event.preventDefault();
+        details.open = false;
+        summary.focus();
+      });
+    }
+
     var sections = Array.from(nav.querySelectorAll('a')).map(function (a) {
       return [a, document.getElementById(decodeURIComponent(a.hash.slice(1)))];
     });
@@ -337,6 +364,7 @@
         if (pair[0] === current) pair[0].setAttribute('aria-current', 'location');
         else pair[0].removeAttribute('aria-current');
       });
+      if (inView) inView.textContent = current ? current.textContent : '';
     }
     locate();
     window.addEventListener('scroll', function () {

@@ -1,30 +1,316 @@
-// Library / records (audit #36, board 3): reading-list start action and
-// held-entry note. Public entries only; held entries are counted, never named.
+// Library / records (audit #36, board 3; design handoff, List board):
+// reading-list Next up card, numbered sequence with local read marks, and
+// the held-entry note. Public entries only; held entries are counted, never
+// named.
 
-.reading-list__start {
+.reading-list__kicker a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.reading-list__meta {
+  margin: var(--space-2xs) 0 0;
+  hyphens: manual;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+
+  a { color: var(--ink); }
+}
+
+// Next up: one strong, dark action above the sequence.
+.reading-list__next {
+  margin-top: var(--space-m);
+  padding: var(--space-s);
+  background: var(--ink);
+  color: var(--paper);
+
+  [hidden] { display: none; }
+}
+
+.reading-list__next-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+  opacity: 0.88;
+}
+
+.reading-list__next-title {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-display);
+  font-size: #{"clamp(1.5rem, 1.1rem + 1.4vw, 2rem)"};
+  line-height: 1.15;
+}
+
+.reading-list__next-note,
+.reading-list__next-done {
+  margin: var(--space-2xs) 0 0;
+  max-width: 60ch;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  hyphens: manual;
+  opacity: 0.9;
+}
+
+.reading-list__next-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-s);
   margin: var(--space-s) 0 0;
 }
 
-.reading-list__start-link {
-  display: inline-block;
-  padding: 0.5rem 0.9rem;
-  border: var(--rule-hairline);
+.reading-list__next-link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35em;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   text-decoration: none;
+
+  &:hover { background: var(--accent); color: var(--accent-ink); }
+  &:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+}
+
+.reading-list__next-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  opacity: 0.88;
+}
+
+// The sequence: heading and progress share a line when they fit.
+.reading-list__sequence {
+  margin-top: var(--space-l);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3xs) var(--space-s);
+}
+
+.reading-list__section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: #{"clamp(1.5rem, 1.3rem + 0.6vw, 1.75rem)"};
+  font-weight: 500;
+}
+
+.reading-list__progress {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+
+  &[hidden] { display: none; }
+}
+
+.reading-list__entries,
+.reading-list__sequence > .reading-list__empty,
+.reading-list__held,
+.reading-list__privacy {
+  flex: 1 0 100%;
+}
+
+.reading-list__entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+.reading-list__entry {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: var(--space-3xs) var(--space-xs);
+  margin: 0;
+  padding: var(--space-s) 0;
+  border-bottom: var(--rule-hairline);
+
+  &.is-next {
+    padding-left: var(--space-xs);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}
+
+.reading-list__num {
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  line-height: 1;
   color: var(--ink);
 
-  &:hover { background: var(--paper-2); }
+  .is-next > & { color: var(--accent-text); }
+  .is-read > & { color: var(--muted); }
+}
+
+// Narrow columns (a 320px screen, or larger text, which scales this em
+// query): the number sits above the entry so the text keeps the width.
+@media (max-width: 22em) {
+  .reading-list__entry { grid-template-columns: minmax(0, 1fr); }
+  .reading-list__num { font-size: 1.5rem; }
+}
+
+.reading-list__entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.reading-list__state {
+  padding: 1px 6px;
+  border: 1px solid var(--soft-rule);
+  color: var(--ink-2);
+
+  &[hidden] { display: none; }
+  .is-next & { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .is-read & { border-color: var(--paper-2); background: var(--paper-2); color: var(--ink); }
+}
+
+.reading-list__entry-title {
+  margin: var(--space-3xs) 0 0;
+  font-family: var(--font-display);
+  font-size: #{"clamp(1.25rem, 1.1rem + 0.5vw, 1.45rem)"};
+  font-weight: 500;
+  line-height: 1.2;
+
+  a {
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+  }
+}
+
+.reading-list__annotation {
+  margin: var(--space-3xs) 0 0;
+  max-width: 68ch;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  hyphens: manual;
+  color: var(--ink-2);
+}
+
+.reading-list__annotation-label {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.reading-list__mark {
+  min-height: var(--tap);
+  margin-top: var(--space-2xs);
+  padding: 0 0.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &[hidden] { display: none; }
+  &[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  &[aria-pressed="true"]::before { content: "✓ "; }
   &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 }
 
 .reading-list__held {
-  margin: var(--space-m) 0 0;
-  padding-top: var(--space-xs);
-  border-top: var(--rule-hairline);
+  margin: var(--space-xs) 0 0;
   font-family: var(--font-mono);
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+.reading-list__privacy {
+  margin: var(--space-xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--muted);
+
+  &[hidden] { display: none; }
+  a { color: var(--ink-2); }
+}
+
+// Why this order
+.reading-list__why {
+  margin-top: var(--space-l);
+  max-width: 64ch;
+}
+
+.reading-list__why-title {
+  margin: 0 0 var(--space-3xs);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.reading-list__intro p {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+// Other formats
+.reading-list__formats {
+  margin-top: var(--space-m);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.reading-list__formats-summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.reading-list__formats-body {
+  padding: var(--space-3xs) 0 var(--space-s);
+
+  .feed-icons { margin: 0; }
+}
+
+.reading-list__formats-label {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.reading-list__bundle {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: 1.9;
 }
 
 // Paper page: the original's record comes first, then our annotation.
@@ -489,4 +775,195 @@
   > div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--space-s); padding-block: 0.4rem; border-bottom: var(--rule-hairline); }
   dt { font-family: var(--font-mono); font-size: var(--step--2); letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--muted); }
   dd { margin: 0; }
+}
+
+// -----------------------------------------------------------------------------
+// /follow/ and the podcast empty state (design handoff, Channels board)
+// -----------------------------------------------------------------------------
+
+.follow-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-l);
+  margin-top: var(--space-m);
+
+  @media (min-width: 60em) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-xl);
+  }
+
+  h2 {
+    margin-top: 0;
+    font-size: #{"clamp(1.5rem, 1.25rem + 0.8vw, 2rem)"};
+    line-height: 1.15;
+  }
+}
+
+.follow-page__group {
+  padding-top: var(--space-xs);
+  border-top: 3px double var(--ink);
+}
+
+.follow-page__feeds {
+  margin: var(--space-s) 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+}
+
+.follow-page__feed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-s);
+  margin: 0;
+  padding: var(--space-xs) 0;
+  border-bottom: var(--rule-hairline);
+}
+
+.follow-page__feed-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.follow-page__hint {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.follow-page__url {
+  display: block;
+  margin-top: var(--space-3xs);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.follow-page__copy {
+  min-height: var(--tap);
+  padding: 0 0.9rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &[hidden] { display: none; }
+  &:hover { background: var(--ink); color: var(--paper); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.follow-page__note,
+.follow-page__status {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.follow-page__status:empty { display: none; }
+
+.follow-page__axes {
+  margin: var(--space-s) 0;
+
+  dt {
+    margin-top: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: var(--space-3xs) 0 0;
+    line-height: 1.9;
+  }
+}
+
+.follow-page__help {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+
+  summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+  p { margin: 0 0 var(--space-s); }
+}
+
+.podcast-empty {
+  margin: var(--space-m) 0 var(--space-s);
+  padding: var(--space-s);
+  border-left: 3px solid var(--accent);
+  background: var(--paper-2);
+
+  p { margin: var(--space-2xs) 0 0; max-width: 60ch; }
+}
+
+.podcast-empty__status {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+
+  .podcast-empty & { margin-top: 0; }
+}
+
+.podcast-empty__title {
+  margin: var(--space-2xs) 0 0;
+  font-family: var(--font-display);
+  font-size: #{"clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem)"};
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.podcast-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-s);
+  align-items: center;
+
+  .podcast-empty & { margin-top: var(--space-s); }
+}
+
+.podcast-empty__feed {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-decoration: none;
+
+  &:hover { background: var(--ink); color: var(--paper); }
+  &:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+}
+
+.podcast-empty__alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+.podcast-empty__note {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
