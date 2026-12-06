@@ -1,0 +1,297 @@
+#-------------------------------
+# General Site Settings
+title: "On Consensus"
+tagline: "On governance, cryptography, and the architectures of trust."
+description: "On Consensus is an editorial publication on decentralized & distributed technologies — governance, research, development, cryptography, and culture. No hype, no gradients, just the wire."
+url: "https://onconsensus.com"
+baseurl: ""
+repository: "onConsensus/website"
+email: "editors@onconsensus.com"
+lang: en
+timezone: UTC
+
+author:
+  name: "On Consensus"
+  email: "editors@onconsensus.com"
+
+
+#-------------------------------
+# Build Settings
+markdown: kramdown
+# Kramdown 2.4's MathJax engine emits explicit \(...\) / \[...\] markers.
+# This selects the output format, not the MathJax library: `js/math.js`
+# renders those markers with the vendored KaTeX on pages declaring `math: true`.
+# Without JavaScript the TeX stays visible in the document.
+#
+# Note kramdown only ever treats `$$…$$` as math. A single `$…$` is literal
+# text, which is what we want: prose here discusses fee markets and block
+# subsidies, and a renderer that grabbed every `$` would mangle currency.
+kramdown:
+  math_engine: mathjax
+permalink: /feed/:slug
+sass:
+  sass_dir: _sass
+  style: compressed
+
+# GitHub-Pages-allowed plugins only.
+# https://pages.github.com/versions/
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-redirect-from
+  - jekyll-sitemap
+  - jekyll-paginate
+
+paginate: 12
+# jekyll-paginate (v1, GitHub-Pages-allowed) requires the source page to live
+# in the same parent directory as `paginate_path`. With source at
+# `feed/index.html`, page 1 is `/feed/` and pages 2+ live at `/feed/page2/`,
+# `/feed/page3/`, … This is the conventional v1 pattern.
+paginate_path: "/feed/page:num"
+
+# Files & paths included in the build output that Jekyll would otherwise skip
+# (everything starting with `.` is excluded by default).
+include:
+  - .well-known
+
+# Files & paths excluded from the build output
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - CLAUDE.md
+  - LICENSE
+  - LICENSE-CODE
+  - LICENSE-CONTENT
+  - CODE_OF_CONDUCT.md
+  - node_modules
+  - vendor
+  - .replit
+  - replit.nix
+  - replit.md
+  - .agents
+  - .local
+  - .cache
+  - attached_assets
+  - .DS_Store
+
+
+#-------------------------------
+# Collections
+collections:
+  pages:
+    output: true
+    permalink: /:name
+  posts:
+    output: true
+    permalink: /feed/:slug
+  authors:
+    output: true
+    permalink: /:name
+  series:
+    output: true
+    permalink: /series/:name/
+  lists:
+    output: true
+    permalink: /lists/:name/
+  # Annotated papers — desk notes on foundational external literature.
+  # Deliberately *not* an `axis`: a paper annotates a work published
+  # elsewhere, it is not a taxonomy over our own posts, so it gets no
+  # per-axis feed stubs from scripts/build_feeds.rb.
+  papers:
+    output: true
+    permalink: /papers/:name/
+
+
+#-------------------------------
+# Defaults
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: "default"
+  - scope:
+      path: ""
+      type: "pages"
+    values:
+      layout: "page"
+  - scope:
+      path: ""
+      type: "posts"
+    values:
+      layout: "post"
+      license: "CC-BY-SA-4.0"
+      pgp_signed: false
+  - scope:
+      path: ""
+      type: "authors"
+    values:
+      layout: "author"
+      axis: "author"
+  - scope:
+      path: ""
+      type: "series"
+    values:
+      layout: "series"
+      axis: "series"
+  - scope:
+      path: ""
+      type: "lists"
+    values:
+      layout: "list"
+      axis: "list"
+  - scope:
+      path: ""
+      type: "papers"
+    values:
+      layout: "paper"
+  - scope:
+      path: "_pages/sections"
+    values:
+      axis: "section"
+  # Social preview images are defaults so timestamped source stays unchanged.
+  # Keep these paths aligned with _data/article_images.yml; jekyll-seo-tag
+  # reads page.image directly and cannot look up the artwork manifest.
+  - scope:
+      path: "_posts/2026-03-25-against-the-protocol-as-literature.md"
+    values:
+      image: "/images/articles/protocol-as-literature.jpg"
+  - scope:
+      path: "_posts/2026-04-01-folding-schemes-without-romance.md"
+    values:
+      image: "/images/articles/folding-schemes.jpg"
+  - scope:
+      path: "_posts/2026-04-08-postmortem-shadow-fork-of-march-third.md"
+    values:
+      image: "/images/articles/shadow-fork.jpg"
+  - scope:
+      path: "_posts/2026-04-15-prover-markets-against-themselves.md"
+    values:
+      image: "/images/articles/prover-markets.jpg"
+  - scope:
+      path: "_posts/2026-04-22-quiet-violence-of-emergency-multisigs.md"
+    values:
+      image: "/images/articles/emergency-multisigs.jpg"
+  - scope:
+      path: "_posts/2026-04-29-on-the-wire-april-twenty-ninth.md"
+    values:
+      image: "/images/articles/on-the-wire.jpg"
+  - scope:
+      path: "_posts/2026-04-30-coordination-disclosure-window.md"
+    values:
+      image: "/images/articles/coordinated-disclosure.jpg"
+  - scope:
+      path: "_papers/practical-byzantine-fault-tolerance.md"
+    values:
+      image: "/images/articles/pbft.jpg"
+  - scope:
+      path: "_papers/paxos-made-simple.md"
+    values:
+      image: "/images/articles/paxos.jpg"
+  - scope:
+      path: "_papers/bitcoin-a-peer-to-peer-electronic-cash-system.md"
+    values:
+      image: "/images/articles/bitcoin.jpg"
+  - scope:
+      path: "_papers/in-search-of-an-understandable-consensus-algorithm.md"
+    values:
+      image: "/images/articles/raft.jpg"
+
+  - scope:
+      path: "_posts/2026-12-04-why-consensus-can-be-safe-yet-stop.md"
+    values:
+      image: "/images/articles/consensus-liveness.jpg"
+  - scope:
+      path: "_posts/2026-12-04-making-reads-correct-in-a-replicated-system.md"
+    values:
+      image: "/images/articles/correct-reads.jpg"
+  - scope:
+      path: "_posts/2026-12-04-changing-membership-without-losing-agreement.md"
+    values:
+      image: "/images/articles/membership-changes.jpg"
+  - scope:
+      path: "_posts/2026-12-04-what-a-quorum-certificate-proves.md"
+    values:
+      image: "/images/articles/quorum-certificates.jpg"
+  - scope:
+      path: "_posts/2026-12-04-data-availability-and-light-clients.md"
+    values:
+      image: "/images/articles/data-availability.jpg"
+  - scope:
+      path: "_posts/2026-12-04-transaction-ordering-mev-and-fairness.md"
+    values:
+      image: "/images/articles/transaction-ordering.jpg"
+
+
+#-------------------------------
+# Sections (the editorial taxonomy)
+#
+# The full sections list lives in `_data/sections.yml` (slug, title,
+# blurb, editor, accent). Layouts and feeds read it as
+# `site.data.sections`. Editorial posts set `section: <slug>` in
+# frontmatter; valid slugs are: governance, research, development,
+# cryptography, culture, dispatches.
+
+
+#-------------------------------
+# Social profiles. Centralized mirrors maintained for reach; surfaced
+# in the masthead "Follow" disclosure and the footer social row,
+# rendered as inline-SVG icons via `_includes/social-icons.html`.
+social:
+  facebook:  "https://facebook.com/onconsensus"
+  linkedin:  "https://www.linkedin.com/company/onconsensus"
+  twitter:   "https://twitter.com/onconsensus"
+  tumblr:    "https://onconsensus.tumblr.com"
+  instagram: "https://instagram.com/onconsensus"
+  youtube:   "https://www.youtube.com/@onconsensus"
+  tiktok:    "https://tiktok.com/@onconsensus"
+  rss:       "/feed.xml"
+
+
+#-------------------------------
+# Editorial defaults
+license:
+  content: "CC-BY-SA-4.0"
+  code: "MIT"
+
+#-------------------------------
+# Crypto-native content primitives — see /verify/ for the editorial rationale.
+#
+# `onchain.explorers` configures the link clusters that `/js/onchain.js`
+# rewrites tx hashes / addresses / ENS names / block heights into. Order
+# matters: the first explorer in each list is the visible default; the
+# rest open in a popover so the reader can cross-check provenance.
+#
+# Adding a new explorer is a config-only change — no code edits required.
+onchain:
+  explorers:
+    eth_tx:
+      - { name: "Etherscan",   url: "https://etherscan.io/tx/{value}" }
+      - { name: "Blockscout",  url: "https://eth.blockscout.com/tx/{value}" }
+      - { name: "Otterscan",   url: "https://otterscan.io/tx/{value}" }
+    eth_address:
+      - { name: "Etherscan",   url: "https://etherscan.io/address/{value}" }
+      - { name: "Blockscout",  url: "https://eth.blockscout.com/address/{value}" }
+      - { name: "Otterscan",   url: "https://otterscan.io/address/{value}" }
+    ens:
+      - { name: "ENS app",     url: "https://app.ens.domains/{value}" }
+      - { name: "Etherscan",   url: "https://etherscan.io/name-lookup-search?id={value}" }
+    btc_block:
+      - { name: "mempool.space",  url: "https://mempool.space/block/{value}" }
+      - { name: "Blockstream",    url: "https://blockstream.info/block-height/{value}" }
+
+# Block heights in article markdown auto-render as multi-explorer
+# links by default (mempool.space, Blockstream). The rewriter only
+# considers numbers in the live Bitcoin range (700_000 ≤ n ≤ tip+1)
+# and skips already-linked text, code, pre, and ancestors marked
+# `data-onchain="off"`. Authors can disable per-block by wrapping
+# the digit in `<span data-onchain="off">…</span>` or per-section
+# by setting the attribute on a parent element.
+onchain_block_heights_in_body: true
+
+#-------------------------------
+# jekyll-feed (Atom output)
+# Editorial decision: jekyll-feed produces an Atom feed at /feed.xml. The
+# hand-rolled /atom.xml and /feed.json sit alongside it for completeness.
+feed:
+  posts_limit: 30
