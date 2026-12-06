@@ -32,8 +32,8 @@ experiment-council-handover:
     bytes: 8637
     url: "/methodology/experiment-council-handover/main.go"
   - name: pilot/README.md
-    sha256: da81d8fd2292b70703274d1828e9fa6c9cb3464dc227332ed3f57598029aaa1c
-    bytes: 4366
+    sha256: c73fbdbd2f591ed15eecd127abcb0ee39f4ea73ced0cd830853249b33c61cbdd
+    bytes: 4991
     url: "/methodology/experiment-council-handover/pilot/README.md"
   - name: pilot/go.mod
     sha256: 0d39328c74a004b0060bd7ec82d65379fb9455c4a92265c12f25512fc4b58792
@@ -44,16 +44,16 @@ experiment-council-handover:
     bytes: 4646
     url: "/methodology/experiment-council-handover/pilot/go.sum"
   - name: pilot/main.go
-    sha256: ad7a6872d24577e3f475fa6a071de4103945b203eba08b32356904a4e8d02f26
-    bytes: 10677
+    sha256: 0c83335e27e6a13d1f3acbdbbd2bfd9962ec1f450ffe0b5a8778afa3658ee204
+    bytes: 11647
     url: "/methodology/experiment-council-handover/pilot/main.go"
   - name: pilot/reference-C.json
-    sha256: 9df720c2eec8f413726a1d2c521f1c17cadeb5f521f727979e2b49081e21ac47
-    bytes: 7484
+    sha256: acdb51125b4bb1b1e367e4e74c71a43bde6fc536ed2363f9a4f1eccbb7960dd6
+    bytes: 8442
     url: "/methodology/experiment-council-handover/pilot/reference-C.json"
   - name: pilot/reference-all.json
-    sha256: 2d4693fa0e5bbb75d67b7df9a5a957d3072675b485ea91e852f236f0c3695f94
-    bytes: 31758
+    sha256: bff286db9559c13550fa5a06d904a7904746b3b164a47bfdf761d14c6bb1e576
+    bytes: 35788
     url: "/methodology/experiment-council-handover/pilot/reference-all.json"
   - name: result.json
     sha256: 9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8

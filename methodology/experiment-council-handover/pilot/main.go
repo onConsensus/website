@@ -96,6 +96,7 @@ type state struct {
 	ConfigIndex uint64 `json:"configuration_applied_index"`
 	Incoming    string `json:"incoming_voters"`
 	Outgoing    string `json:"outgoing_voters"`
+	Learners    string `json:"learners"`
 }
 type network struct {
 	members []*member
@@ -119,7 +120,7 @@ func (n *network) event(kind string, data map[string]any) {
 }
 func newNetwork(seed int64, maintenance string) *network {
 	n := &network{seed: seed}
-	conf := pb.ConfState{Voters: ids(incoming), VotersOutgoing: ids(oldRoster)}
+	conf := pb.ConfState{Voters: ids(oldRoster), Learners: ids("FG")}
 	for id := uint64(1); id <= 7; id++ {
 		disk := raft.NewMemoryStorage()
 		must(disk.ApplySnapshot(pb.Snapshot{Metadata: pb.SnapshotMetadata{Index: 1, Term: 1, ConfState: conf}}))
@@ -145,7 +146,8 @@ func newNetwork(seed int64, maintenance string) *network {
 func (n *network) states() []state {
 	out := []state{}
 	for i, m := range n.members {
-		out = append(out, state{string(rune('A' + i)), n.active[i], m.node.BasicStatus().Commit, m.applied, m.configIndex, labels(m.conf.Voters), labels(m.conf.VotersOutgoing)})
+		out = append(out, state{Node: string(rune('A' + i)), Active: n.active[i], Commit: m.node.BasicStatus().Commit,
+			Applied: m.applied, ConfigIndex: m.configIndex, Incoming: labels(m.conf.Voters), Outgoing: labels(m.conf.VotersOutgoing), Learners: labels(m.conf.Learners)})
 	}
 	return out
 }
@@ -249,12 +251,16 @@ func replay(f fixture, seed int64, maintenance, policy string, limit int, invali
 	n.event("retirement_policy", map[string]any{"policy": policy, "maintenance": maintenance, "active": n.active})
 	result := outcome{Policy: policy, Maintenance: maintenance, Seed: seed, TickLimit: limit, Authorization: auth, StartingState: starting, InitialDigest: hex.EncodeToString(hash[:]), Frames: []frame{}}
 	if auth.Accepted {
-		must(n.members[n.leader-1].node.ProposeConfChange(pb.ConfChangeV2{}))
+		change := pb.ConfChangeV2{Transition: pb.ConfChangeTransitionJointExplicit, Context: []byte(f.Payload), Changes: []pb.ConfChangeSingle{
+			{Type: pb.ConfChangeRemoveNode, NodeID: 4}, {Type: pb.ConfChangeRemoveNode, NodeID: 5},
+			{Type: pb.ConfChangeAddNode, NodeID: 6}, {Type: pb.ConfChangeAddNode, NodeID: 7}}}
+		must(n.members[n.leader-1].node.ProposeConfChange(change))
 		result.Submitted = true
-		n.event("propose_leave_joint", map[string]any{"leader": string(rune('A' + n.leader - 1))})
+		n.event("propose_joint_configuration", map[string]any{"leader": string(rune('A' + n.leader - 1))})
 	} else {
 		n.event("authorization_rejected", map[string]any{"distinct_institutions": auth.Distinct})
 	}
+	leaveSubmitted := false
 	for tick := 0; tick <= limit; tick++ {
 		n.tick = tick
 		if tick > 0 {
@@ -265,16 +271,25 @@ func replay(f fixture, seed int64, maintenance, policy string, limit int, invali
 			}
 		}
 		n.drain()
+		// The application submits the leave entry only AFTER the committed
+		// joint entry has been applied and Advance has acknowledged that batch.
+		leaderMember := n.members[n.leader-1]
+		if auth.Accepted && !leaveSubmitted && leaderMember.configIndex == 3 && len(leaderMember.conf.VotersOutgoing) > 0 {
+			must(leaderMember.node.ProposeConfChange(pb.ConfChangeV2{}))
+			n.event("propose_leave_joint", map[string]any{"leader": string(rune('A' + n.leader - 1))})
+			leaveSubmitted = true
+			n.drain()
+		}
 		states := n.states()
 		result.Frames = append(result.Frames, frame{tick, states})
 		applied := 0
 		for _, s := range states {
-			if strings.Contains(incoming, s.Node) && s.ConfigIndex == 3 && s.Incoming == incoming && s.Outgoing == "" {
+			if strings.Contains(incoming, s.Node) && s.ConfigIndex == 4 && s.Incoming == incoming && s.Outgoing == "" {
 				applied++
 			}
 		}
 		leader := states[n.leader-1]
-		result.Complete = auth.Accepted && applied >= 3 && leader.Commit >= 3 && leader.ConfigIndex == 3 && leader.Outgoing == ""
+		result.Complete = auth.Accepted && applied >= 3 && leader.Commit >= 4 && leader.ConfigIndex == 4 && leader.Outgoing == ""
 		if result.Complete {
 			break
 		}

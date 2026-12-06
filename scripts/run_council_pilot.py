@@ -50,9 +50,9 @@ def run(args):
     destination.mkdir(parents=True, exist_ok=True)
     summary = {'schema_version': 1, 'module': 'go.etcd.io/raft/v3 v3.6.0',
                'declared_question': 'Can the authorized joint configuration leave joint consensus and be applied?',
-               'starting_state': 'joint ABCDE / ABCFG at index 1; stable leader and committed no-op at index 2 before retirement',
+               'starting_state': 'old voters ABCDE and learners FG at index 1; stable leader and committed no-op at index 2 before retirement',
                'transport': 'all 49 directed pairs in seeded order; inactive endpoints drop messages; no other loss',
-               'stopping_rule': 'leader and at least three incoming voters apply index 3 without outgoing voters, or logical-tick limit',
+               'stopping_rule': 'joint entry 3 is committed/applied, then leader and at least three incoming voters apply final entry 4 without outgoing voters, or logical-tick limit',
                'exclusions': ['wall-clock latency', 'disk failure', 'leader failure or elections after retirement', 'transport authentication'],
                'profile': args.profile, 'seed_start': args.seed_start, 'seeds': args.seeds, 'logical_tick_limit': args.ticks,
                'cases': [], 'negative_controls': [], 'checks': {}}
@@ -83,15 +83,22 @@ def run(args):
             result = json.loads(raw)
             name = f'seed-{seed}-invalid-authorization.json'
             (destination / name).write_bytes(raw)
-            rejected = not result['submitted_to_raft'] and not result['complete'] and result['authorization']['valid_signatures'] and result['authorization']['distinct_institutions'] == 2 and not any(e['kind'] in ('propose_leave_joint', 'apply_configuration') for e in result['delivery_and_application_trace'])
+            rejected = not result['submitted_to_raft'] and not result['complete'] and result['authorization']['valid_signatures'] and result['authorization']['distinct_institutions'] == 2 and all(n['configuration_applied_index'] == 1 and n['incoming_voters'] == 'ABCDE' for n in result['frames'][-1]['nodes']) and not any(e['kind'] in ('propose_joint_configuration', 'propose_leave_joint', 'apply_configuration') for e in result['delivery_and_application_trace'])
             summary['negative_controls'].append({'seed': seed, 'rejected_before_proposal': rejected, 'trace': name, 'trace_sha256': hashlib.sha256(raw).hexdigest()})
     summary['checks'] = {
         'paired_starting_state_digests_match': all(a['initial_state_sha256'] == b['initial_state_sha256'] for a, b in zip(summary['cases'][::2], summary['cases'][1::2])),
         'retain_e_commits_and_applies_all_specified_cases': all(c['complete'] for c in summary['cases'] if c['policy'] == POLICIES[1]),
         'retire_both_waits_for_shared_voters_and_completes_other_cases': all(c['complete'] == (c['maintenance_member'] in ('F', 'G')) for c in summary['cases'] if c['policy'] == POLICIES[0]),
         'incomplete_cases_reach_declared_limit': all(c['final_logical_tick'] == args.ticks for c in summary['cases'] if c['waiting_at_limit']),
-        'authorized_completion_has_committed_and_applied_index_three': all(any(n['committed_index'] >= 3 and n['configuration_applied_index'] == 3 and n['outgoing_voters'] == '' for n in c['nodes']) for c in summary['cases'] if c['complete']),
+        'authorized_completion_has_committed_and_applied_index_four': all(any(n['committed_index'] >= 4 and n['configuration_applied_index'] == 4 and n['outgoing_voters'] == '' for n in c['nodes']) for c in summary['cases'] if c['complete']),
         'invalid_authorization_never_reaches_raft_proposal': all(c['rejected_before_proposal'] for c in summary['negative_controls']),
+        'early_shared_voter_maintenance_cannot_commit_joint_entry': all(
+            all(n['configuration_applied_index'] == 1 and n['committed_index'] == 2 and n['incoming_voters'] == 'ABCDE' and n['outgoing_voters'] == '' for n in c['nodes'])
+            for c in summary['cases'] if c['policy'] == POLICIES[0] and c['maintenance_member'] in ('A','B','C')),
+        'successful_nodes_apply_joint_then_final_configuration': all(
+            [e['index'] for e in json.loads((destination / c['trace']).read_text())['delivery_and_application_trace']
+             if e['kind'] == 'apply_configuration' and e['node'] == n['node']] == [3,4]
+            for c in summary['cases'] if c['complete'] for n in c['nodes'] if n['configuration_applied_index'] == 4),
     }
     if not all(summary['checks'].values()):
         raise ValueError(f'pilot semantic control failed: {summary["checks"]}')
