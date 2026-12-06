@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: threshold-signature
+permalink: "/glossary/threshold-signature/feed.json"
+axis_archive_url: "/glossary/threshold-signature/"
+---

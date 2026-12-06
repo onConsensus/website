@@ -125,3 +125,285 @@ liveness:
     A guarantee that a protocol eventually makes progress when its stated
     assumptions hold. For consensus, this can mean a value is eventually
     chosen after enough participants can communicate again.
+
+data-availability-sampling:
+  display: "Data availability sampling"
+  aliases: [DAS]
+  definition: >-
+    A way for a light client to test whether enough of a block has been
+    published to reconstruct it. The client requests randomly chosen
+    pieces of the encoded block and checks them against the block’s
+    commitment.
+  example: >-
+    Suppose exactly half the pieces are withheld before sampling begins.
+    If a client chooses four positions independently and uniformly, with
+    replacement, the chance that all four happen to be available is one
+    in sixteen.
+  source_label: Al-Bassam, Sonnino and Buterin, Fraud and Data Availability Proofs, section 5
+  source_url: https://arxiv.org/abs/1809.09044v5
+
+erasure-coding:
+  display: "Erasure coding"
+  definition: >-
+    A way to encode data into pieces with enough redundancy to recover missing
+    pieces. The code determines which combinations of pieces suffice for recovery.
+  example: >-
+    Ethereum’s PeerDAS arranges encoded blob data in columns. A node that
+    retrieves half of the distinct columns can reconstruct the whole matrix.
+  source_label: "EIP-7594, PeerDAS specification"
+  source_url: https://eips.ethereum.org/EIPS/eip-7594#specification
+
+fiat-shamir-transform:
+  display: "Fiat–Shamir transform"
+  aliases: ["Fiat–Shamir", "Fiat-Shamir", "Fiat-Shamir transform", "Fiat-Shamir transformation"]
+  definition: >-
+    A way to produce a proof without exchanging messages with a verifier.
+    For suitable interactive protocols, hashing the public statement and the
+    messages so far supplies the challenge a verifier would otherwise choose.
+  example: >-
+    In a Schnorr proof, a verifier can recompute the challenge from the public
+    key, the prover’s first message and the other specified inputs, even if
+    the prover is now offline.
+  source_label: "RFC 8235, section 3.3, non-interactive Schnorr proof"
+  source_url: https://datatracker.ietf.org/doc/html/rfc8235#section-3.3
+
+inclusion-list:
+  display: "Inclusion list"
+  aliases: [inclusion lists]
+  definition: >-
+    A list of transactions that a block builder must include when the
+    protocol's eligibility conditions hold. The rule can require inclusion
+    while leaving the builder free to choose a transaction's position.
+  example: >-
+    Suppose a list requires a payment to appear in a block. If the rule
+    governs inclusion alone, the builder can put a trade before or after
+    that payment.
+  source_label: EIP-7805, Fork-choice enforced Inclusion Lists
+  source_url: https://eips.ethereum.org/EIPS/eip-7805
+
+joint-consensus:
+  display: "Joint consensus"
+  definition: >-
+    Raft’s procedure for moving from one set of voters to another.
+    During the transition, electing a leader or committing a log entry
+    requires a majority of each set.
+  example: >-
+    A cluster changes from voters A, B and C to voters B, C and D.
+    Votes from B and C satisfy both majority tests. Votes from A and D
+    satisfy neither.
+  source_label: Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm, section 6
+  source_url: https://raft.github.io/raft.pdf#page=10
+
+kzg-commitment:
+  display: "KZG commitment"
+  aliases: ["KZG commitments"]
+  definition: >-
+    A Kate–Zaverucha–Goldberg commitment binds its creator to a polynomial
+    using a single group element. An accompanying
+    proof lets a verifier check the polynomial’s value at a chosen point
+    without seeing all its coefficients.
+  example: >-
+    An Ethereum contract can use the point-evaluation precompile to check a
+    claimed value against a blob’s KZG commitment without reading the entire blob.
+  source_label: "EIP-4844, point evaluation precompile"
+  source_url: https://eips.ethereum.org/EIPS/eip-4844#point-evaluation-precompile
+
+light-client:
+  display: "Light client"
+  aliases: ["light clients"]
+  definition: >-
+    A client that checks selected evidence about a blockchain while downloading
+    and processing only part of its data. Its guarantees depend on which checks
+    it performs and how it identifies the chain to follow.
+  example: >-
+    A Bitcoin wallet can follow the chain of block headers with the most
+    accumulated work and ask for a Merkle branch to check that a payment is
+    included in one of those blocks.
+  source_label: "Bitcoin whitepaper, section 8, Simplified Payment Verification"
+  source_url: https://bitcoin.org/bitcoin.pdf#page=5
+
+linearizability:
+  display: "Linearizability"
+  aliases: [linearizable, linearisability, linearisable]
+  definition: >-
+    A guarantee that operations on a shared object appear to take
+    effect one at a time in an order allowed by the object's rules.
+    If one operation returns before another starts, their order is fixed.
+  example: >-
+    One client changes a switch from off to on and receives confirmation.
+    If nobody changes it again, a second client that starts a read now
+    must see on, even when it contacts a different replica.
+  source_label: Herlihy and Wing, Linearizability, section 2.2
+  source_url: https://cs.brown.edu/people/mph/HerlihyW90/p463-herlihy.pdf
+
+maximal-extractable-value:
+  display: "Maximal extractable value"
+  aliases: [MEV]
+  definition: >-
+    The most value available beyond ordinary block rewards and transaction
+    fees through decisions about which transactions a block contains and
+    the order in which they run.
+  example: >-
+    Two traders spot the same price difference between exchanges. If only
+    the first trade earns a profit, its position in the block has value.
+  source_label: Ethereum developer documentation, Maximal extractable value
+  source_url: https://ethereum.org/developers/docs/mev/
+
+order-fairness:
+  display: "Order fairness"
+  aliases: [order-fairness]
+  definition: >-
+    A property that constrains transaction order using evidence about when
+    participants received the transactions. A protocol must specify which
+    observations count and how it handles conflicting observations.
+  example: >-
+    Suppose two of three nodes receive transaction A before B and the third
+    receives B first. A rule based on majority receipt order places A first
+    for this pair.
+  source_label: Kelkar and colleagues, Order-Fairness for Byzantine Consensus
+  source_url: https://eprint.iacr.org/2020/269
+
+partial-synchrony:
+  display: "Partial synchrony"
+  aliases: [partially synchronous]
+  definition: >-
+    A timing model in which limits on delay either exist but are unknown
+    to the participants, or begin to hold after an unknown time. Consensus
+    protocols can use these limits to establish when progress is possible.
+  example: >-
+    Suppose messages may initially take any length of time, but after
+    the network settles each arrives within two seconds. Replicas can
+    use that bound even though they cannot tell when the network settled.
+  source_label: Dwork, Lynch and Stockmeyer, Consensus in the Presence of Partial Synchrony, section 1.2
+  source_url: https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf
+
+quorum-certificate:
+  display: "Quorum certificate"
+  aliases: [QC]
+  definition: >-
+    Verifiable evidence that enough authorised replicas voted for the
+    same proposal at a particular protocol step. The voting phase
+    determines what a replica can conclude from the certificate.
+  example: >-
+    In Basic HotStuff with four replicas and at most one faulty replica,
+    three matching prepare votes let the leader begin the next phase.
+    Commitment requires further votes.
+  source_label: Yin and colleagues, HotStuff, section 4.3 and Algorithm 2
+  source_url: https://arxiv.org/pdf/1803.05069#page=7
+
+quorum-intersection:
+  display: "Quorum intersection"
+  definition: >-
+    The overlap between groups of voters that can authorise a protocol
+    step. Consensus protocols rely on this overlap and on rules about
+    what each shared voter can approve.
+  example: >-
+    Any two groups of five voters drawn from the same seven share at
+    least three voters. If at most two are faulty, at least one shared
+    voter follows the protocol.
+  source_label: Yin and colleagues, HotStuff, section 4.4, Lemma 1
+  source_url: https://arxiv.org/pdf/1803.05069#page=8
+
+safety:
+  display: "Safety"
+  definition: >-
+    A guarantee that rules out a specified outcome in every execution
+    covered by the protocol’s assumptions. A safety violation
+    can be demonstrated with a finite sequence of events, even in a
+    system intended to run forever.
+  example: >-
+    If two correct replicas commit different commands at log position 42,
+    those two records are enough to show that agreement failed.
+  source_label: Alpern and Schneider, Defining Liveness, section 2
+  source_url: https://www.cs.cornell.edu/fbs/publications/DefLiveness.pdf#page=2
+
+security-council:
+  display: "Security council"
+  aliases: [security councils]
+  definition: >-
+    A group authorized by a protocol's governance rules to respond to
+    security emergencies. Its mandate and contract permissions determine
+    which actions it can take and how many members must approve them.
+  example: >-
+    Under the ArbitrumDAO constitution, nine of twelve council members can
+    authorize an emergency upgrade without the ordinary delay. The council
+    must later publish a report explaining its decision.
+  source_label: ArbitrumDAO Constitution, section 3 on the Security Council
+  source_url: https://docs.arbitrum.foundation/dao-constitution
+
+threshold-encryption:
+  display: "Threshold encryption"
+  definition: >-
+    Public-key encryption in which the ability to decrypt is shared among
+    several parties. Recovering the plaintext requires contributions from
+    at least the configured number of key holders.
+  example: >-
+    An encrypted transaction pool could require three of five key holders to
+    cooperate after the transaction order is fixed. Two holders acting alone
+    cannot read the pending transactions under the scheme’s assumptions.
+  source_label: "Shutter, The Road Towards an Encrypted Mempool on Ethereum"
+  source_url: https://docs.shutter.network/docs/shutter/research/the_road_towards_an_encrypted_mempool_on_ethereum
+
+threshold-signature:
+  display: "Threshold signature"
+  aliases: ["threshold signatures"]
+  definition: >-
+    A signature produced jointly by enough holders of shares of a signing key.
+    A verifier checks the result with a single group public key.
+  example: >-
+    A release team could set up a two-of-three FROST key. Any two maintainers
+    can sign an update together, and users can check one signature on the release.
+  source_label: "RFC 9591, FROST threshold signing"
+  source_url: https://datatracker.ietf.org/doc/html/rfc9591
+
+timelock:
+  display: "Timelock"
+  aliases: [timelocks, governance timelock]
+  definition: >-
+    A rule that enforces a minimum wait between scheduling a governance action
+    and executing it. The waiting period gives people time to inspect the
+    proposed action before it takes effect.
+  example: >-
+    A 48-hour timelock allows an upgrade scheduled at noon on Monday to run
+    from noon on Wednesday. Someone still has to submit the execution call.
+  source_label: OpenZeppelin Contracts, delayed operation
+  source_url: https://docs.openzeppelin.com/contracts/5.x/access-control#delayed_operation
+
+voting-delegation:
+  display: "Voting delegation"
+  aliases: [vote delegation, voting with delegation, delegated voting weight]
+  definition: >-
+    An arrangement in which a holder assigns a representative the right to
+    cast votes with the holder's voting weight. The holder can keep custody
+    of the underlying tokens.
+  example: >-
+    In a one-token, one-vote system, three holders with ten tokens each can
+    delegate to the same representative, who can then cast thirty votes.
+  source_label: ERC-5805, Voting with delegation
+  source_url: https://eips.ethereum.org/EIPS/eip-5805
+
+voting-snapshot:
+  display: "Voting snapshot"
+  aliases: [snapshot timepoint]
+  definition: >-
+    The point in a governance contract's history used to determine each
+    account's voting weight for a proposal. Depending on the contract's
+    clock, a block number or a timestamp identifies that point.
+  example: >-
+    If a proposal measures voting weight at block 100, moving tokens to a
+    second account at block 101 cannot give that account a second vote
+    with the same tokens on this proposal.
+  source_label: ERC-5805, historical voting weight and checkpoints
+  source_url: https://eips.ethereum.org/EIPS/eip-5805
+
+witness:
+  display: "Witness"
+  definition: >-
+    In a cryptographic proof, a value or set of values that satisfies the
+    conditions in a public statement. A zero-knowledge proof can establish
+    that such values exist while keeping them private.
+  example: >-
+    To prove knowledge of an input that hashes to a published SHA-256 digest,
+    the prover uses the input as the witness. Anyone can see the digest.
+  source_label: "Mouris, Gouert and Tsoutsos, Privacy-Preserving IP Verification, hash-preimage example"
+  source_url: https://eprint.iacr.org/2022/827.pdf#page=4

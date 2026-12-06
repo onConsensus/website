@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: timelock
+permalink: "/glossary/timelock/feed.xml"
+axis_archive_url: "/glossary/timelock/"
+---

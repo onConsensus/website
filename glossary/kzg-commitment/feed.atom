@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: kzg-commitment
+permalink: "/glossary/kzg-commitment/feed.atom"
+axis_archive_url: "/glossary/kzg-commitment/"
+---

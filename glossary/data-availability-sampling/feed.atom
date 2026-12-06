@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: data-availability-sampling
+permalink: "/glossary/data-availability-sampling/feed.atom"
+axis_archive_url: "/glossary/data-availability-sampling/"
+---

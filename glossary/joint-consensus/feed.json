@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: joint-consensus
+permalink: "/glossary/joint-consensus/feed.json"
+axis_archive_url: "/glossary/joint-consensus/"
+---
