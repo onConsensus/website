@@ -191,6 +191,169 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(['$: matches 2 alternatives of a oneOf, expected exactly one'], evidence.schema_errors('x', ambiguous))
 
 
+
+def git(root, *args):
+    return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
+                           *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+
+
+class ProtocolTests(unittest.TestCase):
+    STUDY = 'experiment-example'
+    V1 = f'methodology/{STUDY}/protocol/v1.json'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        (self.root / 'methodology/schemas').mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'protocol.schema.json', self.root / 'methodology/schemas')
+        git(self.root, 'init', '-q', '-b', 'main')
+        git(self.root, 'add', '.')
+        git(self.root, 'commit', '-qm', 'base')
+        self.base = git(self.root, 'rev-parse', 'HEAD')
+        self.protocol = json.loads((SCHEMAS / 'examples/protocol.valid.json').read_text())
+
+    def write(self, path=None, **changes):
+        target = self.root / (path or self.V1)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({**self.protocol, **changes}, indent=2) + '\n')
+        return target
+
+    def commit(self, message='change'):
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-qm', message)
+        return git(self.root, 'rev-parse', 'HEAD')
+
+    def main_is(self, commit):
+        git(self.root, 'update-ref', 'refs/remotes/origin/main', commit)
+
+    def fails(self, pattern):
+        with self.assertRaisesRegex(ValueError, pattern):
+            evidence.verify_protocols(self.root)
+
+    def test_no_protocols(self):
+        self.assertEqual([], evidence.verify_protocols(self.root))
+
+    def test_protocol_is_registered_only_once_it_is_on_main(self):
+        self.main_is(self.base)
+        git(self.root, 'switch', '-qc', 'register')
+        self.write()
+        commit = self.commit('register v1')
+        [record] = evidence.verify_protocols(self.root)
+        self.assertEqual((self.V1, 1, 'retrospective', None), (record['path'], record['version'], record['class'], record['registered_by']))
+        self.assertEqual(evidence.digest(self.root / self.V1), record['sha256'])
+        self.main_is(commit)
+        self.assertEqual(commit, evidence.verify_protocols(self.root)[0]['registered_by'])
+
+    def test_fixups_inside_the_registering_branch_are_harmless(self):
+        self.main_is(self.base)
+        git(self.root, 'switch', '-qc', 'register')
+        self.write()
+        self.commit('draft')
+        self.write(question='A sharper question?')
+        self.commit('fix-up')
+        evidence.verify_protocols(self.root)
+
+    def test_registered_protocol_cannot_change_on_a_branch_or_on_main(self):
+        self.write()
+        registered = self.commit('register v1')
+        self.main_is(registered)
+        git(self.root, 'switch', '-qc', 'edit')
+        self.write(question='Edited later?')
+        self.fails(r'v1\.json: changed after it was registered on main by ' + registered)
+        self.commit('edit')
+        self.fails('changed after it was registered')
+        # On main itself (no origin/main in the checkout) the edit is caught too.
+        git(self.root, 'update-ref', '-d', 'refs/remotes/origin/main')
+        self.fails('changed after it was registered')
+
+    def test_registered_protocol_cannot_be_deleted(self):
+        self.write()
+        self.main_is(self.commit('register v1'))
+        (self.root / self.V1).unlink()
+        self.fails(r'v1\.json: deleted after it was registered')
+
+    def test_branch_older_than_a_registration_does_not_need_its_file(self):
+        git(self.root, 'switch', '-qc', 'older')
+        git(self.root, 'switch', '-q', 'main')
+        self.write()
+        self.main_is(self.commit('register v1 on main'))
+        git(self.root, 'switch', '-q', 'older')
+        self.assertFalse((self.root / self.V1).exists())
+        self.assertEqual([], evidence.verify_protocols(self.root))
+
+    def test_one_commit_replay_checkout_passes(self):
+        self.write()
+        self.commit('Reconstruct archived inputs')
+        self.assertEqual(1, len(evidence.verify_protocols(self.root)))
+
+    def test_file_names_study_and_version(self):
+        for path, changes, pattern in [
+                (f'methodology/{self.STUDY}/protocol/v01.json', {}, 'must be named'),
+                (f'methodology/{self.STUDY}/protocol/draft.json', {}, 'must be named'),
+                ('methodology/experiment-other/protocol/v1.json', {}, r"\$\.study is 'experiment-example'"),
+                (self.V1, {'version': 2}, r'\$\.version is 2 but the file is v1\.json'),
+                (self.V1, {'class': 'pilot'}, r'\$\.class: "pilot" is not one of')]:
+            with self.subTest(path=path, changes=changes):
+                target = self.write(path, **changes)
+                self.fails(pattern)
+                shutil.rmtree(target.parents[1])
+
+    def test_version_chain(self):
+        first = self.write()
+        self.write(f'methodology/{self.STUDY}/protocol/v3.json', version=3,
+                   supersedes={'version': 2, 'sha256': 'a' * 64, 'reason': 'r', 'changes': ['c']})
+        self.fails(r'versions \[1, 3\] must run 1, 2, 3')
+        (self.root / f'methodology/{self.STUDY}/protocol/v3.json').unlink()
+        v2 = f'methodology/{self.STUDY}/protocol/v2.json'
+        self.write(v2, version=2)
+        self.fails(r'v2\.json: \$\.supersedes must name v1\.json')
+        self.write(v2, version=2, supersedes={'version': 1, 'sha256': 'a' * 64, 'reason': 'Amended', 'changes': ['question']})
+        self.fails(r'\$\.supersedes\.sha256 is not the SHA-256 of v1\.json')
+        self.write(v2, version=2, supersedes={'version': 1, 'sha256': evidence.digest(first), 'reason': 'Amended', 'changes': ['question']})
+        self.assertEqual([1, 2], [p['version'] for p in evidence.verify_protocols(self.root)])
+        self.write(supersedes={'version': 1, 'sha256': 'a' * 64, 'reason': 'r', 'changes': ['c']})
+        self.fails(r'v1\.json: \$\.supersedes must be null in version 1')
+
+    def test_inclusion_exclusions_and_exposure(self):
+        inclusion = dict(self.protocol['inclusion'], kind='fixed_cases', grid=None,
+                         cases=[{'case_id': 'C-retain'}, {'case_id': 'C-retain'}])
+        self.write(inclusion=inclusion)
+        self.fails(r'cases lists 2 cases; planned_cases is 10')
+        self.fails(r"case_id repeats \['C-retain'\]")
+        self.write(inclusion=dict(self.protocol['inclusion'], kind='sample'))
+        self.fails(r'\$\.seed_derivation is required')
+        self.write(exclusions=[{'id': 'X1', 'rule': 'a'}, {'id': 'X1', 'rule': 'b'}])
+        self.fails(r"exclusions\[\]\.id repeats \['X1'\]")
+        oracle = dict(self.protocol['oracle'], independent_because='A separate count')
+        self.write(**{'class': 'confirmatory', 'oracle': oracle})
+        evidence.verify_protocols(self.root)  # its input file does not exist yet
+        data = self.root / self.protocol['inputs'][0]['path']
+        data.write_text('{}')
+        self.fails(r'\$\.data_exposure is required')
+        self.write(**{'class': 'confirmatory', 'oracle': oracle, 'data_exposure': 'partly_scored'})
+        evidence.verify_protocols(self.root)
+
+    def test_non_json_constants_are_rejected(self):
+        target = self.write()
+        target.write_text(target.read_text().replace('"planned_cases": 10', '"planned_cases": NaN'))
+        self.fails('NaN is not JSON')
+
+    def test_protocols_of_unlisted_folders_join_the_input_closure(self):
+        self.write('methodology/experiment-not-yet-coded/protocol/v1.json', study='experiment-not-yet-coded')
+        inputs = evidence.input_files(self.root, ())
+        self.assertIn('methodology/experiment-not-yet-coded/protocol/v1.json', inputs)
+
+    def test_receipt_records_times_and_actors_outside_results(self):
+        with patch.dict(os.environ, {'GITHUB_ACTOR': 'maintainer', 'GITHUB_TRIGGERING_ACTOR': 're-runner'}):
+            receipt = evidence.make_receipt(ROOT, (), [], '2026-12-07T10:00:00Z', '2026-12-07T10:01:00Z')
+        self.assertEqual(2, receipt['schema_version'])
+        self.assertEqual(('2026-12-07T10:00:00Z', '2026-12-07T10:01:00Z', 'maintainer', 're-runner'),
+                         (receipt['started_at'], receipt['completed_at'], receipt['actor'], receipt['triggering_actor']))
+        self.assertEqual([], receipt['results'])
+        self.assertRegex(evidence.utc_now(), r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$')
+
+
 class StatusTests(unittest.TestCase):
     def needs(self, relevant=True, main=False, pilot=False):
         values = {'relevance': {'result': 'success', 'outputs': {'run': str(relevant).lower(), 'archive': str(main).lower(), 'pilot': str(pilot).lower()}}}
