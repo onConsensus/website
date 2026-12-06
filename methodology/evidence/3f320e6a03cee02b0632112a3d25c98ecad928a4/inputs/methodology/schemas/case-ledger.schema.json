@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://onconsensus.com/methodology/schemas/case-ledger.schema.json",
+  "title": "Case ledger line",
+  "description": "One JSON object per line of a case ledger file (JSON Lines), one line per planned case.",
+  "type": "object",
+  "required": [
+    "attempt",
+    "case_id",
+    "exclusion",
+    "failure",
+    "output_sha256",
+    "pair_id",
+    "params_sha256",
+    "run_id",
+    "seed",
+    "shard",
+    "status",
+    "variable"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "case identifier: a letter or digit, then up to 63 letters, digits, '.', '_' or '-'"
+    },
+    "pair_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "description": "case identifier: a letter or digit, then up to 63 letters, digits, '.', '_' or '-'"
+        }
+      ]
+    },
+    "shard": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ]
+    },
+    "run_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "GitHub Actions run id"
+        }
+      ]
+    },
+    "attempt": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "censored",
+        "failed",
+        "missing"
+      ]
+    },
+    "seed": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer"
+        }
+      ]
+    },
+    "params_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "output_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "exclusion": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "failure": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "detail",
+            "exit_code",
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "variable": {
+      "type": "object",
+      "description": "timing and runner name; never enters a digest"
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "censored"
+          ]
+        },
+        "output_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "failure": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": "failed"
+        },
+        "output_sha256": {
+          "type": "null"
+        },
+        "failure": {
+          "type": "object"
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": "missing"
+        },
+        "output_sha256": {
+          "type": "null"
+        },
+        "failure": {
+          "type": "null"
+        }
+      }
+    }
+  ]
+}
