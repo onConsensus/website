@@ -348,10 +348,11 @@
     width: 14ch;
   }
 
-  // Tighter cells so all nine destinations (All articles, six desks,
-  // Library) and the toolbar share one row inside the 1280px container.
+  // Slightly tighter cells so all eight destinations and the toolbar fit
+  // inside the 1280px container. Previously the row was ~76px wider than the
+  // container and spilled into the right margin.
   .masthead__nav-link {
-    padding-inline: 0.5rem;
+    padding-inline: 0.6875rem;
   }
 }
 

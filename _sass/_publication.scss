@@ -156,9 +156,10 @@
   }
   .feed-archive__desk-list {
     display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none;
-    li { margin: 0; }
+    li { margin: 0; max-width: 100%; }
     a {
-      display: inline-flex; align-items: center; gap: .45rem; min-height: var(--tap);
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .45rem; min-height: var(--tap);
+      max-width: 100%; overflow-wrap: anywhere;
       padding: 0 .8rem; border: 1px solid var(--soft-rule); text-decoration: none; font-size: 1rem;
       &:hover, &:focus-visible { border-color: var(--ink); text-decoration: underline; }
     }
@@ -186,6 +187,10 @@
   .masthead--interior .masthead__dateline { justify-content: flex-end; }
   .form-box .form { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .form__group--full { grid-column: 1/-1; }
+}
+// All articles, six desks and Library share one row at 1280: tighter cells.
+@media screen and (min-width: 64em) {
+  .masthead__nav-link { padding-inline: .55rem; }
 }
 @media screen and (min-width: 60em) {
   .story-frame, .story-opening--illustrated, .paper-opening {
