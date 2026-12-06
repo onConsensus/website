@@ -37,3 +37,5 @@ An intentional change to a published result belongs in a reviewed PR that shows 
 GitHub Actions runs the suite on PRs and main pushes that change the experiments or runner. Once the workflow is on the default branch, **Actions → Scientific experiments → Run workflow** starts an on-demand run. Each successful run logs the result hashes and uploads the JSON and receipt for 14 days. The checked-in method and result remain addressable by commit after the artifact expires. An article should link the particular run, commit, method and result, identify synthetic or observed data, report denominators and explain the scope of its claim. A byte match establishes repeatability for that input and implementation. Independent validation of the model is a separate editorial question.
 
 [First four studies on GitHub Actions](https://github.com/onConsensus/website/actions/runs/47640405048) · [Archived run receipt](run-47640405048.json)
+
+[Five-study GitHub Actions run](https://github.com/onConsensus/website/actions/runs/47640964469) · [Archived five-study receipt](run-47640964469.json)
