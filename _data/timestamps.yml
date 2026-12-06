@@ -2,7 +2,7 @@
 against-the-protocol-as-literature:
   sha256: 3046d59038add54a732d66e8addc77c4339d7897e4df6fbbf7d01feb865c1b9f
   proof_sha256: 3046d59038add54a732d66e8addc77c4339d7897e4df6fbbf7d01feb865c1b9f
-  proof_file_sha256: af036407df13477fed87bc06a9c1961833f1cf0c47d722390293a3f4d1aa433c
+  proof_file_sha256: 7578f0d6c125b1999afcca010efcfa429be17222c7e62dc68aafb56b7452a2cd
   proof_hash_checked: true
   ots_path: "/timestamps/against-the-protocol-as-literature.ots"
   ots_present: true
@@ -22,7 +22,7 @@ changing-membership-without-losing-agreement:
 coordination-disclosure-window:
   sha256: c74efc607f28178871a632b7c93ead2031c21b7315f815958d83ccd643b21cd3
   proof_sha256: c74efc607f28178871a632b7c93ead2031c21b7315f815958d83ccd643b21cd3
-  proof_file_sha256: 43555cf0422a0d874a94c05de87187f5061ddd249f39de50f3e194024f181c15
+  proof_file_sha256: 2dad1731cb1afe726c3bc881630e227d0275fb59f2645bf5313fff85510647b4
   proof_hash_checked: true
   ots_path: "/timestamps/coordination-disclosure-window.ots"
   ots_present: true
@@ -42,7 +42,7 @@ data-availability-and-light-clients:
 folding-schemes-without-romance:
   sha256: f31a24e3243be67c74a249b9be652d13399112ea85d7326fe26737924f0da33b
   proof_sha256: f31a24e3243be67c74a249b9be652d13399112ea85d7326fe26737924f0da33b
-  proof_file_sha256: 167d7508dc7a0219186d10b77f01b1292bbaac2a2632719fab4367ab7a27d0c3
+  proof_file_sha256: d8cbe216915f10576098bc197a0e58f6f0207342af1904ac8f840927d2db43ed
   proof_hash_checked: true
   ots_path: "/timestamps/folding-schemes-without-romance.ots"
   ots_present: true
@@ -62,7 +62,7 @@ making-reads-correct-in-a-replicated-system:
 on-the-wire-april-twenty-ninth:
   sha256: 4d0d2e08e3e5e673abe51a8f41b71ee565e3a1982b751142b288b961ae0f8bf0
   proof_sha256: 4d0d2e08e3e5e673abe51a8f41b71ee565e3a1982b751142b288b961ae0f8bf0
-  proof_file_sha256: 7c6f07b85dee5b047b5f2fc30691b10e344de5949cbc65926aba5283a366eb0a
+  proof_file_sha256: 03b980f17609f9f2392e691f165c41d370656a04229bb540980ca1d2c2b7fca4
   proof_hash_checked: true
   ots_path: "/timestamps/on-the-wire-april-twenty-ninth.ots"
   ots_present: true
@@ -72,7 +72,7 @@ on-the-wire-april-twenty-ninth:
 postmortem-shadow-fork-of-march-third:
   sha256: 66cbb5a992a44b9842ada4dfa563c35b2072716a5a6fe57e47365cbbf99bf5cb
   proof_sha256: 66cbb5a992a44b9842ada4dfa563c35b2072716a5a6fe57e47365cbbf99bf5cb
-  proof_file_sha256: b685ecf6b94c44b72c2d3a977d1019668c103f2c4b5d8453a132f94439ec596d
+  proof_file_sha256: 15454c4f2c13a014ccd51aebc82fbff681e5f1921aabd55a4e5229622aab4664
   proof_hash_checked: true
   ots_path: "/timestamps/postmortem-shadow-fork-of-march-third.ots"
   ots_present: true
@@ -82,7 +82,7 @@ postmortem-shadow-fork-of-march-third:
 prover-markets-against-themselves:
   sha256: 812180b834623cac9b4a201694008c20382051965689694e398df2ec186703ac
   proof_sha256: 812180b834623cac9b4a201694008c20382051965689694e398df2ec186703ac
-  proof_file_sha256: c7904bc661ade7ddf77f9274fa4ec0f0cdf658c6cf47d93396fb104c674ff20b
+  proof_file_sha256: 794e129702e8ab8698c78ffb7b28b7a8c48592544ee93b7a690e584edd5b50c5
   proof_hash_checked: true
   ots_path: "/timestamps/prover-markets-against-themselves.ots"
   ots_present: true
@@ -92,7 +92,7 @@ prover-markets-against-themselves:
 quiet-violence-of-emergency-multisigs:
   sha256: d7fda849501a2cefb59b40ab42d420ad67a8763b1ed500eddfa6020bf855092b
   proof_sha256: d7fda849501a2cefb59b40ab42d420ad67a8763b1ed500eddfa6020bf855092b
-  proof_file_sha256: 1ec6a66216a19d3ca1a531da2cb6b1b59a42a03f63ffaf690e713f8042937716
+  proof_file_sha256: 27f74b34818a349dd547a322ea27b46740c9eb88bf22efdcfb2080c4dff19997
   proof_hash_checked: true
   ots_path: "/timestamps/quiet-violence-of-emergency-multisigs.ots"
   ots_present: true
