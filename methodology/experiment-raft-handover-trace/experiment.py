@@ -18,6 +18,24 @@ def majority(present, voters):
     return len(present & voters) > len(voters) // 2
 
 
+def case_id(row):
+    return f"{row['maintenance']}-{'retain-e' if row['retain_e'] else 'retire-both'}"
+
+
+def report(summary):
+    """Counts the article states, as lists of case IDs (or members) the checker counts itself."""
+    stored = {len(row["incoming_members_that_stored_exit"]) for row in summary}
+    if len(stored) != 1:
+        raise ValueError(f"incoming members storing the exit differ between cases: {sorted(stored)}")
+    return {
+        "maintenance_choices": sorted({row["maintenance"] for row in summary}),
+        "incoming_members_storing_exit_in_every_case": stored.pop(),
+        "retire_both_waiting": [case_id(r) for r in summary if not r["retain_e"] and not r["leader_committed_exit"]],
+        "retire_both_completed": [case_id(r) for r in summary if not r["retain_e"] and r["leader_committed_exit"]],
+        "retain_e_completed": [case_id(r) for r in summary if r["retain_e"] and r["leader_committed_exit"]],
+    }
+
+
 def group_identical_nodes(case):
     """Keep every member visible while recording equal checkpoint states once."""
     for frame in case["frames"]:
@@ -82,16 +100,24 @@ def observe():
                                                       for nodes in frames.values() for n in nodes))
         summary.append({"maintenance": c["maintenance"], "retain_e": c["retain_e"],
                         "outgoing_online": len(online & OLD), "incoming_online": len(online & INCOMING),
+                        "incoming_members_that_stored_exit": "".join(n["member"] for n in submitted
+                                                                     if n["member"] in online & INCOMING
+                                                                     and n["stored_index"] == 4),
                         "leader_committed_exit": leader["commit_index"] == 4,
                         "incoming_members_that_applied_exit": "".join(n["member"] for n in later
                                                                       if n["member"] in INCOMING and finalized(n))})
     checks.update({name: all(observations) for name, observations in controls.items()})
+    reported = report(summary)
+    # Recount from the serialized summary, the form a reader sees in result.json.
+    checks["reported_lists_match_case_list"] = reported == report(json.loads(json.dumps(summary))) and (
+        len(reported["retire_both_waiting"]) + len(reported["retire_both_completed"]) == len(reported["maintenance_choices"])
+        and set(reported["retain_e_completed"]) <= {case_id(r) for r in summary if r["retain_e"]})
     if not all(checks.values()):
         raise ValueError(checks)
     for case in [*cases, rejected]:
         group_identical_nodes(case)
     return {"engine": data["engine"], "ticks_per_observation_window": data["ticks_per_observation_window"],
-            "summary": summary, "checks": checks, "authorization_control": rejected, "cases": cases}
+            "summary": summary, "reported": reported, "checks": checks, "authorization_control": rejected, "cases": cases}
 
 
 if __name__ == "__main__":

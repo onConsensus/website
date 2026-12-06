@@ -6,7 +6,7 @@ slug: experiment-raft-handover-trace
 date: 2026-12-06 00:00:00 +0000
 section: development
 tags: [governance, cryptography, consensus, experiments]
-excerpt: "Four incoming validators stored the same membership entry in every trial. During three maintenance windows, all four still reported the preceding configuration as applied. One outgoing voter accounted for the difference."
+excerpt: "<span data-result='raft-handover-trace:stored-excerpt'>Four incoming validators</span> stored the same membership entry in every trial. During <span data-result='raft-handover-trace:waiting'>three maintenance windows</span>, <span data-result='raft-handover-trace:stored-all'>all four</span> still reported the preceding configuration as applied. One outgoing voter accounted for the difference."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
@@ -34,14 +34,15 @@ We scheduled maintenance for A, B, C, F and G in turn. Each time, D went offline
 | C | Index 3. None had applied the exit. | Index 4. A, B, F and G had applied it. |
 | F | Index 4. A, B, C and G had applied it. | Index 4. A, B, C and G had applied it. |
 | G | Index 4. A, B, C and F had applied it. | Index 4. A, B, C and F had applied it. |
+{: data-result-table="raft-handover-trace:outcomes"}
 
 In C's maintenance window, every online incoming member had already stored index 4 by the time the first exchange of messages finished. With both retiring validators offline, only A and B could acknowledge it for the outgoing five. Keeping E available supplied the third outgoing acknowledgement. That allowed the leader to advance its commit index, and A, B, F and G all applied the new configuration. C, still offline, continued to show index 3 in its local state. A query to a particular replica therefore needs to identify the observer along with its configuration.
 
-F's window explains why the same shutdown plan sometimes worked. With D, E and F offline, A, B and C could still contribute three acknowledgements to the outgoing roster. G supplied the fourth available incoming voter. Both policies completed. Across the five specified maintenance choices, retiring both outgoing machines completed the transition twice. Retaining E completed it five times. These counts describe the named cases. Turning them into an availability estimate would require evidence about how often the different outages occur together.
+F's window explains why the same shutdown plan sometimes worked. With D, E and F offline, A, B and C could still contribute three acknowledgements to the outgoing roster. G supplied the fourth available incoming voter. Both policies completed. Across the five specified maintenance choices, retiring both outgoing machines completed the transition in <span data-result="raft-handover-trace:retire">two of five maintenance choices</span>. Retaining E completed it in <span data-result="raft-handover-trace:retain">five of five maintenance choices</span>. These counts describe the named cases. Turning them into an availability estimate would require evidence about how often the different outages occur together.
 
 ## What happened when E returned
 
-For the three waiting cases, we brought E back with its state intact and allowed four further ticks. The maintenance member and D remained offline. The original index-4 entry then committed, and every online incoming member applied it. The client submitted the exit proposal once in each run. Restoring the missing voter let the existing proposal finish.
+For the <span data-result="raft-handover-trace:waiting-body">three waiting cases</span>, we brought E back with its state intact and allowed four further ticks. The maintenance member and D remained offline. The original index-4 entry then committed, and every online incoming member applied it. The client submitted the exit proposal once in each run. Restoring the missing voter let the existing proposal finish.
 
 For a membership controller, this gives a practical acceptance test. Supply a valid three-seat authorization, put C into maintenance and take D and E offline after index 3. The status view should record that the motion passed and four incoming replicas stored its exit entry. Alongside those observations it should display the leader's committed index of 3 and the outgoing voters in its applied configuration. When E returns, the same view should show commitment and local application at index 4. An alert based only on the number of incoming replicas that received the entry would miss the entire waiting interval.
 

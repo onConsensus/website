@@ -7,6 +7,7 @@
       "retain_e": false,
       "outgoing_online": 2,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "BCFG",
       "leader_committed_exit": false,
       "incoming_members_that_applied_exit": ""
     },
@@ -15,6 +16,7 @@
       "retain_e": true,
       "outgoing_online": 3,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "BCFG",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "BCFG"
     },
@@ -23,6 +25,7 @@
       "retain_e": false,
       "outgoing_online": 2,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ACFG",
       "leader_committed_exit": false,
       "incoming_members_that_applied_exit": ""
     },
@@ -31,6 +34,7 @@
       "retain_e": true,
       "outgoing_online": 3,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ACFG",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "ACFG"
     },
@@ -39,6 +43,7 @@
       "retain_e": false,
       "outgoing_online": 2,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABFG",
       "leader_committed_exit": false,
       "incoming_members_that_applied_exit": ""
     },
@@ -47,6 +52,7 @@
       "retain_e": true,
       "outgoing_online": 3,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABFG",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "ABFG"
     },
@@ -55,6 +61,7 @@
       "retain_e": false,
       "outgoing_online": 3,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCG",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "ABCG"
     },
@@ -63,6 +70,7 @@
       "retain_e": true,
       "outgoing_online": 4,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCG",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "ABCG"
     },
@@ -71,6 +79,7 @@
       "retain_e": false,
       "outgoing_online": 3,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCF",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "ABCF"
     },
@@ -79,10 +88,37 @@
       "retain_e": true,
       "outgoing_online": 4,
       "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCF",
       "leader_committed_exit": true,
       "incoming_members_that_applied_exit": "ABCF"
     }
   ],
+  "reported": {
+    "maintenance_choices": [
+      "A",
+      "B",
+      "C",
+      "F",
+      "G"
+    ],
+    "incoming_members_storing_exit_in_every_case": 4,
+    "retire_both_waiting": [
+      "A-retire-both",
+      "B-retire-both",
+      "C-retire-both"
+    ],
+    "retire_both_completed": [
+      "F-retire-both",
+      "G-retire-both"
+    ],
+    "retain_e_completed": [
+      "A-retain-e",
+      "B-retain-e",
+      "C-retain-e",
+      "F-retain-e",
+      "G-retain-e"
+    ]
+  },
   "checks": {
     "five_distinct_matched_pairs": true,
     "all_positive_cases_admitted_by_three_verified_seats": true,
@@ -91,7 +127,8 @@
     "four_incoming_members_store_the_exit_in_every_case": true,
     "leader_commit_and_online_incoming_application_match_two_roster_count": true,
     "returning_e_allows_exit_by_the_second_horizon": true,
-    "indices_remain_ordered": true
+    "indices_remain_ordered": true,
+    "reported_lists_match_case_list": true
   },
   "authorization_control": {
     "maintenance": "C",
