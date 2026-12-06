@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: consistent-cut
+permalink: "/glossary/consistent-cut/feed.json"
+axis_archive_url: "/glossary/consistent-cut/"
+---

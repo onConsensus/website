@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: anonymity-set
+permalink: "/glossary/anonymity-set/feed.atom"
+axis_archive_url: "/glossary/anonymity-set/"
+---

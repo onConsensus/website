@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: proof-of-work
+permalink: "/glossary/proof-of-work/feed.atom"
+axis_archive_url: "/glossary/proof-of-work/"
+---

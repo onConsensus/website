@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: distributed-snapshot
+permalink: "/glossary/distributed-snapshot/feed.xml"
+axis_archive_url: "/glossary/distributed-snapshot/"
+---

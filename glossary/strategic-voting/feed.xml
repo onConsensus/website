@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: strategic-voting
+permalink: "/glossary/strategic-voting/feed.xml"
+axis_archive_url: "/glossary/strategic-voting/"
+---

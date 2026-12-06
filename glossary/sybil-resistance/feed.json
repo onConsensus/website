@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: sybil-resistance
+permalink: "/glossary/sybil-resistance/feed.json"
+axis_archive_url: "/glossary/sybil-resistance/"
+---

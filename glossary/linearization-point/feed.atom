@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: linearization-point
+permalink: "/glossary/linearization-point/feed.atom"
+axis_archive_url: "/glossary/linearization-point/"
+---
