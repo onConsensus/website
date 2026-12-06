@@ -111,7 +111,9 @@ def interfaces():
 
 
 def isolation():
-    if os.environ.get(INSIDE) == '1' and interfaces() == ['lo']:
+    # Any namespace whose only interface is loopback has no network, whether
+    # this tool made it or a container runtime did (docker --network none).
+    if interfaces() == ['lo']:
         return 'netns'
     return 'env' if os.environ.get('GOPROXY', '').startswith('file://') else 'none'
 
@@ -131,6 +133,14 @@ def reexecute_in_netns(argv):
             pairs = [f'{key}={value}' for key, value in environment.items()]
             return subprocess.run(['sudo', '-n', 'unshare', '-n', 'setpriv', f'--reuid={os.getuid()}',
                                    f'--regid={os.getgid()}', '--init-groups', 'env', '-i', *pairs, *command]).returncode
+    return None
+
+
+def pinned_image(reference):
+    """The reference if it names the research image by digest, else None (a tag can move)."""
+    import re
+    if re.fullmatch(r'ghcr\.io/onconsensus/website-research@sha256:[0-9a-f]{64}', reference or ''):
+        return reference
     return None
 
 
@@ -247,7 +257,8 @@ def main(argv=None):
     try:
         if args.receipt_out:
             args.receipt_out = args.receipt_out.resolve()
-        if os.environ.get(INSIDE) != '1' and (args.netns == 'auto' or args.require_netns):
+        already_isolated = os.environ.get(INSIDE) == '1' or interfaces() == ['lo']
+        if not already_isolated and (args.netns == 'auto' or args.require_netns):
             code = reexecute_in_netns(argv)
             if code is not None:
                 return code

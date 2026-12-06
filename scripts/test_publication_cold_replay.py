@@ -79,7 +79,8 @@ class CommandTests(unittest.TestCase):
         return code, stderr.getvalue()
 
     def test_require_netns_refuses_when_no_namespace_can_be_made(self):
-        code, stderr = self.call('--require-netns', environment={cold_replay.SIMULATE_NO_NETNS: '1', cold_replay.INSIDE: ''})
+        with mock.patch.object(cold_replay, 'interfaces', return_value=['eth0', 'lo']):
+            code, stderr = self.call('--require-netns', environment={cold_replay.SIMULATE_NO_NETNS: '1', cold_replay.INSIDE: ''})
         self.assertEqual(2, code)
         self.assertIn('refusing to replay: --require-netns', stderr)
         self.assertNotIn('Traceback', stderr)
@@ -100,7 +101,32 @@ class CommandTests(unittest.TestCase):
             with mock.patch.object(cold_replay, 'interfaces', return_value=['eth0', 'lo']):
                 self.assertEqual('env', cold_replay.isolation())
         with mock.patch.dict(os.environ, {cold_replay.INSIDE: '', 'GOPROXY': ''}):
-            self.assertEqual('none', cold_replay.isolation())
+            with mock.patch.object(cold_replay, 'interfaces', return_value=['eth0', 'lo']):
+                self.assertEqual('none', cold_replay.isolation())
+            # A container started with --network none is a namespace with only loopback.
+            with mock.patch.object(cold_replay, 'interfaces', return_value=['lo']):
+                self.assertEqual('netns', cold_replay.isolation())
+
+
+class DevcontainerTests(unittest.TestCase):
+    """B4: the Codespace image is pinned by digest and the Go variables point at the staged modules."""
+
+    def config(self):
+        text = (ROOT / '.devcontainer/devcontainer.json').read_text()
+        return json.loads(text)
+
+    def test_image_is_referenced_by_digest(self):
+        image = self.config()['image']
+        self.assertRegex(image, r'^ghcr\.io/onconsensus/website-research@sha256:[0-9a-f]{64}$')
+        for tagged in ('ghcr.io/onconsensus/website-research:latest', 'ghcr.io/onconsensus/website-research'):
+            self.assertIsNone(cold_replay.pinned_image(tagged), tagged)
+        self.assertEqual(image, cold_replay.pinned_image(image))
+
+    def test_go_variables_use_the_staged_modules(self):
+        environment = self.config()['containerEnv']
+        self.assertEqual('file://${containerWorkspaceFolder}/_third_party/go-modules', environment['GOPROXY'])
+        self.assertEqual(('off', 'local', '-mod=readonly'),
+                         (environment['GOSUMDB'], environment['GOTOOLCHAIN'], environment['GOFLAGS']))
 
 
 if __name__ == '__main__':
