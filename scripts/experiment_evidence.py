@@ -138,7 +138,7 @@ def input_files(root, studies):
         for file in root.glob(pattern):
             if file.is_file() and "__pycache__" not in file.parts:
                 paths.add(file.relative_to(root).as_posix())
-    for name in ("_includes/methodology-appendix.html", "_includes/article-card.html", "_layouts/post.html", "_config.yml", "Gemfile.lock", "scripts/build_methodology.rb"):
+    for name in ("_includes/methodology-appendix.html", "_includes/article-card.html", "_layouts/post.html", "_config.yml", "Gemfile", "Gemfile.lock", "scripts/build_methodology.rb"):
         if (root / name).is_file():
             paths.add(name)
     if any((root / path).is_symlink() for path in paths):

@@ -5,10 +5,11 @@ import os
 from pathlib import Path
 import subprocess
 
-PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', '_includes/', '_layouts/', 'assets/', 'js/')
+PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', '_includes/', '_layouts/', '_data/', 'assets/', 'js/')
 FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scripts/run_council_pilot.py',
          'scripts/experiment_evidence.py', 'scripts/experiment_ci.py', 'scripts/archive_experiment_evidence.py',
-         'scripts/replay_experiment_evidence.py', 'scripts/test_experiment_evidence.py'}
+         'scripts/replay_experiment_evidence.py', 'scripts/test_experiment_evidence.py',
+         '_config.yml', 'Gemfile', 'Gemfile.lock', 'scripts/build_methodology.rb'}
 
 
 def relevant(paths):

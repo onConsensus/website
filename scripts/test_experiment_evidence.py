@@ -98,7 +98,7 @@ class StatusTests(unittest.TestCase):
         return values
 
     def test_article_only_and_figure_render_edits_are_relevant(self):
-        for path in ['_drafts/new-study.md', '_posts/2026-01-01-study.md', '_includes/methodology-appendix.html', 'methodology/experiment-council-handover/go.sum', 'scripts/run_council_pilot.py']:
+        for path in ['_drafts/new-study.md', '_posts/2026-01-01-study.md', '_includes/methodology-appendix.html', 'methodology/experiment-council-handover/go.sum', 'scripts/run_council_pilot.py', '_config.yml', '_data/methodology.yml', 'Gemfile', 'Gemfile.lock', 'scripts/build_methodology.rb']:
             self.assertTrue(ci.relevant([path]), path)
 
     def test_unrelated_edit_finishes_with_explicit_success(self):
