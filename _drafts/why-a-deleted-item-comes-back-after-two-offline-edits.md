@@ -10,7 +10,7 @@ excerpt: "Two people edit a packing list offline. Follow their version counters 
 license: CC-BY-SA-4.0
 ---
 
-> **Research draft for Guillaume Lauzier.** AI prepared this manuscript for a human-written edition and independent review under the publication’s [editorial standards](/standards/#ai).
+> **Research draft for Guillaume Lauzier.** AI prepared this manuscript for a human-written edition and independent review under the publication’s [editorial standards](https://onconsensus.com/standards/#ai).
 
 A field crew shares a packing list. Before a trip, Noor takes the tripod off the list because the venue will supply one. Across town, Eli adds a spare battery to a copy that still includes the tripod. Both devices save successfully. When the crew next opens the list, the tripod is back. Which save failed?
 
@@ -26,7 +26,7 @@ Suppose the list tracks writes by two devices, A and B, each with a persistent i
 | Noor removes the tripod on A | `(2,0)` | Cable |
 | Eli adds the battery on B | `(1,1)` | Battery, cable, tripod |
 
-To check whether a version includes another's history, compare corresponding counters. The first version precedes the second if every counter in the first is less than or equal to its counterpart and at least one is smaller. Both edited versions include the starting version. Comparing the edits with each other gives a different result. A's counter is higher in Noor's version, while B's is higher in Eli's. The histories are *concurrent*. Eli might have pressed Save an hour after Noor. The comparison tells us his edit was based on a copy that had never received hers. The [guide to Lamport’s happened-before relation](/papers/time-clocks-and-the-ordering-of-events/) works through that distinction using messages between processes.
+To check whether a version includes another's history, compare corresponding counters. The first version precedes the second if every counter in the first is less than or equal to its counterpart and at least one is smaller. Both edited versions include the starting version. Comparing the edits with each other gives a different result. A's counter is higher in Noor's version, while B's is higher in Eli's. The histories are *concurrent*. Eli might have pressed Save an hour after Noor. The comparison tells us his edit was based on a copy that had never received hers. The [guide to Lamport’s happened-before relation](https://onconsensus.com/papers/time-clocks-and-the-ordering-of-events/) works through that distinction using messages between processes.
 
 ## What goes back in the bag
 
