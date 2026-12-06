@@ -1,5 +1,6 @@
 """Regression tests for article claims, input closure, durable replay and CI status."""
 import copy
+from decimal import Decimal
 import hashlib
 import importlib.util
 import json
@@ -31,10 +32,14 @@ class ArticleTests(unittest.TestCase):
         self.article.write_text((ROOT / '_drafts' / (STUDY + '.md')).read_text())
         self.spec = self.root / 'methodology' / STUDY / 'claims.json'
         self.spec.write_text((ROOT / 'methodology' / STUDY / 'claims.json').read_text())
-        self.result = json.loads((ROOT / 'methodology' / STUDY / 'result.json').read_text())
+        (self.root / 'methodology' / 'schemas').mkdir()
+        shutil.copy(ROOT / 'methodology/schemas/claims.schema.json', self.root / 'methodology/schemas')
+        self.result = json.loads((ROOT / 'methodology' / STUDY / 'result.json').read_text(), parse_float=Decimal)
 
     def test_reference_values_units_and_denominators(self):
-        bindings = evidence.verify_article(self.root, STUDY, self.result)
+        coverage = evidence.verify_article(self.root, STUDY, self.result)
+        self.assertEqual(('bound', 'draft', ['retire', 'retain']), (coverage['status'], coverage['location'], coverage['primary']))
+        bindings = coverage['records']
         self.assertEqual(36, len(bindings))
         self.assertEqual('2 of 5 maintenance cases', bindings[0]['expected'])
         self.assertEqual(5, bindings[0]['denominator'])
@@ -75,9 +80,15 @@ class ArticleTests(unittest.TestCase):
 
     def test_published_article_is_checked_after_draft_moves(self):
         (self.root / '_posts').mkdir()
-        self.article.rename(self.root / '_posts' / ('2026-12-06-' + STUDY + '.md'))
-        bindings = evidence.verify_article(self.root, STUDY, self.result)
-        self.assertTrue(all(b['article'].startswith('_posts/') for b in bindings))
+        post = self.root / '_posts' / ('2026-12-06-' + STUDY + '.md')
+        self.article.rename(post)
+        with self.assertRaisesRegex(ValueError, "must not carry the 'Experimental research draft' notice"):
+            evidence.verify_article(self.root, STUDY, self.result)
+        post.write_text('\n'.join(line for line in post.read_text().splitlines()
+                                  if evidence.DRAFT_NOTICE not in line) + '\n')
+        coverage = evidence.verify_article(self.root, STUDY, self.result)
+        self.assertEqual('post', coverage['location'])
+        self.assertTrue(all(b['article'].startswith('_posts/') for b in coverage['records']))
 
     def test_manifest_covers_non_python_inputs_and_rendering(self):
         inputs = evidence.input_files(ROOT, (STUDY, 'experiment-wrapped-key-lengths', 'experiment-penguin-islands'))
@@ -89,6 +100,255 @@ class ArticleTests(unittest.TestCase):
             self.assertIn(path, inputs)
             self.assertEqual(evidence.digest(ROOT / path), inputs[path])
 
+
+
+class ClaimsContractTests(unittest.TestCase):
+    """Claim contract v2 (#124): mandatory, typed, status-bearing claim files."""
+    EXAMPLE = 'experiment-example'
+    BODY = """
+> **Experimental research draft.** Prepared with AI research and writing assistance.
+
+Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 maintenance cases</span>.
+
+| Case | Verdict |
+| --- | --- |
+| C | Pending |
+| F | Joint majority |
+{: data-result-table="ex:cases"}
+"""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+        self.result = {'cases': [{'id': 'C', 'won': False}, {'id': 'F', 'won': True}],
+                       'reported': {'ready': ['F', 'G'], 'pairs': 5, 'share': '2/5', 'delta': Decimal('-1.25'),
+                                    'big': 7135, 'trials': 10000}}
+        self.spec = {'schema_version': 2, 'study': self.EXAMPLE, 'article_slug': self.EXAMPLE, 'prefix': 'ex',
+                     'status': 'bound', 'primary': ['ready'],
+                     'claims': {'ready': {'type': 'ratio', 'field': 'reported.ready', 'denominator': 'reported.pairs',
+                                          'unit': 'maintenance cases', 'uses': {'title': 1, 'excerpt': 1, 'body': 1},
+                                          'domain': 'five specified maintenance cases'},
+                                'c': {'type': 'boolean', 'field': 'cases.0.won', 'uses': {},
+                                      'labels': {'true': 'Joint majority', 'false': 'Pending'}},
+                                'f': {'type': 'boolean', 'field': 'cases.1.won', 'uses': {},
+                                      'labels': {'true': 'Joint majority', 'false': 'Pending'}}},
+                     'tables': {'cases': {'header': ['Case', 'Verdict'], 'rows': [['C', {'claim': 'c'}], ['F', {'claim': 'f'}]]}},
+                     'context_numerals': {'title': [], 'subtitle': [{'text': 'seven', 'reason': 'model size'}], 'excerpt': []}}
+        self.front = {'title': 'Retiring Early Held in 2 of 5 maintenance cases',
+                      'subtitle': 'A seven-node model of a validator handover.',
+                      'excerpt': 'It held in <span data-result=\'ex:ready\'>2 of 5 maintenance cases</span>.'}
+        self.write()
+
+    def write(self, spec=None, front=None, body=None, study=None, place='_drafts/experiment-example.md', tags='experiments'):
+        study = study or self.EXAMPLE
+        spec = self.spec if spec is None else spec
+        (self.root / 'methodology' / study).mkdir(parents=True, exist_ok=True)
+        (self.root / 'methodology' / study / 'claims.json').write_text(json.dumps(spec, indent=2))
+        front = {**self.front, **(front or {})}
+        lines = ['---', *(f'{key}: {json.dumps(value, ensure_ascii=False)}' for key, value in front.items()),
+                 f'slug: {front.get("slug", study)}', f'tags: [{tags}]', '---']
+        (self.root / place).write_text('\n'.join(lines) + (self.BODY if body is None else body))
+
+    def check(self, study=None):
+        return evidence.verify_article(self.root, study or self.EXAMPLE, self.result)
+
+    def fails(self, pattern, study=None):
+        with self.assertRaisesRegex(ValueError, pattern):
+            self.check(study)
+
+    def changed(self, **claim):
+        spec = copy.deepcopy(self.spec)
+        spec['claims']['ready'].update(claim)
+        return spec
+
+    def test_bound_example_records_every_region_and_the_table(self):
+        coverage = self.check()
+        self.assertEqual(['title', 'excerpt', 'body'], [r['region'] for r in coverage['records']])
+        self.assertEqual({'cases': {'header': ['Case', 'Verdict'], 'rows': [['C', 'Pending'], ['F', 'Joint majority']]}},
+                         coverage['tables'])
+        self.assertEqual(2, coverage['records'][0]['value'])
+
+    def test_existing_records_render_as_archived(self):
+        archived = json.loads((ROOT / 'methodology/evidence/dbd28d5fc2c8191eeee63ac8b548a77ff1f99c85/receipt.json').read_text())
+        for entry in archived['results']:
+            result = json.loads((ROOT / 'methodology' / entry['study'] / 'result.json').read_text(), parse_float=Decimal)
+            records = evidence.verify_article(ROOT, entry['study'], result)['records']
+            self.assertEqual([(b['region'], b['claim'], b['expected']) for b in entry['verified_article_values']],
+                             [(b['region'], b['claim'], b['expected']) for b in records], entry['study'])
+
+    def test_missing_claim_file_fails(self):
+        (self.root / 'methodology' / self.EXAMPLE / 'claims.json').unlink()
+        self.fails('every registered study needs a claims.json')
+
+    def test_frozen_status_sets(self):
+        for status, pattern in (('legacy_unbound', 'legacy_unbound is only allowed'), ('partial', 'partial is only allowed')):
+            self.write(spec={**self.spec, 'status': status, 'primary': []})
+            self.fails(pattern)
+        legacy = 'experiment-apportionment'
+        stub = {'schema_version': 2, 'study': legacy, 'article_slug': legacy, 'prefix': 'apportionment',
+                'status': 'legacy_unbound', 'primary': [], 'claims': {}}
+        self.front['excerpt'] = 'A plain excerpt.'
+        self.write(spec=stub, study=legacy, place=f'_drafts/{legacy}.md', body='\nNo markers. 153 losses.\n')
+        coverage = self.check(legacy)
+        self.assertEqual(('legacy_unbound', []), (coverage['status'], coverage['records']))
+        self.write(spec={**stub, 'claims': {'x': self.spec['claims']['c']}}, study=legacy, place=f'_drafts/{legacy}.md', body='\n')
+        self.fails('a legacy_unbound stub has an empty claims object', legacy)
+        self.write(spec=stub, study=legacy, place=f'_drafts/{legacy}.md', body='\n<span data-result="apportionment:x">1</span>\n')
+        self.fails('a legacy_unbound article may not carry result markers', legacy)
+        (self.root / f'_drafts/{legacy}.md').rename(self.root / f'_posts/2026-12-06-{legacy}.md')
+        self.write(spec=stub, study=legacy, place=f'_posts/2026-12-06-{legacy}.md', body='\n')
+        self.fails('a published research article must be bound', legacy)
+
+    def test_slug_identity_and_single_location(self):
+        self.write(spec={**self.spec, 'article_slug': 'experiment-other'})
+        self.fails(r"\$\.article_slug must equal the study name")
+        self.write(front={'slug': 'experiment-renamed'})
+        self.fails('front-matter slug .experiment-renamed. differs from the file name')
+        self.write()
+        self.write(place='_posts/2026-12-06-experiment-example.md')
+        self.fails('expected one draft or published article, found 2')
+        (self.root / '_posts/2026-12-06-experiment-example.md').unlink()
+        (self.root / '_drafts/experiment-example.md').rename(self.root / '_drafts/renamed-study.md')
+        self.fails('expected one draft or published article, found 0')
+
+    def test_tag_and_published_draft_notice(self):
+        self.write(tags='governance')
+        self.fails('must carry the tag experiments')
+        self.write(place='_posts/2026-12-06-experiment-example.md')
+        (self.root / '_drafts/experiment-example.md').unlink()
+        self.fails("must not carry the 'Experimental research draft' notice")
+        self.write(place='_posts/2026-12-06-experiment-example.md', body=self.BODY.replace('Experimental research draft', 'Edited'))
+        self.assertEqual('post', self.check()['location'])
+
+    def test_research_article_scan(self):
+        (self.root / '_drafts/essay.md').write_text('---\ntitle: "An Essay with 3 Numbers"\ntags: [essays]\n---\nIn 2018, 42 people.\n')
+        (self.root / 'methodology/folding-schemes-without-romance').mkdir()
+        (self.root / 'methodology/folding-schemes-without-romance/notes.md').write_text('notes')
+        (self.root / '_posts/2026-04-01-folding-schemes-without-romance.md').write_text('---\ntitle: "Folding"\n---\nBody.\n')
+        self.assertEqual([], evidence.unregistered_research_articles(self.root, (self.EXAMPLE,)))
+        self.assertFalse(evidence.is_research_article(self.root, self.root / '_drafts/essay.md', (self.EXAMPLE,)))
+        (self.root / '_drafts/tagged.md').write_text('---\ntitle: "T"\ntags: [research, experiments]\n---\nBody.\n')
+        (self.root / '_posts/2026-12-01-marked.md').write_text('---\ntitle: "M"\n---\n<span data-result="x:y">1</span>\n')
+        (self.root / '_drafts/experiment-unlisted.md').write_text('---\ntitle: "U"\n---\nBody.\n')
+        problems = evidence.unregistered_research_articles(self.root, (self.EXAMPLE,))
+        self.assertEqual(3, len(problems), problems)
+        self.assertIn('_drafts/tagged.md: research article (tag experiments)', problems[1])
+        self.assertIn('data-result attribute', problems[2])
+
+    def test_changed_number_in_title_excerpt_or_table_fails(self):
+        self.write(front={'title': 'Retiring Early Held in 3 of 5 maintenance cases'})
+        self.fails(r'\[title\] field reported\.ready: expected 1 × .2 of 5 maintenance cases.; found it 0 time')
+        self.write(front={'excerpt': 'It held in <span data-result=\'ex:ready\'>3 of 5 maintenance cases</span>.'})
+        self.fails(r'\[excerpt\] field reported\.ready')
+        self.write(body=self.BODY.replace('| F | Joint majority |', '| F | Pending |'))
+        self.fails("table 'cases' differs from its binding")
+
+    def test_swapped_cells_and_rows_fail(self):
+        self.write(body=self.BODY.replace('| C | Pending |', '| Pending | C |'))
+        self.fails("table 'cases' differs")
+        self.write(body=self.BODY.replace('| C | Pending |\n| F | Joint majority |', '| F | Joint majority |\n| C | Pending |'))
+        self.fails("table 'cases' differs")
+
+    def test_unbound_numbers_in_headline_regions_fail(self):
+        for region, text, pattern in (
+                ('title', 'Retiring Early Held in 2 of 5 maintenance cases, Twice', r"\[title\]: unbound number\(s\) \['twice'\]"),
+                ('subtitle', 'A seven-node model with 3 racks.', r"\[subtitle\]: unbound number\(s\) \['3'\]"),
+                ('excerpt', 'In 2018 it held in <span data-result=\'ex:ready\'>2 of 5 maintenance cases</span>.', r"\[excerpt\]: unbound number\(s\) \['2018'\]"),
+                ('subtitle', 'A model of a validator handover.', r"context_numerals\.subtitle lists \['seven'\]")):
+            with self.subTest(region=region, text=text):
+                self.write(front={region: text})
+                self.fails(pattern)
+
+    def test_title_takes_no_markup(self):
+        self.write(front={'title': 'Held in <span data-result="ex:ready">2 of 5 maintenance cases</span>'})
+        self.fails('the title takes no markup')
+
+    def test_typed_rendering(self):
+        cases = [({'type': 'count', 'field': 'reported.big', 'unit': 'trials', 'display': {'grouping': True}}, '7,135 trials'),
+                 ({'type': 'ratio', 'field': 'reported.big', 'denominator': 'reported.trials', 'unit': 'trials',
+                   'display': {'grouping': True}}, '7,135 of 10,000 trials'),
+                 ({'type': 'percent', 'field': 'reported.big', 'denominator': 'reported.trials', 'unit': 'of trials',
+                   'rounding': {'mode': 'half_even', 'places': 1}}, '71.4% of trials'),
+                 ({'type': 'percent', 'field': 'reported.big', 'denominator': 'reported.trials', 'unit': 'of trials',
+                   'rounding': {'mode': 'exact', 'places': 2}}, '71.35% of trials'),
+                 ({'type': 'number', 'field': 'reported.share', 'unit': 'of the pairs', 'rounding': {'mode': 'exact', 'places': 1}}, '0.4 of the pairs'),
+                 ({'type': 'number', 'field': 'reported.delta', 'unit': 'units', 'rounding': {'mode': 'half_up', 'places': 1}}, '−1.3 units'),
+                 ({'type': 'number', 'field': 'reported.delta', 'unit': 'units', 'rounding': {'mode': 'down', 'places': 1}}, '−1.2 units'),
+                 ({'type': 'number', 'field': 'reported.big', 'unit': 'units', 'rounding': {'mode': 'exact', 'places': 0},
+                   'display': {'sign': 'always'}}, '+7135 units'),
+                 ({'type': 'count', 'field': 'reported.ready', 'unit': 'validators', 'display': {'style': 'words'}}, 'two validators'),
+                 ({'type': 'count', 'field': 'reported.big', 'unit': 'x', 'display': {'style': 'words', 'template': '{value}'}}, ValueError),
+                 ({'type': 'number', 'field': 'reported.delta', 'unit': 'units', 'rounding': {'mode': 'exact', 'places': 1}}, ValueError),
+                 ({'type': 'label', 'field': 'cases.0.id', 'labels': {'F': 'Fox'}}, ValueError),
+                 ({'type': 'label', 'field': 'cases.1.id', 'labels': {'F': 'Fox'}}, 'Fox'),
+                 ({'type': 'label', 'field': 'cases.1.id'}, 'F'),
+                 ({'type': 'boolean', 'field': 'cases.1.id', 'labels': {'true': 'y', 'false': 'n'}}, ValueError),
+                 ({'type': 'count', 'field': 'reported.share', 'unit': 'x'}, ValueError),
+                 ({'type': 'count', 'field': 'reported.big', 'unit': 'x', 'display': {'template': '{value} {total}'}}, ValueError)]
+        for claim, expected in cases:
+            with self.subTest(claim=claim):
+                if expected is ValueError:
+                    with self.assertRaises(ValueError):
+                        evidence.render_claim(claim, self.result)
+                else:
+                    self.assertEqual(expected, evidence.render_claim(claim, self.result)[0])
+        self.assertEqual(['seventy-one', 'twenty', 'zero'], [evidence.number_word(n) for n in (71, 20, 0)])
+        with self.assertRaisesRegex(ValueError, 'parse_float=decimal.Decimal'):
+            evidence.render_claim({'type': 'number', 'field': 'x', 'unit': 'u', 'rounding': {'mode': 'exact', 'places': 1}}, {'x': 1.5})
+
+    def test_wrong_rounding_places_fail(self):
+        spec = self.changed(type='percent', unit='of maintenance cases', rounding={'mode': 'exact', 'places': 1},
+                            display={'template': '{value}% {unit}'})
+        spec['claims']['ready']['uses'] = {'body': 1}
+        self.write(spec=spec, front={'title': 'Retiring Early', 'excerpt': 'No result here.'},
+                   body='\n<span data-result="ex:ready">40% of maintenance cases</span>\n')
+        self.fails(r"expected 1 × '40\.0% of maintenance cases'")
+
+    def test_primary_claim_must_show_unit_and_denominator(self):
+        self.write(spec=self.changed(display={'template': '{value} of {denominator}'}))
+        self.fails("primary claim 'ready': its displayed text must include the unit")
+        self.write(spec=self.changed(display={'template': '{value} {unit}'}))
+        self.fails("must include the denominator")
+        spec = copy.deepcopy(self.spec)
+        spec['primary'] = []
+        self.write(spec=spec)
+        self.fails(r'\$\.primary: fewer than 1 item')
+        del self.spec['claims']['ready']['domain']
+        self.write()
+        self.fails("primary claim 'ready' needs a domain")
+
+    def test_tables_must_be_bound_declared_or_marked(self):
+        self.write(body=self.BODY + '\n| Input | Value |\n| --- | --- |\n| racks | 3 |\n')
+        self.fails('every table in a bound article needs')
+        self.write(spec={**self.spec, 'context_tables': ['inputs']},
+                   body=self.BODY + '\n| Input | Value |\n| --- | --- |\n| racks | 3 |\n{: data-result-table="ex:inputs"}\n')
+        self.check()
+        self.write(body=self.BODY.split('| Case')[0])
+        self.fails("table 'cases' of methodology/experiment-example/claims.json is not marked")
+        self.write(body=self.BODY.replace('| C | Pending |', '| C \\| D | Pending |'))
+        self.fails('no escaped pipe')
+        self.write(body=self.BODY.replace('ex:cases', 'other:cases'))
+        self.fails("does not use the prefix 'ex'")
+
+    def test_figures_need_a_bound_data_table_or_illustration(self):
+        self.write(body=self.BODY + '\n<figure><img src="a.svg" alt=""></figure>\n')
+        self.fails('every figure in a bound article needs data-result-figure')
+        self.write(body=self.BODY + '\n<figure data-result-figure="illustration"><img src="a.svg" alt=""></figure>\n')
+        self.check()
+        self.write(spec={**self.spec, 'figures': {'wraps': {'data_table': 'cases'}}},
+                   body=self.BODY + '\n<figure data-result-figure="wraps"><img src="a.svg" alt=""></figure>\n')
+        self.check()
+        self.write(spec={**self.spec, 'figures': {'wraps': {'data_table': 'missing'}}})
+        self.fails("figure 'wraps' names data table 'missing', which is not a bound table")
+
+    def test_numeral_tokens(self):
+        self.assertEqual(['1,025th', '24', 'seven', '70.7%', '+2.5', '−1.5', 'Fifty-four', 'twice'],
+                         evidence.numeral_tokens('the 1,025th entry, 24-Byte, seven-node, 70.7%, +2.5 to −1.5; Fifty-four losses twice'))
+        self.assertEqual([], evidence.numeral_tokens('v3.6.0 someone often'))
 
 
 SCHEMAS = ROOT / 'methodology' / 'schemas'
