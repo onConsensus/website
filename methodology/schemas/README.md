@@ -13,8 +13,11 @@ them on one record at a time.
 | [`edition.schema.json`](edition.schema.json) | A research edition manifest | `methodology/editions/<study>/v<MAJOR>.<MINOR>/edition.json` |
 | [`case-ledger.schema.json`](case-ledger.schema.json) | One line of a case ledger (JSON Lines, one line per planned case) | Named by `edition.case_ledger.path` |
 
-[`examples/`](examples) holds one valid and at least two invalid instances
-per schema. The invalid ones show what is rejected.
+`examples/` holds one valid and at least two invalid instances per schema.
+The invalid ones show what is rejected. The valid ones are
+[claims](examples/claims.valid.json), [protocol](examples/protocol.valid.json),
+[edition](examples/edition.valid.json) and
+[case-ledger line](examples/case-ledger.valid.json).
 
 ## Validating
 
