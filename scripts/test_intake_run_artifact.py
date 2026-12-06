@@ -50,7 +50,7 @@ class Fixture:
         git(self.repo, 'add', '.')
         git(self.repo, 'commit', '-q', '-m', 'source')
         self.head = git(self.repo, 'rev-parse', 'HEAD')
-        self.package = self.root / 'package'
+        self.package = self.root / f'council-pilot-{RUN_ID}'
         self.members, self.summary, self.receipt = self.contents()
 
     def contents(self):
@@ -110,7 +110,7 @@ class Fixture:
         (prov / 'jobs.json').write_text(json.dumps({'jobs': [job]}))
         (prov / 'artifact.json').write_text(json.dumps({
             'id': ART_ID, 'name': f'council-pilot-{RUN_ID}-1', 'size_in_bytes': len(data), 'digest': f'sha256:{sha(data)}',
-            'created_at': 'c', 'expires_at': 'd', 'workflow_run': {'id': RUN_ID, 'head_sha': run['head_sha']}}))
+            'created_at': '2026-12-06T14:47:34Z', 'expires_at': '2026-12-20T14:47:32Z', 'workflow_run': {'id': RUN_ID, 'head_sha': run['head_sha']}}))
         values = {'PROFILE': 'explore', 'SEED_START': '1', 'SEEDS': '1', 'TICKS': '16'}
         values.update(log_inputs or {})
         log = ''.join(f'2026-12-06T14:47:22.0Z   {k}: {v}\n' for k, v in values.items())
@@ -128,7 +128,9 @@ class Fixture:
 
     def regeneration(self, summary_sha256=None):
         summary_bytes = json.dumps(self.summary).encode()
-        return {'command': 'run the pilot', 'source_commit': self.head, 'toolchain': intake.GO, 'where': 'a test',
+        return {'command': 'python3 scripts/run_council_pilot.py --profile explore --seed-start 1 --seeds 1 --ticks 16 '
+                           '--output-dir <temporary folder>',
+                'source_commit': self.head, 'toolchain': intake.GO + ' linux/amd64', 'where': 'a test',
                 'performed_at': '2026-12-06T22:53:17Z', 'summary_sha256': summary_sha256 or sha(summary_bytes),
                 'observation': 'regenerated'}
 
@@ -293,12 +295,16 @@ class IntakeTests(unittest.TestCase):
         self.assertFails(r"^E2: run head_sha 'HEAD' is not a full commit ID", self.f.record)
 
     def test_no_main_branch_fails(self):
-        git(self.f.repo, 'branch', '-m', 'main', 'trunk')
+        git(self.f.repo, 'branch', '-m', 'main', 'upstream/main')
         self.f.build()
         self.assertFails('no main branch', self.f.record)
-        self.assertTrue(intake.record(self.f.package, 'pending_review', None, None, [self.f.digest_entry()],
-                                      {'criterion': {'status': 'pass', 'observation': 'test'}, 'statement': 'test'},
-                                      'test', repo=self.f.repo, ref='trunk'))
+        rights = {'criterion': {'status': 'pass', 'observation': 'test'}, 'statement': 'test'}
+        self.assertFails('must name a main branch', lambda: intake.record(
+            self.f.package, 'pending_review', None, None, [self.f.digest_entry()], rights, 'test', repo=self.f.repo, ref='HEAD'))
+        self.assertFails('does not name a commit', lambda: intake.record(
+            self.f.package, 'pending_review', None, None, [self.f.digest_entry()], rights, 'test', repo=self.f.repo, ref='origin/main'))
+        self.assertTrue(intake.record(self.f.package, 'pending_review', None, None, [self.f.digest_entry()], rights,
+                                      'test', repo=self.f.repo, ref='upstream/main'))
 
     def test_input_digest_mismatch_fails(self):
         receipt = dict(self.f.receipt, inputs={'pilot.go': '0' * 64})
@@ -469,7 +475,7 @@ class IntakeTests(unittest.TestCase):
     def test_unknown_key_fails(self):
         self.valid()
         self.edit_record(lambda r: r.update(finding='yes'))
-        self.assertFails('unknown keys', self.f.verify)
+        self.assertFails(r"keys \['finding'\] that decision \"pending_review\" does not allow", self.f.verify)
 
     def test_boolean_schema_version_fails(self):
         self.valid()
@@ -578,7 +584,7 @@ class IntakeTests(unittest.TestCase):
         summary = copy.deepcopy(self.f.summary)
         del summary['cases'][0]['seed']
         self.f.build(self.f.zip_bytes(summary=summary))
-        self.assertFails('malformed package: KeyError', self.f.record)
+        self.assertFails('malformed input: KeyError', self.f.record)
 
     def test_command_line_reports_without_traceback(self):
         self.valid()
@@ -601,6 +607,9 @@ class IntakeTests(unittest.TestCase):
                 record.pop(key)
             for key, status in criteria_status.items():
                 record['criteria'][key]['status'] = status
+            if decision == 'expired_before_intake':
+                for key in ('bytes', 'sha256', 'digest_computed_by'):
+                    record['artifact'].pop(key)
         self.edit_record(change)
 
     def test_excluded_with_a_failed_criterion_verifies(self):
@@ -613,7 +622,7 @@ class IntakeTests(unittest.TestCase):
 
     def test_expired_cannot_record_e1(self):
         self.write_without_zip('expired_before_intake', {})
-        self.assertFails('cannot record E1', self.f.verify)
+        self.assertFails(r"has no bytes, so \['E1', 'E4', 'E5', 'E6'\] must be not_performed", self.f.verify)
 
     def test_expired_with_another_run_fails(self):
         self.write_without_zip('expired_before_intake', {k: 'not_performed' for k in intake.CRITERIA})
@@ -625,6 +634,161 @@ class IntakeTests(unittest.TestCase):
         self.valid()
         (self.f.package / 'provenance' / 'pilot-job.log').unlink()
         self.assertFails('provenance/pilot-job.log', self.f.verify)
+
+
+    def test_expired_with_bogus_provenance_fails(self):
+        self.write_without_zip('expired_before_intake', {k: 'not_performed' for k in intake.CRITERIA})
+        run_path = self.f.package / 'provenance' / 'run.json'
+        run_path.write_text(json.dumps(dict(json.loads(run_path.read_text()), head_sha='HEAD')))
+        self.edit_record(lambda r: r['run'].update(head_sha='HEAD'))
+        self.assertFails("head_sha 'HEAD' is not a full commit ID", self.f.verify)
+
+    def test_expired_carrying_zip_blocks_fails(self):
+        self.write_without_zip('expired_before_intake', {k: 'not_performed' for k in intake.CRITERIA})
+        self.edit_record(lambda r: r.update(inventory=[{'name': 'x', 'bytes': 1, 'sha256': 'f' * 64}]))
+        self.assertFails(r"keys \['inventory'\] that decision", self.f.verify)
+
+    def test_excluded_cannot_record_e7_pass(self):
+        self.write_without_zip('excluded', {'E6': 'fail', 'E7': 'pass'})
+        self.assertFails('E7 cannot be recorded as pass', self.f.verify)
+
+    def test_excluded_with_wrong_digest_fails(self):
+        self.write_without_zip('excluded', {'E6': 'fail'})
+        self.edit_record(lambda r: r['artifact']['digest_computed_by'][0].update(sha256='0' * 64))
+        self.assertFails("digest recorded by 'operator' differs", self.f.verify)
+
+    # ---------------------------------------------------------------- second review round
+
+    def test_package_folder_named_after_another_run_fails(self):
+        self.valid()
+        moved = self.f.package.with_name('council-pilot-1')
+        self.f.package.rename(moved)
+        self.f.package = moved
+        self.assertFails("folder is named 'council-pilot-1', not council-pilot-900001", self.f.verify)
+
+    def test_artifact_named_after_another_run_fails(self):
+        self.f.build()
+        path = self.f.package / 'provenance' / 'artifact.json'
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), name='council-pilot-1-1')))
+        self.assertFails("E2: the artifact is named 'council-pilot-1-1'", self.f.record)
+
+    def test_superseded_by_own_run_fails(self):
+        self.f.build()
+        self.assertFails('superseded by its own run',
+                         lambda: self.f.record(superseded_by={'run_id': RUN_ID, 'reason': 'self'}))
+        self.assertFalse((self.f.package / 'intake.json').exists())
+
+    def test_corrections_are_accepted_and_checked(self):
+        self.valid()
+        self.edit_record(lambda r: r.update(corrections=[{'date': '2026-12-11', 'change': 'second editor reviewed'}]))
+        self.f.verify()
+        self.edit_record(lambda r: r.update(corrections=[{'date': 'soon', 'change': 'x'}]))
+        self.assertFails('corrections must be a list', self.f.verify)
+
+    def test_e7_not_performed_may_say_why(self):
+        self.valid()
+        self.edit_record(lambda r: r['criteria']['E7'].update(observation='not performed: Go 1.27.4 was unavailable'))
+        self.f.verify()
+
+    def test_regeneration_with_other_parameters_fails(self):
+        self.f.build()
+        regeneration = self.f.regeneration()
+        regeneration['command'] = regeneration['command'].replace('--seeds 1', '--seeds 40')
+        self.assertFails('regeneration command parameters differ', lambda: self.f.record(regeneration=regeneration))
+
+    def test_regeneration_with_other_go_fails(self):
+        self.f.build()
+        regeneration = dict(self.f.regeneration(), toolchain='go1.19 darwin/arm64')
+        self.assertFails('toolchain must start with go1.27.4', lambda: self.f.record(regeneration=regeneration))
+
+    def test_impossible_or_early_times_fail(self):
+        self.f.build()
+        self.assertFails('not a valid UTC time',
+                         lambda: self.f.record(digests=[dict(self.f.digest_entry(), computed_at='1999-13-45T25:61:61Z')]))
+        self.assertFails('dated before the artifact existed',
+                         lambda: self.f.record(digests=[dict(self.f.digest_entry(), computed_at='2026-01-01T00:00:00Z')]))
+        self.assertFails('performed_at is before the run',
+                         lambda: self.f.record(regeneration=dict(self.f.regeneration(), performed_at='2000-01-01T00:00:00Z')))
+
+    def test_role_differing_only_in_case_or_space_is_the_same_role(self):
+        self.valid()
+        copy_ = dict(self.f.digest_entry(), role='Operator ')
+        self.edit_record(lambda r: (r.update(decision='retained'), r['artifact']['digest_computed_by'].append(copy_)))
+        self.assertFails('same role twice', self.f.verify)
+
+    def test_annotated_tag_is_not_a_commit(self):
+        git(self.f.repo, 'tag', '-a', 'v1', '-m', 'tag')
+        tag = git(self.f.repo, 'rev-parse', 'v1')
+        self.build_at(tag)
+        self.assertFails(r'E3: [0-9a-f]{40} is a tag, not a commit', self.f.record)
+
+    def test_not_a_git_repository_fails(self):
+        self.valid()
+        self.assertFails('is not a git repository', lambda: intake.verify(self.f.package, repo=self.f.root))
+
+    def deep(self, depth=200000):
+        return '[' * depth + ']' * depth
+
+    def test_deeply_nested_json_fails_cleanly(self):
+        for target in ('intake.json', 'provenance/run.json'):
+            with self.subTest(target=target):
+                if (self.f.package / 'intake.json').exists():
+                    (self.f.package / 'intake.json').unlink()
+                self.valid()
+                (self.f.package / target).write_text(self.deep())
+                self.assertFails('nested too deeply', self.f.verify)
+
+    def test_deeply_nested_summary_fails_cleanly(self):
+        members = dict(self.f.members, **{'summary.json': self.deep().encode(), 'receipt.json': b'{}'})
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+        self.f.build(buffer.getvalue())
+        self.assertFails('nested too deeply', self.f.record)
+
+    def test_corrupt_deflate_member_fails_cleanly(self):
+        data = bytearray(self.f.zip_bytes())
+        start = data.find(b'PK\x03\x04')
+        name_length, extra_length = int.from_bytes(data[start + 26:start + 28], 'little'), int.from_bytes(data[start + 28:start + 30], 'little')
+        body = start + 30 + name_length + extra_length
+        data[body:body + 16] = b'\xff' * 16
+        self.f.build(bytes(data))
+        self.assertFails("cannot read member|E1", self.f.record)
+        self.assertFails("cannot read member", lambda: intake.read_zip(bytes(data)))
+
+    def test_lzma_member_is_refused(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_LZMA) as archive:
+            archive.writestr('x.json', b'{}')
+        self.assertFails('compression method 14', lambda: intake.read_zip(buffer.getvalue()))
+
+    def test_huge_seed_count_fails_cleanly(self):
+        summary = dict(self.f.summary, seeds=999999999)
+        receipt = dict(self.f.receipt, seeds=999999999)
+        self.f.build(self.f.zip_bytes(summary=summary, receipt=receipt), log_inputs={'SEEDS': '999999999'})
+        self.assertFails('999999999 seeds cannot fit', self.f.record)
+
+    def test_symlinked_files_are_refused(self):
+        self.valid()
+        zip_path = self.f.package / 'artifact.zip'
+        target = self.f.root / 'elsewhere.zip'
+        zip_path.rename(target)
+        zip_path.symlink_to(target)
+        self.assertFails('symbolic link', self.f.verify)
+
+    def test_difference_pointer_is_short(self):
+        self.valid()
+        self.edit_record(lambda r: r['cases'][3].update(complete=1))
+        with self.assertRaises(intake.IntakeError) as caught:
+            self.f.verify()
+        self.assertIn('cases[3].complete is 1; the package gives true', str(caught.exception))
+        self.assertLess(len(str(caught.exception)), 400)
+
+    def test_record_rejects_malformed_context(self):
+        self.f.build()
+        self.assertFails('context rights must hold', lambda: intake.record(
+            self.f.package, 'pending_review', None, None, [self.f.digest_entry()], 'rights', 'test', repo=self.f.repo))
 
 
 if __name__ == '__main__':
