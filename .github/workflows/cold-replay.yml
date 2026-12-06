@@ -98,7 +98,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/replay"
           export GOMODCACHE="$RUNNER_TEMP/acceptance/gomodcache" GOCACHE="$RUNNER_TEMP/acceptance/gocache"
           mkdir -p "$GOMODCACHE" "$GOCACHE"
-          test -z "$(ls -A "$GOMODCACHE" "$GOCACHE")"
+          # Both caches must start empty (ls -A on two directories prints headers).
+          [ -z "$(find "$GOMODCACHE" "$GOCACHE" -mindepth 1 -print -quit)" ]
           python3 scripts/cold_replay.py "$PACKAGE" --study experiment-raft-prevote --offline \
             --netns auto --require-netns --receipt-out "$RUNNER_TEMP/replay/acceptance.json"
       - name: Replay the full package and pilot with the network off
@@ -108,7 +109,8 @@ jobs:
           set -euo pipefail
           export GOMODCACHE="$RUNNER_TEMP/full/gomodcache" GOCACHE="$RUNNER_TEMP/full/gocache"
           mkdir -p "$GOMODCACHE" "$GOCACHE"
-          test -z "$(ls -A "$GOMODCACHE" "$GOCACHE")"
+          # Both caches must start empty (ls -A on two directories prints headers).
+          [ -z "$(find "$GOMODCACHE" "$GOCACHE" -mindepth 1 -print -quit)" ]
           python3 scripts/cold_replay.py "$PACKAGE" --offline \
             --netns auto --require-netns --receipt-out "$RUNNER_TEMP/replay/full.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
