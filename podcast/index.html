@@ -14,66 +14,46 @@ sitemap: true
   synthetic unless an episode says otherwise.
 </p>
 
+{%- if _narrated == 0 -%}
+  {%- comment -%}
+    Empty state (design handoff, Channels board "#pod-h"): say plainly that
+    nothing is published yet, and let readers subscribe now without implying
+    there is anything to hear. Per-desk feeds stay hidden until they exist.
+  {%- endcomment -%}
+  <section class="podcast-empty" aria-labelledby="podcast-empty-title">
+    <p class="podcast-empty__status">Status · no episodes yet</p>
+    <h2 class="podcast-empty__title" id="podcast-empty-title">No episodes yet. The feed opens with the first narrated article.</h2>
+    <p>
+      You can subscribe now; your podcast app will show nothing until the
+      first episode.
+    </p>
+    <p class="podcast-empty__actions">
+      <a class="podcast-empty__feed" href="{{ '/podcast.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Podcast feed · empty for now</a>
+      <a class="podcast-empty__alt" href="{{ '/follow/' | relative_url }}">Follow the text instead</a>
+    </p>
+  </section>
+  <p class="podcast-empty__note">Per-desk podcast feeds stay hidden until a desk has an episode.</p>
+{%- else -%}
 <h2>Everything</h2>
 <ul class="podcast-feeds">
   <li>
-    {%- if _narrated > 0 -%}
-      <a href="{{ '/podcast.xml' | relative_url }}" type="application/rss+xml" rel="alternate">All episodes</a>
-      &mdash; {{ _narrated }} episode{% if _narrated != 1 %}s{% endif %} from every desk.
-    {%- else -%}
-      <span class="podcast-feeds__unavailable">No episodes yet.</span> The feed opens with the first narrated article.
-    {%- endif -%}
+    <a href="{{ '/podcast.xml' | relative_url }}" type="application/rss+xml" rel="alternate">All episodes</a>
+    &mdash; {{ _narrated }} episode{% if _narrated != 1 %}s{% endif %} from every desk.
   </li>
 </ul>
 
 <h2>By desk</h2>
 <ul class="podcast-feeds">
+  {%- for section in site.data.sections -%}
     {%- assign _n = 0 -%}
-    {%- for p in visible_posts -%}{%- if p.section == "governance" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
+    {%- for p in visible_posts -%}{%- if p.section == section.slug -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
     <li>
-      <strong>Governance.</strong> DAOs, slashing, voting, and the politics of protocols.
-      {%- if _n > 0 %} <a href="{{ '/podcast/governance.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Governance feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
+      <strong>{{ section.title }}.</strong> {{ section.blurb }}
+      {%- if _n > 0 %} <a href="{{ '/podcast/' | append: section.slug | append: '.xml' | relative_url }}" type="application/rss+xml" rel="alternate">{{ section.title }} feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
       {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
       {%- endif %}
     </li>
-    {%- assign _n = 0 -%}
-    {%- for p in visible_posts -%}{%- if p.section == "research" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
-    <li>
-      <strong>Research.</strong> Original analysis and notes from the academic edge.
-      {%- if _n > 0 %} <a href="{{ '/podcast/research.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Research feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
-      {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
-      {%- endif %}
-    </li>
-    {%- assign _n = 0 -%}
-    {%- for p in visible_posts -%}{%- if p.section == "development" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
-    <li>
-      <strong>Development.</strong> Implementation reports, post-mortems, and notes from node operators.
-      {%- if _n > 0 %} <a href="{{ '/podcast/development.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Development feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
-      {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
-      {%- endif %}
-    </li>
-    {%- assign _n = 0 -%}
-    {%- for p in visible_posts -%}{%- if p.section == "cryptography" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
-    <li>
-      <strong>Cryptography.</strong> Primitives, proofs, and the math underneath the chains.
-      {%- if _n > 0 %} <a href="{{ '/podcast/cryptography.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Cryptography feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
-      {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
-      {%- endif %}
-    </li>
-    {%- assign _n = 0 -%}
-    {%- for p in visible_posts -%}{%- if p.section == "culture" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
-    <li>
-      <strong>Culture.</strong> The people, the prose, and the politics of decentralization.
-      {%- if _n > 0 %} <a href="{{ '/podcast/culture.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Culture feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
-      {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
-      {%- endif %}
-    </li>
-    {%- assign _n = 0 -%}
-    {%- for p in visible_posts -%}{%- if p.section == "dispatches" -%}{%- if site.data.audio[p.slug] or p.audio_override -%}{%- assign _n = _n | plus: 1 -%}{%- endif -%}{%- endif -%}{%- endfor -%}
-    <li>
-      <strong>Dispatches.</strong> Short-form link-blog. On the wire.
-      {%- if _n > 0 %} <a href="{{ '/podcast/dispatches.xml' | relative_url }}" type="application/rss+xml" rel="alternate">Dispatches feed</a> &mdash; {{ _n }} episode{% if _n != 1 %}s{% endif %}.
-      {%- else %} <span class="podcast-feeds__unavailable">No episodes yet.</span>
-      {%- endif %}
-    </li>
-  </ul>
+  {%- endfor -%}
+</ul>
+{%- endif -%}
+

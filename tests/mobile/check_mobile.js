@@ -97,6 +97,8 @@ const ROUTES = [
   '/lists/consensus-in-operation/',
   '/sections/research/',
   '/search/?q=consensus',
+  '/follow/',
+  '/podcast/',
 ];
 const WIDTHS = [320, 375, 390, 430, 768, 1024, 1152, 1440];
 
@@ -632,6 +634,91 @@ if (require.main === module) (async () => {
       const redirect=await (await page.request.get(BASE+'/submit/')).text();
       check(redirect.includes('/contribute/'),'submit redirects to contribution path');
     }
+    await page.close();
+  }
+  // Deferred design items: reading-list read marks, grouped search,
+  // the article Contents bar, equation line breaks, /follow/ and podcast.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    const list = '/lists/rollup-centric-ethereum-from-first-principles/';
+    await page.goto(BASE + list, { waitUntil: 'networkidle' });
+    await page.evaluate(() => localStorage.removeItem('oc-read'));
+    await page.reload({ waitUntil: 'networkidle' });
+    const marks = page.locator('[data-entry-mark]');
+    check(await marks.count() > 0 && await marks.first().isVisible(), 'list: read-mark switches shown with JS');
+    check(await page.locator('[data-next-kicker]').textContent() === 'Start here', 'list: Next up starts at entry 01');
+    await marks.first().click();
+    check(await marks.first().getAttribute('aria-pressed') === 'true', 'list: mark is a pressed toggle');
+    check(/^1 of \d+ published entr/.test(await page.locator('[data-list-progress]').textContent()), 'list: progress counts the mark');
+    const nextHref = await page.locator('[data-next-link]').getAttribute('href');
+    const second = await page.locator('[data-entry]').nth(1).getAttribute('data-url');
+    check(nextHref === second, `list: Next up moves to the first unread entry (${nextHref})`);
+    await page.reload({ waitUntil: 'networkidle' });
+    check(await marks.first().getAttribute('aria-pressed') === 'true', 'list: marks persist in this browser');
+    await marks.first().click();
+    check(await page.evaluate(() => localStorage.getItem('oc-read')) === null, 'list: unmarking everything clears storage');
+    const heldTitles = await page.evaluate(() => document.querySelector('[data-reading-list]').textContent);
+    check(!/Coordinated Disclosure Window/i.test(heldTitles), 'list: held entry stays unnamed');
+
+    await page.goto(BASE + '/search/?q=raft', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.search__group');
+    const groups = await page.$$eval('.search__group-title', (els) => els.map((e) => e.textContent));
+    check(/^Best matches/.test(groups[0] || ''), `search: best matches first (${groups[0]})`);
+    check(groups.some((g) => /^Also discusses/.test(g)), 'search: a mentions group');
+    check(await page.$$eval('.search__hit-snippet mark', (els) => els.every((m) => m.textContent.toLowerCase() === 'raft')), 'search: snippets mark whole-word matches');
+    const more = page.locator('[data-search-more]');
+    if (await more.count()) {
+      check(await more.getAttribute('aria-expanded') === 'false' && await page.locator('#search-more').isHidden(), 'search: further matches start collapsed');
+      await more.click();
+      check(await more.getAttribute('aria-expanded') === 'true' && await page.locator('#search-more').isVisible(), 'search: further matches expand');
+    }
+
+    await page.goto(BASE + '/feed/what-a-quorum-certificate-proves', { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await page.waitForTimeout(200);
+    const bar = await page.evaluate(() => {
+      const n = document.querySelector('.article-contents.is-bar');
+      const bar = document.querySelector('.masthead').getBoundingClientRect();
+      return n && { top: Math.round(n.getBoundingClientRect().top), under: Math.round(bar.bottom), current: n.querySelector('.article-contents__current').textContent };
+    });
+    check(bar && Math.abs(bar.top - bar.under) <= 1 && bar.current.length > 0, `article: Contents bar sticks under the phone bar and names the section (${JSON.stringify(bar)})`);
+    await page.click('.article-contents summary');
+    const target = page.locator('.article-contents__list a').nth(2);
+    const id = decodeURIComponent((await target.getAttribute('href')).slice(1));
+    await target.click();
+    await page.waitForTimeout(400);
+    const landed = await page.evaluate((id) => {
+      const h = document.getElementById(id);
+      return { top: Math.round(h.getBoundingClientRect().top), below: Math.round(document.querySelector('.article-contents').getBoundingClientRect().bottom), focused: document.activeElement === h };
+    }, id);
+    check(landed.focused && landed.top >= landed.below && landed.top <= landed.below + 48, `article: a Contents jump lands below the bars with focus (${JSON.stringify(landed)})`);
+    await page.click('.article-contents summary');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    check(await page.evaluate(() => !document.querySelector('.article-contents details').open &&
+      document.activeElement === document.querySelector('.article-contents summary')), 'article: Escape closes Contents and returns focus');
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 320, height: 700 } });
+    await page.goto(BASE + '/feed/what-a-quorum-certificate-proves', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    const eq = await page.evaluate(() => [...document.querySelectorAll('.article__body .katex-display')].map((e) => ({ broken: e.classList.contains('is-broken'), fits: e.scrollWidth <= e.clientWidth + 1, mathml: !!e.querySelector('math') })));
+    check(eq.length > 0 && eq.every((e) => e.fits && e.mathml), `equations wrap at 320px and keep MathML (${JSON.stringify(eq)})`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => !document.querySelector('.katex-display.is-broken')), 'equations return to one line when there is room');
+
+    await page.goto(BASE + '/follow/', { waitUntil: 'networkidle' });
+    const feeds = await page.$$eval('[data-copy]', (els) => els.map((b) => b.getAttribute('data-copy')));
+    check(feeds.length >= 2 && feeds.every((u) => /\/feed\.(xml|json)$/.test(u)), `follow: copy buttons for the site-wide feeds (${feeds})`);
+    for (const path of ['/feed.xml', '/feed.json', '/atom.xml']) {
+      check((await page.request.get(BASE + path)).ok(), 'follow: ' + path + ' exists');
+    }
+    await page.goto(BASE + '/podcast/', { waitUntil: 'networkidle' });
+    const pod = await page.evaluate(() => ({ empty: !!document.querySelector('.podcast-empty'), feeds: document.querySelectorAll('.podcast-feeds a').length }));
+    check(pod.empty ? pod.feeds === 0 : pod.feeds > 0, `podcast: empty state or real feeds, never both (${JSON.stringify(pod)})`);
+    check((await page.request.get(BASE + '/podcast.xml')).ok(), 'podcast: the subscribe-now feed exists');
     await page.close();
   }
   {

@@ -200,7 +200,42 @@
     }
   }
 
-  function hitHtml(doc, query) {
+  // The query as a whole word or phrase, case-insensitive: "raft" matches
+  // "Raft" but not "draft". Letters and digits on either side end a match.
+  function wordPattern(query) {
+    var esc = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp('(^|[^0-9A-Za-z\u00C0-\u024F])(' + esc + ')(?![0-9A-Za-z\u00C0-\u024F])', 'gi');
+  }
+
+  function mentions(text, query) {
+    if (!query || !text) return 0;
+    var m = String(text).match(wordPattern(query));
+    return m ? m.length : 0;
+  }
+
+  // Occurrences in a record's readable text (body, summary, section titles).
+  function mentionCount(doc, query) {
+    return mentions([doc.excerpt, doc.body,
+                     (doc.sections || []).map(function (section) { return section.title; }).join(' ')].join(' '), query);
+  }
+
+  // A short passage around the first mention in the body, with the match
+  // marked. Built from escaped pieces, so record text never becomes markup.
+  function snippetHtml(doc, query) {
+    var body = String(doc.body || '');
+    var m = wordPattern(query).exec(body);
+    if (!m) return '';
+    var at = m.index + m[1].length;
+    var from = Math.max(0, at - 80), to = Math.min(body.length, at + query.length + 120);
+    var pre = body.slice(from, at), hit = body.slice(at, at + query.length), post = body.slice(at + query.length, to);
+    if (from > 0) pre = '…' + pre.replace(/^\S*\s/, '');
+    if (to < body.length) post = post.replace(/\s\S*$/, '') + '…';
+    return escapeHtml(pre) + '<mark>' + escapeHtml(hit) + '</mark>' + escapeHtml(post);
+  }
+
+  function hitHtml(doc, query, opts) {
+    opts = opts || {};
+    var heading = opts.level || 'h2';
     var tagsHtml = '';
     if (doc.tags && doc.tags.length) {
       tagsHtml = '<ul class="search__hit-tags">';
@@ -232,13 +267,78 @@
               (doc.date_long ? '<span>' + escapeHtml(doc.date_long) + '</span>' : '') +
               (byline ? '<span class="search__hit-author">' + escapeHtml(byline) + '</span>' : '') +
             '</p>' +
-            '<h2 class="search__hit-title">' + escapeHtml(doc.title) + '</h2>' +
-            (doc.excerpt ? '<p class="search__hit-excerpt">' + escapeHtml(doc.excerpt) + '</p>' : '') +
+            '<' + heading + ' class="search__hit-title">' + escapeHtml(doc.title) + '</' + heading + '>' +
+            (opts.snippet ? '<p class="search__hit-excerpt search__hit-snippet">' + opts.snippet + '</p>' :
+             doc.excerpt ? '<p class="search__hit-excerpt">' + escapeHtml(doc.excerpt) + '</p>' : '') +
+            (opts.mentions > 1 ? '<p class="search__hit-mentions">' + opts.mentions + ' mentions</p>' : '') +
             tagsHtml +
           '</div>' +
           (doc.thumbnail ? '<img class="search__hit-thumb" src="' + escapeHtml(doc.thumbnail) + '" alt="" loading="lazy" decoding="async" width="96" height="72">' : '') +
         '</a>' + sectionLink +
       '</li>';
+  }
+
+  function compactHtml(doc) {
+    var kind = doc.type === 'paper' ? 'Annotated paper' :
+               doc.type === 'glossary' ? 'Glossary term' : doc.section;
+    return '<li class="search__hit search__hit--compact">' +
+        '<a class="search__hit-link" href="' + escapeHtml(doc.url) + '">' + escapeHtml(doc.title) + '</a>' +
+        (kind ? ' <span class="search__hit-section">' + escapeHtml(kind) + '</span>' : '') +
+      '</li>';
+  }
+
+  // Design handoff (Search board): with a query, results come in three
+  // groups. Best matches name the query in the title, label, aliases or
+  // tags; "Also discusses" holds records whose text mentions it more than
+  // once, shown with a marked passage; the rest (a single passing mention,
+  // or a related term Lunr matched by stem or prefix) wait behind one
+  // disclosure. When nothing names or discusses the query, every hit is
+  // shown in one plain list rather than hidden.
+  function groupHits(shown, query) {
+    var groups = { best: [], mentions: [], more: [] };
+    for (var i = 0; i < shown.length; i++) {
+      var doc = shown[i];
+      var names = [doc.title, doc.label].concat(doc.aliases || [], doc.tags || []);
+      var named = names.some(function (name) { return mentions(name, query) > 0; });
+      var count = mentionCount(doc, query);
+      if (named) groups.best.push({ doc: doc, count: count });
+      else if (count > 1) groups.mentions.push({ doc: doc, count: count });
+      else groups.more.push({ doc: doc, count: count });
+    }
+    return groups;
+  }
+
+  function groupedHtml(shown, query) {
+    var g = groupHits(shown, query);
+    if (!g.best.length && !g.mentions.length) return null;
+    var html = '';
+    if (g.best.length) {
+      html += '<section class="search__group" aria-labelledby="search-group-best">' +
+        '<h2 class="search__group-title" id="search-group-best">Best matches <span class="search__group-note">· title, label or tag</span></h2>' +
+        '<ol class="search__results-list">';
+      g.best.forEach(function (r) { html += hitHtml(r.doc, query, { level: 'h3', mentions: r.count }); });
+      html += '</ol></section>';
+    }
+    if (g.mentions.length) {
+      html += '<section class="search__group" aria-labelledby="search-group-mentions">' +
+        '<h2 class="search__group-title" id="search-group-mentions">Also discusses “' + escapeHtml(query) + '”</h2>' +
+        '<ol class="search__results-list">';
+      g.mentions.forEach(function (r) {
+        html += hitHtml(r.doc, query, { level: 'h3', mentions: r.count, snippet: snippetHtml(r.doc, query) });
+      });
+      html += '</ol></section>';
+    }
+    if (g.more.length) {
+      html += '<section class="search__group search__group--more">' +
+        '<h2 class="search__group-title search__group-title--more">' +
+          '<button class="search__more-toggle" type="button" aria-expanded="false" aria-controls="search-more" data-search-more>' +
+            g.more.length + ' more: passing mentions or related terms<span class="search__more-mark" aria-hidden="true">+</span>' +
+          '</button></h2>' +
+        '<ul class="search__more-list" id="search-more" hidden>';
+      g.more.forEach(function (r) { html += compactHtml(r.doc); });
+      html += '</ul></section>';
+    }
+    return html;
   }
 
   function lunrSearch(query) {
@@ -362,8 +462,12 @@
     }
 
     if (emptyEl) emptyEl.hidden = true;
-    var html = '';
-    for (var j = 0; j < shown.length; j++) html += hitHtml(shown[j], query);
+    var html = query ? groupedHtml(shown, query) : null;
+    if (html === null) {
+      html = '<ol class="search__results-list">';
+      for (var j = 0; j < shown.length; j++) html += hitHtml(shown[j], query);
+      html += '</ol>';
+    }
     resultsEl.innerHTML = html;
     if (shareWrap) shareWrap.hidden = false;
     if (copyBtn) copyBtn.textContent = 'Copy link to these results';
@@ -432,7 +536,19 @@
     }
   }
 
+  function toggleMore(e) {
+    var btn = e.target.closest && e.target.closest('[data-search-more]');
+    if (!btn) return;
+    var list = document.getElementById(btn.getAttribute('aria-controls'));
+    var open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var mark = btn.querySelector('.search__more-mark');
+    if (mark) mark.textContent = open ? '−' : '+';
+    if (list) list.hidden = !open;
+  }
+
   function bootstrap() {
+    if (resultsEl) resultsEl.addEventListener('click', toggleMore);
     var initial = readParams();
     if (initial.q) pageInput.value = initial.q;
     if (initial.filter) setFilter(initial.filter);

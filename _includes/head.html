@@ -167,6 +167,16 @@
   {%- endif -%}
 
   {%- comment -%}
+    Reading lists: local-only read marks and the Next up card.
+  {%- endcomment -%}
+  {%- if page.layout == 'list' -%}
+    <script defer src="{{ '/js/reading-list.js' | relative_url }}?v={{ asset_revision }}"></script>
+  {%- endif -%}
+  {%- if page.url == '/follow/' -%}
+    <script defer src="{{ '/js/copy-link.js' | relative_url }}?v={{ asset_revision }}"></script>
+  {%- endif -%}
+
+  {%- comment -%}
     Reading-Experience JS: footnote rail, glossary popovers, reading-progress
     JS fallback. Post-pages-only — drop caps, pull-quotes, and the
     scroll-timeline progress bar are CSS-only and ride for free elsewhere.

@@ -36,92 +36,149 @@ layout: default
   {%- endif -%}
 {%- endfor -%}
 
-<section class="reading-list container container--wide">
+<section class="reading-list container container--wide" data-reading-list>
 
   <header class="reading-list__head">
-    <p class="reading-list__kicker">Reading list</p>
+    <p class="reading-list__kicker"><a href="{{ '/lists/' | relative_url }}">Reading lists</a></p>
     <h1 class="reading-list__title article__title">{{ page.title }}</h1>
     {%- if page.description -%}
       <p class="reading-list__deck article__deck">{{ page.description | normalize_whitespace }}</p>
     {%- endif -%}
 
-    <div class="reading-list__meta byline">
+    {%- assign _held_count = page.entries.size | minus: axis_posts.size -%}
+    <p class="reading-list__meta">
       {%- if curator -%}
-        <span class="byline__group">
-          <span class="byline__label">Curated by</span>
-          <a class="byline__author" href="{{ curator.url | relative_url }}">{{ curator.name }}</a>
-        </span>
+        Curated by <a href="{{ curator.url | relative_url }}">{{ curator.name }}</a> ·
+      {%- endif %}
+      {{ axis_posts.size }} entr{% if axis_posts.size == 1 %}y{% else %}ies{% endif %}
+      {%- if _held_count > 0 %} · {{ _held_count }} held{% endif %}
+      · ≈ {{ total_minutes }} min total
+      {%- if page.last_revised %}
+      · Revised <time datetime="{{ page.last_revised }}">{{ page.last_revised | date: "%-d %b %Y" }}</time>
       {%- endif -%}
-      {%- assign _held_count = page.entries.size | minus: axis_posts.size -%}
-      <span class="byline__group">
-        {{ axis_posts.size }} entr{% if axis_posts.size == 1 %}y{% else %}ies{% endif %}
-        {%- if _held_count > 0 %} · {{ _held_count }} held{% endif -%}
-      </span>
-      <span class="byline__group">
-        ≈ {{ total_minutes }} min total
-      </span>
-      {%- if page.last_revised -%}
-        <span class="byline__group">
-          Revised <time datetime="{{ page.last_revised }}">{{ page.last_revised | date: "%-d %B %Y" }}</time>
-        </span>
-      {%- endif -%}
-    </div>
-
-    {%- if axis_posts.size > 0 -%}
-      {%- assign _first = axis_posts | first -%}
-      <p class="reading-list__start">
-        <a class="reading-list__start-link" href="{{ _first.url | relative_url }}">Start with 01 · {{ _first.title }}</a>
-      </p>
-    {%- endif -%}
-
-    {%- capture _list_feed_base -%}/lists/{{ page.slug }}/{%- endcapture -%}
-    {% include feed-icons.html base=_list_feed_base label=page.title %}
-
-    {%- assign bundle_html = '/lists/' | append: page.slug | append: '/bundle/' -%}
-    {%- assign pdf_file = site.static_files | where: 'path', page.bundle.pdf | first -%}
-    {%- assign epub_file = site.static_files | where: 'path', page.bundle.epub | first -%}
-    <p class="reading-list__bundle">
-      <a href="{{ bundle_html | relative_url }}">Open printable edition</a>
-      {% if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>Download PDF</a>{% endif %}
-      {% if epub_file %} · <a href="{{ epub_file.path | relative_url }}" download>Download EPUB</a>{% endif %}
     </p>
   </header>
 
-  {%- if content and content != "" -%}
-    <div class="reading-list__intro article__body container--measure">
-      {{ content }}
-    </div>
-  {%- endif -%}
-
+  {%- comment -%}
+    Next up (design handoff, List board). Server-rendered as "Start here"
+    with entry 01, so it works without JavaScript; js/reading-list.js moves
+    it to the first unread entry once a reader keeps read marks. Held
+    entries are counted, never named, so the card only offers public posts.
+  {%- endcomment -%}
   {%- if axis_posts.size > 0 -%}
-    <ol class="reading-list__entries">
-      {%- for post in axis_posts -%}
-        {%- comment -%}
-          Look up the annotation by slug rather than position. When an
-          embargoed entry is filtered out of `axis_posts`, the
-          remaining annotations stay attached to the right post.
-        {%- endcomment -%}
-        {%- assign entry_meta = page.entries | where: "slug", post.slug | first -%}
-        {%- assign annotation = entry_meta.annotation -%}
-        <li class="reading-list__entry">
-          <span class="reading-list__num" aria-hidden="true">{{ forloop.index | prepend: "0" | slice: -2, 2 }}</span>
-          <div class="reading-list__entry-body">
-            {% include article-card.html post=post variant="standard" %}
-            {%- if annotation -%}
-              <p class="reading-list__annotation">{{ annotation | normalize_whitespace }}</p>
-            {%- endif -%}
-          </div>
-        </li>
-      {%- endfor -%}
-    </ol>
-  {%- else -%}
-    <p class="reading-list__empty"><em>No entries yet.</em></p>
+    {%- assign _first = axis_posts | first -%}
+    {%- assign _first_meta = page.entries | where: "slug", _first.slug | first -%}
+    {%- assign _first_section = site.data.sections | where: "slug", _first.section | first -%}
+    {%- if _first.reading_time_override -%}
+      {%- assign _first_min = _first.reading_time_override -%}
+    {%- else -%}
+      {%- assign _first_min = _first.content | strip_html | number_of_words | divided_by: 220 | at_least: 1 -%}
+    {%- endif -%}
+    <section class="reading-list__next" aria-labelledby="reading-list-next" data-list-next>
+      <h2 class="reading-list__next-kicker" id="reading-list-next" data-next-kicker>Start here</h2>
+      <div data-next-entry>
+        <p class="reading-list__next-title"><span data-next-num>01</span> · <span data-next-title>{{ _first.title }}</span></p>
+        {%- if _first_meta.annotation -%}
+          <p class="reading-list__next-note" data-next-note>{{ _first_meta.annotation | normalize_whitespace }}</p>
+        {%- endif -%}
+        <p class="reading-list__next-action">
+          <a class="reading-list__next-link" href="{{ _first.url | relative_url }}" data-next-link>Read <span data-next-num>01</span> · <span data-next-min>{{ _first_min }}</span> min <span aria-hidden="true">→</span></a>
+          <span class="reading-list__next-meta" data-next-meta>{{ _first_section.title | default: _first.section }} desk · {{ _first.date | date: "%-d %b %Y" }}</span>
+        </p>
+      </div>
+      <p class="reading-list__next-done" data-next-done hidden>
+        {%- if _held_count > 0 -%}
+          {{ _held_count }} further entr{% if _held_count == 1 %}y is{% else %}ies are{% endif %} held for publication. Follow this list's feed to see {% if _held_count == 1 %}it{% else %}them{% endif %} when released.
+        {%- else -%}
+          Follow this list's feed to hear when the curator adds an entry.
+        {%- endif -%}
+      </p>
+    </section>
   {%- endif -%}
 
-  {%- if _held_count > 0 -%}
-    <p class="reading-list__held">
-      {{ _held_count }} further entr{% if _held_count == 1 %}y is{% else %}ies are{% endif %} held for publication and will appear here when released.
+  <section class="reading-list__sequence" aria-labelledby="reading-list-sequence">
+    <h2 class="reading-list__section-title" id="reading-list-sequence">The sequence</h2>
+    <p class="reading-list__progress" role="status" aria-live="polite" data-list-progress hidden></p>
+
+    {%- if axis_posts.size > 0 -%}
+      <ol class="reading-list__entries">
+        {%- for post in axis_posts -%}
+          {%- comment -%}
+            Look up the annotation by slug rather than position. When an
+            embargoed entry is filtered out of `axis_posts`, the
+            remaining annotations stay attached to the right post.
+          {%- endcomment -%}
+          {%- assign entry_meta = page.entries | where: "slug", post.slug | first -%}
+          {%- assign annotation = entry_meta.annotation -%}
+          {%- assign entry_section = site.data.sections | where: "slug", post.section | first -%}
+          {%- if post.reading_time_override -%}
+            {%- assign entry_min = post.reading_time_override -%}
+          {%- else -%}
+            {%- assign entry_min = post.content | strip_html | number_of_words | divided_by: 220 | at_least: 1 -%}
+          {%- endif -%}
+          {%- assign entry_num = forloop.index | prepend: "0" | slice: -2, 2 -%}
+          <li class="reading-list__entry" data-entry
+              data-slug="{{ post.slug }}" data-num="{{ entry_num }}"
+              data-title="{{ post.title | strip_html | escape }}" data-url="{{ post.url | relative_url }}"
+              data-min="{{ entry_min }}" data-desk="{{ entry_section.title | default: post.section }}"
+              data-date="{{ post.date | date: '%-d %b %Y' }}"
+              data-note="{{ annotation | normalize_whitespace | escape }}">
+            <span class="reading-list__num" aria-hidden="true">{{ entry_num }}</span>
+            <div class="reading-list__entry-body">
+              <p class="reading-list__entry-meta">
+                <span class="reading-list__state" data-entry-state hidden></span>
+                {{ entry_section.title | default: post.section }} · <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%-d %b %Y" }}</time> · {{ entry_min }} min
+              </p>
+              <h3 class="reading-list__entry-title"><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+              {%- if annotation -%}
+                <p class="reading-list__annotation"><span class="reading-list__annotation-label">Curator’s note ·</span> {{ annotation | normalize_whitespace }}</p>
+              {%- endif -%}
+              <button type="button" class="reading-list__mark" aria-pressed="false" data-entry-mark hidden>Mark as read<span class="visually-hidden">: {{ post.title | strip_html }}</span></button>
+            </div>
+          </li>
+        {%- endfor -%}
+      </ol>
+    {%- else -%}
+      <p class="reading-list__empty"><em>No entries yet.</em></p>
+    {%- endif -%}
+
+    {%- if _held_count > 0 -%}
+      <p class="reading-list__held">
+        {{ _held_count }} further entr{% if _held_count == 1 %}y is{% else %}ies are{% endif %} held for publication and will appear here when released.
+      </p>
+    {%- endif -%}
+
+    <p class="reading-list__privacy" data-list-privacy hidden>
+      Read marks are kept in this browser only, like other reading preferences. Nothing is sent to On Consensus.
+      <a href="{{ '/privacy-policy/' | relative_url }}">Reader privacy</a>
     </p>
+  </section>
+
+  {%- if content and content != "" -%}
+    <section class="reading-list__why" aria-labelledby="reading-list-why">
+      <h2 class="reading-list__why-title" id="reading-list-why">Why this order</h2>
+      <div class="reading-list__intro">
+        {{ content }}
+      </div>
+    </section>
   {%- endif -%}
+
+  {%- capture _list_feed_base -%}/lists/{{ page.slug }}/{%- endcapture -%}
+  {%- assign bundle_html = '/lists/' | append: page.slug | append: '/bundle/' -%}
+  {%- assign pdf_file = site.static_files | where: 'path', page.bundle.pdf | first -%}
+  {%- assign epub_file = site.static_files | where: 'path', page.bundle.epub | first -%}
+  <details class="reading-list__formats">
+    <summary class="reading-list__formats-summary">Other formats · print, PDF, EPUB and feeds</summary>
+    <div class="reading-list__formats-body">
+      <p class="reading-list__formats-label">Take it offline</p>
+      <p class="reading-list__bundle">
+        <a href="{{ bundle_html | relative_url }}">Printable edition</a>
+        {%- if pdf_file %} · <a href="{{ pdf_file.path | relative_url }}" download>PDF</a>{% endif %}
+        {%- if epub_file %} · <a href="{{ epub_file.path | relative_url }}" download>EPUB</a>{% endif %}
+      </p>
+      <p class="reading-list__formats-label">Follow new entries</p>
+      {% include feed-icons.html base=_list_feed_base label=page.title inline=true %}
+    </div>
+  </details>
 
 </section>

@@ -69,13 +69,56 @@
     outer.parentNode.insertBefore(bar, outer);
 
     var region = { el: el, kind: kind, bar: bar, hint: hint, wrapBtn: wrapBtn,
-                   hadTabindex: el.hasAttribute('tabindex') };
+                   hadTabindex: el.hasAttribute('tabindex'),
+                   tex: kind === 'equation' ? texOf(el) : '' };
     regions.push(region);
     update(region);
   }
 
+  // Equations (design handoff, accessibility spec: "valid line breaks at
+  // '='"). A display equation wider than the column is re-rendered from its
+  // own TeX in KaTeX's inline mode with \displaystyle, which keeps display
+  // sizes but lets the line wrap after relations (=, ≥, ≤) and binary
+  // operators at the top level. KaTeX's MathML stays in the output for
+  // assistive technology. When the column is wide enough again the original
+  // display rendering returns. If one unbreakable piece is still too wide,
+  // the box keeps scrolling with the usual hint.
+  function texOf(el) {
+    var ann = el.querySelector('annotation[encoding="application/x-tex"]');
+    return ann ? ann.textContent : '';
+  }
+
+  function breakEquation(r) {
+    var el = r.el;
+    if (r.broken || !r.tex || !window.katex || typeof window.katex.render !== 'function') return;
+    if (/\\tag\b|\\begin\{/.test(r.tex)) return; // aligned blocks and tags need display mode
+    r.displayHtml = el.innerHTML;
+    r.naturalWidth = el.scrollWidth;
+    try {
+      window.katex.render('\\displaystyle ' + r.tex, el, {
+        displayMode: false, output: 'htmlAndMathml', throwOnError: true, strict: 'ignore'
+      });
+    } catch (_) {
+      el.innerHTML = r.displayHtml;
+      return;
+    }
+    r.broken = true;
+    el.classList.add('is-broken');
+  }
+
+  function unbreakEquation(r) {
+    if (!r.broken) return;
+    r.el.innerHTML = r.displayHtml;
+    r.el.classList.remove('is-broken');
+    r.broken = false;
+  }
+
   function update(r) {
     var el = r.el;
+    if (r.kind === 'equation' && el.clientWidth > 0) {
+      if (r.broken && r.naturalWidth <= el.clientWidth + 1) unbreakEquation(r);
+      if (!r.broken && el.scrollWidth > el.clientWidth + 1) breakEquation(r);
+    }
     var over = el.scrollWidth > el.clientWidth + 1;
     var wrapped = el.classList.contains('is-wrapped');
     el.classList.toggle('is-overflowing', over);

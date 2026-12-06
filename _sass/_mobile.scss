@@ -37,6 +37,15 @@
   }
 }
 
+// A display equation re-rendered to wrap (js/overflow.js): let KaTeX's
+// inline break points after relations and operators take effect, centred
+// like the display it replaces.
+.katex-display.is-broken > .katex {
+  white-space: normal;
+  text-align: center;
+  line-height: 2.2;
+}
+
 // js/overflow.js: a line above a box that really overflows, saying how to
 // operate it, plus "Wrap lines" for code. Hidden when the box fits.
 .overflow-bar {
