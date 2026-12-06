@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-merkle-inclusion",
+  "article_slug": "experiment-merkle-inclusion",
+  "prefix": "merkle-inclusion",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}
