@@ -72,6 +72,8 @@ new-directions-in-cryptography:
       reason: Ask what a public key can tell you about who controls it.
     - paper: untraceable-electronic-mail
       reason: Follow encrypted messages through a mix and ask which sender a recipient can identify.
+    - paper: rsa
+      reason: See a public-key construction that also supports digital signatures.
 the-byzantine-generals-problem:
   label: The Byzantine generals
   keywords: Byzantine agreement, equivocation, oral messages, signed messages
@@ -86,6 +88,8 @@ impossibility-of-distributed-consensus:
   next:
     - paper: consensus-in-the-presence-of-partial-synchrony
       reason: See which timing assumptions let a deterministic protocol finish.
+    - paper: another-advantage-of-free-choice
+      reason: Follow the use of random proposals when deterministic progress is uncertain.
 consensus-in-the-presence-of-partial-synchrony:
   label: Partial synchrony
   keywords: DLS, global stabilization time, message delay, timeouts
@@ -206,6 +210,8 @@ manipulation-of-voting-schemes:
   next:
     - paper: a-difficulty-in-the-concept-of-social-welfare
       reason: Compare a rule that chooses a winner with one that produces a collective ranking.
+    - paper: on-the-rationale-of-group-decision-making
+      reason: Examine what majority voting can guarantee when preferences have a single peak.
 end-to-end-arguments-in-system-design:
   label: End-to-end arguments
   keywords: Saltzer Reed Clark, reliable file transfer, delivery acknowledgements, checksums
@@ -213,6 +219,79 @@ end-to-end-arguments-in-system-design:
   next:
     - paper: linearizability
       reason: Ask what a client may conclude once an operation has returned.
+communication-theory-of-secrecy-systems:
+  label: Shannon’s perfect secrecy
+  keywords: Claude Shannon, information-theoretic secrecy, one-time pad, posterior probability
+  next:
+    - paper: probabilistic-encryption
+      reason: Compare secrecy against an unbounded observer with secrecy defined for an efficient one.
+    - paper: how-to-share-a-secret
+      reason: Ask why learning one share can also leave the observer’s odds unchanged.
+rsa:
+  label: RSA encryption and signatures
+  keywords: Rivest Shamir Adleman, public-key cryptosystems, modular arithmetic, digital signatures
+  next:
+    - paper: probabilistic-encryption
+      reason: See why a public encryption algorithm can benefit from fresh randomness.
+    - paper: protocols-for-public-key-cryptosystems
+      reason: Check where the verification key came from before relying on a signature.
+probabilistic-encryption:
+  label: Goldwasser–Micali encryption
+  keywords: semantic security, ciphertext indistinguishability, randomized encryption, quadratic residuosity
+  next:
+    - paper: communication-theory-of-secrecy-systems
+      reason: Revisit the stronger guarantee that puts no computational limit on an observer.
+protocols-for-public-key-cryptosystems:
+  label: Merkle tree authentication
+  keywords: authentication path, authenticated directory, inclusion proof, root digest, public keys
+  terms: [merkle-tree]
+  next:
+    - paper: how-to-time-stamp-a-digital-document
+      reason: Compare authentication against a directory root with evidence of an earlier submission.
+state-machine-approach:
+  label: State machine replication
+  keywords: Fred Schneider, deterministic replicas, command ordering, fault-tolerant services
+  next:
+    - paper: paxos-made-simple
+      reason: Examine how replicas agree on one command before executing it.
+    - paper: practical-byzantine-fault-tolerance
+      reason: Follow the state machine approach in a service whose replicas can send conflicting messages.
+unreliable-failure-detectors:
+  label: Unreliable failure detectors
+  keywords: Chandra Toueg, crash suspicion, completeness, accuracy, asynchronous consensus
+  terms: [failure-detector, liveness]
+  next:
+    - paper: impossibility-of-distributed-consensus
+      reason: Identify the extra failure information that the asynchronous impossibility result leaves out.
+    - paper: consensus-in-the-presence-of-partial-synchrony
+      reason: Compare a failure detector’s promises with assumptions about eventual message timing.
+another-advantage-of-free-choice:
+  label: Ben-Or’s randomized consensus
+  keywords: probability-one termination, private coin, asynchronous agreement, random proposals
+  terms: [liveness, safety]
+  next:
+    - paper: unreliable-failure-detectors
+      reason: Compare random proposals with a different source of progress during uncertainty.
+dynamo:
+  label: Dynamo replication
+  keywords: Amazon Dynamo, vector clocks, eventual consistency, hinted handoff, reconciliation, shopping cart
+  terms: [network-partition]
+  next:
+    - paper: brewers-conjecture
+      reason: Compare Dynamo’s handling of concurrent versions with the guarantees of an atomic register.
+on-the-rationale-of-group-decision-making:
+  label: Black’s median voter theorem
+  keywords: Duncan Black, single-peaked preferences, pairwise majority, Condorcet winner
+  next:
+    - paper: a-difficulty-in-the-concept-of-social-welfare
+      reason: Compare majority outcomes when voters may rank the alternatives in any order.
+counterspeculation-auctions-and-competitive-sealed-tenders:
+  label: Vickrey’s second-price auction
+  keywords: William Vickrey, sealed bids, private values, dominant strategy, mechanism design
+  terms: [strategy-proofness]
+  next:
+    - paper: manipulation-of-voting-schemes
+      reason: Ask how incentives change when a rule chooses a winner without using payments.
 postmortem-shadow-fork-of-march-third:
   terms: [fork-choice, finality, reorg, attestation, double-spending, epoch, happened-before, proof-of-stake]
 on-the-wire-april-twenty-ninth:

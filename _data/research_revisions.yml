@@ -237,3 +237,63 @@ untraceable-electronic-mail:
   kind: original
   status: draft
   source_path: _papers/untraceable-electronic-mail.md
+
+another-advantage-of-free-choice:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/another-advantage-of-free-choice.md
+
+communication-theory-of-secrecy-systems:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/communication-theory-of-secrecy-systems.md
+
+counterspeculation-auctions-and-competitive-sealed-tenders:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/counterspeculation-auctions-and-competitive-sealed-tenders.md
+
+dynamo:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/dynamo.md
+
+on-the-rationale-of-group-decision-making:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/on-the-rationale-of-group-decision-making.md
+
+probabilistic-encryption:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/probabilistic-encryption.md
+
+protocols-for-public-key-cryptosystems:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/protocols-for-public-key-cryptosystems.md
+
+rsa:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/rsa.md
+
+state-machine-approach:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/state-machine-approach.md
+
+unreliable-failure-detectors:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/unreliable-failure-detectors.md
