@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: batch-auction
+permalink: "/glossary/batch-auction/feed.json"
+axis_archive_url: "/glossary/batch-auction/"
+---

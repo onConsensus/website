@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: idempotency
+permalink: "/glossary/idempotency/feed.json"
+axis_archive_url: "/glossary/idempotency/"
+---

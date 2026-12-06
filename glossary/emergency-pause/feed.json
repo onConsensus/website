@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: emergency-pause
+permalink: "/glossary/emergency-pause/feed.json"
+axis_archive_url: "/glossary/emergency-pause/"
+---

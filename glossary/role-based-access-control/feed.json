@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: role-based-access-control
+permalink: "/glossary/role-based-access-control/feed.json"
+axis_archive_url: "/glossary/role-based-access-control/"
+---

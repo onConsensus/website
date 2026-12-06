@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: sha-256
+permalink: "/glossary/sha-256/feed.xml"
+axis_archive_url: "/glossary/sha-256/"
+---

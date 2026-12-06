@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: validity-proof
+permalink: "/glossary/validity-proof/feed.json"
+axis_archive_url: "/glossary/validity-proof/"
+---

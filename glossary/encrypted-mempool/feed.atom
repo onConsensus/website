@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: encrypted-mempool
+permalink: "/glossary/encrypted-mempool/feed.atom"
+axis_archive_url: "/glossary/encrypted-mempool/"
+---

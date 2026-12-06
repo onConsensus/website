@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: sha-256
+permalink: "/glossary/sha-256/feed.json"
+axis_archive_url: "/glossary/sha-256/"
+---
