@@ -12,8 +12,8 @@ experiment-apportionment:
 experiment-council-handover:
   files:
   - name: claims.json
-    sha256: 83b81c625263958c79e3ef2c22cd2842af4d7e89aaf2f95268db4bad5e3a1718
-    bytes: 6773
+    sha256: 437d8b2567bd81c89f290bba0c53131364f86dbe929cd22d62bc69b5f0777171
+    bytes: 7016
     url: "/methodology/experiment-council-handover/claims.json"
   - name: experiment.py
     sha256: f3652218a7aa2e4bebb5961e27c3822e2b37f35775d77ca1d03b892999d3af9a

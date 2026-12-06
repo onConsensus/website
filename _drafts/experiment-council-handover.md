@@ -6,12 +6,12 @@ slug: experiment-council-handover
 date: 2026-12-06 00:00:00 +0000
 section: governance
 tags: [governance, cryptography, consensus, experiments]
-excerpt: "Retaining one outgoing validator raised joint-quorum readiness from <span data-result='council:retire'>2 of 5 maintenance cases</span> to <span data-result='council:retain'>5 of 5 maintenance cases</span>. Four incoming validators were available in each case."
+excerpt: "Joint-quorum readiness rose from <span data-result='council:retire'>2 of 5 maintenance cases</span> to <span data-result='council:retain'>5 of 5 maintenance cases</span> when E stayed online; each plan had <span data-result='council:incoming'>4 of 5 incoming voters</span> available."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
 
-Four of the five incoming validators are answering. The council has approved replacing two operators. Is it time to shut down the retiring machines? In our experiment the incoming dashboard showed the same four-of-five count in every maintenance test. In three of those tests, taking the second outgoing machine offline left the consortium short of the votes it still needed.
+Four of the five incoming validators are answering. The council has approved replacing two operators. Is it time to shut down the retiring machines? In our experiment the incoming dashboard showed <span data-result="council:incoming">4 of 5 incoming voters</span> in every maintenance test. In three of those tests, taking the second outgoing machine offline left the consortium short of the votes it still needed.
 
 Our fictional consortium operates a shared archive. Five institutions, A through E, govern it. The motion would move the validator roster from A, B, C, D, E to A, B, C, F, G. Changing who may maintain the ledger requires two decisions. The council authorizes a specific motion. During the transition, the validator protocol requires a majority from each roster. A council delegate and a validator operated by the same institution hold separate credentials and sign for different purposes.
 

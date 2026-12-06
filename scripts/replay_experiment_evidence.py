@@ -10,6 +10,8 @@ import tempfile
 
 
 def verify_package(package):
+    if any(path.is_symlink() for path in package.rglob('*')):
+        raise ValueError('permanent evidence must not contain symlinks')
     manifest = json.loads((package / 'manifest.json').read_text())
     for name, expected in manifest['files'].items():
         path = PurePosixPath(name)

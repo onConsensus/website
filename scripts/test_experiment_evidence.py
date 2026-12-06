@@ -34,7 +34,7 @@ class ArticleTests(unittest.TestCase):
 
     def test_reference_values_units_and_denominators(self):
         bindings = evidence.verify_article(self.root, STUDY, self.result)
-        self.assertEqual(34, len(bindings))
+        self.assertEqual(36, len(bindings))
         self.assertEqual('2 of 5 maintenance cases', bindings[0]['expected'])
         self.assertEqual(5, bindings[0]['denominator'])
         self.assertEqual('5 of 5 maintenance cases', bindings[2]['expected'])

@@ -249,6 +249,15 @@
         "body": 1
       },
       "format": "status"
+    },
+    "incoming": {
+      "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.new_count",
+      "denominator": "new_roster",
+      "unit": "incoming voters",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      }
     }
   }
 }
