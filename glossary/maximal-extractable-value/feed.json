@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: maximal-extractable-value
+permalink: "/glossary/maximal-extractable-value/feed.json"
+axis_archive_url: "/glossary/maximal-extractable-value/"
+---

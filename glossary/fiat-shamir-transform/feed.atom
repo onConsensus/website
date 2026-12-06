@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: fiat-shamir-transform
+permalink: "/glossary/fiat-shamir-transform/feed.atom"
+axis_archive_url: "/glossary/fiat-shamir-transform/"
+---

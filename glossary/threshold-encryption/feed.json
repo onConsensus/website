@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: threshold-encryption
+permalink: "/glossary/threshold-encryption/feed.json"
+axis_archive_url: "/glossary/threshold-encryption/"
+---

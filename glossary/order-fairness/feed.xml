@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: order-fairness
+permalink: "/glossary/order-fairness/feed.xml"
+axis_archive_url: "/glossary/order-fairness/"
+---

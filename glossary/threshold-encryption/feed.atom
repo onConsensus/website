@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: threshold-encryption
+permalink: "/glossary/threshold-encryption/feed.atom"
+axis_archive_url: "/glossary/threshold-encryption/"
+---

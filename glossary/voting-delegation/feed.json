@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: voting-delegation
+permalink: "/glossary/voting-delegation/feed.json"
+axis_archive_url: "/glossary/voting-delegation/"
+---

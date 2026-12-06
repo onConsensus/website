@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: voting-snapshot
+permalink: "/glossary/voting-snapshot/feed.atom"
+axis_archive_url: "/glossary/voting-snapshot/"
+---

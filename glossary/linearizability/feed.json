@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: linearizability
+permalink: "/glossary/linearizability/feed.json"
+axis_archive_url: "/glossary/linearizability/"
+---

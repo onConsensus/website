@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: voting-snapshot
+permalink: "/glossary/voting-snapshot/feed.json"
+axis_archive_url: "/glossary/voting-snapshot/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: witness
+permalink: "/glossary/witness/feed.json"
+axis_archive_url: "/glossary/witness/"
+---
