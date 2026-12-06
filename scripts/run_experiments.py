@@ -18,6 +18,7 @@ STUDIES = ("experiment-council-handover", "experiment-quorum-availability", "exp
            "experiment-council-voting-power",
            "experiment-merkle-inclusion", "experiment-wrapped-key-lengths",
            "experiment-checkpoint-consistency",
+           "experiment-ffg-finality",
            "experiment-raft-prevote", "experiment-penguin-islands", "experiment-maine-ranked-choice")
 
 # -I deliberately excludes the script directory from sys.path.
