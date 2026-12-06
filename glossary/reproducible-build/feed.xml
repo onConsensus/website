@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: reproducible-build
+permalink: "/glossary/reproducible-build/feed.xml"
+axis_archive_url: "/glossary/reproducible-build/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: crash-stop-failure
+permalink: "/glossary/crash-stop-failure/feed.xml"
+axis_archive_url: "/glossary/crash-stop-failure/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: byzantine-fault
+permalink: "/glossary/byzantine-fault/feed.atom"
+axis_archive_url: "/glossary/byzantine-fault/"
+---

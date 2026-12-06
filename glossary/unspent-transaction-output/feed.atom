@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: unspent-transaction-output
+permalink: "/glossary/unspent-transaction-output/feed.atom"
+axis_archive_url: "/glossary/unspent-transaction-output/"
+---

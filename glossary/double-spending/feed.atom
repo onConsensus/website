@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: double-spending
+permalink: "/glossary/double-spending/feed.atom"
+axis_archive_url: "/glossary/double-spending/"
+---

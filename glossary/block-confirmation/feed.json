@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: block-confirmation
+permalink: "/glossary/block-confirmation/feed.json"
+axis_archive_url: "/glossary/block-confirmation/"
+---

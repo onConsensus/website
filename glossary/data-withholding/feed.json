@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: data-withholding
+permalink: "/glossary/data-withholding/feed.json"
+axis_archive_url: "/glossary/data-withholding/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: reproducible-build
+permalink: "/glossary/reproducible-build/feed.atom"
+axis_archive_url: "/glossary/reproducible-build/"
+---

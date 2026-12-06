@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: preference-profile
+permalink: "/glossary/preference-profile/feed.atom"
+axis_archive_url: "/glossary/preference-profile/"
+---

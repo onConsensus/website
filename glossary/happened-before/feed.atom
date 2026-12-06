@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: happened-before
+permalink: "/glossary/happened-before/feed.atom"
+axis_archive_url: "/glossary/happened-before/"
+---

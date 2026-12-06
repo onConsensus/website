@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: byzantine-fault
+permalink: "/glossary/byzantine-fault/feed.xml"
+axis_archive_url: "/glossary/byzantine-fault/"
+---

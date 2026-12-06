@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: commit-index
+permalink: "/glossary/commit-index/feed.atom"
+axis_archive_url: "/glossary/commit-index/"
+---

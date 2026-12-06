@@ -1061,3 +1061,444 @@ sybil-resistance:
     count against that library's single vote.
   source_label: John R. Douceur, The Sybil Attack
   source_url: https://www.microsoft.com/en-us/research/publication/the-sybil-attack/
+
+block-confirmation:
+  display: "Block confirmation"
+  aliases: [Bitcoin confirmations, confirmation count]
+  definition: >-
+    In Bitcoin, a transaction receives its first confirmation when it enters
+    the chain a node currently accepts. Each new block built on top adds one.
+    A reorganization can change the count or remove the transaction from that chain.
+  example: >-
+    A shop’s node sees a payment in block 800 and its chain ends at block 802.
+    The payment has three confirmations. If the node switches to a different
+    branch starting at 800 that omits the payment, its count drops to zero.
+  source_label: Bitcoin Developer Guide, Payment Processing, Verifying Payment
+  source_url: https://developer.bitcoin.org/devguide/payment_processing.html#verifying-payment
+
+borda-count:
+  display: "Borda count"
+  aliases: [Borda rule]
+  definition: >-
+    A voting method that awards one point for each alternative placed below
+    a candidate on a complete, untied ballot. The candidates with the
+    highest total across ballots share first place.
+  example: >-
+    Two voters rank A, B, C and two rank C, B, A. A fifth ranks B, A, C.
+    With two points for first and one for second, B wins with 6 points
+    against 5 for A and 4 for C.
+  source_label: Preferential Voting Tools, positional scoring rules
+  source_url: https://pref-voting.readthedocs.io/en/latest/scoring_methods.html#borda
+
+byzantine-fault:
+  display: "Byzantine fault"
+  aliases: [Byzantine failure, Byzantine faults]
+  definition: >-
+    A failure in which a participant can deviate arbitrarily from its
+    prescribed behaviour. Other participants may receive incompatible
+    accounts of what it did.
+  example: >-
+    A storage replica replies that it recorded a reservation even though its
+    log contains no such command. It keeps answering other requests. A
+    Byzantine fault model permits this behavior whether a software defect
+    or a dishonest operator caused the false reply.
+  source_label: Lamport, Shostak and Pease, The Byzantine Generals Problem, section 1
+  source_url: https://lamport.azurewebsites.net/pubs/byz.pdf
+
+chain-quality:
+  display: "Chain quality"
+  aliases: [chain quality property]
+  definition: >-
+    A bound on who contributes blocks to a chain. In the Bitcoin Backbone
+    model, every run of a specified number of consecutive blocks in an honest
+    participant’s chain must contain at most a specified fraction produced
+    by the adversary.
+  example: >-
+    Suppose the bound allows two adversarial blocks in any eight. In a
+    nine-block trace, blocks 3, 7 and 9 are adversarial. Blocks 1 through 8
+    pass the test. Sliding the window one place brings in block 9 and
+    exposes a violation.
+  source_label: Garay, Kiayias and Leonardos, The Bitcoin Backbone Protocol, definition 3
+  source_url: https://courses.cs.washington.edu/courses/cse454/15wi/papers/bitcoin-765.pdf#page=15
+
+commit-index:
+  display: "Commit index"
+  aliases: [commitIndex]
+  definition: >-
+    In Raft, the highest log position that a particular server knows
+    is committed. All preceding entries are committed as well, although
+    the server's application can still be working through them.
+  example: >-
+    A server has entries through 25 on disk, knows that entries
+    through 23 are committed, and has applied through 21. Its commit
+    index is 23. Entries 22 and 23 are next for the application.
+  source_label: Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm, figure 2
+  source_url: https://raft.github.io/raft.pdf#page=4
+
+completeness:
+  display: "Completeness (proof systems)"
+  aliases: [proof completeness, perfect completeness]
+  definition: >-
+    The guarantee that when the claim is true and the parties follow the proof
+    protocol, the verifier accepts with at least the specified probability.
+    Perfect completeness means it accepts every time.
+  example: >-
+    To prove a positive integer is composite, a prover supplies two factors
+    greater than one. The verifier multiplies them and compares the product
+    with the claimed number. For 77, the pair 7 and 11 passes. Every composite
+    integer has such a pair, so this check has perfect completeness.
+  source_label: Goldwasser, Micali and Rackoff, The Knowledge Complexity of Interactive Proof Systems, section 2
+  source_url: https://doi.org/10.1137/0218012
+
+condorcet-cycle:
+  display: "Condorcet cycle"
+  aliases: [majority cycle, Condorcet paradox]
+  definition: >-
+    A loop in head-to-head majority comparisons. Each option in the loop
+    beats the next, and the last beats the first, even though every voter
+    can rank the options consistently.
+  example: >-
+    Four voters rank A, B, C. Three rank B, C, A. Two rank C, A, B.
+    A beats B by 6 to 3, B beats C by 7 to 2, and C beats A by 5 to 4.
+  source_label: Kenneth J. Arrow, A Difficulty in the Concept of Social Welfare, section I
+  source_url: https://www.stat.uchicago.edu/~lekheng/meetings/mathofranking/ref/arrow.pdf#page=2
+
+crash-stop-failure:
+  display: "Crash-stop failure"
+  aliases: [crash-stop fault]
+  definition: >-
+    A failure in which a process follows its protocol until it halts
+    and takes no further steps during the execution. Its peers may be
+    unable to tell a halted process from a slow one.
+  example: >-
+    A replica sends its vote and then halts. That vote may still reach
+    a peer later, but the replica cannot cast a new vote in the next round.
+  source_label: Fischer, Lynch and Paterson, Impossibility of Distributed Consensus with One Faulty Process, sections 1–2
+  source_url: https://groups.csail.mit.edu/tds/papers/Lynch/jacm85.pdf#page=2
+
+data-withholding:
+  display: "Data withholding"
+  definition: >-
+    Deliberately keeping data from participants who need it to reconstruct or
+    check a published result. A commitment lets a reader authenticate data
+    they receive, but possession of the commitment cannot make the data arrive.
+  example: >-
+    A batch can be recovered from any six of ten distinct encoded pieces.
+    A producer publishes the batch commitment and releases only five pieces.
+    A reader can verify all five and still be unable to recover the batch.
+  source_label: "Al-Bassam, Sonnino and Buterin, Fraud and Data Availability Proofs, sections 3–5"
+  source_url: https://arxiv.org/html/1809.09044v5
+
+digital-signature:
+  display: "Digital signature"
+  aliases: ["digital signatures"]
+  definition: >-
+    A value produced with a private signing key that lets anyone with the
+    corresponding public key check which message was signed. Connecting that
+    key to a particular person or role requires a trustworthy key record.
+  example: >-
+    A committee member signs a vote for proposal 18. A reviewer can check
+    the signature against the encoded vote. A second lookup in the committee
+    roster establishes whether the key had a vote in that session.
+  source_label: "NIST FIPS 186-5, Digital Signature Standard"
+  source_url: https://csrc.nist.gov/pubs/fips/186-5/final
+
+double-spending:
+  display: "Double spending"
+  aliases: [double spend, double-spend]
+  definition: >-
+    Attempting to use the same funds for two incompatible payments. In
+    Bitcoin, two transactions can each carry a valid signature for the same
+    unspent output, but a valid transaction history can include only one spend of it.
+  example: >-
+    A cinema and a café each receive a signed payment naming the same earlier
+    output. Once the cinema payment spends that output in the accepted chain,
+    a node checking the café payment finds that its input has already been used.
+  source_label: Nakamoto, Bitcoin, section 2 on transactions
+  source_url: https://bitcoin.org/bitcoin.pdf#page=2
+
+epoch:
+  display: "Epoch (proof of stake)"
+  aliases: [epoch, staking epoch]
+  definition: >-
+    A group of consecutive time slots that a proof-of-stake protocol treats
+    as one period. Ethereum groups 32 slots into an epoch and uses epoch
+    boundaries to identify the checkpoints validators vote on.
+  example: >-
+    Ethereum counts slots and epochs from zero. Slots 96 through 127 belong
+    to epoch 3. Even if slot 127 produces no block, slot 128 begins epoch 4.
+  source_label: Ethereum, Proof-of-stake, block proposal and finality
+  source_url: https://ethereum.org/developers/docs/consensus-mechanisms/pos/
+
+equivocation:
+  display: "Equivocation"
+  aliases: [equivocating, equivocate]
+  definition: >-
+    A participant issues incompatible messages about the same protocol
+    decision. What counts as incompatible depends on the role, round and
+    rules that applied when the participant sent them.
+  example: >-
+    A committee member may vote once at height 20 in round 4. It signs a
+    vote for block A and a vote for block B with that same height and round.
+    Two recipients comparing the signed votes can show exactly which rule
+    the member broke.
+  source_label: Lamport, Shostak and Pease, The Byzantine Generals Problem, sections 2 and 4
+  source_url: https://lamport.azurewebsites.net/pubs/byz.pdf
+
+global-stabilization-time:
+  display: "Global stabilization time"
+  aliases: [GST, global stabilisation time]
+  definition: >-
+    In an eventually synchronous model, a time after which the assumed
+    bounds on delay hold for the rest of an execution. The participants
+    need no signal telling them when this point has passed.
+  example: >-
+    Suppose every message sent after noon between correct replicas
+    arrives within 50 milliseconds. Noon can serve as a stabilization
+    time in that run even if several morning messages also arrived quickly.
+  source_label: Dwork, Lynch and Stockmeyer, Consensus in the Presence of Partial Synchrony, timing models
+  source_url: https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf#page=7
+
+happened-before:
+  display: "Happened-before relation"
+  aliases: [happened before, happens-before]
+  definition: >-
+    The ordering of events established by steps on one process, by
+    a message travelling from sender to receiver, and by chains of
+    those links. Events with no such path in either direction are
+    concurrent in this model.
+  example: >-
+    A clerk submits a request. A server receives it and then sends a
+    receipt. The submission happened before the receipt was sent,
+    even if the server's wall clock shows an earlier time.
+  source_label: Lamport, Time, Clocks, and the Ordering of Events in a Distributed System, The Partial Ordering
+  source_url: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Time-Clocks-and-the-Ordering-of-Events-in-a-Distributed-System.pdf#page=2
+
+interactive-proof:
+  display: "Interactive proof"
+  aliases: ["interactive proof system", "interactive proofs"]
+  definition: >-
+    A protocol in which a prover exchanges messages with a verifier to establish
+    a claim. The verifier can choose a challenge after seeing an earlier message,
+    so the prover must be ready for whichever challenge arrives.
+  example: >-
+    Suppose the claim is that 4 is a square modulo 33. A prover sends 25.
+    The verifier can ask for a root of 25 or of 25 times 4. The prover can
+    answer 5 in the first case or 10 in the second. The latter works because
+    10 squared and 25 times 4 both leave remainder 1 modulo 33.
+  source_label: "Goldwasser, Micali and Rackoff, The Knowledge Complexity of Interactive Proof Systems, section 5"
+  source_url: https://doi.org/10.1137/0218012
+
+laplace-mechanism:
+  display: "Laplace mechanism"
+  definition: >-
+    A way to release a numeric statistic with differential privacy by adding
+    noise from a Laplace distribution centered on zero. For one release with
+    pure privacy parameter epsilon, the noise scale is the query’s global
+    L1 sensitivity divided by epsilon.
+  example: >-
+    A survey publishes one count that can change by at most one when a response
+    changes. Reducing epsilon from 1 to 0.5 doubles the noise scale from one
+    response to two. A particular release may miss the true count by more.
+  source_label: "Dwork, McSherry, Nissim and Smith, Calibrating Noise to Sensitivity in Private Data Analysis, proposition 1"
+  source_url: https://www.microsoft.com/en-us/research/wp-content/uploads/2006/03/dmns06.pdf#page=8
+
+leader-completeness:
+  display: "Leader completeness"
+  aliases: [leader completeness property]
+  definition: >-
+    Raft's guarantee that every later elected leader retains the history
+    of entries committed in earlier terms. A new leader may still need
+    to establish how far that committed history extends.
+  example: >-
+    A reservation is committed at position 81 in term 6. A leader
+    elected in term 7 must preserve that reservation. A candidate
+    carrying a different command at position 81 cannot win a valid
+    term-7 election with that log.
+  source_label: Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm, section 5.4
+  source_url: https://raft.github.io/raft.pdf#page=9
+
+leader-lease:
+  display: "Leader lease"
+  aliases: [leader leases]
+  definition: >-
+    A time-bounded guarantee that a leader retains exclusive authority
+    under the protocol's election and clock assumptions. A read protocol
+    can use a valid lease to establish leadership without contacting a
+    majority for every request.
+  example: >-
+    A leader pauses until its lease has expired. Before relying on
+    leadership to answer a new read, it must renew its authority or
+    use the protocol's quorum check.
+  source_label: "Ongaro, Consensus: Bridging Theory and Practice, section 6.4.1"
+  source_url: https://ongardie.net/var/blurbs/pubs/dissertation.pdf#page=90
+
+matching-pool:
+  display: "Matching pool"
+  aliases: [matching fund, matching funds]
+  definition: >-
+    Money set aside to supplement donors' direct gifts. A funding round's
+    matching rule determines how much of the pool each project receives.
+  example: >-
+    Two projects qualify for matches of 60 and 40 dollars. With 50 dollars
+    in the pool, a proportional reduction pays them 30 and 20 dollars in
+    matching money. Both projects also keep their donors' gifts.
+  source_label: Buterin, Hitzig and Weyl, A Flexible Design for Funding Public Goods, section 5.1
+  source_url: https://arxiv.org/pdf/1809.06421#page=17
+
+merkle-inclusion-proof:
+  display: "Merkle inclusion proof"
+  aliases: ["Merkle branch", "Merkle authentication path"]
+  definition: >-
+    The sibling hashes that let a verifier trace a particular leaf to a known
+    Merkle root. The verifier uses the leaf’s position and the tree’s hashing
+    rules to recompute the root.
+  example: >-
+    A log has eight leaves in a balanced binary tree. To check one entry
+    against the published root, a reader needs three sibling hashes, one
+    for each level. The other seven entries can stay in the log.
+  source_label: "RFC 9162, section 2.1.3, Merkle inclusion proofs"
+  source_url: https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1.3
+
+pareto-unanimity:
+  display: "Pareto unanimity"
+  aliases: [weak Pareto principle, weak Pareto criterion]
+  definition: >-
+    A requirement for combining preferences into a collective ranking.
+    If every voter strictly prefers one option to another, the group must
+    also rank the first option higher.
+  example: >-
+    All six jurors prefer repairing the roof to repainting the hall, though
+    four rank a new heating system first. Unanimity settles the roof's
+    position above repainting while leaving room for disagreement about heating.
+  source_label: Kenneth J. Arrow, 1972 Nobel lecture on collective choice
+  source_url: https://www.nobelprize.org/uploads/2018/06/arrow-lecture.pdf#page=21
+
+preference-profile:
+  display: "Preference profile"
+  aliases: [preference profiles]
+  definition: >-
+    The collection of individual preferences for a particular choice.
+    In a ranked election, the profile records how each voter orders the
+    alternatives. A tabulator can group identical rankings and retain their counts.
+  example: >-
+    Four voters rank rail above bus above cycling. Three rank bus above
+    cycling above rail. Those two rankings and their counts are the entire
+    profile. They also tell us that all seven voters prefer bus to cycling.
+  source_label: Preferential Voting Tools, Profiles
+  source_url: https://pref-voting.readthedocs.io/en/latest/profiles.html
+
+proof-of-stake:
+  display: "Proof of stake"
+  aliases: [PoS, proof-of-stake]
+  definition: >-
+    A family of consensus protocols in which the right to propose blocks or
+    the weight of votes depends on stake recorded by the protocol. Each
+    protocol specifies which stake counts and when to measure it.
+  example: >-
+    In the original fixed-stake Ouroboros model, a participant owns 12 of
+    80 eligible stake units. Its chance of leading a given slot is 15%.
+    Splitting those units equally across three keys gives each key a 5%
+    chance and leaves the participant’s total at 15%.
+  source_label: Kiayias, Russell, David and Oliynykov, Ouroboros, static-stake model
+  source_url: https://www.iog.io/papers/ouroboros-a-provably-secure-proof-of-stake-blockchain-protocol
+
+public-good:
+  display: "Public good"
+  aliases: [public goods]
+  definition: >-
+    A good whose benefits are hard to withhold from people who have not
+    paid and whose use by one person leaves about as much available to others.
+  example: >-
+    A town broadcasts a flood warning over a siren. A resident who paid
+    nothing toward its upkeep can hear it, and a thousand people hearing
+    it leaves it just as audible to the next listener.
+  source_label: Elinor Ostrom, Beyond Markets and States, figure 1
+  source_url: https://www.aeaweb.org/articles?id=10.1257/aer.100.3.641
+
+rank-one-constraint-system:
+  display: "Rank-one constraint system"
+  aliases: ["R1CS", "rank-1 constraint system", "rank-one constraint systems"]
+  definition: >-
+    A representation of a computation as equations over a finite field.
+    In each equation, the product of two linear combinations of the assigned
+    values must equal a third linear combination.
+  example: >-
+    Working modulo 17, one row requires that (x + 1) times y equals z.
+    Setting x to 3 and y to 7 makes the product 28, so z must equal 11
+    modulo 17. An assignment with z equal to 12 fails this row.
+  source_label: "Customizable Constraint Systems for Succinct Arguments, definition 2.1"
+  source_url: https://eprint.iacr.org/2023/552.pdf#page=3
+
+reproducible-build:
+  display: "Reproducible build"
+  aliases: [reproducible builds]
+  definition: >-
+    A software build whose specified outputs anyone can recreate byte for
+    byte from the same source, build instructions and relevant environment.
+  example: >-
+    Two maintainers independently build a release from the same commit
+    with the specified toolchain. Comparing their installer files byte for
+    byte lets them check whether they produced identical copies of the installer.
+  source_label: Reproducible Builds, definition of a reproducible build
+  source_url: https://reproducible-builds.org/docs/definition/
+
+soundness:
+  display: "Soundness"
+  aliases: ["proof soundness"]
+  definition: >-
+    A guarantee bounding the chance that a verifier following a proof protocol
+    accepts a false statement, even when the prover chooses its replies
+    dishonestly. The bound is called the soundness error.
+  example: >-
+    In a square-root protocol, a prover facing a false claim can answer at
+    most one of two equally likely challenges per round. Passing all four
+    fresh, independent rounds has probability at most one in sixteen.
+  source_label: "Goldwasser, Micali and Rackoff, The Knowledge Complexity of Interactive Proof Systems, sections 2 and 5"
+  source_url: https://doi.org/10.1137/0218012
+
+state-machine-replication:
+  display: "State machine replication"
+  aliases: [SMR, state-machine replication]
+  definition: >-
+    A way to maintain a service on several replicas by having each one
+    start from the same state and apply the same deterministic commands
+    in the same order. Replicas that have applied the same prefix can
+    then compute the same result.
+  example: >-
+    Two replicas each start with one free locker. Both process Imani's
+    reservation before Leo's. Both assign the locker to Imani, even if
+    the second replica applies the commands a minute later.
+  source_label: Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm, section 2
+  source_url: https://raft.github.io/raft.pdf#page=2
+
+unspent-transaction-output:
+  display: "Unspent transaction output"
+  aliases: [UTXO, UTXOs]
+  definition: >-
+    A Bitcoin transaction output that remains available to spend under its
+    stated conditions. A later transaction refers to the output by the
+    earlier transaction’s identifier and the output’s position within it.
+    Spending consumes the entire output.
+  example: >-
+    A wallet uses a single output worth 40,000 satoshis to pay 25,000.
+    It creates a second output returning 14,800 to itself and leaves 200
+    as the transaction fee. The change is a new output with its own reference.
+  source_label: Bitcoin Developer Guide, Transactions, inputs and outputs
+  source_url: https://developer.bitcoin.org/devguide/transactions.html
+
+zero-knowledge-simulator:
+  display: "Zero-knowledge simulator"
+  aliases: ["zero knowledge simulator"]
+  definition: >-
+    An efficient algorithm used to establish a privacy guarantee. Given the
+    public statement and the verifier’s allowed inputs, it produces a view
+    indistinguishable from a real interaction under the proof system’s
+    definition, without needing the witness.
+  example: >-
+    Suppose an honest verifier chooses between two challenges with equal
+    probability. A simulator that always records the first challenge would
+    give itself away, even if every reply in its simulated records passed
+    the verification checks.
+  source_label: "Goldwasser, Micali and Rackoff, The Knowledge Complexity of Interactive Proof Systems, sections 3 and 5"
+  source_url: https://doi.org/10.1137/0218012

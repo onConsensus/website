@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: happened-before
+permalink: "/glossary/happened-before/feed.json"
+axis_archive_url: "/glossary/happened-before/"
+---

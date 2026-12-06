@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: leader-lease
+permalink: "/glossary/leader-lease/feed.atom"
+axis_archive_url: "/glossary/leader-lease/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: epoch
+permalink: "/glossary/epoch/feed.json"
+axis_archive_url: "/glossary/epoch/"
+---

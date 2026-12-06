@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: leader-completeness
+permalink: "/glossary/leader-completeness/feed.json"
+axis_archive_url: "/glossary/leader-completeness/"
+---

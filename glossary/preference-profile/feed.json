@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: preference-profile
+permalink: "/glossary/preference-profile/feed.json"
+axis_archive_url: "/glossary/preference-profile/"
+---
