@@ -110,3 +110,38 @@ GitHub Actions runs the suite on PRs and main pushes that change the experiments
 [Five-study GitHub Actions run](https://github.com/onConsensus/website/actions/runs/47640964469) · [Archived five-study receipt](run-47640964469.json)
 
 [Four new studies and five earlier replications on GitHub Actions](https://github.com/onConsensus/website/actions/runs/47656333102) · [Archived nine-study receipt](run-47656333102.json)
+
+## Verified article values and permanent evidence
+
+The council-handover draft is the first article-value contract. Its `claims.json` binds named JSON fields to `data-result` spans in the excerpt, comparison and five-row table. Counts, denominator fields and unit labels are checked together. Editing the displayed **2 of 5** to **3 of 5**, changing a unit, deleting a marker or pointing at an absent field fails with the article path, location, field, expected display and observed text. The contract checks arithmetic and transcription; interpretation and assumptions still need editorial review. Moving the draft into `_posts/` keeps the same contract.
+
+`python3 scripts/run_experiments.py --study experiment-council-handover` reproduces the result and prints exactly which article fields were verified. The full suite still runs all ten deterministic studies on relevant PRs. `Scientific evidence` is emitted for every PR, including an explicit successful decision for unrelated edits. Changes to drafts, published research, inputs, Go/JS/Python methods, lockfiles, the runner and figure-related templates count as relevant. Failed or cancelled prerequisites fail the final status. The workflow checks the exact PR head and runs again on the actual merged research revision.
+
+A version-2 receipt records the checked-out commit, workflow revision and digest, image, actual Python/Go/Node versions used, imported Go module versions/checksums, all input/dependency file digests, boolean control verdicts, output digests, article-value verdicts and replay command. Run IDs and attempts are receipt metadata; they never enter deterministic result JSON. The manifest covers Go and JavaScript sources, public fixtures and module lockfiles as well as Python entry points.
+
+After successful trusted main-push checks, a separate job archives compact results, cited input snapshots, the fixed pilot trace, a receipt and a digest manifest under `methodology/evidence/<checked-source-commit>/`. Only that main-only job has contents-write permission. PR jobs retain read-only contents access and SHA-pinned actions. A reviewed PR run can be archived with the same command before merging:
+
+```sh
+python3 scripts/archive_experiment_evidence.py _experiment-results
+```
+
+The source commit must be clean, and each preserved input must match the bytes at that Git revision. A failed control, changed result digest or corrupted pilot trace is rejected. A package's receipt is immutable. `_data/experiment_evidence.json` tells the article appendix which reviewed package to link; rendered links use the site's build revision so they remain addressable by commit. Temporary diagnostics and larger manual runs remain in 14-day Actions artifacts.
+
+A reader can replay the permanent input snapshot in a clean, disposable Git checkout without a temporary artifact or the original working directory:
+
+```sh
+python3 scripts/replay_experiment_evidence.py methodology/evidence/<checked-source-commit>
+```
+
+The command first checks every package byte against its manifest, reconstructs only its preserved input files, runs the original methods, and compares the reproduced result digests and control verdicts. The new local receipt honestly identifies the reconstructed checkout; the reviewed receipt retains the original checked-out source revision. To replay just the pilot article's first study, add `--study experiment-council-handover`. GitHub CI exercises this clean-checkout replay before accepting evidence.
+
+## Council handover state-transition pilot
+
+The [declared pilot protocol](experiment-council-handover/pilot/README.md) follows the five paired maintenance choices into upstream etcd Raft committed and applied configurations. Run it with:
+
+```sh
+python3 scripts/run_council_pilot.py
+python3 scripts/run_council_pilot.py --case C --output-dir /tmp/council-C
+```
+
+The fixed C trace and invalid-authorization control gate relevant PRs. The full reference uses five paired cases, seed 0 and a 12-logical-tick stopping rule. Broader runs are manual: select `council-handover-pilot`, an allowlisted `reference` or `explore` profile, a first seed in 0–31, at most eight consecutive seeds, and a 1–40 logical-tick limit. Reference inputs stay fixed. Every run saves its inputs, actual deliveries, per-node committed/applied state, first policy divergence and incomplete outcomes. One case can be replayed using the same case/seed/tick arguments. These are semantic outcomes, not wall-clock measurements. No weekly schedule is enabled because the initial bounded schedules add no unexpected discrepancy requiring recurring exploration.

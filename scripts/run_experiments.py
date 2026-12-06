@@ -2,10 +2,9 @@
 
 import argparse
 import hashlib
+import importlib.util
 import json
-import os
 from pathlib import Path
-import platform
 import subprocess
 import sys
 import tempfile
@@ -17,6 +16,11 @@ STUDIES = ("experiment-council-handover", "experiment-quorum-availability", "exp
            "experiment-randomized-response", "experiment-apportionment",
            "experiment-merkle-inclusion", "experiment-wrapped-key-lengths",
            "experiment-raft-prevote", "experiment-penguin-islands", "experiment-maine-ranked-choice")
+
+# -I deliberately excludes the script directory from sys.path.
+spec = importlib.util.spec_from_file_location("experiment_evidence", ROOT / "scripts/experiment_evidence.py")
+evidence = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(evidence)
 
 
 def sha256(path):
@@ -37,10 +41,13 @@ def reproduce(study, destination):
         actual_hash = sha256(generated)
         if actual_hash != sha256(baseline):
             raise ValueError(f"{study}: recomputed SHA-256 {actual_hash} differs from {baseline}")
+        bindings = evidence.verify_article(ROOT, study, data)
         generated.replace(destination / (study + ".json"))
     print(f"{study}: {len(checks)} controls, result SHA-256 {actual_hash}", flush=True)
-    return {"study": study, "controls": list(checks), "result_sha256": actual_hash,
-            "script_sha256": sha256(source)}
+    for binding in bindings:
+        print(f"  {binding['article']} [{binding['region']}] {binding['field']}: {binding['expected']}", flush=True)
+    return {"study": study, "controls": checks, "result_sha256": actual_hash,
+            "script_sha256": sha256(source), "verified_article_values": bindings}
 
 
 def main():
@@ -56,18 +63,14 @@ def main():
     receipt.unlink(missing_ok=True)
     studies = (args.study,) if args.study else STUDIES
     results = [reproduce(study, dest) for study in studies]
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    dirty = subprocess.check_output(["git", "status", "--porcelain", "--",
-                                     "methodology", "scripts/run_experiments.py"], cwd=ROOT, text=True)
-    evidence = {"source_commit": commit, "methodology_or_runner_modified": bool(dirty.strip()),
-                "python": platform.python_version(), "platform": platform.platform(),
-                "machine": platform.machine(), "runner_image": os.environ.get("ImageVersion"),
-                "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA"),
-                "event": os.environ.get("GITHUB_EVENT_NAME"),
-                "run_id": os.environ.get("GITHUB_RUN_ID"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
-                "runner_sha256": sha256(Path(__file__)), "results": results}
-    receipt.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(receipt.read_text(encoding="utf-8"))
+    receipt.write_text(json.dumps(evidence.make_receipt(ROOT, studies, results), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    summary = ["### Verified scientific evidence", "", "| Article field | Location | Verified display |", "| --- | --- | --- |"]
+    for result in results:
+        for binding in result["verified_article_values"]:
+            summary.append(f"| `{binding['field']}` | `{binding['article']}` · {binding['region']} | {binding['expected']} |")
+    summary.extend(["", f"Replay: `{('python3 scripts/run_experiments.py' + (' --study ' + args.study if args.study else ''))}`", ""])
+    (dest / "summary.md").write_text("\n".join(summary), encoding="utf-8")
+    print(f"Receipt: {receipt}")
 
 
 if __name__ == "__main__":

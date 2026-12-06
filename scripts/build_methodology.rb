@@ -28,6 +28,7 @@ total_files = 0
 
 if Dir.exist?(SRC)
   Dir.children(SRC).sort.each do |slug|
+    next if slug == 'evidence' # Permanent run packages are linked separately from article methods.
     dir = File.join(SRC, slug)
     next unless File.directory?(dir)
     files = []

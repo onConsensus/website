@@ -1,0 +1,112 @@
+"""Archive a verified run without executing anything from the downloaded artifact."""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def safe_relative(name):
+    path = PurePosixPath(name)
+    if path.is_absolute() or '..' in path.parts or not path.parts or '\\' in name:
+        raise ValueError(f'unsafe evidence path: {name}')
+    return path
+
+
+def archive(source, root=ROOT):
+    receipt = json.loads((source / 'receipt.json').read_text())
+    revision = receipt['source_commit']
+    if not re.fullmatch('[0-9a-f]{40}', revision) or receipt['source_modified']:
+        raise ValueError('archive requires a clean checked-out source commit')
+    if receipt.get('schema_version') != 2 or not receipt.get('inputs') or not receipt.get('results'):
+        raise ValueError('incomplete evidence receipt')
+    files = {'receipt.json': (source / 'receipt.json').read_bytes()}
+    for path, expected in receipt['inputs'].items():
+        safe_relative(path)
+        raw = subprocess.check_output(['git', 'show', f'{revision}:{path}'], cwd=root)
+        if sha(raw) != expected:
+            raise ValueError(f'input digest differs from cited commit: {path}')
+        files['inputs/' + path] = raw
+    for result in receipt['results']:
+        study = result['study']
+        if not re.fullmatch('experiment-[a-z0-9-]+', study):
+            raise ValueError('unsafe study name')
+        controls = result['controls']
+        if not controls or any(verdict is not True for verdict in controls.values()):
+            raise ValueError(f'{study}: nonpassing control verdicts')
+        raw = (source / (study + '.json')).read_bytes()
+        if sha(raw) != result['result_sha256'] or json.loads(raw)['checks'] != controls:
+            raise ValueError(f'{study}: result digest or controls differ from receipt')
+        files['results/' + study + '.json'] = raw
+    # A pilot artifact is optional, but if present each trace is checked against
+    # the independently gated summary before being made permanent.
+    pilot = source / 'pilot/summary.json'
+    if pilot.exists():
+        summary = json.loads(pilot.read_text())
+        if not summary['checks'] or not all(v is True for v in summary['checks'].values()):
+            raise ValueError('pilot semantic controls did not pass')
+        files['pilot/summary.json'] = pilot.read_bytes()
+        for case in summary['cases'] + summary['negative_controls']:
+            name = case['trace']
+            safe_relative(name)
+            if len(PurePosixPath(name).parts) != 1:
+                raise ValueError('pilot trace must be a plain filename')
+            raw = (source / 'pilot' / name).read_bytes()
+            if sha(raw) != case['trace_sha256']:
+                raise ValueError(f'pilot trace digest differs: {name}')
+            files['pilot/' + name] = raw
+    destination = root / 'methodology/evidence' / revision
+    manifest = {'schema_version': 1, 'source_commit': revision,
+                'files': {name: {'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())}}
+    files['manifest.json'] = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
+    # Each source revision has one immutable reviewed package. A retry never
+    # silently replaces its receipt with a different run or attempt.
+    if destination.exists():
+        existing = {p.relative_to(destination).as_posix(): p.read_bytes() for p in destination.rglob('*') if p.is_file()}
+        if files != existing:
+            from replay_experiment_evidence import verify_package
+            previous = verify_package(destination)
+            if previous['inputs'] != receipt['inputs'] or previous['results'] != receipt['results']:
+                raise ValueError(f'evidence for {revision} is already archived with different scientific content')
+            # Keep the first reviewed run's variable receipt metadata intact.
+            receipt = previous
+            print(f'Kept existing immutable receipt for {revision}')
+    else:
+        for name, raw in files.items():
+            target = destination / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+    index_path = root / '_data/experiment_evidence.json'
+    index = json.loads(index_path.read_text()) if index_path.exists() else {}
+    for result in receipt['results']:
+        previous = index.get(result['study'], {}).get('source_commit')
+        if previous and previous != revision:
+            newer = subprocess.run(['git', 'merge-base', '--is-ancestor', previous, revision], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if newer.returncode != 0:
+                continue # An older workflow finishing late must not move the article back.
+        index[result['study']] = {'source_commit': revision, 'result_sha256': result['result_sha256'],
+                                  'package': f'/methodology/evidence/{revision}',
+                                  'run_id': receipt.get('run_id'), 'controls': len(result['controls'])}
+    index_path.write_text(json.dumps(index, indent=2, sort_keys=True) + '\n')
+    print(f'Archived {len(receipt["results"])} studies and {len(files)} evidence files at {destination}')
+    return destination
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('results', type=Path)
+    args = parser.parse_args()
+    try:
+        archive(args.results.resolve())
+    except (ValueError, KeyError) as error:
+        parser.error(str(error))
+
+if __name__ == '__main__':
+    main()
