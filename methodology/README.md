@@ -108,3 +108,5 @@ GitHub Actions runs the suite on PRs and main pushes that change the experiments
 [First four studies on GitHub Actions](https://github.com/onConsensus/website/actions/runs/47640405048) · [Archived run receipt](run-47640405048.json)
 
 [Five-study GitHub Actions run](https://github.com/onConsensus/website/actions/runs/47640964469) · [Archived five-study receipt](run-47640964469.json)
+
+[Four new studies and five earlier replications on GitHub Actions](https://github.com/onConsensus/website/actions/runs/47656333102) · [Archived nine-study receipt](run-47656333102.json)
