@@ -34,6 +34,20 @@ jobs:
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12.12'
+      - name: Set up Node for the key-wrap vectors
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Set up Go for the Raft experiment
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Record study runtimes
+        run: |
+          node --version
+          go version
       - name: Reproduce results and verify controls
         run: python -I scripts/run_experiments.py
       - name: Attach the results and receipt to this run

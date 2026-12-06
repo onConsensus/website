@@ -19,6 +19,20 @@ experiment-federated-drift:
     sha256: '08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52'
     bytes: 4560
     url: "/methodology/experiment-federated-drift/result.json"
+experiment-maine-ranked-choice:
+  files:
+  - name: experiment.py
+    sha256: 375ff0917dcdc92b18d45925423be19b7ee4985c5bb7ac5061cb1bc3a41325c1
+    bytes: 3307
+    url: "/methodology/experiment-maine-ranked-choice/experiment.py"
+  - name: result.json
+    sha256: 8b07dcf9463a5ed2eab8a5d1f372639137a85c3dfe91f329e0b7c06570ef10e8
+    bytes: 989
+    url: "/methodology/experiment-maine-ranked-choice/result.json"
+  - name: rounds.json
+    sha256: e80b531994bf6d12edc2f0c4b4f45ca7fa2cd7f6e6f6cbcb4a7727fe45d385de
+    bytes: 1327
+    url: "/methodology/experiment-maine-ranked-choice/rounds.json"
 experiment-merkle-inclusion:
   files:
   - name: experiment.py
@@ -29,6 +43,24 @@ experiment-merkle-inclusion:
     sha256: 7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02
     bytes: 34090
     url: "/methodology/experiment-merkle-inclusion/result.json"
+experiment-penguin-islands:
+  files:
+  - name: DATA-SOURCE.md
+    sha256: '0977682efa086b97a7b987475b1ebb3e9586414b823ffcad3a4f9d6178535725'
+    bytes: 1824
+    url: "/methodology/experiment-penguin-islands/DATA-SOURCE.md"
+  - name: experiment.py
+    sha256: 31d39964d52a9276e7d021707f7b3ce19db3f1151ecf555b8259eb800820aa8a
+    bytes: 5455
+    url: "/methodology/experiment-penguin-islands/experiment.py"
+  - name: penguins.csv
+    sha256: f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93
+    bytes: 15241
+    url: "/methodology/experiment-penguin-islands/penguins.csv"
+  - name: result.json
+    sha256: d8430e562148112a3403c59880d91b465684176bb91ed18c06b768ab75f470b8
+    bytes: 14129
+    url: "/methodology/experiment-penguin-islands/result.json"
 experiment-quorum-availability:
   files:
   - name: experiment.py
@@ -39,6 +71,28 @@ experiment-quorum-availability:
     sha256: 59a51ccc313296bb1396872f62d8f6f2928a54c48cd9ba737224d6f59195867f
     bytes: 2333
     url: "/methodology/experiment-quorum-availability/result.json"
+experiment-raft-prevote:
+  files:
+  - name: experiment.py
+    sha256: b562536035817be07467a7f1487f29c35c8250c64b05f8f6b280fd85722a7392
+    bytes: 1690
+    url: "/methodology/experiment-raft-prevote/experiment.py"
+  - name: go.mod
+    sha256: 9971e24262afb773df9618b54d45514d7b66599a7299ce2c9005839931668d3d
+    bytes: 244
+    url: "/methodology/experiment-raft-prevote/go.mod"
+  - name: go.sum
+    sha256: b086ca3092d0577dcc3a7f174c141bafbec3dd366d23280714363bf5c236fb3c
+    bytes: 4646
+    url: "/methodology/experiment-raft-prevote/go.sum"
+  - name: main.go
+    sha256: 5d17a2b6f24559b3906e360ac6a4d2e82696bd6c5393dfebf17695ce30b30ce6
+    bytes: 4860
+    url: "/methodology/experiment-raft-prevote/main.go"
+  - name: result.json
+    sha256: 0b1559b60b91234e3e756fea1fbf29777b501485e5ed6bf82a32770f6e0c49b4
+    bytes: 3591
+    url: "/methodology/experiment-raft-prevote/result.json"
 experiment-randomized-response:
   files:
   - name: experiment.py
@@ -49,6 +103,20 @@ experiment-randomized-response:
     sha256: 8a98b7b293e918b7fe6f64094a0da83ffc4d47fbea9e9137f3e508c64054f8b8
     bytes: 12433
     url: "/methodology/experiment-randomized-response/result.json"
+experiment-wrapped-key-lengths:
+  files:
+  - name: experiment.py
+    sha256: dea5f664d6adf41c9de14a3bb8d311ef833bc6de9bb5bc9ae1811ae58dd57493
+    bytes: 465
+    url: "/methodology/experiment-wrapped-key-lengths/experiment.py"
+  - name: measure.mjs
+    sha256: 5c1b9ab219218e2d1ff90e87b170cf4346eafbd5038db07f3fb951c8c85515a2
+    bytes: 2845
+    url: "/methodology/experiment-wrapped-key-lengths/measure.mjs"
+  - name: result.json
+    sha256: d27c815f723ce44154598052be03dd3f488a123866c765c86201b59c94b6d6cb
+    bytes: 8360
+    url: "/methodology/experiment-wrapped-key-lengths/result.json"
 folding-schemes-without-romance:
   files:
   - name: README.md
