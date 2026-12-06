@@ -6,7 +6,115 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
+
+
+# JSON Schema subset understood by validate(). Schemas under methodology/schemas
+# may use only these keywords and annotations, so CI needs no third-party package
+# and replay stays offline. Rules that relate two fields or two files are code.
+SCHEMA_KEYWORDS = frozenset({"type", "required", "properties", "additionalProperties", "enum", "const",
+                             "pattern", "items", "minItems", "minLength", "minimum", "oneOf"})
+SCHEMA_ANNOTATIONS = frozenset({"$schema", "$id", "$comment", "title", "description"})
+
+
+def json_type(value):
+    if value is None:
+        return "null"
+    for kind, types in (("boolean", bool), ("integer", int), ("number", float), ("string", str),
+                        ("array", list), ("object", dict)):
+        if isinstance(value, types):
+            return kind
+    raise ValueError(f"not a JSON value: {type(value).__name__}")
+
+
+def json_equal(left, right):
+    # Python treats True == 1 and 1 == 1.0; JSON Schema does not.
+    return json_type(left) == json_type(right) and json.dumps(left, sort_keys=True) == json.dumps(right, sort_keys=True)
+
+
+def schema_errors(instance, schema, path="$"):
+    """Return messages naming the JSON path of every violation of schema by instance."""
+    unknown = set(schema) - SCHEMA_KEYWORDS - SCHEMA_ANNOTATIONS
+    if unknown:
+        raise ValueError(f"schema at {path} uses unsupported keyword(s) {sorted(unknown)}")
+    kind = json_type(instance)
+    if "type" in schema:
+        allowed = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        if kind not in allowed and not (kind == "integer" and "number" in allowed):
+            return [f"{path}: expected {' or '.join(allowed)}, found {kind}"]
+    errors = []
+    if "const" in schema and not json_equal(instance, schema["const"]):
+        errors.append(f"{path}: expected {json.dumps(schema['const'])}, found {json.dumps(instance)}")
+    if "enum" in schema and not any(json_equal(instance, option) for option in schema["enum"]):
+        errors.append(f"{path}: {json.dumps(instance)} is not one of {json.dumps(schema['enum'])}")
+    if kind == "string":
+        if len(instance) < schema.get("minLength", 0):
+            errors.append(f"{path}: shorter than {schema['minLength']} character(s)")
+        if "pattern" in schema and not re.search(schema["pattern"], instance):
+            errors.append(f"{path}: {json.dumps(instance)} does not match {schema['pattern']}")
+    if kind in ("integer", "number") and "minimum" in schema and instance < schema["minimum"]:
+        errors.append(f"{path}: {instance} is less than {schema['minimum']}")
+    if kind == "array":
+        if len(instance) < schema.get("minItems", 0):
+            errors.append(f"{path}: fewer than {schema['minItems']} item(s)")
+        if "items" in schema:
+            for index, item in enumerate(instance):
+                errors += schema_errors(item, schema["items"], f"{path}[{index}]")
+    if kind == "object":
+        properties = schema.get("properties", {})
+        errors += [f"{path}: missing required key {key!r}" for key in schema.get("required", []) if key not in instance]
+        for key, value in instance.items():
+            if key in properties:
+                errors += schema_errors(value, properties[key], f"{path}.{key}")
+            elif schema.get("additionalProperties") is False:
+                errors.append(f"{path}: unknown key {key!r}")
+            elif isinstance(schema.get("additionalProperties"), dict):
+                errors += schema_errors(value, schema["additionalProperties"], f"{path}.{key}")
+    if "oneOf" in schema:
+        outcomes = [schema_errors(instance, option, path) for option in schema["oneOf"]]
+        matched = sum(not outcome for outcome in outcomes)
+        if matched == 0:
+            # Explain with the alternative selected by its const/enum discriminators
+            # (for example "type": "ratio"), else with the one closest to matching.
+            ranked = sorted(zip(outcomes, schema["oneOf"]), key=lambda pair: (discriminated_out(instance, pair[1]), len(pair[0])))
+            if not (errors and discriminated_out(instance, ranked[0][1])):
+                errors += ranked[0][0]
+        elif matched > 1:
+            errors.append(f"{path}: matches {matched} alternatives of a oneOf, expected exactly one")
+    return errors
+
+
+def discriminated_out(instance, option):
+    """True when instance has another JSON type than option, or fails a const or enum it places on a key."""
+    allowed = option.get("type", [])
+    if allowed and json_type(instance) not in (allowed if isinstance(allowed, list) else [allowed]):
+        return True
+    if not isinstance(instance, dict):
+        return False
+    return any(key in instance and ("const" in rule or "enum" in rule)
+               and schema_errors(instance[key], {k: rule[k] for k in ("const", "enum") if k in rule})
+               for key, rule in option.get("properties", {}).items())
+
+
+def check_schema(schema, path="$"):
+    """Fail if a schema uses a keyword validate() does not implement, anywhere in its tree."""
+    unknown = set(schema) - SCHEMA_KEYWORDS - SCHEMA_ANNOTATIONS
+    if unknown:
+        raise ValueError(f"schema at {path} uses unsupported keyword(s) {sorted(unknown)}")
+    children = [(f"{path}.properties.{key}", value) for key, value in schema.get("properties", {}).items()]
+    children += [(f"{path}.oneOf[{index}]", value) for index, value in enumerate(schema.get("oneOf", []))]
+    for keyword in ("items", "additionalProperties"):
+        if isinstance(schema.get(keyword), dict):
+            children.append((f"{path}.{keyword}", schema[keyword]))
+    for child_path, child in children:
+        check_schema(child, child_path)
+
+
+def validate(instance, schema):
+    errors = schema_errors(instance, schema)
+    if errors:
+        raise ValueError("; ".join(errors))
 
 
 def digest(path):
@@ -134,7 +242,8 @@ def input_files(root, studies):
             paths.add(article_path(root, json.loads(spec.read_text())["article_slug"]).relative_to(root).as_posix())
     # Helpers and workflows are part of the method's dependency closure, not
     # machine-local caches or archived receipts (which would create a cycle).
-    for pattern in ("scripts/*experiment*.py", "scripts/run_council_pilot.py", "scripts/experiment-tools/**/*", ".github/workflows/*experiment*.yml"):
+    for pattern in ("scripts/*experiment*.py", "scripts/run_council_pilot.py", "scripts/experiment-tools/**/*",
+                    ".github/workflows/*experiment*.yml", "methodology/schemas/**/*"):
         for file in root.glob(pattern):
             if file.is_file() and "__pycache__" not in file.parts:
                 paths.add(file.relative_to(root).as_posix())

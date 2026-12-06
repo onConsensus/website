@@ -1,5 +1,6 @@
 """Regression tests for article claims, input closure, durable replay and CI status."""
 import copy
+import hashlib
 import importlib.util
 import json
 import os
@@ -83,9 +84,111 @@ class ArticleTests(unittest.TestCase):
         for path in ['methodology/experiment-council-handover/main.go', 'methodology/experiment-council-handover/go.sum',
                      'methodology/experiment-council-handover/pilot/main.go', 'methodology/experiment-council-handover/pilot/go.mod',
                      'methodology/experiment-wrapped-key-lengths/measure.mjs', 'methodology/experiment-penguin-islands/penguins.csv',
-                     '_drafts/experiment-council-handover.md', '.github/workflows/experiments.yml']:
+                     '_drafts/experiment-council-handover.md', '.github/workflows/experiments.yml',
+                     'methodology/schemas/protocol.schema.json', 'methodology/schemas/examples/edition.valid.json']:
             self.assertIn(path, inputs)
             self.assertEqual(evidence.digest(ROOT / path), inputs[path])
+
+
+
+SCHEMAS = ROOT / 'methodology' / 'schemas'
+# Each invalid example must fail, and the first message must name this JSON path.
+INVALID_EXAMPLES = {
+    'claims.invalid-bound-without-primary.json': '$.primary:',
+    'claims.invalid-ratio-without-denominator.json': "$.claims.retire: missing required key 'denominator'",
+    'protocol.invalid-class.json': '$.class:',
+    'protocol.invalid-unknown-key.json': "$: unknown key 'registered_by'",
+    'edition.invalid-float.json': '$.edition.case_ledger.planned: expected integer, found number',
+    'edition.invalid-digest.json': '$.edition.article.sha256:',
+    'edition.invalid-off-actions-run-without-receipt.json': '$.edition.runs[1].receipt_sha256:',
+    'case-ledger.invalid-completed-without-output.json': '$.output_sha256:',
+    'case-ledger.invalid-case-id.json': '$.case_id:',
+}
+
+
+class SchemaTests(unittest.TestCase):
+    def schema(self, name):
+        return json.loads((SCHEMAS / f'{name}.schema.json').read_text())
+
+    def example(self, name):
+        return json.loads((SCHEMAS / 'examples' / name).read_text())
+
+    def test_schemas_use_only_supported_keywords(self):
+        names = sorted(path.name[:-len('.schema.json')] for path in SCHEMAS.glob('*.schema.json'))
+        self.assertEqual(['case-ledger', 'claims', 'edition', 'protocol'], names)
+        for name in names:
+            evidence.check_schema(self.schema(name))
+        for keyword in ('format', '$ref', 'if', 'maxLength', 'minProperties'):
+            nested = {'type': 'object', 'properties': {'a': {'type': 'array', 'items': {keyword: 1}}}}
+            with self.assertRaisesRegex(ValueError, r'\$\.properties\.a\.items uses unsupported keyword'):
+                evidence.check_schema(nested)
+
+    def test_every_schema_has_one_valid_and_at_least_two_invalid_examples(self):
+        for name in ('claims', 'protocol', 'edition', 'case-ledger'):
+            self.assertTrue((SCHEMAS / 'examples' / f'{name}.valid.json').is_file(), name)
+            invalid = list((SCHEMAS / 'examples').glob(f'{name}.invalid-*.json'))
+            self.assertGreaterEqual(len(invalid), 2, name)
+            self.assertTrue(all(path.name in INVALID_EXAMPLES for path in invalid), name)
+
+    def test_valid_examples_pass(self):
+        for path in sorted((SCHEMAS / 'examples').glob('*.valid.json')):
+            evidence.validate(json.loads(path.read_text()), self.schema(path.name.split('.')[0]))
+
+    def test_invalid_examples_fail_and_name_the_json_path(self):
+        for name, expected in INVALID_EXAMPLES.items():
+            with self.subTest(name):
+                errors = evidence.schema_errors(self.example(name), self.schema(name.split('.')[0]))
+                self.assertTrue(errors)
+                self.assertTrue(errors[0].startswith(expected), errors)
+
+    def test_cross_plan_additions_are_accepted(self):
+        protocol = self.example('protocol.valid.json')
+        protocol['data_exposure'] = 'partly_scored'
+        protocol['inclusion'].update(kind='fixed_cases', grid=None,
+                                     cases=[{'case_id': 'split-1', 'split': 'holdout', 'params': {'k': 3}}])
+        evidence.validate(protocol, self.schema('protocol'))
+        del protocol['inclusion']['cases']
+        self.assertIn("$.inclusion: missing required key 'cases'", evidence.schema_errors(protocol, self.schema('protocol')))
+        edition = self.example('edition.valid.json')
+        edition['edition']['runs'].append({**edition['edition']['runs'][0], 'run_id': None, 'host': {'kind': 'codespace'},
+                                           'role': 'replication', 'note': 'Second editor replay in a Codespace'})
+        evidence.validate(edition, self.schema('edition'))
+        edition['release'] = {
+            'tag': 'edition/experiment-example/v1.0',
+            'asset': {'name': 'edition.tar.gz', 'sha256': 'e' * 64, 'bytes': 1},
+            'machine_replay': {'run_id': '1', 'attempt': 1, 'matched': True, 'at': '2026-12-10T00:00:00Z'},
+            'methods_review': {'reviewer': 'second-editor', 'decision': 'accept', 'edition_digest': edition['edition_digest'],
+                               'replay_evidence': 'run 1', 'at': '2026-12-10T00:00:00Z', 'consent_to_credit': True},
+            'editorial_approval': {'authors': ['author-one', 'author-two'], 'approver': 'second-editor', 'decision': 'approve',
+                                   'edition_digest': edition['edition_digest'], 'deployment_id': None, 'at': '2026-12-10T00:00:00Z'},
+            'published_at': None, 'superseded_by': None}
+        evidence.validate(edition, self.schema('edition'))
+        edition['release']['editorial_approval']['authors'] = 'author-one'
+        with self.assertRaisesRegex(ValueError, r'\$\.release\.editorial_approval\.authors: expected array'):
+            evidence.validate(edition, self.schema('edition'))
+
+    def test_protocol_class_rules(self):
+        protocol = self.example('protocol.valid.json')
+        protocol['prior_exploration'] = ''
+        self.assertIn('$.prior_exploration: shorter than 1 character(s)', evidence.schema_errors(protocol, self.schema('protocol')))
+        protocol['class'] = 'confirmatory'
+        self.assertIn("$.oracle: missing required key 'independent_because'", evidence.schema_errors(protocol, self.schema('protocol')))
+        protocol.update({'class': 'exploratory'})
+        evidence.validate(protocol, self.schema('protocol'))
+
+    def test_valid_edition_example_carries_its_canonical_digest(self):
+        # The definition in methodology/schemas/README.md: UTF-8 bytes of sorted, compact JSON.
+        edition = self.example('edition.valid.json')
+        canonical = json.dumps(edition['edition'], sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+        self.assertEqual(hashlib.sha256(canonical.encode('utf-8')).hexdigest(), edition['edition_digest'])
+
+    def test_json_types_are_strict(self):
+        self.assertEqual(['$: expected integer, found boolean'], evidence.schema_errors(True, {'type': 'integer'}))
+        self.assertEqual(['$: expected integer, found number'], evidence.schema_errors(2.0, {'type': 'integer'}))
+        self.assertEqual(['$: expected 1, found true'], evidence.schema_errors(True, {'const': 1}))
+        self.assertEqual([], evidence.schema_errors(3, {'type': 'number', 'minimum': 1}))
+        ambiguous = {'oneOf': [{'type': 'string'}, {'minLength': 1}]}
+        self.assertEqual(['$: matches 2 alternatives of a oneOf, expected exactly one'], evidence.schema_errors('x', ambiguous))
 
 
 class StatusTests(unittest.TestCase):
