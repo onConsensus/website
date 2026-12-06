@@ -3,9 +3,11 @@
 These JSON Schema files describe the records that bind a study to its
 protocol, its evidence and its article (#126, with the claim contract of
 #124). Protocols are enforced: `scripts/run_experiments.py` checks every
-protocol file before it reproduces any study (see below). Claims v2 and
-edition manifests are not enforced yet. Later pull requests turn them on one
-record at a time.
+protocol file before it reproduces any study (see below). Claims v2 is
+enforced too: `verify_article()` checks every registered study's
+`claims.json` against its article (rules 1 to 5), and
+`unregistered_research_articles()` rejects a research article that has no
+registered study. Edition manifests are not enforced yet.
 
 - [`claims.schema.json`](claims.schema.json): claim bindings, version 2,
   saying which numbers in an article are bound to which result fields. Read

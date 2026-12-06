@@ -5,7 +5,7 @@ author: guillaume-lauzier
 slug: territorial-vote-threshold
 date: 2026-12-07 00:00:00 +0300
 section: governance
-tags: [governance, research, experiments]
+tags: [governance, research]
 excerpt: "In a thirteen-member federation, nine supporters can still lose a referendum. The tenth changes what a tally can certify."
 ---
 

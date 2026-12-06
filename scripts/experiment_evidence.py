@@ -1,9 +1,12 @@
 """Article bindings, complete input manifests, and replay receipts (stdlib only)."""
 
 from datetime import datetime, timezone
+from decimal import Decimal
+from fractions import Fraction
 import hashlib
 from html.parser import HTMLParser
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -252,14 +255,6 @@ def lookup(data, path):
     return value
 
 
-def quantity(value):
-    if isinstance(value, (list, dict)):
-        return len(value)
-    if type(value) is not int:
-        raise ValueError("a count or denominator must be an integer or collection")
-    return value
-
-
 class Markers(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -292,62 +287,479 @@ def article_path(root, slug):
     return candidates[0]
 
 
+# ---------------------------------------------------------------- claim contract v2 (#124)
+# Studies allowed to stay unbound or partly bound while their batches land. Both
+# sets only shrink; A10 empties them. Neither status is allowed in _posts/.
+LEGACY_UNBOUND = frozenset({
+    "experiment-quorum-availability",
+    "experiment-federated-drift",
+    "experiment-raft-handover-trace",
+    "experiment-randomized-response",
+    "experiment-apportionment",
+    "experiment-council-voting-power",
+    "experiment-merkle-inclusion",
+    "experiment-wrapped-key-lengths",
+    "experiment-checkpoint-consistency",
+    "experiment-raft-prevote",
+    "experiment-penguin-islands",
+    "experiment-maine-ranked-choice",
+})
+PARTIAL = frozenset({
+    "experiment-federated-sum-encoding",
+    "experiment-dnssec-rollover-cache",
+    "experiment-ffg-finality",
+})
+DRAFT_NOTICE = "Experimental research draft"
+REGIONS = ("title", "subtitle", "excerpt", "body")
+MINUS = "−"
+
+_UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+          "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+
+
+def number_word(n):
+    if not 0 <= n <= 99:
+        raise ValueError(f"{n} has no word form; words cover 0 to 99")
+    return _UNITS[n] if n < 20 else _TENS[n // 10] + ("" if n % 10 == 0 else "-" + _UNITS[n % 10])
+
+
+_WORDS = sorted({number_word(n) for n in range(100)} | {"hundred", "thousand", "million", "half", "third", "thirds",
+                                                        "quarter", "quarters", "twice", "double", "doubled"},
+                key=len, reverse=True)
+# The token grammar of methodology/schemas/README.md: a digit token (optional
+# sign, digits with optional thousands separators and decimals, optional % or
+# ordinal suffix) or a number word.
+NUMERAL = re.compile(
+    r"(?<![\w.,])[+\-−]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?%?(?:st|nd|rd|th)?(?!\w)"
+    r"|(?<![A-Za-z])(?:" + "|".join(_WORDS) + r")(?![A-Za-z])", re.IGNORECASE)
+MARKER_SPAN = re.compile(r"<span\b[^>]*\bdata-result\s*=[^>]*>.*?</span>", re.DOTALL)
+TABLE_ATTRIBUTE = re.compile(r"""^\{:[^}]*\bdata-result-table\s*=\s*(["'])([^"']+)\1[^}]*\}\s*$""")
+FIGURE = re.compile(r"<figure\b[^>]*>", re.IGNORECASE)
+FIGURE_ATTRIBUTE = re.compile(r"""\bdata-result-figure\s*=\s*(["'])([^"']+)\1""")
+DELIMITER_ROW = re.compile(r"^\|(?:\s*:?-{3,}:?\s*\|)+$")
+
+
+def numeral_tokens(text):
+    return [match.group(0) for match in NUMERAL.finditer(text)]
+
+
+def yaml_scalar(raw):
+    raw = raw.strip()
+    if len(raw) >= 2 and raw[0] == raw[-1] == '"':
+        return json.loads(raw)
+    if len(raw) >= 2 and raw[0] == raw[-1] == "'":
+        return raw[1:-1].replace("''", "'")
+    return raw
+
+
+def front_matter(raw):
+    """Return (simple top-level keys, body) of a Jekyll article; tags become a list."""
+    parts = raw.split("---", 2)
+    if len(parts) < 3 or parts[0].strip():
+        return {}, raw
+    front, lines, last = {}, parts[1].splitlines(), None
+    for line in lines:
+        if re.match(r"^[A-Za-z_][\w-]*:", line):
+            key, value = line.split(":", 1)
+            last = key
+            value = value.strip()
+            if value.startswith("[") and value.endswith("]"):
+                front[key] = [yaml_scalar(item) for item in value[1:-1].split(",") if item.strip()]
+            else:
+                front.setdefault(key + "#lines", 0)
+                front[key + "#lines"] += 1
+                front[key] = yaml_scalar(value) if value else []
+        elif last and line.strip().startswith("- ") and isinstance(front.get(last), list):
+            front[last].append(yaml_scalar(line.strip()[2:]))
+    return front, parts[2]
+
+
+def article_slug_of(path):
+    return path.stem if path.parent.name == "_drafts" else re.sub(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-", "", path.stem)
+
+
+def research_signs(root, path, studies, raw=None):
+    """The signs that make an article a research article (overview K2). Empty means it is not one."""
+    raw = path.read_text(encoding="utf-8") if raw is None else raw
+    front, _ = front_matter(raw)
+    slug = article_slug_of(path)
+    tags = front.get("tags") if isinstance(front.get("tags"), list) else []
+    signs = {"slug prefix experiment-": slug.startswith("experiment-"), "tag experiments": "experiments" in tags,
+             "data-result attribute": "data-result" in raw,
+             "methodology result.json": (root / "methodology" / slug / "result.json").is_file(),
+             "registered study": slug in studies,
+             "methodology experiment.py": (root / "methodology" / slug / "experiment.py").is_file()}
+    return sorted(sign for sign, present in signs.items() if present)
+
+
+def is_research_article(root, path, studies):
+    return bool(research_signs(Path(root), Path(path), studies))
+
+
+def unregistered_research_articles(root, studies):
+    """Every draft or post that looks like a research article but names no registered study."""
+    problems = []
+    for path in sorted([*root.glob("_drafts/*.md"), *root.glob("_posts/*.md")]):
+        signs = research_signs(root, path, studies)
+        if signs and article_slug_of(path) not in studies:
+            problems.append(f"{path.relative_to(root)}: research article ({', '.join(signs)}) "
+                            "with no registered study; add the study to STUDIES or remove the signs")
+    return problems
+
+
+def load_claims(root, study):
+    path = root / "methodology" / study / "claims.json"
+    if not path.is_file():
+        raise ValueError(f"{path.relative_to(root)}: every registered study needs a claims.json "
+                         "(a legacy_unbound stub if its article is not bound yet)")
+    spec = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_constant)
+    schema = json.loads((root / "methodology/schemas/claims.schema.json").read_text())
+    errors = schema_errors(spec, schema)
+    if errors:
+        raise ValueError(f"{path.relative_to(root)}: " + "; ".join(errors))
+    if spec["study"] != study:
+        raise ValueError(f"{path.relative_to(root)}: $.study is {spec['study']!r}, expected {study!r}")
+    if spec["status"] != "no_article" and spec["article_slug"] != study:
+        raise ValueError(f"{path.relative_to(root)}: $.article_slug must equal the study name {study!r}")
+    return spec
+
+
+def exact_number(value):
+    """A result value as an exact Fraction: integers, Decimals, 'a/b' strings, or a collection's length."""
+    if isinstance(value, bool):
+        raise ValueError("expected a number, found a boolean")
+    if isinstance(value, (list, dict)):
+        return Fraction(len(value))
+    if isinstance(value, int):
+        return Fraction(value)
+    if isinstance(value, Decimal):
+        return Fraction(value)
+    if isinstance(value, str) and re.fullmatch(r"-?[0-9]+/[1-9][0-9]*", value):
+        return Fraction(value)
+    if isinstance(value, float):
+        raise ValueError("read result.json with parse_float=decimal.Decimal so digits are exact")
+    raise ValueError(f"expected a number, found {type(value).__name__}")
+
+
+def whole(value, what):
+    if value.denominator != 1:
+        raise ValueError(f"{what} must be a whole number, found {value}")
+    return value.numerator
+
+
+def format_number(value, claim):
+    rounding = claim.get("rounding", {"mode": "exact", "places": 0})
+    places, mode = rounding["places"], rounding["mode"]
+    scaled = value * 10 ** places
+    if mode == "exact":
+        if scaled.denominator != 1:
+            raise ValueError(f"rounding mode exact would drop digits of {value} at {places} place(s)")
+        n = scaled.numerator
+    elif mode == "half_even":
+        n = round(scaled)
+    elif mode == "half_up":
+        n = (1 if scaled >= 0 else -1) * math.floor(abs(scaled) + Fraction(1, 2))
+    else:  # down: toward zero
+        n = math.trunc(scaled)
+    display = claim.get("display", {})
+    if display.get("style") == "words":
+        if places:
+            raise ValueError("number words need 0 decimal places")
+        text = number_word(abs(n)) if n >= 0 else None
+        if text is None:
+            raise ValueError("number words cover 0 to 99")
+        return text
+    digits = str(abs(n)).rjust(places + 1, "0")
+    integer, fraction = (digits[:-places], digits[-places:]) if places else (digits, "")
+    if display.get("grouping"):
+        integer = f"{int(integer):,}"
+    text = integer + ("." + fraction if fraction else "")
+    if n < 0:
+        text = MINUS + text
+    elif n > 0 and display.get("sign") == "always":
+        text = "+" + text
+    return text
+
+
+DEFAULT_TEMPLATES = {"count": "{value} {unit}", "ratio": "{value} of {denominator} {unit}",
+                     "percent": "{value}% {unit}", "number": "{value} {unit}"}
+
+
+def render_claim(claim, result):
+    """Return (expected text, record fields) for one typed claim."""
+    kind = claim["type"]
+    value = lookup(result, claim["field"])
+    denominator = None
+    if kind in ("boolean", "label"):
+        if kind == "boolean" and type(value) is not bool:
+            raise ValueError("expected a boolean")
+        if kind == "label" and (isinstance(value, bool) or not isinstance(value, (str, int))):
+            raise ValueError("expected a label")
+        key = json.dumps(value) if kind == "boolean" else str(value)
+        labels = claim.get("labels")
+        if labels is None:
+            text = value
+        elif key not in labels:
+            raise ValueError(f"no label for value {key}")
+        else:
+            text = labels[key]
+        return text, {"value": value, "denominator": None}
+    number = exact_number(value)
+    if kind in ("ratio", "percent"):
+        denominator = exact_number(lookup(result, claim["denominator"]))
+        if denominator == 0:
+            raise ValueError("denominator is zero")
+    if kind in ("count", "ratio"):
+        whole(number, "a count")
+    shown = number / denominator * 100 if kind == "percent" else number
+    tokens = {"value": format_number(shown, claim), "unit": claim.get("unit", "")}
+    if kind == "ratio":
+        tokens["denominator"] = format_number(Fraction(whole(denominator, "a denominator")), {**claim, "rounding": {"mode": "exact", "places": 0}})
+    template = claim.get("display", {}).get("template", DEFAULT_TEMPLATES[kind])
+    unknown = set(re.findall(r"\{([^}]*)\}", template)) - set(tokens)
+    if unknown:
+        raise ValueError(f"template uses unknown token(s) {sorted(unknown)}")
+    text = re.sub(r"\{(value|denominator|unit)\}", lambda m: tokens[m.group(1)], template)
+    plain = lambda q: q.numerator if q is not None and q.denominator == 1 else (None if q is None else str(q))
+    return text, {"value": plain(number), "denominator": plain(denominator)}
+
+
+def pipe_tables(body):
+    """Pipe tables of a Markdown body with the attribute line that follows each, if any."""
+    lines, tables, index = body.splitlines(), [], 0
+    while index < len(lines):
+        if not lines[index].lstrip().startswith("|"):
+            index += 1
+            continue
+        start = index
+        while index < len(lines) and lines[index].lstrip().startswith("|"):
+            index += 1
+        rows = [line.strip() for line in lines[start:index]]
+        attribute = TABLE_ATTRIBUTE.match(lines[index].strip()) if index < len(lines) else None
+        tables.append({"line": start + 1, "rows": rows, "name": attribute.group(2) if attribute else None})
+    return tables
+
+
+def table_cells(table):
+    """Header and body cells of a pipe table in the supported subset, else ValueError."""
+    rows = table["rows"]
+    if len(rows) < 3 or not DELIMITER_ROW.match(rows[1].replace(" ", "")):
+        raise ValueError("a bound table needs one header row, one delimiter row and at least one body row")
+    cells = []
+    for row in rows[:1] + rows[2:]:
+        if "\\|" in row or re.search(r"`[^`]*\|[^`]*`", row) or not (row.startswith("|") and row.endswith("|")):
+            raise ValueError("pipe tables must start and end each row with | and contain no escaped pipe or code with a pipe")
+        cells.append([cell.strip() for cell in row[1:-1].split("|")])
+    widths = {len(row) for row in cells} | {rows[1].count("|") - 1}
+    if len(widths) != 1:
+        raise ValueError("every row of a bound table needs the same number of cells")
+    return cells[0], cells[1:]
+
+
+def expected_cell(cell, rendered):
+    parts = cell if isinstance(cell, list) else [cell]
+    return "".join(part if isinstance(part, str) else rendered[part["claim"]] for part in parts)
+
+
+def cell_claims(cell):
+    return [part["claim"] for part in (cell if isinstance(cell, list) else [cell]) if isinstance(part, dict)]
+
+
+def headline_leftovers(text, covered, context):
+    """Numeral tokens in text that are neither inside a covered claim nor a declared context numeral."""
+    remaining = text
+    for expected in covered:
+        remaining = remaining.replace(expected, " ", 1)
+    tokens = [token.lower() for token in numeral_tokens(remaining)]
+    declared = [entry["text"].lower() for entry in context]
+    unexplained = []
+    for token in tokens:
+        if token in declared:
+            declared.remove(token)
+        else:
+            unexplained.append(token)
+    return unexplained, declared
+
+
+def prose_numerals(body):
+    """Count numeral tokens in body prose outside markers, code, tags, link targets and tables."""
+    text = re.sub(r"^(```|~~~).*?^\1", " ", body, flags=re.DOTALL | re.MULTILINE)
+    text = MARKER_SPAN.sub(" ", text)
+    text = re.sub(r"`[^`]*`", " ", text)
+    text = re.sub(r"\]\([^)]*\)", "]", text)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = "\n".join(line for line in text.splitlines()
+                     if not line.lstrip().startswith("|") and not line.lstrip().startswith("{:")
+                     and not re.match(r"^\[\^?[^\]]+\]:\s*\S+$", line.strip()))
+    return len(numeral_tokens(text))
+
+
 def verify_article(root, study, result):
-    spec_path = root / "methodology" / study / "claims.json"
-    if not spec_path.exists():
-        return []
-    spec = json.loads(spec_path.read_text())
+    """Check one study's article against its claims.json (contract v2) and return its coverage record."""
+    root = Path(root)
+    spec = load_claims(root, study)
+    status = spec["status"]
+    claims_path = f"methodology/{study}/claims.json"
+    fail = lambda message: ValueError(f"{claims_path}: {message}")
+    if status == "legacy_unbound" and study not in LEGACY_UNBOUND:
+        raise fail(f"status legacy_unbound is only allowed for {sorted(LEGACY_UNBOUND)}")
+    if status == "partial" and study not in PARTIAL:
+        raise fail(f"status partial is only allowed for {sorted(PARTIAL)}")
+    if status == "legacy_unbound" and spec["claims"]:
+        raise fail("a legacy_unbound stub has an empty claims object")
+    for table in spec.get("tables", {}).values():
+        for cell in [*table["header"], *(c for row in table["rows"] for c in row)]:
+            for name in cell_claims(cell):
+                if name not in spec["claims"]:
+                    raise fail(f"table cell names unknown claim {name!r}")
+    for name in spec.get("context_tables", []):
+        if name in spec.get("tables", {}):
+            raise fail(f"table {name!r} is both bound and declared context")
+    for name, figure in spec.get("figures", {}).items():
+        if figure["data_table"] not in spec.get("tables", {}):
+            raise fail(f"figure {name!r} names data table {figure['data_table']!r}, which is not a bound table")
+    for name in spec["primary"]:
+        claim = spec["claims"].get(name)
+        if claim is None:
+            raise fail(f"primary claim {name!r} is not defined")
+        if "domain" not in claim:
+            raise fail(f"primary claim {name!r} needs a domain")
+        template = claim.get("display", {}).get("template", DEFAULT_TEMPLATES.get(claim["type"], ""))
+        if claim["type"] in DEFAULT_TEMPLATES and "{unit}" not in template:
+            raise fail(f"primary claim {name!r}: its displayed text must include the unit")
+        if claim["type"] == "ratio" and "{denominator}" not in template:
+            raise fail(f"primary claim {name!r}: its displayed text must include the denominator")
+    coverage = {"study": study, "status": status, "article": None, "location": None, "primary": spec["primary"],
+                "records": [], "tables": {}, "marker_tables": 0, "context_tables": spec.get("context_tables", []),
+                "context_numerals": spec.get("context_numerals", {}), "unmarked_body_numerals": None}
+    if status == "no_article":
+        return coverage
     article = article_path(root, spec["article_slug"])
-    raw = article.read_text()
-    front, body = raw.split("---", 2)[1:]
-    # This contract deliberately supports a single-line quoted excerpt. Moving
-    # or folding it must update this parser/test, rather than silently skipping it.
-    excerpts = [line.split(":", 1)[1].strip() for line in front.splitlines() if line.startswith("excerpt:")]
-    if len(excerpts) != 1:
-        raise ValueError(f"{article}: expected one marked single-line excerpt")
+    relative = article.relative_to(root).as_posix()
+    location = "post" if article.parent.name == "_posts" else "draft"
+    coverage.update(article=relative, location=location)
+    raw = article.read_text(encoding="utf-8")
+    front, body = front_matter(raw)
+    if front.get("slug") != spec["article_slug"]:
+        raise ValueError(f"{relative}: front-matter slug {front.get('slug')!r} differs from the file name "
+                         f"{spec['article_slug']!r}")
+    if location == "post" and status != "bound":
+        raise ValueError(f"{relative}: a published research article must be bound; {claims_path} says {status}")
+    if location == "post" and DRAFT_NOTICE in raw:
+        raise ValueError(f"{relative}: a published research article must not carry the {DRAFT_NOTICE!r} notice")
+    if status in ("bound", "partial") and "experiments" not in (front.get("tags") or []):
+        raise ValueError(f"{relative}: a {status} study article must carry the tag experiments")
+    coverage["unmarked_body_numerals"] = prose_numerals(body)
+    if status == "legacy_unbound":
+        if "data-result" in raw:
+            raise ValueError(f"{relative}: a legacy_unbound article may not carry result markers")
+        return coverage
+    regions = {}
+    for key in ("title", "subtitle", "excerpt"):
+        if front.get(key + "#lines", 0) > 1:
+            raise ValueError(f"{relative}: expected one single-line {key}")
+        regions[key] = front.get(key) if isinstance(front.get(key), str) else ""
+    if not regions["excerpt"]:
+        raise ValueError(f"{relative}: expected one marked single-line excerpt")
+    for key in ("title", "subtitle"):
+        if "<" in regions[key]:
+            raise ValueError(f"{relative}: the {key} takes no markup; bound values there are matched as text")
     observed = {}
-    for region, text in (("excerpt", excerpts[0]), ("body", body)):
+    for region in ("excerpt", "body"):
         parser = Markers()
-        parser.feed(text)
+        parser.feed(regions["excerpt"] if region == "excerpt" else body)
         if parser.active:
-            raise ValueError(f"{article}: unclosed result marker in {region}")
+            raise ValueError(f"{relative}: unclosed result marker in {region}")
         for ref, value in parser.markers:
             prefix, separator, name = ref.partition(":")
             if not separator or prefix != spec["prefix"] or name not in spec["claims"]:
-                raise ValueError(f"{article}: broken result reference {ref!r} in {region}")
+                raise ValueError(f"{relative}: broken result reference {ref!r} in {region}")
             observed.setdefault((name, region), []).append(value)
-    verified = []
-    for name, binding in spec["claims"].items():
+    rendered, covered = {}, {"title": [], "subtitle": [], "excerpt": []}
+    for name, claim in spec["claims"].items():
         try:
-            value = lookup(result, binding["field"])
-            denominator = quantity(lookup(result, binding["denominator"])) if "denominator" in binding else None
-            if binding.get("format") == "status":
-                if type(value) is not bool:
-                    raise ValueError("expected boolean verdict")
-                expected = "Joint majority" if value else "Pending"
-            elif binding.get("format") == "label":
-                if not isinstance(value, str):
-                    raise ValueError("expected label")
-                expected = value
-            elif denominator is not None:
-                expected = f"{quantity(value)} of {denominator} {binding['unit']}"
+            expected, fields = render_claim(claim, result)
+        except (KeyError, IndexError, ValueError, TypeError, ZeroDivisionError) as error:
+            raise ValueError(f"{relative}: field {claim['field']}: broken reference: {error}") from error
+        rendered[name] = expected
+        for region, count in claim["uses"].items():
+            if region in ("title", "subtitle"):
+                found = regions[region].count(expected)
+                values = [expected] * found
+                if found != count:
+                    raise ValueError(f"{relative} [{region}] field {claim['field']}: expected {count} × {expected!r}; "
+                                     f"found it {found} time(s) in {regions[region]!r}")
+                covered[region] += [expected] * count
             else:
-                expected = f"{quantity(value)} {binding['unit']}"
-        except (KeyError, IndexError, ValueError, TypeError) as error:
-            raise ValueError(f"{article.relative_to(root)}: field {binding['field']}: broken reference: {error}") from error
-        for region, count in binding["uses"].items():
-            values = observed.pop((name, region), [])
-            if len(values) != count or any(text != expected for text in values):
-                raise ValueError(f"{article.relative_to(root)} [{region}] field {binding['field']}: "
-                                 f"expected {count} × {expected!r}; observed {values!r}")
-            verified.append({"article": str(article.relative_to(root)), "region": region,
-                             "claim": name, "field": binding["field"], "value": value,
-                             "denominator_field": binding.get("denominator"), "denominator": denominator,
-                             "unit": binding.get("unit", "joint-quorum verdict"),
-                             "expected": expected, "observed": values})
+                values = observed.pop((name, region), [])
+                if len(values) != count or any(text != expected for text in values):
+                    raise ValueError(f"{relative} [{region}] field {claim['field']}: "
+                                     f"expected {count} × {expected!r}; observed {values!r}")
+            if count:
+                coverage["records"].append({
+                    "article": relative, "region": region, "claim": name, "type": claim["type"],
+                    "field": claim["field"], "value": fields["value"], "denominator_field": claim.get("denominator"),
+                    "denominator": fields["denominator"], "unit": claim.get("unit"), "expected": expected,
+                    "observed": values})
     if observed:
-        raise ValueError(f"{article}: unexpected marker locations: {sorted(observed)}")
-    return verified
+        raise ValueError(f"{relative}: unexpected marker locations: {sorted(observed)}")
+    # Tables: named tables are compared cell by cell; a bound article binds or declares every table.
+    seen = set()
+    for table in pipe_tables(body):
+        name = table["name"]
+        where = f"{relative}:{table['line'] + raw.count(chr(10), 0, raw.index(body))}"
+        if name is not None:
+            prefix, separator, key = name.partition(":")
+            if not separator or prefix != spec["prefix"]:
+                raise ValueError(f"{where}: table attribute {name!r} does not use the prefix {spec['prefix']!r}")
+            if key in seen:
+                raise ValueError(f"{where}: table {key!r} is marked twice")
+            seen.add(key)
+            if key in spec.get("context_tables", []):
+                continue
+            if key not in spec.get("tables", {}):
+                raise ValueError(f"{where}: table {key!r} is neither bound nor declared context in {claims_path}")
+            try:
+                header, rows = table_cells(table)
+            except ValueError as error:
+                raise ValueError(f"{where}: {error}") from error
+            bound = spec["tables"][key]
+            want_header = [expected_cell(cell, rendered) for cell in bound["header"]]
+            want_rows = [[expected_cell(cell, rendered) for cell in row] for row in bound["rows"]]
+            if header != want_header or rows != want_rows:
+                raise ValueError(f"{where}: table {key!r} differs from its binding; expected "
+                                 f"{[want_header, *want_rows]!r}; found {[header, *rows]!r}")
+            coverage["tables"][key] = {"header": want_header, "rows": want_rows}
+        elif any("data-result" in row for row in table["rows"]):
+            coverage["marker_tables"] += 1
+        elif status == "bound":
+            raise ValueError(f"{where}: every table in a bound article needs "
+                             f"{{: data-result-table=\"{spec['prefix']}:name\"}} naming a bound or context table, "
+                             "or result markers in its cells")
+    for key in [*spec.get("tables", {}), *spec.get("context_tables", [])]:
+        if key not in seen:
+            raise ValueError(f"{relative}: table {key!r} of {claims_path} is not marked in the article")
+    if status == "bound":
+        for tag in FIGURE.findall(body):
+            figure = FIGURE_ATTRIBUTE.search(tag)
+            name = figure.group(2) if figure else None
+            if name != "illustration" and name not in spec.get("figures", {}):
+                raise ValueError(f"{relative}: every figure in a bound article needs data-result-figure naming a "
+                                 "figure with a bound data table, or \"illustration\"")
+        context = spec.get("context_numerals", {})
+        excerpt_text = re.sub(r"<[^>]+>", " ", MARKER_SPAN.sub(" ", regions["excerpt"]))
+        for region, text, inside in (("title", regions["title"], covered["title"]),
+                                     ("subtitle", regions["subtitle"], covered["subtitle"]),
+                                     ("excerpt", excerpt_text, [])):
+            unexplained, unused = headline_leftovers(text, inside, context.get(region, []))
+            if unexplained:
+                raise ValueError(f"{relative} [{region}]: unbound number(s) {unexplained}; bind them as claims or "
+                                 f"list them in context_numerals.{region} with a reason")
+            if unused:
+                raise ValueError(f"{relative} [{region}]: context_numerals.{region} lists {unused}, "
+                                 "which the region does not contain")
+    return coverage
 
 
 def input_files(root, studies):
@@ -358,8 +770,9 @@ def input_files(root, studies):
             if file.is_file() and "__pycache__" not in file.parts:
                 paths.add(file.relative_to(root).as_posix())
         spec = folder / "claims.json"
-        if spec.exists():
-            paths.add(article_path(root, json.loads(spec.read_text())["article_slug"]).relative_to(root).as_posix())
+        slug = json.loads(spec.read_text()).get("article_slug") if spec.exists() else None
+        if slug:  # null for a no_article study
+            paths.add(article_path(root, slug).relative_to(root).as_posix())
     # Helpers and workflows are part of the method's dependency closure, not
     # machine-local caches or archived receipts (which would create a cycle).
     for pattern in ("scripts/*experiment*.py", "scripts/run_council_pilot.py", "scripts/experiment-tools/**/*",

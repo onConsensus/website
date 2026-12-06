@@ -5,7 +5,7 @@ author: guillaume-lauzier
 slug: round-trip-snapshot
 date: 2026-12-07 00:00:00 +0300
 section: development
-tags: [development, research, experiments]
+tags: [development, research]
 excerpt: "A token that travels out and back leaves two impossible checkpoints looking perfectly balanced."
 ---
 

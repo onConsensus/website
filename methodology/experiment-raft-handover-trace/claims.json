@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-raft-handover-trace",
+  "article_slug": "experiment-raft-handover-trace",
+  "prefix": "raft-handover-trace",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}
