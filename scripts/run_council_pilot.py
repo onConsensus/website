@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import os
+import platform
 from pathlib import Path
 import subprocess
 import tempfile
@@ -102,6 +104,19 @@ def run(args):
         if not reference.exists() or json.loads(reference.read_text()) != summary:
             raise ValueError(f'fixed-trace regression differs from {reference}; inspect traces before updating it')
     dump(destination / 'summary.json', summary)
+    inputs = [*PILOT.rglob('*'), PILOT.parent / 'result.json', Path(__file__).resolve()]
+    inputs = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in inputs if p.is_file() and '__pycache__' not in p.parts}
+    receipt = {'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+               'workflow_sha': os.environ.get('GITHUB_WORKFLOW_SHA'), 'run_id': os.environ.get('GITHUB_RUN_ID'),
+               'attempt': os.environ.get('GITHUB_RUN_ATTEMPT'), 'python': platform.python_version(),
+               'go': subprocess.check_output(['go', 'env', 'GOVERSION'], cwd=PILOT, text=True).strip(),
+               'platform': platform.platform(), 'machine': platform.machine(),
+               'runner_image': {'os': os.environ.get('ImageOS'), 'version': os.environ.get('ImageVersion')},
+               'inputs': inputs, 'summary_sha256': hashlib.sha256((destination / 'summary.json').read_bytes()).hexdigest(),
+               'profile': args.profile, 'case': args.case, 'seed_start': args.seed_start, 'seeds': args.seeds, 'ticks': args.ticks,
+               'replay': f'python3 scripts/run_council_pilot.py --profile {args.profile} --case {args.case} --seed-start {args.seed_start} --seeds {args.seeds} --ticks {args.ticks}'}
+    dump(destination / 'receipt.json', receipt)
     print(f"Council pilot: {len(summary['cases'])} policy cases, {len(summary['negative_controls'])} authorization controls; all semantic checks pass")
     return summary
 

@@ -53,6 +53,17 @@ def archive(source, root=ROOT):
         if not summary['checks'] or not all(v is True for v in summary['checks'].values()):
             raise ValueError('pilot semantic controls did not pass')
         files['pilot/summary.json'] = pilot.read_bytes()
+        pilot_receipt = source / 'pilot/receipt.json'
+        if not pilot_receipt.exists():
+            raise ValueError('pilot trace has no actual-runtime receipt')
+        observed = json.loads(pilot_receipt.read_text())
+        if observed['source_commit'] != revision or observed['summary_sha256'] != sha(pilot.read_bytes()):
+            raise ValueError('pilot receipt is bound to a different source or summary')
+        for name, expected in observed['inputs'].items():
+            safe_relative(name)
+            if receipt['inputs'].get(name) != expected:
+                raise ValueError(f'pilot input differs from the reproduced source manifest: {name}')
+        files['pilot/receipt.json'] = pilot_receipt.read_bytes()
         for case in summary['cases'] + summary['negative_controls']:
             name = case['trace']
             safe_relative(name)
