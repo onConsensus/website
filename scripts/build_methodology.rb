@@ -28,7 +28,9 @@ total_files = 0
 
 if Dir.exist?(SRC)
   Dir.children(SRC).sort.each do |slug|
-    next if slug == 'evidence' # Permanent run packages are linked separately from article methods.
+    # Permanent run packages are linked separately from article methods; schemas,
+    # research editions and exploratory records are not any one article's method.
+    next if %w[evidence schemas editions exploratory].include?(slug)
     dir = File.join(SRC, slug)
     next unless File.directory?(dir)
     files = []
