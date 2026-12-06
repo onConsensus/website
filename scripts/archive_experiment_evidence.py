@@ -84,7 +84,9 @@ def archive(source, root=ROOT):
         if files != existing:
             from replay_experiment_evidence import verify_package
             previous = verify_package(destination)
-            if previous['inputs'] != receipt['inputs'] or previous['results'] != receipt['results']:
+            scientific_files = {name: raw for name, raw in files.items() if name not in ('receipt.json', 'pilot/receipt.json', 'manifest.json')}
+            previous_scientific_files = {name: raw for name, raw in existing.items() if name not in ('receipt.json', 'pilot/receipt.json', 'manifest.json')}
+            if previous['inputs'] != receipt['inputs'] or previous['results'] != receipt['results'] or scientific_files != previous_scientific_files:
                 raise ValueError(f'evidence for {revision} is already archived with different scientific content')
             # Keep the first reviewed run's variable receipt metadata intact.
             receipt = previous
@@ -96,12 +98,15 @@ def archive(source, root=ROOT):
             target.write_bytes(raw)
     index_path = root / '_data/experiment_evidence.json'
     index = json.loads(index_path.read_text()) if index_path.exists() else {}
+    # Content identity, rather than commit ancestry, also handles squash
+    # merges. A late run may be preserved, but cannot relink a different
+    # current method/article tree to old scientific evidence.
+    current_inputs_match = all((root / name).is_file() and not (root / name).is_symlink()
+                               and sha((root / name).read_bytes()) == expected
+                               for name, expected in receipt['inputs'].items())
     for result in receipt['results']:
-        previous = index.get(result['study'], {}).get('source_commit')
-        if previous and previous != revision:
-            newer = subprocess.run(['git', 'merge-base', '--is-ancestor', previous, revision], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if newer.returncode != 0:
-                continue # An older workflow finishing late must not move the article back.
+        if not current_inputs_match:
+            continue
         index[result['study']] = {'source_commit': revision, 'result_sha256': result['result_sha256'],
                                   'package': f'/methodology/evidence/{revision}',
                                   'run_id': receipt.get('run_id'), 'controls': len(result['controls'])}

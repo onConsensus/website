@@ -163,6 +163,19 @@ class PackageTests(unittest.TestCase):
             (root / '_data').mkdir()
             package = archive(run, root)
             self.assertEqual(commit, verify_package(package)['source_commit'])
+            # Re-running the same source keeps the original variable receipt.
+            receipt['run_id'] = 'later-attempt'
+            (run / 'receipt.json').write_text(json.dumps(receipt))
+            archive(run, root)
+            self.assertNotIn('run_id', verify_package(package))
+            # A late run must not relink a changed current method to old data.
+            index = root / '_data/experiment_evidence.json'
+            sentinel = {'experiment-fixture': {'source_commit': 'f' * 40}}
+            index.write_text(json.dumps(sentinel))
+            source.write_text('print("changed method")\n')
+            archive(run, root)
+            self.assertEqual(sentinel, json.loads(index.read_text()))
+
             (package / 'results/experiment-fixture.json').write_text('{}')
             with self.assertRaisesRegex(ValueError, 'digest mismatch'):
                 verify_package(package)
