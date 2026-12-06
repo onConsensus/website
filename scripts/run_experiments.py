@@ -16,6 +16,7 @@ STUDIES = ("experiment-council-handover", "experiment-quorum-availability", "exp
            "experiment-raft-handover-trace",
            "experiment-randomized-response", "experiment-apportionment",
            "experiment-council-voting-power",
+           "experiment-dnssec-rollover-cache",
            "experiment-merkle-inclusion", "experiment-wrapped-key-lengths",
            "experiment-checkpoint-consistency",
            "experiment-raft-prevote", "experiment-penguin-islands", "experiment-maine-ranked-choice")
