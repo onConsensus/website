@@ -10,4 +10,75 @@
 #
 # An empty manifest is the legitimate state on a fresh checkout — the
 # `audio.yml` workflow regenerates the file in CI when posts change.
-{}
+against-the-protocol-as-literature:
+  url: "/audio/against-the-protocol-as-literature.mp3"
+  hash: 282e54c38135402066ece99c0b050018e98f058899d87452c2297108a21012af
+  bytes: 7976764
+  duration: '00:17:17'
+  generated_at: '2026-12-06T23:51:22Z'
+changing-membership-without-losing-agreement:
+  url: "/audio/changing-membership-without-losing-agreement.mp3"
+  hash: 18ce7c429eb066a5996fd03f8cb70e4b0c932324d96971a1315ba848aa3c4e9b
+  bytes: 6246690
+  duration: '00:13:40'
+  generated_at: '2026-12-06T23:55:49Z'
+data-availability-and-light-clients:
+  url: "/audio/data-availability-and-light-clients.mp3"
+  hash: c9ff2d1c37ac58540ef4669611119f1be4825c11e9f9b3ea1fb682dfbc77edec
+  bytes: 6767676
+  duration: '00:14:39'
+  generated_at: '2026-12-06T23:56:27Z'
+folding-schemes-without-romance:
+  url: "/audio/folding-schemes-without-romance.mp3"
+  hash: fe9e2aae445d7667ad480b06685cb5152292907941233eda6c05b4ef14df4908
+  bytes: 9085355
+  duration: '00:19:51'
+  generated_at: '2026-12-06T23:52:12Z'
+making-reads-correct-in-a-replicated-system:
+  url: "/audio/making-reads-correct-in-a-replicated-system.mp3"
+  hash: 7ea292e52bd51446778f9e20a9a51794c1ae846eda8d948e05ef145bba9e7537
+  bytes: 6707112
+  duration: '00:14:34'
+  generated_at: '2026-12-06T23:57:04Z'
+on-the-wire-april-twenty-ninth:
+  url: "/audio/on-the-wire-april-twenty-ninth.mp3"
+  hash: a5fbf774a0a05e7ebb480481ee4b8ab278063a018e83707371754cbbf13dcd18
+  bytes: 7786202
+  duration: '00:16:54'
+  generated_at: '2026-12-06T23:55:14Z'
+postmortem-shadow-fork-of-march-third:
+  url: "/audio/postmortem-shadow-fork-of-march-third.mp3"
+  hash: 7ba98ce5e8d198336c8df2f0a7f8a4943b2cdf1c8626a5b6bb90d023a855a867
+  bytes: 7619084
+  duration: '00:16:32'
+  generated_at: '2026-12-06T23:52:54Z'
+prover-markets-against-themselves:
+  url: "/audio/prover-markets-against-themselves.mp3"
+  hash: 33b13f82b2af7c9cc54bb0e22c1fb6c76a76e8ca7bfabf0081a20378793eb909
+  bytes: 9461118
+  duration: '00:20:37'
+  generated_at: '2026-12-06T23:53:46Z'
+quiet-violence-of-emergency-multisigs:
+  url: "/audio/quiet-violence-of-emergency-multisigs.mp3"
+  hash: 0476ada77cbd2a2d4c2872d2bd995d968756449b8a35a326e4f09cff2f990a05
+  bytes: 7838478
+  duration: '00:17:00'
+  generated_at: '2026-12-06T23:54:30Z'
+transaction-ordering-mev-and-fairness:
+  url: "/audio/transaction-ordering-mev-and-fairness.mp3"
+  hash: de7a2b2b2020234b0e40bbf27abff602e4fc63aa4d38b4aa18c025b434cbb483
+  bytes: 6920066
+  duration: '00:14:57'
+  generated_at: '2026-12-06T23:57:43Z'
+what-a-quorum-certificate-proves:
+  url: "/audio/what-a-quorum-certificate-proves.mp3"
+  hash: aeef041bac7a4c187143242095fdad37dd4e4933e7c519b5af68aaf3d2878b90
+  bytes: 6402561
+  duration: '00:13:56'
+  generated_at: '2026-12-06T23:58:19Z'
+why-consensus-can-be-safe-yet-stop:
+  url: "/audio/why-consensus-can-be-safe-yet-stop.mp3"
+  hash: 874b36744efb284789fdc308ce09e7eb46506060b0d5183cf5cce51c55d3841a
+  bytes: 6795091
+  duration: '00:14:47'
+  generated_at: '2026-12-06T23:58:57Z'
