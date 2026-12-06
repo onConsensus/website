@@ -1,0 +1,351 @@
+{
+  "model": {
+    "leaves": "ASCII release-000 through release-127",
+    "hash": "SHA-256",
+    "size_range_inclusive": [
+      1,
+      128
+    ],
+    "proof_transport": "one independent path per hop, no cache",
+    "unit": "32 bytes per transmitted hash, no headers, sizes, roots or signatures",
+    "verifier": "github.com/transparency-dev/merkle v0.0.2 proof.VerifyConsistency"
+  },
+  "verified_growth_pairs": 8128,
+  "proof_hashes_histogram": {
+    "1": 127,
+    "2": 126,
+    "3": 244,
+    "4": 457,
+    "5": 828,
+    "6": 1433,
+    "7": 2246,
+    "8": 2667
+  },
+  "extra_hashes_with_one_intermediate_histogram": {
+    "0": 10026,
+    "2": 6282,
+    "3": 13650,
+    "4": 28258,
+    "5": 52190,
+    "6": 82142,
+    "7": 98854,
+    "8": 49974
+  },
+  "routes": [
+    {
+      "checkpoints": [
+        64,
+        128
+      ],
+      "hashes_per_proof": [
+        1
+      ],
+      "total_hashes": 1,
+      "digest_bytes": 32
+    },
+    {
+      "checkpoints": [
+        64,
+        96,
+        128
+      ],
+      "hashes_per_proof": [
+        1,
+        3
+      ],
+      "total_hashes": 4,
+      "digest_bytes": 128
+    },
+    {
+      "checkpoints": [
+        64,
+        65,
+        128
+      ],
+      "hashes_per_proof": [
+        1,
+        8
+      ],
+      "total_hashes": 9,
+      "digest_bytes": 288
+    },
+    {
+      "checkpoints": [
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128
+      ],
+      "hashes_per_proof": [
+        1,
+        3,
+        3,
+        4,
+        3,
+        4,
+        4,
+        5,
+        3,
+        4,
+        4,
+        5,
+        4,
+        5,
+        5,
+        6,
+        3,
+        4,
+        4,
+        5,
+        4,
+        5,
+        5,
+        6,
+        4,
+        5,
+        5,
+        6,
+        5,
+        6,
+        6,
+        7,
+        3,
+        4,
+        4,
+        5,
+        4,
+        5,
+        5,
+        6,
+        4,
+        5,
+        5,
+        6,
+        5,
+        6,
+        6,
+        7,
+        4,
+        5,
+        5,
+        6,
+        5,
+        6,
+        6,
+        7,
+        5,
+        6,
+        6,
+        7,
+        6,
+        7,
+        7,
+        8
+      ],
+      "total_hashes": 319,
+      "digest_bytes": 10208
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "three-to-seven",
+      "old_size": 3,
+      "new_size": 7,
+      "old_root": "c896c5be65e1e524a99c9b775c5a9e195bb7da36c185998eef087c3063d3003c",
+      "new_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "path": [
+        "eb827bb979ac22e82b3f0621fc7e1c04c1339129a3074ad5e9d24a71532aa575",
+        "0cf372c186f25aec18affaf9b2aee8520c0633d9392cb8216b27279f5d982826",
+        "304c99bd7ed3b744201d4184298fd9de8e9de6f09f5e809036da6a583b6de410",
+        "ab70963e1ca561ceed087a2eb583d83a9f8216d1dcb21f62f4ac2c1aac085558"
+      ],
+      "hash_encoding": "hex",
+      "expected": true,
+      "verified": true
+    },
+    {
+      "id": "four-to-seven",
+      "old_size": 4,
+      "new_size": 7,
+      "old_root": "80aee7abdc74f0498206c3f002c091d537d8d417d22c72256a4be599a80641d6",
+      "new_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "path": [
+        "ab70963e1ca561ceed087a2eb583d83a9f8216d1dcb21f62f4ac2c1aac085558"
+      ],
+      "hash_encoding": "hex",
+      "expected": true,
+      "verified": true
+    },
+    {
+      "id": "six-to-seven",
+      "old_size": 6,
+      "new_size": 7,
+      "old_root": "855b7916d464e2ffc4f69d973efaf7a283c7cca3b0845049848a4c1f4d037e71",
+      "new_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "path": [
+        "e0cb8673d9718287e04dfb5f17d00cf0f0c0860b70f678e7f0c82c6a4d366798",
+        "e253894b5dd92b0a4bbde6bd655bd5ae0b5b49de08ad527f5761091a1da8fc05",
+        "80aee7abdc74f0498206c3f002c091d537d8d417d22c72256a4be599a80641d6"
+      ],
+      "hash_encoding": "hex",
+      "expected": true,
+      "verified": true
+    },
+    {
+      "id": "same-checkpoint",
+      "old_size": 7,
+      "new_size": 7,
+      "old_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "new_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "path": [],
+      "hash_encoding": "hex",
+      "expected": true,
+      "verified": true
+    },
+    {
+      "id": "same-size-different-root",
+      "old_size": 7,
+      "new_size": 7,
+      "old_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "new_root": "4ea41222ae4b162672362bc177243e2d822f62203af05fce2d5bfd3ff43feb09",
+      "path": [],
+      "hash_encoding": "hex",
+      "expected": false,
+      "verified": false
+    },
+    {
+      "id": "truncated-path",
+      "old_size": 3,
+      "new_size": 7,
+      "old_root": "c896c5be65e1e524a99c9b775c5a9e195bb7da36c185998eef087c3063d3003c",
+      "new_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "path": [
+        "eb827bb979ac22e82b3f0621fc7e1c04c1339129a3074ad5e9d24a71532aa575",
+        "0cf372c186f25aec18affaf9b2aee8520c0633d9392cb8216b27279f5d982826",
+        "304c99bd7ed3b744201d4184298fd9de8e9de6f09f5e809036da6a583b6de410"
+      ],
+      "hash_encoding": "hex",
+      "expected": false,
+      "verified": false
+    },
+    {
+      "id": "extra-node",
+      "old_size": 3,
+      "new_size": 7,
+      "old_root": "c896c5be65e1e524a99c9b775c5a9e195bb7da36c185998eef087c3063d3003c",
+      "new_root": "c658a0110d455fc8e3d61c7945c1c0bffd0971e4d4dda47fa9829a091f355b40",
+      "path": [
+        "eb827bb979ac22e82b3f0621fc7e1c04c1339129a3074ad5e9d24a71532aa575",
+        "0cf372c186f25aec18affaf9b2aee8520c0633d9392cb8216b27279f5d982826",
+        "304c99bd7ed3b744201d4184298fd9de8e9de6f09f5e809036da6a583b6de410",
+        "ab70963e1ca561ceed087a2eb583d83a9f8216d1dcb21f62f4ac2c1aac085558",
+        "982c2237d2049f03b117fd481ab1ffbc2323c28abeb3bbd2bfbf2c8d6796ed65"
+      ],
+      "hash_encoding": "hex",
+      "expected": false,
+      "verified": false
+    },
+    {
+      "id": "later-history-replaced-first-leaf",
+      "old_size": 3,
+      "new_size": 7,
+      "old_root": "c896c5be65e1e524a99c9b775c5a9e195bb7da36c185998eef087c3063d3003c",
+      "new_root": "4ea41222ae4b162672362bc177243e2d822f62203af05fce2d5bfd3ff43feb09",
+      "path": [
+        "eb827bb979ac22e82b3f0621fc7e1c04c1339129a3074ad5e9d24a71532aa575",
+        "0cf372c186f25aec18affaf9b2aee8520c0633d9392cb8216b27279f5d982826",
+        "3186b65dd03f2636c91a502519715772fa40c8ca76c9c1e3b8055db4a183d9d2",
+        "ab70963e1ca561ceed087a2eb583d83a9f8216d1dcb21f62f4ac2c1aac085558"
+      ],
+      "hash_encoding": "hex",
+      "expected": false,
+      "verified": false
+    },
+    {
+      "id": "amended-history-with-its-own-checkpoint",
+      "old_size": 3,
+      "new_size": 7,
+      "old_root": "4c7e8e744d93cb9797c4a818d7f85541bad8174b5ae6f62f872dc18bb41ce68d",
+      "new_root": "4ea41222ae4b162672362bc177243e2d822f62203af05fce2d5bfd3ff43feb09",
+      "path": [
+        "eb827bb979ac22e82b3f0621fc7e1c04c1339129a3074ad5e9d24a71532aa575",
+        "0cf372c186f25aec18affaf9b2aee8520c0633d9392cb8216b27279f5d982826",
+        "3186b65dd03f2636c91a502519715772fa40c8ca76c9c1e3b8055db4a183d9d2",
+        "ab70963e1ca561ceed087a2eb583d83a9f8216d1dcb21f62f4ac2c1aac085558"
+      ],
+      "hash_encoding": "hex",
+      "expected": true,
+      "verified": true
+    }
+  ],
+  "checks": {
+    "all_strict_growth_pairs_accepted_by_upstream_verifier": true,
+    "three_rfc_examples_match_exact_node_ranges": true,
+    "all_interoperability_controls_match_expected_verdicts": true,
+    "direct_doubling_at_powers_of_two_costs_one_hash": true,
+    "all_three_size_itineraries_counted": true,
+    "selected_routes_reproduce_article_payloads": true,
+    "equal_and_more_expensive_routes_match_totals": true
+  }
+}
