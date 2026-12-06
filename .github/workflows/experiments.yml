@@ -53,6 +53,11 @@ jobs:
     if: needs.relevance.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The archive job fetches this exact artifact by ID and digest, so an
+    # archive-only re-run in a later attempt still finds attempt 1's results.
+    outputs:
+      results-id: ${{ steps.results.outputs.artifact-id }}
+      results-digest: ${{ steps.results.outputs.artifact-digest }}
     steps:
       - name: Check out the exact research revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -81,7 +86,8 @@ jobs:
           python scripts/replay_experiment_evidence.py "methodology/evidence/$(git rev-parse HEAD)"
           # The archive is a test output here. Only a trusted main-push job
           # below has permission to persist it after all prerequisites pass.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - id: results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: experiment-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: _experiment-results/
@@ -136,6 +142,9 @@ jobs:
     if: needs.relevance.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      pilot-id: ${{ steps.pilot.outputs.artifact-id }}
+      pilot-digest: ${{ steps.pilot.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -149,7 +158,8 @@ jobs:
           go-version: '1.27.4'
           cache: false
       - run: python scripts/run_council_pilot.py --case C
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - id: pilot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pilot-regression-${{ github.run_id }}-${{ github.run_attempt }}
           path: _experiment-results/pilot/
@@ -204,6 +214,10 @@ jobs:
     concurrency:
       group: archive-scientific-evidence-main
       cancel-in-progress: false
+      # Every eligible candidate waits its turn instead of a newer one
+      # cancelling an older waiting job. Order is not guaranteed; the archiver
+      # only relinks the index when the current tree matches the receipt.
+      queue: max
     steps:
       # This write token is never available to a PR. All PR jobs above retain
       # read-only access; only code already merged to main can archive evidence.
@@ -211,17 +225,24 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: experiment-results-${{ github.run_id }}-${{ github.run_attempt }}
-          path: _experiment-results/
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: pilot-regression-${{ github.run_id }}-${{ github.run_attempt }}
-          path: _experiment-results/pilot/
+      - name: Fetch each producer artifact by ID and check its SHA-256 before unpacking
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RESULTS_ID: ${{ needs.reproduce.outputs.results-id }}
+          RESULTS_DIGEST: ${{ needs.reproduce.outputs.results-digest }}
+          PILOT_ID: ${{ needs.pilot_regression.outputs.pilot-id }}
+          PILOT_DIGEST: ${{ needs.pilot_regression.outputs.pilot-digest }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPOSITORY/actions/artifacts/$RESULTS_ID/zip" > "$RUNNER_TEMP/results.zip"
+          python3 scripts/experiment_ci.py unpack "$RUNNER_TEMP/results.zip" --digest "$RESULTS_DIGEST" --dest _experiment-results
+          gh api "repos/$REPOSITORY/actions/artifacts/$PILOT_ID/zip" > "$RUNNER_TEMP/pilot.zip"
+          python3 scripts/experiment_ci.py unpack "$RUNNER_TEMP/pilot.zip" --digest "$PILOT_DIGEST" --dest _experiment-results/pilot
       - name: Commit compact results, cited inputs, trace and immutable receipt
         run: |
-          python3 scripts/archive_experiment_evidence.py _experiment-results
+          # A merge that changes no study input or result adds no package.
+          python3 scripts/archive_experiment_evidence.py --skip-identical _experiment-results
           git config user.name on-consensus-evidence-bot
           git config user.email evidence@onconsensus.com
           git add methodology/evidence/ _data/experiment_evidence.json

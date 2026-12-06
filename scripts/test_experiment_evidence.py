@@ -241,6 +241,73 @@ class StatusTests(unittest.TestCase):
         self.assertTrue(actions)
         self.assertTrue(all(re.fullmatch(r'[^@]+@[a-f0-9]{40}', action) for action in actions))
 
+    def test_ordinary_study_diff_still_archives(self):
+        for paths in (['methodology/experiment-council-handover/main.go'], ['_drafts/new-study.md'],
+                      ['methodology/evidence/' + 'a' * 40 + '/receipt.json', '_drafts/new-study.md']):
+            self.assertEqual('true', ci.decide('push', paths, ci.relevant(paths))['archive'], paths)
+
+    def test_archive_output_only_push_does_not_archive_again(self):
+        paths = ['methodology/evidence/' + 'a' * 40 + '/receipt.json', '_data/experiment_evidence.json']
+        self.assertTrue(ci.relevant(paths))
+        self.assertEqual({'run': 'true', 'pilot': 'false', 'archive': 'false'}, ci.decide('push', paths, True))
+        self.assertEqual('false', ci.decide('push', ['_data/experiment_evidence.json'], True)['archive'])
+
+    def test_pull_requests_and_dispatches_never_archive(self):
+        self.assertEqual('false', ci.decide('pull_request', ['_drafts/x.md'], True)['archive'])
+        self.assertEqual('true', ci.decide('workflow_dispatch', [], True, 'council-handover-pilot')['pilot'])
+
+    def artifact(self, members):
+        import io, zipfile
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w') as bundle:
+            for name, data in members.items():
+                if isinstance(data, zipfile.ZipInfo):
+                    bundle.writestr(data, b'target')
+                else:
+                    bundle.writestr(name, data)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        path = Path(temporary.name) / 'artifact.zip'
+        path.write_bytes(buffer.getvalue())
+        import hashlib
+        return path, hashlib.sha256(buffer.getvalue()).hexdigest(), Path(temporary.name) / 'out'
+
+    def test_artifact_with_producer_digest_unpacks(self):
+        path, digest, out = self.artifact({'receipt.json': '{}', 'pilot/summary.json': '{}'})
+        self.assertEqual(2, ci.unpack(path, 'sha256:' + digest, out))
+        self.assertEqual('{}', (out / 'pilot/summary.json').read_text())
+
+    def test_artifact_with_different_digest_is_rejected_before_unpacking(self):
+        path, digest, out = self.artifact({'receipt.json': '{}'})
+        other = ('0' if digest[0] != '0' else '1') + digest[1:]
+        with self.assertRaisesRegex(ValueError, 'differs from the producer output'):
+            ci.unpack(path, other, out)
+        self.assertFalse(out.exists())
+        with self.assertRaisesRegex(ValueError, 'not a SHA-256'):
+            ci.unpack(path, '', out)
+
+    def test_unsafe_artifact_members_are_rejected(self):
+        import zipfile
+        link = zipfile.ZipInfo('link')
+        link.external_attr = (0o120777 << 16)
+        for members in ({'../escape': 'x'}, {'/absolute': 'x'}, {'a\\b': 'x'}, {'link': link}):
+            path, digest, out = self.artifact(members)
+            with self.assertRaisesRegex(ValueError, 'unsafe|symlink'):
+                ci.unpack(path, digest, out)
+            self.assertFalse(out.exists(), members)
+
+    def test_archive_job_fetches_by_identity_deduplicates_and_queues(self):
+        source = (ROOT / '.github/workflows/experiments.yml').read_text()
+        archive_job = source.split('\n  archive:\n', 1)[1].split('\n  evidence:\n', 1)[0]
+        self.assertNotIn('github.run_attempt', archive_job)
+        self.assertIn('needs.reproduce.outputs.results-digest', archive_job)
+        self.assertIn('needs.pilot_regression.outputs.pilot-digest', archive_job)
+        self.assertIn('archive_experiment_evidence.py --skip-identical', archive_job)
+        self.assertIn('queue: max', archive_job)
+        self.assertIn('cancel-in-progress: false', archive_job)
+        # The reproduce self-test keeps archiving without the flag.
+        self.assertIn('python scripts/archive_experiment_evidence.py _experiment-results\n', source)
+
 
 class PackageTests(unittest.TestCase):
     def test_archive_validates_source_and_result_and_detects_later_corruption(self):

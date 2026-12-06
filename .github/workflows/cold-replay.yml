@@ -1,7 +1,10 @@
 name: Cold replay
 
-# B1 of the #128 plan: the staged Go module bytes are checked without Go and
-# without network. B2 adds the hosted network-disabled replay to this file.
+# #128: an archived package must regenerate its digests on a cold machine
+# with nothing fetched. B1 checks the staged Go module bytes without Go or
+# network; B2 replays a permanent package with empty caches inside a network
+# namespace and checks that each missing prerequisite fails with one
+# actionable line.
 on:
   pull_request:
     paths:
@@ -10,6 +13,10 @@ on:
       - '**/go.sum'
       - 'scripts/stage_go_modules.py'
       - 'scripts/test_publication_go_modules.py'
+      - 'scripts/cold_replay.py'
+      - 'scripts/test_publication_cold_replay.py'
+      - 'scripts/replay_experiment_evidence.py'
+      - '.devcontainer/**'
       - '.github/workflows/cold-replay.yml'
   push:
     branches: [main]
@@ -19,8 +26,16 @@ on:
       - '**/go.sum'
       - 'scripts/stage_go_modules.py'
       - 'scripts/test_publication_go_modules.py'
+      - 'scripts/cold_replay.py'
+      - 'scripts/test_publication_cold_replay.py'
+      - 'scripts/replay_experiment_evidence.py'
+      - '.devcontainer/**'
       - '.github/workflows/cold-replay.yml'
   workflow_dispatch:
+    inputs:
+      package:
+        description: 'Source commit of the package to replay (default: the one _data/experiment_evidence.json names; b0793b176de256fcb0af801e039b94c5cb1ab76d is the acceptance record)'
+        default: ''
 
 permissions:
   contents: read
@@ -41,3 +56,146 @@ jobs:
         run: python3 -I scripts/stage_go_modules.py verify
       - name: Unit tests
         run: python -m unittest discover -s scripts -p 'test_publication_go_modules.py' -v
+
+  hosted_cold:
+    name: Replay a permanent package with empty caches and no network
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      # Bootstrap: the only steps that use the network. Same pinned actions
+      # and versions as the reproduce job, with every cache off.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Choose the package
+        id: package
+        env:
+          REQUESTED: ${{ inputs.package }}
+        run: |
+          if [ -z "$REQUESTED" ]; then
+            echo "path=indexed" >> "$GITHUB_OUTPUT"
+          elif [[ "$REQUESTED" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "path=methodology/evidence/$REQUESTED" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::package must be a 40-character source commit"; exit 1
+          fi
+      - name: Replay the acceptance study (experiment-raft-prevote) with the network off
+        env:
+          PACKAGE: ${{ steps.package.outputs.path }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/replay"
+          export GOMODCACHE="$RUNNER_TEMP/acceptance/gomodcache" GOCACHE="$RUNNER_TEMP/acceptance/gocache"
+          mkdir -p "$GOMODCACHE" "$GOCACHE"
+          # Both caches must start empty (ls -A on two directories prints headers).
+          [ -z "$(find "$GOMODCACHE" "$GOCACHE" -mindepth 1 -print -quit)" ]
+          python3 scripts/cold_replay.py "$PACKAGE" --study experiment-raft-prevote --offline \
+            --netns auto --require-netns --receipt-out "$RUNNER_TEMP/replay/acceptance.json"
+      - name: Replay the full package and pilot with the network off
+        env:
+          PACKAGE: ${{ steps.package.outputs.path }}
+        run: |
+          set -euo pipefail
+          export GOMODCACHE="$RUNNER_TEMP/full/gomodcache" GOCACHE="$RUNNER_TEMP/full/gocache"
+          mkdir -p "$GOMODCACHE" "$GOCACHE"
+          # Both caches must start empty (ls -A on two directories prints headers).
+          [ -z "$(find "$GOMODCACHE" "$GOCACHE" -mindepth 1 -print -quit)" ]
+          python3 scripts/cold_replay.py "$PACKAGE" --offline \
+            --netns auto --require-netns --receipt-out "$RUNNER_TEMP/replay/full.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: cold-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/replay/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Show the replay receipts
+        if: always()
+        run: |
+          for receipt in "$RUNNER_TEMP"/replay/*.json; do
+            [ -f "$receipt" ] || continue
+            {
+              echo "### $(basename "$receipt" .json)"
+              jq -r '"\(.outcome): \(.studies | length) studies, \(.controls) controls, pilot \(.pilot), isolation \(.isolation), \(.wall_seconds) s, package \(.package.source_commit)"' "$receipt"
+              echo '```json'; cat "$receipt"; echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  must_fail:
+    name: Each missing prerequisite fails with one actionable line
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Unit tests
+        run: python -m unittest discover -s scripts -p 'test_publication_cold_replay.py' -v
+      - name: Choose the package
+        id: package
+        env:
+          REQUESTED: ${{ inputs.package }}
+        run: |
+          if [ -z "$REQUESTED" ]; then
+            echo "path=indexed" >> "$GITHUB_OUTPUT"
+          elif [[ "$REQUESTED" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "path=methodology/evidence/$REQUESTED" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::package must be a 40-character source commit"; exit 1
+          fi
+      - name: Negative cases
+        env:
+          PACKAGE: ${{ steps.package.outputs.path }}
+        run: |
+          set -euo pipefail
+          expect_refusal() {
+            local message="$1"; shift
+            local code=0
+            "$@" > "$RUNNER_TEMP/out" 2> "$RUNNER_TEMP/err" || code=$?
+            echo "exit $code: $(cat "$RUNNER_TEMP/err")"
+            [ "$code" = 2 ] || { echo "::error::expected exit 2, got $code"; exit 1; }
+            grep -qF "$message" "$RUNNER_TEMP/err" || { echo "::error::expected: $message"; exit 1; }
+            if grep -q Traceback "$RUNNER_TEMP/err"; then echo "::error::printed a traceback"; exit 1; fi
+            [ "$(grep -c . "$RUNNER_TEMP/err")" = 1 ] || { echo "::error::expected a single line"; exit 1; }
+          }
+          removed="$RUNNER_TEMP/removed" flipped="$RUNNER_TEMP/flipped"
+          cp -r _third_party/go-modules "$removed"
+          cp -r _third_party/go-modules "$flipped"
+          rm "$removed/go.etcd.io/raft/v3/@v/v3.6.0.zip"
+          python3 - "$flipped/github.com/transparency-dev/merkle/@v/v0.0.2.zip" <<'PY'
+          import sys
+          path = sys.argv[1]
+          raw = bytearray(open(path, 'rb').read())
+          raw[len(raw) // 2] ^= 0x01
+          open(path, 'wb').write(bytes(raw))
+          PY
+          expect_refusal 'missing staged module go.etcd.io/raft/v3@v3.6.0' \
+            python3 scripts/cold_replay.py "$PACKAGE" --offline --staged "$removed"
+          expect_refusal 'staged module github.com/transparency-dev/merkle@v0.0.2 does not match go.sum' \
+            python3 scripts/cold_replay.py "$PACKAGE" --offline --staged "$flipped"
+          mkdir "$RUNNER_TEMP/no-go"
+          for tool in python3 git node; do
+            if found="$(command -v "$tool")"; then ln -s "$found" "$RUNNER_TEMP/no-go/$tool"; fi
+          done
+          expect_refusal 'missing tool go' \
+            env PATH="$RUNNER_TEMP/no-go" python3 scripts/cold_replay.py "$PACKAGE" --offline
+          expect_refusal 'refusing to replay: --require-netns' \
+            env COLD_REPLAY_SIMULATE_NO_NETNS=1 python3 scripts/cold_replay.py "$PACKAGE" --offline --netns auto --require-netns
