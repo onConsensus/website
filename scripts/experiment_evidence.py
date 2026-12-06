@@ -1,5 +1,6 @@
 """Article bindings, complete input manifests, and replay receipts (stdlib only)."""
 
+from datetime import datetime, timezone
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -115,6 +116,125 @@ def validate(instance, schema):
     errors = schema_errors(instance, schema)
     if errors:
         raise ValueError("; ".join(errors))
+
+
+PROTOCOL_PATH = re.compile(r"methodology/([a-z0-9]+(?:-[a-z0-9]+)*)/protocol/v([1-9][0-9]*)\.json")
+
+
+def registered_protocols(root):
+    """Map each protocol path to (commit, blob) of the commit that first added it on main's first-parent line.
+
+    Main is origin/main when the checkout has it (pull requests, CI), else HEAD
+    (main itself, a replay checkout). Commits that exist only on a pull-request
+    branch never register anything, so fix-ups before merging are harmless.
+    """
+    has_main = subprocess.run(["git", "rev-parse", "--verify", "-q", "refs/remotes/origin/main^{commit}"],
+                              cwd=root, capture_output=True).returncode == 0
+    raw = command(["git", "log", "--first-parent", "--diff-merges=first-parent", "--reverse", "--raw", "--no-abbrev",
+                   "--no-renames", "--format=commit %H", "origin/main" if has_main else "HEAD",
+                   "--", ":(glob)methodology/*/protocol/v*.json"], root)
+    registered, commit = {}, None
+    for line in raw.splitlines():
+        if line.startswith("commit "):
+            commit = line.split()[1]
+        elif line.startswith(":"):
+            meta, path = line.split("\t", 1)
+            if meta.split()[4].startswith("A") and path not in registered:
+                registered[path] = (commit, meta.split()[3])
+    return registered
+
+
+def verify_protocols(root):
+    """Validate every methodology/<study>/protocol/v<N>.json, registered or not, and refuse edits after registration.
+
+    Returns one record per protocol file. Raises ValueError listing every problem.
+    """
+    root = Path(root)
+    schema = json.loads((root / "methodology/schemas/protocol.schema.json").read_text())
+    paths = sorted(p.relative_to(root).as_posix() for p in root.glob("methodology/*/protocol/**/*") if p.is_file())
+    errors, protocols, versions = [], [], {}
+    for path in paths:
+        match = PROTOCOL_PATH.fullmatch(path)
+        if not match:
+            errors.append(f"{path}: a protocol file must be named methodology/<study>/protocol/v<N>.json")
+            continue
+        if (root / path).is_symlink():
+            errors.append(f"{path}: a protocol must be a regular file")
+            continue
+        study, number = match.group(1), int(match.group(2))
+        try:
+            protocol = json.loads((root / path).read_text(encoding="utf-8"), parse_constant=reject_constant)
+        except ValueError as error:
+            errors.append(f"{path}: not valid JSON: {error}")
+            continue
+        problems = schema_errors(protocol, schema)
+        if not problems:
+            problems = protocol_rules(root, path, study, number, protocol)
+        errors += [f"{path}: {problem}" for problem in problems]
+        versions.setdefault(study, []).append(number)
+        protocols.append({"path": path, "study": study, "version": number, "sha256": digest(root / path),
+                          "class": protocol.get("class")})
+    for study, numbers in versions.items():
+        if sorted(numbers) != list(range(1, len(numbers) + 1)):
+            errors.append(f"methodology/{study}/protocol: versions {sorted(numbers)} must run 1, 2, 3 … without gaps")
+    # Runs even with no protocol file left, so deleting every one still fails.
+    registered = registered_protocols(root)
+    current = dict(zip(paths, command(["git", "hash-object", "--", *paths], root).split())) if paths else {}
+    for path, (commit, blob) in sorted(registered.items()):
+        if path in current and current[path] != blob:
+            errors.append(f"{path}: changed after it was registered on main by {commit}; "
+                          "a registered protocol is immutable, so add the next version instead")
+        elif path not in current and subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"],
+                                                    cwd=root, capture_output=True).returncode == 0:
+            errors.append(f"{path}: deleted after it was registered on main by {commit}")
+    for record in protocols:
+        record["registered_by"] = registered.get(record["path"], (None,))[0]
+    if errors:
+        raise ValueError("protocol check failed:\n  " + "\n  ".join(errors))
+    return protocols
+
+
+def reject_constant(name):
+    raise ValueError(f"{name} is not JSON")
+
+
+def protocol_rules(root, path, study, number, protocol):
+    """Rules of methodology/schemas/README.md that one protocol file and its predecessor decide."""
+    problems = []
+    if protocol["study"] != study:
+        problems.append(f"$.study is {protocol['study']!r} but the file is in methodology/{study}/")
+    if protocol["version"] != number:
+        problems.append(f"$.version is {protocol['version']} but the file is v{number}.json")
+    previous = root / f"methodology/{study}/protocol/v{number - 1}.json"
+    supersedes = protocol["supersedes"]
+    if number == 1 and supersedes is not None:
+        problems.append("$.supersedes must be null in version 1")
+    elif number > 1 and supersedes is None:
+        problems.append(f"$.supersedes must name v{number - 1}.json")
+    elif number > 1:
+        if supersedes["version"] != number - 1:
+            problems.append(f"$.supersedes.version must be {number - 1}")
+        if previous.is_file() and supersedes["sha256"] != digest(previous):
+            problems.append(f"$.supersedes.sha256 is not the SHA-256 of v{number - 1}.json")
+    inclusion = protocol["inclusion"]
+    if inclusion["kind"] == "fixed_cases" and len(inclusion["cases"]) != inclusion["planned_cases"]:
+        problems.append(f"$.inclusion.cases lists {len(inclusion['cases'])} cases; planned_cases is {inclusion['planned_cases']}")
+    if inclusion["kind"] == "sample" and protocol["seed_derivation"] is None:
+        problems.append("$.seed_derivation is required when $.inclusion.kind is \"sample\"")
+    for label, ids in (("$.inclusion.cases[].case_id", [case["case_id"] for case in inclusion.get("cases", [])]),
+                       ("$.inclusion.holdout.reserved_ids", (inclusion["holdout"] or {}).get("reserved_ids", [])),
+                       ("$.exclusions[].id", [exclusion["id"] for exclusion in protocol["exclusions"]])):
+        duplicates = sorted({item for item in ids if ids.count(item) > 1})
+        if duplicates:
+            problems.append(f"{label} repeats {duplicates}")
+    if (protocol["class"] == "confirmatory" and "data_exposure" not in protocol
+            and any((root / item["path"]).exists() for item in protocol["inputs"])):
+        problems.append("$.data_exposure is required: this confirmatory protocol's inputs already exist in the repository")
+    return problems
+
+
+def utc_now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def digest(path):
@@ -243,7 +363,10 @@ def input_files(root, studies):
     # Helpers and workflows are part of the method's dependency closure, not
     # machine-local caches or archived receipts (which would create a cycle).
     for pattern in ("scripts/*experiment*.py", "scripts/run_council_pilot.py", "scripts/experiment-tools/**/*",
-                    ".github/workflows/*experiment*.yml", "methodology/schemas/**/*"):
+                    ".github/workflows/*experiment*.yml", "methodology/schemas/**/*",
+                    # Every folder's protocols, also of studies not yet in STUDIES: a
+                    # protocol registered before its code is archived from that merge on.
+                    "methodology/*/protocol/v*.json"):
         for file in root.glob(pattern):
             if file.is_file() and "__pycache__" not in file.parts:
                 paths.add(file.relative_to(root).as_posix())
@@ -276,7 +399,7 @@ def runtime_receipt(root, studies):
     return actual, modules
 
 
-def make_receipt(root, studies, results):
+def make_receipt(root, studies, results, started_at=None, completed_at=None):
     inputs = input_files(root, studies)
     runtimes, modules = runtime_receipt(root, studies)
     modified = command(["git", "status", "--porcelain", "--", *inputs], root)
@@ -289,6 +412,11 @@ def make_receipt(root, studies, results):
             "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF"),
             "workflow_sha256": digest(root / ".github/workflows/experiments.yml"),
             "event": os.environ.get("GITHUB_EVENT_NAME"), "run_id": os.environ.get("GITHUB_RUN_ID"),
-            "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "inputs": inputs,
+            "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+            # When and by whom, recorded by the job; never inside results, which
+            # archive() compares for equality when a revision is archived twice.
+            "started_at": started_at, "completed_at": completed_at,
+            "actor": os.environ.get("GITHUB_ACTOR"), "triggering_actor": os.environ.get("GITHUB_TRIGGERING_ACTOR"),
+            "inputs": inputs,
             "go_dependencies": modules, "results": results,
             "replay": "python3 scripts/run_experiments.py" + (f" --study {studies[0]}" if len(studies) == 1 else "")}

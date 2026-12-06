@@ -2,9 +2,10 @@
 
 These JSON Schema files describe the records that bind a study to its
 protocol, its evidence and its article (#126, with the claim contract of
-#124). This directory adds the schemas, examples and a validator only.
-Nothing in the experiment suite enforces them yet. Later pull requests turn
-them on one record at a time.
+#124). Protocols are enforced: `scripts/run_experiments.py` checks every
+protocol file before it reproduces any study (see below). Claims v2 and
+edition manifests are not enforced yet. Later pull requests turn them on one
+record at a time.
 
 - [`claims.schema.json`](claims.schema.json): claim bindings, version 2,
   saying which numbers in an article are bound to which result fields. Read
@@ -105,21 +106,32 @@ Claims (#124):
 5. `rounding.mode: "exact"` fails if any digit would be dropped. A `labels`
    map must cover every value the result holds.
 
-Protocols (#126, the protocol verification PR):
+Protocols (#126). `verify_protocols()` in `scripts/experiment_evidence.py`
+enforces rules 6, 7, 9 and 10 on every `methodology/*/protocol/v*.json`,
+including folders whose study is not yet in `STUDIES`. Each such file is
+also an evidence input, so the package archived for the merge that adds a
+protocol holds its bytes and the run that recorded it. That package is the
+registration witness.
 
 6. `study` equals the directory, and `version` equals `N` in `v<N>.json`.
    `supersedes.version` is `version - 1`, and `supersedes.sha256` is the
    digest of that file.
 7. A protocol file never changes or disappears after it first reaches main.
-   An amendment is a new version.
+   An amendment is a new version. "Reaches main" means a commit on the
+   first-parent line of `origin/main` (of `HEAD` when the checkout has no
+   `origin/main`, as on main itself or in a replay) adds the file. Edits
+   inside the registering pull request are harmless. The check compares
+   blob IDs, so it needs the git history that the `reproduce` job fetches.
 8. `primary_metric.claims` equals the `primary` list of the study's
-   `claims.json`.
+   `claims.json`. (Added with claims v2, #124.)
 9. `inclusion.kind: "fixed_cases"` lists exactly `planned_cases` cases.
    `"sample"` has a non-null `seed_derivation`. Case IDs are unique.
 10. A `confirmatory` protocol whose `inputs` already exist in the repository
     sets `data_exposure`.
 11. Every commit named in `seed_derivation.depends_on` was merged through
     GitHub with a verified signature, and the API response is committed.
+    (Needs the GitHub API, so it runs in the intake and release tools of
+    #129 and #127, not in the offline suite.)
 
 Editions (#126, the edition tool PR):
 

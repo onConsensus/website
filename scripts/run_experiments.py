@@ -68,8 +68,17 @@ def main():
     receipt = dest / "receipt.json"
     receipt.unlink(missing_ok=True)
     studies = (args.study,) if args.study else STUDIES
+    started_at = evidence.utc_now()
+    try:
+        protocols = evidence.verify_protocols(ROOT)
+    except ValueError as error:
+        sys.exit(str(error))
+    for protocol in protocols:
+        state = f"registered by {protocol['registered_by']}" if protocol["registered_by"] else "not yet on main"
+        print(f"{protocol['path']}: {protocol['class']} protocol, {state}, SHA-256 {protocol['sha256']}", flush=True)
     results = [reproduce(study, dest) for study in studies]
-    receipt.write_text(json.dumps(evidence.make_receipt(ROOT, studies, results), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    receipt.write_text(json.dumps(evidence.make_receipt(ROOT, studies, results, started_at, evidence.utc_now()),
+                                  indent=2, sort_keys=True) + "\n", encoding="utf-8")
     summary = ["### Verified scientific evidence", "", "| Article field | Location | Verified display |", "| --- | --- | --- |"]
     for result in results:
         for binding in result["verified_article_values"]:
