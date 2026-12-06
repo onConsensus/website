@@ -177,3 +177,63 @@ a-flexible-design-for-funding-public-goods:
   kind: original
   status: draft
   source_path: _papers/a-flexible-design-for-funding-public-goods.md
+
+brewers-conjecture:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/brewers-conjecture.md
+
+calibrating-noise-to-sensitivity:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/calibrating-noise-to-sensitivity.md
+
+distributed-snapshots:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/distributed-snapshots.md
+
+end-to-end-arguments-in-system-design:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/end-to-end-arguments-in-system-design.md
+
+how-to-share-a-secret:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/how-to-share-a-secret.md
+
+linearizability:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/linearizability.md
+
+manipulation-of-voting-schemes:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/manipulation-of-voting-schemes.md
+
+ouroboros:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/ouroboros.md
+
+the-bitcoin-backbone-protocol:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/the-bitcoin-backbone-protocol.md
+
+untraceable-electronic-mail:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/untraceable-electronic-mail.md
