@@ -16,6 +16,7 @@ METHODS = ROOT / "methodology"
 STUDIES = ("experiment-council-handover", "experiment-quorum-availability", "experiment-federated-drift",
            "experiment-randomized-response", "experiment-apportionment",
            "experiment-merkle-inclusion", "experiment-wrapped-key-lengths",
+           "experiment-checkpoint-consistency",
            "experiment-raft-prevote", "experiment-penguin-islands", "experiment-maine-ranked-choice")
 
 
