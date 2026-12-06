@@ -1,0 +1,341 @@
+﻿2026-12-06T14:51:15.4037272Z Current runner version: '2.338.2'
+2026-12-06T14:51:15.4055837Z ##[group]Runner Image Provisioner
+2026-12-06T14:51:15.4056762Z Hosted Compute Agent
+2026-12-06T14:51:15.4057178Z Version: 20261111.635
+2026-12-06T14:51:15.4057664Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T14:51:15.4058187Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T14:51:15.4058680Z Worker ID: {6eed1d51-0ea0-441e-82c1-8de6ccaa2403}
+2026-12-06T14:51:15.4059210Z Region: us-east-1
+2026-12-06T14:51:15.4059608Z Cloud: AWS
+2026-12-06T14:51:15.4060041Z ##[endgroup]
+2026-12-06T14:51:15.4061030Z ##[group]Operating System
+2026-12-06T14:51:15.4061479Z Ubuntu
+2026-12-06T14:51:15.4061861Z 24.04.5
+2026-12-06T14:51:15.4062216Z LTS
+2026-12-06T14:51:15.4062597Z ##[endgroup]
+2026-12-06T14:51:15.4062979Z ##[group]Runner Image
+2026-12-06T14:51:15.4063401Z Image: ubuntu-24.04
+2026-12-06T14:51:15.4063823Z Version: 20261129.29.1
+2026-12-06T14:51:15.4064804Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-06T14:51:15.4065878Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-06T14:51:15.4067082Z ##[endgroup]
+2026-12-06T14:51:15.4067891Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T14:51:15.4069760Z Contents: read
+2026-12-06T14:51:15.4070203Z Metadata: read
+2026-12-06T14:51:15.4070605Z ##[endgroup]
+2026-12-06T14:51:15.4072143Z Secret source: Actions
+2026-12-06T14:51:15.4072749Z Cache mode: write
+2026-12-06T14:51:15.4073356Z Prepare workflow directory
+2026-12-06T14:51:15.4315925Z Prepare all required actions
+2026-12-06T14:51:15.4354795Z Getting action download info
+2026-12-06T14:51:15.6032458Z Download action repository 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803' (SHA:d23441a48e516b6c34aea4fa41551a30e30af803)
+2026-12-06T14:51:16.9311986Z Download action repository 'actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1' (SHA:ece7cb06caefa5fff74198d8649806c4678c61a1)
+2026-12-06T14:51:17.1042682Z Download action repository 'actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16' (SHA:924ae3a1cded613372ab5595356fb5720e22ba16)
+2026-12-06T14:51:17.2610021Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-06T14:51:17.5574381Z Complete job name: Manually bounded council handover pilot
+2026-12-06T14:51:17.6295742Z ##[group]Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+2026-12-06T14:51:17.6296952Z with:
+2026-12-06T14:51:17.6297502Z   ref: 5c1578e19c86feff9277bcf047079b596d6e6e2d
+2026-12-06T14:51:17.6298061Z   persist-credentials: false
+2026-12-06T14:51:17.6298531Z   repository: onConsensus/website
+2026-12-06T14:51:17.6301720Z   token: ***
+2026-12-06T14:51:17.6302129Z   ssh-strict: true
+2026-12-06T14:51:17.6302546Z   ssh-user: git
+2026-12-06T14:51:17.6302981Z   clean: true
+2026-12-06T14:51:17.6303399Z   sparse-checkout-cone-mode: true
+2026-12-06T14:51:17.6303919Z   fetch-depth: 1
+2026-12-06T14:51:17.6304360Z   fetch-tags: false
+2026-12-06T14:51:17.6304778Z   show-progress: true
+2026-12-06T14:51:17.6305206Z   lfs: false
+2026-12-06T14:51:17.6305587Z   submodules: false
+2026-12-06T14:51:17.6306089Z   set-safe-directory: true
+2026-12-06T14:51:17.6306755Z   allow-unsafe-pr-checkout: false
+2026-12-06T14:51:17.6307428Z ##[endgroup]
+2026-12-06T14:51:20.1718516Z Syncing repository: onConsensus/website
+2026-12-06T14:51:20.1720093Z ##[group]Getting Git version info
+2026-12-06T14:51:20.1720563Z Working directory is '/home/runner/work/website/website'
+2026-12-06T14:51:20.1721189Z [command]/usr/bin/git version
+2026-12-06T14:51:20.3347614Z git version 2.56.1
+2026-12-06T14:51:20.3363461Z ##[endgroup]
+2026-12-06T14:51:20.3374449Z Temporarily overriding HOME='/home/runner/work/_temp/15a6954d-8528-40a4-8bd7-74e46a00eada' before making global git config changes
+2026-12-06T14:51:20.3375351Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T14:51:20.3378522Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/website/website
+2026-12-06T14:51:20.3750260Z Deleting the contents of '/home/runner/work/website/website'
+2026-12-06T14:51:20.3754050Z ##[group]Determining repository object format
+2026-12-06T14:51:20.3755614Z ##[endgroup]
+2026-12-06T14:51:20.3756558Z ##[group]Initializing the repository
+2026-12-06T14:51:20.3760286Z [command]/usr/bin/git init /home/runner/work/website/website
+2026-12-06T14:51:20.4715110Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-06T14:51:20.4715917Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-06T14:51:20.4716583Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-06T14:51:20.4717007Z hint: call:
+2026-12-06T14:51:20.4717219Z hint:
+2026-12-06T14:51:20.4717495Z hint: 	git config --global init.defaultBranch <name>
+2026-12-06T14:51:20.4717803Z hint:
+2026-12-06T14:51:20.4718113Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-06T14:51:20.4718599Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-06T14:51:20.4718930Z hint:
+2026-12-06T14:51:20.4719153Z hint: 	git branch -m <name>
+2026-12-06T14:51:20.4719396Z hint:
+2026-12-06T14:51:20.4719703Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-06T14:51:20.4728226Z Initialized empty Git repository in /home/runner/work/website/website/.git/
+2026-12-06T14:51:20.4744635Z [command]/usr/bin/git remote add origin https://github.com/onConsensus/website
+2026-12-06T14:51:20.4777614Z ##[endgroup]
+2026-12-06T14:51:20.4778108Z ##[group]Disabling automatic garbage collection
+2026-12-06T14:51:20.4780582Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-06T14:51:20.4805275Z ##[endgroup]
+2026-12-06T14:51:20.4805712Z ##[group]Setting up auth
+2026-12-06T14:51:20.4806211Z Removing SSH command configuration
+2026-12-06T14:51:20.4811346Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T14:51:20.4838451Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T14:51:20.7521712Z Removing HTTP extra header
+2026-12-06T14:51:20.7530044Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T14:51:20.7557199Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T14:51:20.7708248Z Removing includeIf entries pointing to credentials config files
+2026-12-06T14:51:20.7712579Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T14:51:20.7739173Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T14:51:20.7891315Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-06T14:51:20.7920131Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/website/website/.git.path /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:20.7943730Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/website/website/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:20.7968266Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:20.7993632Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:20.8013442Z ##[endgroup]
+2026-12-06T14:51:20.8014008Z ##[group]Fetching the repository
+2026-12-06T14:51:20.8020009Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 5c1578e19c86feff9277bcf047079b596d6e6e2d
+2026-12-06T14:51:21.9833827Z From https://github.com/onConsensus/website
+2026-12-06T14:51:21.9834408Z  * branch            5c1578e19c86feff9277bcf047079b596d6e6e2d -> FETCH_HEAD
+2026-12-06T14:51:21.9843417Z [command]/usr/bin/git rev-parse --verify --quiet 5c1578e19c86feff9277bcf047079b596d6e6e2d^{object}
+2026-12-06T14:51:21.9864756Z 5c1578e19c86feff9277bcf047079b596d6e6e2d
+2026-12-06T14:51:21.9867919Z ##[endgroup]
+2026-12-06T14:51:21.9868491Z ##[group]Determining the checkout info
+2026-12-06T14:51:21.9869188Z ##[endgroup]
+2026-12-06T14:51:21.9872743Z [command]/usr/bin/git sparse-checkout disable
+2026-12-06T14:51:21.9921365Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-06T14:51:21.9943271Z ##[group]Checking out the ref
+2026-12-06T14:51:21.9946789Z [command]/usr/bin/git checkout --progress --force 5c1578e19c86feff9277bcf047079b596d6e6e2d
+2026-12-06T14:51:22.2700439Z Note: switching to '5c1578e19c86feff9277bcf047079b596d6e6e2d'.
+2026-12-06T14:51:22.2701040Z 
+2026-12-06T14:51:22.2701307Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-06T14:51:22.2701831Z changes and commit them, and you can discard any commits you make in this
+2026-12-06T14:51:22.2702358Z state without impacting any branches by switching back to a branch.
+2026-12-06T14:51:22.2702661Z 
+2026-12-06T14:51:22.2702868Z If you want to create a new branch to retain commits you create, you may
+2026-12-06T14:51:22.2703380Z do so (now or later) by using -c with the switch command. Example:
+2026-12-06T14:51:22.2703634Z 
+2026-12-06T14:51:22.2703778Z   git switch -c <new-branch-name>
+2026-12-06T14:51:22.2703969Z 
+2026-12-06T14:51:22.2704080Z Or undo this operation with:
+2026-12-06T14:51:22.2704868Z 
+2026-12-06T14:51:22.2705025Z   git switch -
+2026-12-06T14:51:22.2705195Z 
+2026-12-06T14:51:22.2705507Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-06T14:51:22.2705835Z 
+2026-12-06T14:51:22.2706112Z HEAD is now at 5c1578e Replay both joint and final configuration application phases
+2026-12-06T14:51:22.2717435Z ##[endgroup]
+2026-12-06T14:51:22.2761380Z [command]/usr/bin/git log -1 --format=%H
+2026-12-06T14:51:22.2784332Z 5c1578e19c86feff9277bcf047079b596d6e6e2d
+2026-12-06T14:51:22.2793982Z ##[group]Removing auth
+2026-12-06T14:51:22.2794281Z Removing SSH command configuration
+2026-12-06T14:51:22.2801024Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T14:51:22.2820124Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T14:51:22.2972480Z Removing HTTP extra header
+2026-12-06T14:51:22.2975568Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T14:51:22.3000045Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T14:51:22.3150058Z Removing includeIf entries pointing to credentials config files
+2026-12-06T14:51:22.3152564Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T14:51:22.3172033Z includeif.gitdir:/home/runner/work/website/website/.git.path
+2026-12-06T14:51:22.3172630Z includeif.gitdir:/home/runner/work/website/website/.git/worktrees/*.path
+2026-12-06T14:51:22.3173056Z includeif.gitdir:/github/workspace/.git.path
+2026-12-06T14:51:22.3173483Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-06T14:51:22.3180328Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/website/website/.git.path
+2026-12-06T14:51:22.3204909Z /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3217903Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/website/website/.git.path /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3240057Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/website/website/.git/worktrees/*.path
+2026-12-06T14:51:22.3257465Z /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3268318Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/website/website/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3289112Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-06T14:51:22.3307194Z /github/runner_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3313139Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3341264Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-06T14:51:22.3358572Z /github/runner_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3363380Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config
+2026-12-06T14:51:22.3387888Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T14:51:22.3539555Z Removing credentials config '/home/runner/work/_temp/git-credentials-1123c916-83f2-4032-a9a2-9eb71c129dcd.config'
+2026-12-06T14:51:22.3540969Z ##[endgroup]
+2026-12-06T14:51:22.3727504Z ##[group]Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+2026-12-06T14:51:22.3727873Z with:
+2026-12-06T14:51:22.3728093Z   python-version: 3.12.12
+2026-12-06T14:51:22.3728325Z   check-latest: false
+2026-12-06T14:51:22.3730167Z   token: ***
+2026-12-06T14:51:22.3730426Z   update-environment: true
+2026-12-06T14:51:22.3730713Z   allow-prereleases: false
+2026-12-06T14:51:22.3730971Z   freethreaded: false
+2026-12-06T14:51:22.3731299Z ##[endgroup]
+2026-12-06T14:51:22.5227854Z ##[group]Installed versions
+2026-12-06T14:51:22.5243745Z Version 3.12.12 was not found in the local cache
+2026-12-06T14:51:23.0703959Z Version 3.12.12 is available for downloading
+2026-12-06T14:51:23.0704544Z Download from "https://github.com/actions/python-versions/releases/download/3.12.12-18393146713/python-3.12.12-linux-24.04-x64.tar.gz"
+2026-12-06T14:51:23.8687652Z Extract downloaded archive
+2026-12-06T14:51:23.8785670Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/913bcfac-2574-40cb-81db-1b78d91ec87b -f /home/runner/work/_temp/4877cc99-6a62-4550-bebc-6a0f19adf458
+2026-12-06T14:51:25.6616576Z Execute installation script
+2026-12-06T14:51:25.6685154Z Check if Python hostedtoolcache folder exist...
+2026-12-06T14:51:25.6685615Z Create Python 3.12.12 folder
+2026-12-06T14:51:25.6704008Z Copy Python binaries to hostedtoolcache folder
+2026-12-06T14:51:25.8852660Z Create additional symlinks (Required for the UsePythonVersion Azure Pipelines task and the setup-python GitHub Action)
+2026-12-06T14:51:25.8882121Z Upgrading pip...
+2026-12-06T14:51:27.7926708Z Looking in links: /tmp/tmpq259juk3
+2026-12-06T14:51:27.7927723Z Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.12.12/x64/lib/python3.12/site-packages (25.0.1)
+2026-12-06T14:51:29.0629565Z Collecting pip
+2026-12-06T14:51:29.0880926Z Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+2026-12-06T14:51:29.0941926Z Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+2026-12-06T14:51:29.1193684Z ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 131.0 MB/s eta 0:00:00
+2026-12-06T14:51:29.1194297Z 
+2026-12-06T14:51:29.1316598Z Installing collected packages: pip
+2026-12-06T14:51:29.1317061Z Attempting uninstall: pip
+2026-12-06T14:51:29.1331057Z Found existing installation: pip 25.0.1
+2026-12-06T14:51:29.1507107Z Uninstalling pip-25.0.1:
+2026-12-06T14:51:29.1540501Z Successfully uninstalled pip-25.0.1
+2026-12-06T14:51:29.8047115Z Successfully installed pip-26.3
+2026-12-06T14:51:29.8602269Z Create complete file
+2026-12-06T14:51:29.8629733Z Successfully set up CPython (3.12.12)
+2026-12-06T14:51:29.8630596Z ##[endgroup]
+2026-12-06T14:51:29.8769602Z ##[group]Run actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+2026-12-06T14:51:29.8769959Z with:
+2026-12-06T14:51:29.8770211Z   go-version: 1.27.4
+2026-12-06T14:51:29.8770432Z   cache: false
+2026-12-06T14:51:29.8770637Z   check-latest: false
+2026-12-06T14:51:29.8772402Z   token: ***
+2026-12-06T14:51:29.8772643Z env:
+2026-12-06T14:51:29.8773150Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:29.8773587Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.12/x64/lib/pkgconfig
+2026-12-06T14:51:29.8773951Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:29.8774321Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:29.8774683Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:29.8775040Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.12/x64/lib
+2026-12-06T14:51:29.8775349Z ##[endgroup]
+2026-12-06T14:51:29.9693390Z Setup go version spec 1.27.4
+2026-12-06T14:51:30.0309143Z Found in cache @ /opt/hostedtoolcache/go/1.27.4/x64
+2026-12-06T14:51:30.0309897Z Added go to the path
+2026-12-06T14:51:30.0312550Z Successfully set up Go version 1.27.4
+2026-12-06T14:51:30.9361523Z go version go1.27.4 linux/amd64
+2026-12-06T14:51:30.9361769Z 
+2026-12-06T14:51:30.9362114Z ##[group]go env
+2026-12-06T14:51:31.8402011Z AR='ar'
+2026-12-06T14:51:31.8402360Z CC='gcc'
+2026-12-06T14:51:31.8402825Z CGO_CFLAGS='-O2 -g'
+2026-12-06T14:51:31.8403098Z CGO_CPPFLAGS=''
+2026-12-06T14:51:31.8403342Z CGO_CXXFLAGS='-O2 -g'
+2026-12-06T14:51:31.8403661Z CGO_ENABLED='1'
+2026-12-06T14:51:31.8403900Z CGO_FFLAGS='-O2 -g'
+2026-12-06T14:51:31.8404165Z CGO_LDFLAGS='-O2 -g'
+2026-12-06T14:51:31.8404431Z CXX='g++'
+2026-12-06T14:51:31.8404669Z GCCGO='gccgo'
+2026-12-06T14:51:31.8404959Z GO111MODULE=''
+2026-12-06T14:51:31.8405230Z GOAMD64='v1'
+2026-12-06T14:51:31.8405470Z GOARCH='amd64'
+2026-12-06T14:51:31.8405717Z GOAUTH='netrc'
+2026-12-06T14:51:31.8405974Z GOBIN='/home/runner/go/bin'
+2026-12-06T14:51:31.8406521Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-06T14:51:31.8406825Z GOCACHEPROG=''
+2026-12-06T14:51:31.8407115Z GODEBUG=''
+2026-12-06T14:51:31.8407429Z GOENV='/home/runner/.config/go/env'
+2026-12-06T14:51:31.8407734Z GOEXE=''
+2026-12-06T14:51:31.8408059Z GOEXPERIMENT=''
+2026-12-06T14:51:31.8408338Z GOFIPS140='off'
+2026-12-06T14:51:31.8408589Z GOFLAGS=''
+2026-12-06T14:51:31.8409262Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1100719543=/tmp/go-build -gno-record-gcc-switches'
+2026-12-06T14:51:31.8409793Z GOHOSTARCH='amd64'
+2026-12-06T14:51:31.8410026Z GOHOSTOS='linux'
+2026-12-06T14:51:31.8410239Z GOINSECURE=''
+2026-12-06T14:51:31.8410473Z GOMOD='/dev/null'
+2026-12-06T14:51:31.8410737Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-06T14:51:31.8410982Z GONOPROXY=''
+2026-12-06T14:51:31.8411203Z GONOSUMDB=''
+2026-12-06T14:51:31.8411408Z GOOS='linux'
+2026-12-06T14:51:31.8411615Z GOPACKAGESDRIVER=''
+2026-12-06T14:51:31.8411848Z GOPATH='/home/runner/go'
+2026-12-06T14:51:31.8412073Z GOPRIVATE=''
+2026-12-06T14:51:31.8412334Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-06T14:51:31.8412648Z GOROOT='/opt/hostedtoolcache/go/1.27.4/x64'
+2026-12-06T14:51:31.8412915Z GOSUMDB='sum.golang.org'
+2026-12-06T14:51:31.8413169Z GOTELEMETRY='local'
+2026-12-06T14:51:31.8413416Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-06T14:51:31.8413905Z GOTMPDIR=''
+2026-12-06T14:51:31.8414125Z GOTOOLCHAIN='local'
+2026-12-06T14:51:31.8414413Z GOTOOLDIR='/opt/hostedtoolcache/go/1.27.4/x64/pkg/tool/linux_amd64'
+2026-12-06T14:51:31.8414717Z GOVCS=''
+2026-12-06T14:51:31.8414925Z GOVERSION='go1.27.4'
+2026-12-06T14:51:31.8415157Z GOWORK=''
+2026-12-06T14:51:31.8415375Z PKG_CONFIG='pkg-config'
+2026-12-06T14:51:31.8415524Z 
+2026-12-06T14:51:31.8415889Z ##[endgroup]
+2026-12-06T14:51:31.8505280Z ##[group]Run python scripts/run_council_pilot.py --profile "$PROFILE" --seed-start "$SEED_START" --seeds "$SEEDS" --ticks "$TICKS"
+2026-12-06T14:51:31.8506019Z [36;1mpython scripts/run_council_pilot.py --profile "$PROFILE" --seed-start "$SEED_START" --seeds "$SEEDS" --ticks "$TICKS"[0m
+2026-12-06T14:51:32.2803916Z shell: /usr/bin/bash -e {0}
+2026-12-06T14:51:32.2804256Z env:
+2026-12-06T14:51:32.2804791Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:32.2805189Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.12/x64/lib/pkgconfig
+2026-12-06T14:51:32.2805603Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:32.2805976Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:32.2806563Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:32.2806940Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.12/x64/lib
+2026-12-06T14:51:32.2807266Z   GOTOOLCHAIN: local
+2026-12-06T14:51:32.2807639Z   PROFILE: explore
+2026-12-06T14:51:32.2807862Z   SEED_START: 1
+2026-12-06T14:51:32.2808066Z   SEEDS: 3
+2026-12-06T14:51:32.2808289Z   TICKS: 16
+2026-12-06T14:51:32.2808514Z ##[endgroup]
+2026-12-06T14:51:32.3859223Z go: downloading go.etcd.io/raft/v3 v3.6.0
+2026-12-06T14:51:32.8713979Z go: downloading github.com/gogo/protobuf v1.3.2
+2026-12-06T14:51:32.8900461Z go: downloading github.com/golang/protobuf v1.5.4
+2026-12-06T14:51:33.3152809Z go: downloading google.golang.org/protobuf v1.33.0
+2026-12-06T14:51:42.8292411Z Council pilot: 30 policy cases, 3 authorization controls; all semantic checks pass
+2026-12-06T14:51:42.8418254Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+2026-12-06T14:51:42.8418611Z with:
+2026-12-06T14:51:42.8418865Z   name: council-pilot-47663300311-1
+2026-12-06T14:51:42.8419141Z   path: _experiment-results/pilot/
+2026-12-06T14:51:42.8419407Z   if-no-files-found: error
+2026-12-06T14:51:42.8419671Z   retention-days: 14
+2026-12-06T14:51:42.8419917Z   compression-level: 6
+2026-12-06T14:51:42.8420167Z   overwrite: false
+2026-12-06T14:51:42.8420392Z   include-hidden-files: false
+2026-12-06T14:51:42.8420646Z   archive: true
+2026-12-06T14:51:42.8420862Z env:
+2026-12-06T14:51:42.8421121Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:42.8421506Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.12/x64/lib/pkgconfig
+2026-12-06T14:51:42.8421875Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:42.8422320Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:42.8422723Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.12/x64
+2026-12-06T14:51:42.8423091Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.12/x64/lib
+2026-12-06T14:51:42.8423400Z   GOTOOLCHAIN: local
+2026-12-06T14:51:42.8423621Z ##[endgroup]
+2026-12-06T14:51:42.9560627Z With the provided path, there will be 35 files uploaded
+2026-12-06T14:51:42.9561294Z Artifact name is valid!
+2026-12-06T14:51:42.9561670Z Root directory input is valid!
+2026-12-06T14:51:43.2613145Z Uploading artifact: council-pilot-47663300311-1.zip
+2026-12-06T14:51:43.2640297Z Beginning upload of artifact content to blob storage
+2026-12-06T14:51:43.3886266Z Uploaded bytes 193552
+2026-12-06T14:51:43.4058326Z Finished uploading artifact content to blob storage!
+2026-12-06T14:51:43.4059311Z SHA256 digest of uploaded artifact is 01c84f9aa5589a2cc0406aa8a0009812f6d7777bec83defeef531cc02d6af21a
+2026-12-06T14:51:43.4059924Z Finalizing artifact upload
+2026-12-06T14:51:43.7202477Z Artifact council-pilot-47663300311-1 successfully finalized. Artifact ID 15993920273
+2026-12-06T14:51:43.7203931Z Artifact council-pilot-47663300311-1 has been successfully uploaded! Final size is 193552 bytes. Artifact ID is 15993920273
+2026-12-06T14:51:43.7205497Z Artifact download URL: https://github.com/onConsensus/website/actions/runs/47663300311/artifacts/15993920273
+2026-12-06T14:51:43.7350599Z Post job cleanup.
+2026-12-06T14:51:43.8349557Z Post job cleanup.
+2026-12-06T14:51:43.9480284Z Post job cleanup.
+2026-12-06T14:51:44.0222364Z [command]/usr/bin/git version
+2026-12-06T14:51:44.0255625Z git version 2.56.1
+2026-12-06T14:51:44.0283752Z Temporarily overriding HOME='/home/runner/work/_temp/c6f09915-51ab-44ca-9bec-e349ffcd53cb' before making global git config changes
+2026-12-06T14:51:44.0284867Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T14:51:44.0286697Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/website/website
+2026-12-06T14:51:44.0318255Z Removing SSH command configuration
+2026-12-06T14:51:44.0323274Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T14:51:44.0351030Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T14:51:44.0522152Z Removing HTTP extra header
+2026-12-06T14:51:44.0527426Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T14:51:44.0553208Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T14:51:44.0719762Z Removing includeIf entries pointing to credentials config files
+2026-12-06T14:51:44.0737246Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T14:51:44.0759824Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T14:51:44.1108399Z Cleaning up orphan processes
