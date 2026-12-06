@@ -149,6 +149,21 @@
   .feed-archive__rows .card__title { font-size: #{"clamp(1.3rem, 2vw, 1.9rem)"}; }
   .feed-archive__rows .card__body { align-self: center; min-width: 0; }
   .feed-archive__off-platform { margin-top: .45rem; font-size: 1rem; }
+  .feed-archive__desks { margin-top: 1rem; }
+  .feed-archive__desks-heading {
+    margin: 0 0 .35rem; font: 500 .8125rem/1.4 var(--font-mono);
+    text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+  }
+  .feed-archive__desk-list {
+    display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none;
+    li { margin: 0; }
+    a {
+      display: inline-flex; align-items: center; gap: .45rem; min-height: var(--tap);
+      padding: 0 .8rem; border: 1px solid var(--soft-rule); text-decoration: none; font-size: 1rem;
+      &:hover, &:focus-visible { border-color: var(--ink); text-decoration: underline; }
+    }
+  }
+  .feed-archive__desk-count { font: .8125rem var(--font-mono); color: var(--muted); }
   .form-box .form { display: grid; grid-template-columns: 1fr; gap: 1.2rem; }
   .form-box label { display: block; font: 600 1rem var(--font-body); margin-bottom: .45rem; }
   .form-box input, .form-box textarea {

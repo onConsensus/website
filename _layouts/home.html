@@ -38,10 +38,15 @@ layout: default
       <span>Ed. {{ visible_posts | size }}</span>
     </p>
     <p class="home__wordmark" data-home-wordmark>{{ site.title }}</p>
-    {%- if site.tagline -%}
-      <p class="home__tagline">{{ site.tagline }}</p>
-    {%- endif -%}
-    <a class="home__support-link" href="#support">Support On Consensus <span aria-hidden="true">↓</span></a>
+    {%- comment -%}
+      The tagline already runs in the desktop masthead; on the phone front
+      page the first line under the wordmark is the way into the archive
+      (design handoff, task 1), then reader support.
+    {%- endcomment -%}
+    <p class="home__entry">
+      <a class="home__all-link" href="{{ '/feed/' | relative_url }}">All articles · {{ visible_posts | size }} published <span aria-hidden="true">→</span></a>
+      <a class="home__support-link" href="#support">Support <span aria-hidden="true">↓</span></a>
+    </p>
   </header>
 
   {%- comment -%} ── 1. LEAD ── {%- endcomment -%}

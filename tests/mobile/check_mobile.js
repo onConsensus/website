@@ -340,8 +340,10 @@ if (require.main === module) (async () => {
     await page.waitForFunction(() => /Indexed \d+/.test(document.getElementById('search-status').textContent));
     const expected = await page.evaluate(async () => {
       const records = await (await fetch('/search.json')).json();
+      // The type switch counts articles, papers and glossary terms.
       const counts = { '': records.length };
-      for (const r of records) if (r.section_slug) counts[r.section_slug] = (counts[r.section_slug] || 0) + 1;
+      const kind = (r) => (r.type === 'paper' ? 'papers' : r.type === 'glossary' ? 'glossary' : 'articles');
+      for (const r of records) counts[kind(r)] = (counts[kind(r)] || 0) + 1;
       return counts;
     });
     const chips = await page.$$eval('.search__chip', (els) => els.map((el) => ({
@@ -349,7 +351,8 @@ if (require.main === module) (async () => {
       count: el.querySelector('[data-count]').textContent,
       empty: el.classList.contains('is-empty'),
     })));
-    check(chips.length > 1, `${when}: filter chips present (${chips.length})`);
+    check(chips.length === 4, `${when}: four-way type switch present (${chips.length})`);
+    check(await page.$eval('[data-search-desk]', (el) => el.hidden), `${when}: desk choice hidden outside Articles`);
     // The index must hold real records, and at least one category chip must
     // count some, or every comparison below would pass on zeros.
     const filed = chips.filter((c) => c.value && (expected[c.value] || 0) > 0).length;
@@ -404,6 +407,24 @@ if (require.main === module) (async () => {
     await page.goto(BASE + '/search/?in=governance', { waitUntil: 'networkidle' });
     await page.waitForSelector('.search__hit');
     check(await page.$$eval('.search__hit-section', (els) => els.every((e) => e.textContent === 'Governance')), 'desk filter browses a desk');
+    check(await page.$eval('input[name="in"][value="articles"]', (el) => el.checked) &&
+      await page.$eval('[data-search-desk-select]', (el) => el.value === 'governance' && !el.closest('[hidden]')),
+      'a desk link selects Articles and shows the desk choice');
+    await page.goto(BASE + '/search/?q=consensus&in=papers', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.search__hit');
+    await page.fill('#search-input', 'multisig');
+    await page.waitForTimeout(300);
+    const widen = await page.$eval('[data-search-widen-wrap]', (el) => !el.hidden);
+    check(widen, 'no-results recovery offers all results when only the filter hides them');
+    if (widen) {
+      await page.click('[data-search-widen]');
+      await page.waitForTimeout(150);
+      check(await page.$$eval('.search__hit', (els) => els.length) > 0 && !/[?&]in=/.test(page.url()), 'Show all clears the filter');
+    }
+    await page.goto(BASE + '/search/?q=raft', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.search__hit-link');
+    const firstHit = await page.locator('.search__hit-link').first().boundingBox();
+    check(firstHit && firstHit.y + Math.min(firstHit.height, 80) <= 844, `first result starts in the opening phone viewport (y=${firstHit && Math.round(firstHit.y)})`);
     for (const [query, url] of [
       ['PBFT', '/papers/practical-byzantine-fault-tolerance/'],
       ['Raft', '/papers/in-search-of-an-understandable-consensus-algorithm/'],

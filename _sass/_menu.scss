@@ -308,6 +308,22 @@
     line-height: 1.2;
   }
 
+  .site-menu__list--primary {
+    border-top: var(--rule-hairline);
+  }
+
+  .site-menu__link--primary .site-menu__link-title {
+    font-size: var(--step-2);
+  }
+
+  .site-menu__count {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 400;
+    letter-spacing: var(--tracking-mono);
+    color: var(--muted);
+  }
+
   .site-menu__list--library .site-menu__link-title {
     font-size: var(--step-0);
   }
