@@ -1,0 +1,73 @@
+{%- comment -%}
+  methodology-appendix.html — "Reproduce this" appendix for research
+  posts that ship a sibling `methodology/<slug>/` directory. The
+  rendering is data-driven: any file in that directory is listed with
+  its size and SHA-256, with a download link to the static asset.
+{%- endcomment -%}
+{%- assign post = include.post | default: page -%}
+{%- assign meth = site.data.methodology[post.slug] -%}
+{%- assign legacy_methodology = site.data.research_revisions[post.slug].legacy_methodology -%}
+{%- if meth and meth.files and meth.files.size > 0 -%}
+  <section class="methodology" aria-labelledby="methodology-heading">
+    <h2 class="methodology__heading" id="methodology-heading">{% if legacy_methodology %}Legacy benchmark artifacts{% else %}Reproduce this{% endif %}</h2>
+    {%- if legacy_methodology -%}
+    <p class="methodology__intro">These files are preserved from the earlier article for the record. Their measurements lack substantiated provenance and do not support a performance comparison. A matching file hash confirms the downloaded bytes, not the truth of the measurements. Read the limitations in the README before using them.</p>
+    {%- else -%}
+    <p class="methodology__intro">
+      The data, queries, and scripts behind this article are checked into
+      the repository and listed below with their SHA-256 hashes. Recompute
+      the hash of any file you download and confirm it matches before
+      relying on the contents.
+    </p>
+    {%- endif -%}
+    {%- assign reviewed = site.data.experiment_evidence[post.slug] -%}
+    {%- if reviewed -%}
+      {%- assign evidence_revision = site.github.build_revision -%}
+      {%- capture evidence_base -%}{% if evidence_revision %}https://github.com/onConsensus/website/blob/{{ evidence_revision }}{% endif %}{{ reviewed.package }}{%- endcapture -%}
+      <div class="methodology__evidence">
+        <h3>Reviewed experimental evidence</h3>
+        <p>The run checked source <code>{{ reviewed.source_commit }}</code> and passed {{ reviewed.controls }} controls.
+          Its reproduced result has SHA-256 <code>{{ reviewed.result_sha256 }}</code>.</p>
+        <ul>
+          <li><a href="{{ evidence_base }}/receipt.json">Reviewed run receipt and verified article values</a></li>
+          <li><a href="{{ evidence_base }}/manifest.json">Permanent input and dependency digest inventory</a></li>
+          <li><a href="{{ evidence_base }}/results/{{ post.slug }}.json">Reviewed result</a></li>
+          <li><a href="https://github.com/onConsensus/website/tree/{{ reviewed.source_commit }}/methodology/{{ post.slug }}">Method and public fixtures at the checked revision</a></li>
+        </ul>
+        <p>In a checkout containing this package, replay its preserved inputs without an Actions download:</p>
+        <pre><code>python3 scripts/replay_experiment_evidence.py methodology/evidence/{{ reviewed.source_commit }} --study {{ post.slug }}</code></pre>
+      </div>
+    {%- endif -%}
+    <div class="table-scroll" role="region" tabindex="0" aria-label="Methodology files, scrolls sideways">
+    <table class="methodology__files">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col" class="methodology__col-size">Size</th>
+          <th scope="col" class="methodology__col-hash">SHA-256</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for f in meth.files -%}
+          <tr>
+            <td>
+              <a href="{{ f.url | relative_url }}" download rel="external">
+                <code>{{ f.name }}</code>
+              </a>
+            </td>
+            <td class="methodology__col-size">{{ f.bytes }} B</td>
+            <td class="methodology__col-hash">
+              <code title="{{ f.sha256 }}">{{ f.sha256 | slice: 0, 16 }}…</code>
+            </td>
+          </tr>
+        {%- endfor -%}
+      </tbody>
+    </table>
+    </div>
+    <p class="methodology__verify">
+      Full reproducibility policy at
+      <a href="{{ '/standards/' | relative_url }}">standards</a>;
+      verification recipe at <a href="{{ '/verify/' | relative_url }}#methodology">verify · methodology</a>.
+    </p>
+  </section>
+{%- endif -%}
