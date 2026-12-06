@@ -9,7 +9,7 @@ excerpt: "Replay a cryptographic draw from RFC 9381, then examine the one questi
 license: CC-BY-SA-4.0
 ---
 
-> **Research draft for Guillaume Lauzier.** AI prepared this manuscript for a human-written edition and independent review under the publication’s [editorial standards](/standards/#ai).
+> **Research draft for Guillaume Lauzier.** AI prepared this manuscript for a human-written edition and independent review under the publication’s [editorial standards](https://onconsensus.com/standards/#ai).
 
 Eight tapes have come back from digitization. The sound archive can pay someone to listen all the way through one of them. A file can open and play its first minute even when the recording cuts off halfway through the second side. The archive wants the public to know which job got the listening test and how it was chosen. Suppose the contractor posts a notice identifying tape D and attaches a cryptographic proof. What could a donor check at home?
 
