@@ -20,7 +20,34 @@ def safe_relative(name):
     return path
 
 
-def archive(source, root=ROOT):
+def identical_package(receipt, files, root, index):
+    """Return the source commit of the indexed package with the same science, if any.
+
+    Same science means the same input digests, the same result entries and,
+    when the candidate carries a pilot, the same pilot summary. Every study in
+    the candidate must already point at that one package.
+    """
+    sources = {index.get(result['study'], {}).get('source_commit') for result in receipt['results']}
+    if len(sources) != 1 or None in sources:
+        return None
+    source = sources.pop()
+    if not re.fullmatch('[0-9a-f]{40}', source) or source == receipt['source_commit']:
+        return None
+    package = root / 'methodology/evidence' / source
+    if not (package / 'manifest.json').is_file():
+        return None
+    from replay_experiment_evidence import verify_package
+    previous = verify_package(package)
+    if previous.get('inputs') != receipt['inputs'] or previous.get('results') != receipt['results']:
+        return None
+    if 'pilot/summary.json' in files:
+        summary = package / 'pilot/summary.json'
+        if not summary.is_file() or summary.read_bytes() != files['pilot/summary.json']:
+            return None
+    return source
+
+
+def archive(source, root=ROOT, skip_identical=False):
     receipt = json.loads((source / 'receipt.json').read_text())
     revision = receipt['source_commit']
     if not re.fullmatch('[0-9a-f]{40}', revision) or receipt['source_modified']:
@@ -74,6 +101,15 @@ def archive(source, root=ROOT):
                 raise ValueError(f'pilot trace digest differs: {name}')
             files['pilot/' + name] = raw
     destination = root / 'methodology/evidence' / revision
+    index_path = root / '_data/experiment_evidence.json'
+    index = json.loads(index_path.read_text()) if index_path.exists() else {}
+    # Opt-in: a merge that changes no study input or result adds no package.
+    # The index keeps naming the first commit that carried this science.
+    if skip_identical and not destination.exists():
+        same = identical_package(receipt, files, root, index)
+        if same:
+            print(f'science identical to {same}; no package written for {revision}')
+            return root / 'methodology/evidence' / same
     manifest = {'schema_version': 1, 'source_commit': revision,
                 'files': {name: {'sha256': sha(raw), 'bytes': len(raw)} for name, raw in sorted(files.items())}}
     files['manifest.json'] = (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode()
@@ -96,8 +132,6 @@ def archive(source, root=ROOT):
             target = destination / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
-    index_path = root / '_data/experiment_evidence.json'
-    index = json.loads(index_path.read_text()) if index_path.exists() else {}
     # Content identity, rather than commit ancestry, also handles squash
     # merges. A late run may be preserved, but cannot relink a different
     # current method/article tree to old scientific evidence.
@@ -109,7 +143,8 @@ def archive(source, root=ROOT):
             continue
         index[result['study']] = {'source_commit': revision, 'result_sha256': result['result_sha256'],
                                   'package': f'/methodology/evidence/{revision}',
-                                  'run_id': receipt.get('run_id'), 'controls': len(result['controls'])}
+                                  'run_id': receipt.get('run_id'), 'controls': len(result['controls']),
+                                  'bindings': len(result.get('verified_article_values') or [])}
     index_path.write_text(json.dumps(index, indent=2, sort_keys=True) + '\n')
     print(f'Archived {len(receipt["results"])} studies and {len(files)} evidence files at {destination}')
     return destination
@@ -118,9 +153,11 @@ def archive(source, root=ROOT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('results', type=Path)
+    parser.add_argument('--skip-identical', action='store_true',
+                        help='write no package when the indexed package has the same inputs and results')
     args = parser.parse_args()
     try:
-        archive(args.results.resolve())
+        archive(args.results.resolve(), skip_identical=args.skip_identical)
     except (ValueError, KeyError) as error:
         parser.error(str(error))
 
