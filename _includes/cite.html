@@ -154,7 +154,9 @@ Y2  - {{ access_date }}
         <pre class="cite__pre"><code>{{- bibtex | strip -}}</code></pre>
         <p class="cite__actions">
           <button class="cite__copy" data-cite-copy="bibtex" type="button">Copy BibTeX</button>
-          <a class="cite__download" href="{{ bib_href | relative_url }}" download="{{ post.slug }}.bib" rel="external">Download .bib</a>
+          {% unless post.draft %}
+            <a class="cite__download" href="{{ bib_href | relative_url }}" download="{{ post.slug }}.bib" rel="external">Download .bib</a>
+          {% endunless %}
         </p>
       </div>
       <div class="cite__pane" data-cite-pane="ris">
@@ -162,7 +164,9 @@ Y2  - {{ access_date }}
         <pre class="cite__pre"><code>{{- ris | strip -}}</code></pre>
         <p class="cite__actions">
           <button class="cite__copy" data-cite-copy="ris" type="button">Copy RIS</button>
-          <a class="cite__download" href="{{ ris_href | relative_url }}" download="{{ post.slug }}.ris" rel="external">Download .ris</a>
+          {% unless post.draft %}
+            <a class="cite__download" href="{{ ris_href | relative_url }}" download="{{ post.slug }}.ris" rel="external">Download .ris</a>
+          {% endunless %}
         </p>
       </div>
       <div class="cite__pane" data-cite-pane="hayagriva">
@@ -170,7 +174,9 @@ Y2  - {{ access_date }}
         <pre class="cite__pre"><code>{{- hayagriva | strip -}}</code></pre>
         <p class="cite__actions">
           <button class="cite__copy" data-cite-copy="hayagriva" type="button">Copy Hayagriva</button>
-          <a class="cite__download" href="{{ hg_href | relative_url }}" download="{{ post.slug }}.hayagriva.yaml" rel="external">Download .hayagriva.yaml</a>
+          {% unless post.draft %}
+            <a class="cite__download" href="{{ hg_href | relative_url }}" download="{{ post.slug }}.hayagriva.yaml" rel="external">Download .hayagriva.yaml</a>
+          {% endunless %}
         </p>
       </div>
       <div class="cite__pane" data-cite-pane="plain">
