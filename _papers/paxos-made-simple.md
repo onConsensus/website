@@ -13,7 +13,6 @@ key_results:
   - "A new proposal must respect evidence from earlier proposals; a majority alone is not a complete safety argument."
   - "Single-value agreement becomes useful for services when combined with an ordered log, recovery, and a stable leader."
 tags: [consensus, paxos, classical, replication]
-math: true
 corrections:
   - date: 2026-12-05
     note: "Corrected the scope of a prepare promise in the reading guide. A higher-numbered prepare quorum can finish before an older proposal becomes chosen. Earlier acceptances still count, and an acceptor outside the new quorum can subsequently accept the older proposal. The new proposer must adopt the value of the highest-numbered accepted proposal reported in its prepare responses. The prior wording is quoted beside the correction."

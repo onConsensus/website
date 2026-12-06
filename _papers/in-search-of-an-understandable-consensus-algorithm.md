@@ -15,7 +15,6 @@ key_results:
   - "The algorithm assumes crash faults; Byzantine behavior requires a different model."
   - "A correct consensus implementation still needs durable storage, careful reads, client retry handling, and safe membership changes."
 tags: [consensus, raft, replication, leader-election]
-math: true
 last_modified_at: 2026-12-06
 corrections:
   - date: 2026-12-06
