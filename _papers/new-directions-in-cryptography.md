@@ -36,7 +36,7 @@ Each calculation raises 5 to the product of the same two exponents. Both sides r
 
 ## Who owns the public value?
 
-Suppose the receiving archive finds 19 beside its partner’s name in a directory. Nothing in the equality above establishes who wrote that entry. An incorrect directory could lead the archive to agree on a secret with a different party. This is why section III explicitly calls for protecting the public directory against changes. Being able to read every entry and being able to change an entry are very different permissions.[^original]
+Suppose the receiving archive finds 19 beside its partner’s name in a directory. Nothing in the equality above establishes who wrote that entry. An incorrect directory could lead the archive to agree on a secret with a different party. This is why section III explicitly calls for protecting the public directory against changes. Readers need access to the entries. Only an authorized party should be able to change the key listed for an archive.[^original]
 
 Read sections III and IV together. Notice where the authors shift from keeping a communication private to giving a recipient evidence about a message’s origin. In a distributed service, verifying a signature leaves open the question of which keys have a vote. For that next step, see [The Sybil Attack]({{ '/papers/the-sybil-attack/' | relative_url }}).
 

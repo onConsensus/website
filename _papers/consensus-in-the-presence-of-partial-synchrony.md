@@ -34,7 +34,7 @@ This is the reason to ask two questions about a timeout in an actual protocol. W
 
 Take the column for partially synchronous communication and synchronous processors in Table I. Under its fail-stop model, tolerating one faulty processor requires at least three processors. In the authenticated Byzantine row of that same column, it requires at least four. A crashed member can withhold participation. A Byzantine member can also tell different peers incompatible stories under its own identity. Both results depend on the column’s timing model and the paper’s validity conditions. Changing either calls for reading the relevant cell and qualifications again.[^bounds]
 
-Read sections 1.1–1.4 to identify which part of the system has a timing bound, then compare the model in [FLP](/papers/impossibility-of-distributed-consensus/). In [HotStuff](/papers/hotstuff/), ask when its known delay bound starts holding and what lets a correct leader move sooner than that bound.
+Read sections 1.1–1.4 to identify which part of the system has a timing bound, then compare the model in [FLP](/papers/impossibility-of-distributed-consensus/). Then open [HotStuff](/papers/hotstuff/) (section 3 of the original paper). When does its delay bound start holding, and what lets a correct leader advance sooner?
 
 [^models]: Cynthia Dwork, Nancy Lynch, and Larry Stockmeyer, [original journal paper, introduction and section 1.1](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf), 1988.
 [^bounds]: Dwork, Lynch, and Stockmeyer, [Table I and the discussion on pp. 290–292](https://groups.csail.mit.edu/tds/papers/Lynch/jacm88.pdf#page=4).

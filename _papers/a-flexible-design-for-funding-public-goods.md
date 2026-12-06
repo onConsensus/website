@@ -47,7 +47,7 @@ If an improvement is worth a little to each of many users, a lone donor weighs t
 
 ## What a finite grant budget changes
 
-Suppose the only eligible project attracts the four one-dollar donors above and the sponsor has just six dollars available. Its nominal subsidy is twelve. At half the full match, the project receives four dollars from donors plus six from the sponsor, for ten dollars total. Across several projects, the paper's capital-constrained version can apply a common fraction to the subsidies. Applying that fraction to each project's *total* would also reduce its donors' own money, producing a different rule.[^limits]
+Suppose the only eligible project attracts the four one-dollar donors above and the sponsor has six dollars available. Its nominal subsidy is twelve. At half the full match, the project receives four dollars from donors plus six from the sponsor, for ten dollars total. Across several projects, the paper's capital-constrained version can apply a common fraction to the subsidies. Applying that fraction to each project's *total* would also reduce its donors' own money, producing a different rule.[^limits]
 
 Another operational question is who counts as a separate contributor. Four distinct account names provide too little evidence by themselves to establish four independent people. Even legitimate participants can coordinate. A funding round therefore depends on the rules for recognizing contributors as well as its arithmetic. [John Douceur's paper on the Sybil attack](/papers/the-sybil-attack/) explains why the identity assumption matters across decentralized systems.
 

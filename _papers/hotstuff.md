@@ -23,7 +23,7 @@ tags: [consensus, bft, replication, blockchain]
 
 A leader collecting votes can disappear before everyone sees the result. Its successor needs enough evidence to propose safely even when some participants know more than others. Requests for that evidence can themselves become expensive if every participant forwards a large collection of individual signatures.
 
-HotStuff’s basic protocol has prepare, pre-commit, and commit voting phases. Replicas send votes to a leader, which combines enough valid shares into a compact *quorum certificate* for a proposal, view and phase. The replacement leader gathers reports of earlier certificates and extends the highest relevant certificate it learns about. Each correct replica also checks whether the proposal extends its locked branch or carries a justification from a higher view than its lock. Those local rules explain how a certificate becomes useful in the next view.[^hotstuff]
+Basic HotStuff (section 4) is a Byzantine fault-tolerant (BFT) protocol with three voting phases called prepare, pre-commit, and commit. Replicas send votes to a leader, which combines enough valid shares into a compact *quorum certificate* for a proposal, view and phase. The replacement leader gathers reports of earlier certificates and extends the highest relevant certificate it learns about. Each correct replica also checks whether the proposal extends its locked branch or carries a justification from a higher view than its lock. Those local rules explain how a certificate becomes useful in the next view.[^hotstuff]
 
 ## Which block becomes final?
 
