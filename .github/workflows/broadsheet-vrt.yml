@@ -180,4 +180,4 @@ jobs:
             exit 0
           fi
           git commit -m "broadsheet-vrt: refresh ${YM} baselines"
-          git push
+          bash scripts/push_with_retry.sh

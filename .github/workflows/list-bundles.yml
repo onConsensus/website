@@ -96,5 +96,5 @@ jobs:
             echo "no list bundle changes"
           else
             git commit -m "press: refresh reading-list bundles"
-            git push
+            bash scripts/push_with_retry.sh
           fi
