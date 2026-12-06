@@ -9,7 +9,7 @@ excerpt: "Seventeen council members rank three projects. Run all six agenda orde
 license: CC-BY-SA-4.0
 ---
 
-> **Research draft for Guillaume Lauzier.** AI prepared this manuscript for a human-written edition and independent review under the publication’s [editorial standards](/standards/#ai).
+> **Research draft for Guillaume Lauzier.** AI prepared this manuscript for a human-written edition and independent review under the publication’s [editorial standards](https://onconsensus.com/standards/#ai).
 
 The minutes say a community software council voted 10 to 7 to fund a support clinic. A maintainer who wanted a build farm asks how the clinic won. She counts twelve ballots that put the build farm ahead of the clinic. Both counts are correct. The build farm lost the opening vote to a third proposal, a release archive. By the time the clinic came up for a decision, the archive was its only opponent.
 
@@ -62,4 +62,4 @@ A second fixture checks where that sensitivity ends. Move the archive above the 
 
 [^cycle]: Hannu Nurmi, [“Aspects of Power Overlooked by Power Indices,” pp. 6–7](https://www.lse.ac.uk/cpnss/assets/documents/voting-power-and-procedures/workshops/2011/Nurmi.pdf#page=6), on cycles, agenda sensitivity and sincere voting.
 [^agenda]: Robert Bredereck, Jiehua Chen, Rolf Niedermeier and Toby Walsh, [“Parliamentary Voting Procedures,” §§2–3](https://ijcai.org/proceedings/2015/30), IJCAI 2015. The authors define the amendment procedure and distinguish changing the agenda from changing voters’ reports.
-[^arrow]: Kenneth J. Arrow’s [1972 Nobel lecture on economic equilibrium and collective choice, pp. 129–130](https://www.nobelprize.org/uploads/2018/06/arrow-lecture.pdf#page=21). The publication’s [annotated guide to Arrow’s 1950 paper](/papers/a-difficulty-in-the-concept-of-social-welfare/) traces the original theorem and its later formulation.
+[^arrow]: Kenneth J. Arrow’s [1972 Nobel lecture on economic equilibrium and collective choice, pp. 129–130](https://www.nobelprize.org/uploads/2018/06/arrow-lecture.pdf#page=21). The publication’s [annotated guide to Arrow’s 1950 paper](https://onconsensus.com/papers/a-difficulty-in-the-concept-of-social-welfare/) traces the original theorem and its later formulation.
