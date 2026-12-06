@@ -1,0 +1,125 @@
+{
+  "attempt": "1",
+  "event": "pull_request",
+  "machine": "x86_64",
+  "methodology_or_runner_modified": false,
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "python": "3.12.12",
+  "results": [
+    {
+      "controls": [
+        "detect_disjoint_negative_control",
+        "independent_acceptors_all_up_and_all_down",
+        "independent_acceptors_expected_live_acceptors",
+        "independent_acceptors_total_probability_one",
+        "independent_binomial",
+        "majority_and_flexible_intersect",
+        "rack_closed_forms",
+        "shared_racks_all_up_and_all_down",
+        "shared_racks_expected_live_acceptors",
+        "shared_racks_total_probability_one"
+      ],
+      "result_sha256": "59a51ccc313296bb1396872f62d8f6f2928a54c48cd9ba737224d6f59195867f",
+      "script_sha256": "b0934f086638d4bb09091ee6d1845e9cea580c9d112a4b08b6eb9e9cfab29d28",
+      "study": "experiment-quorum-availability"
+    },
+    {
+      "controls": [
+        "same_pooled_minimizer_and_curvature",
+        "all_round_maps_are_contractions",
+        "all_iterated_endpoints_match_closed_form_exactly",
+        "one_step_matches_pooled_gradient_descent",
+        "shared_curvature_has_zero_fixed_point_error"
+      ],
+      "result_sha256": "08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52",
+      "script_sha256": "1b556dd835dcb0c366665f900041458394d267e4ed08533a4d3690c9e2cd49c8",
+      "study": "experiment-federated-drift"
+    },
+    {
+      "controls": [
+        "all_simulated_mses_within_eight_percent_of_analytic_mse",
+        "direct_counts_match_truth",
+        "each_histogram_accounts_for_all_trials",
+        "exact_four_record_normalization_mean_and_mse"
+      ],
+      "result_sha256": "8a98b7b293e918b7fe6f64094a0da83ffc4d47fbea9e9137f3e508c64054f8b8",
+      "script_sha256": "15b1d35892976be3216bfe1edf7aeb53a152f572547e7440ac790f7fc2094ac8",
+      "study": "experiment-randomized-response"
+    },
+    {
+      "controls": [
+        "enumeration_count",
+        "equal_groups_at_six",
+        "exhibits_hamilton_loss_without_cutoff_ties",
+        "exhibits_jefferson_quota_violation",
+        "house_monotone_jefferson"
+      ],
+      "result_sha256": "179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0",
+      "script_sha256": "58aeac36cc6286446bb5522e08fe9710e659020e17e91aedfd6a3e1b69a6874b",
+      "study": "experiment-apportionment"
+    },
+    {
+      "controls": [
+        "all_paths_verified_by_index_and_size",
+        "overlong_path_rejected_for_each_size",
+        "perfect_tree_paths_match_log2_size",
+        "recursive_roots_match_level_order_roster_roots",
+        "wrong_leaf_rejected_for_each_size"
+      ],
+      "result_sha256": "7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02",
+      "script_sha256": "9741bba0dc922e6e695f410128313516ce4a643367bd54f63c2fe573e038afbd",
+      "study": "experiment-merkle-inclusion"
+    },
+    {
+      "controls": [
+        "three_published_vectors_in_both_directions",
+        "every_kwp_length_agrees_with_formula",
+        "all_40_kwp_round_trips_preserve_trailing_zero",
+        "all_four_eligible_kw_round_trips_preserve_trailing_zero",
+        "equal_lengths_distinct_encodings_for_four_shared_inputs"
+      ],
+      "result_sha256": "d27c815f723ce44154598052be03dd3f488a123866c765c86201b59c94b6d6cb",
+      "script_sha256": "dea5f664d6adf41c9de14a3bb8d311ef833bc6de9bb5bc9ae1811ae58dd57493",
+      "study": "experiment-wrapped-key-lengths"
+    },
+    {
+      "controls": [
+        "four_distinct_matched_cases",
+        "leaders_at_message_boundary_match_expected_cases",
+        "isolated_terms_reflect_preliminary_or_real_campaigns",
+        "no_committed_index_moves_backwards"
+      ],
+      "result_sha256": "0b1559b60b91234e3e756fea1fbf29777b501485e5ed6bf82a32770f6e0c49b4",
+      "script_sha256": "b562536035817be07467a7f1487f29c35c8250c64b05f8f6b280fd85722a7392",
+      "study": "experiment-raft-prevote"
+    },
+    {
+      "controls": [
+        "verified_input_sha256",
+        "pooled_and_federated_one_step_agree_within_1e-12",
+        "site_counts_reconcile"
+      ],
+      "result_sha256": "d8430e562148112a3403c59880d91b465684176bb91ed18c06b768ab75f470b8",
+      "script_sha256": "31d39964d52a9276e7d021707f7b3ce19db3f1151ecf555b8259eb800820aa8a",
+      "study": "experiment-penguin-islands"
+    },
+    {
+      "controls": [
+        "candidate_sums_match_continuing_rows",
+        "every_row_transfer_matches_its_change",
+        "inactive_growth_matches_lost_continuing",
+        "printed_majority_thresholds_match",
+        "released_votes_reconcile",
+        "total_population_conserved"
+      ],
+      "result_sha256": "8b07dcf9463a5ed2eab8a5d1f372639137a85c3dfe91f329e0b7c06570ef10e8",
+      "script_sha256": "375ff0917dcdc92b18d45925423be19b7ee4985c5bb7ac5061cb1bc3a41325c1",
+      "study": "experiment-maine-ranked-choice"
+    }
+  ],
+  "run_id": "47656333102",
+  "runner_image": "20261129.29.1",
+  "runner_sha256": "b016a78694b634515073c770e0e73a1c7888fa8585f2419957a50f78e2f754c9",
+  "source_commit": "2e9b9ed184116960e99ae1ec63919752f8a01259",
+  "workflow_sha": "c4ccfa839a41b6f0b63a6bb5c501dc9238509e2d"
+}

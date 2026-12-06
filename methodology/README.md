@@ -1,12 +1,16 @@
 # Running onConsensus experiments
 
-The five pilot studies use public, synthetic inputs. Python's standard library is their only software dependency beyond Python and Git. Each study has an executable method and an archived JSON result. The article slug matches the study directory so the site's methodology appendix can list its files and hashes.
+The studies use public fixtures, simulated scenarios, field measurements and published aggregate counts. Run the suite with Python, Git, Node and Go. The Raft study downloads its checksum-pinned module on first use. GitHub Actions records the runtime versions. Each study has an executable method and an archived JSON result. The article slug matches the study directory so the site's methodology appendix can list its files and hashes.
 
 - **[Quorum availability](experiment-quorum-availability/experiment.py)**. How does sharing a rack change the chance that a leader can reach a phase quorum? The study enumerates every live/down state, weights it by its exact probability and checks the totals against independent formulas.
 - **[Federated training](experiment-federated-drift/experiment.py)**. How does a proximal penalty change the solution after 40 training rounds? The study runs twelve synthetic conditions with exact rational updates and checks each against an analytically derived endpoint.
 - **[Randomized response](experiment-randomized-response/experiment.py)**. How often does a private estimate miss the fixed cohort's true rate by two percentage points? The study records histograms for all 60,000 trials across six seeded sampling distributions and calculates the analytic mean-square error.
 - **[Apportionment](experiment-apportionment/experiment.py)**. Can a group lose a representative when the council gains one seat? The study enumerates integer allocations on a specified grid and records the inputs and outcomes for every seat loss and quota violation.
 - **[Merkle inclusion proofs](experiment-merkle-inclusion/experiment.py)**. How many hash bytes does a verifier need for one record as a log grows? The study checks every position at 73 tree sizes and records the distribution of path lengths.
+- **[Key-wrap interoperability](experiment-wrapped-key-lengths/measure.mjs)**. Compare KW and KWP output lengths across forty public inputs, with three published known-answer tests.
+- **[Raft preliminary elections](experiment-raft-prevote/main.go)**. Replay a partitioned follower rejoining a three-member etcd Raft group with a stale or current log.
+- **[Federated training on Palmer Penguins](experiment-penguin-islands/experiment.py)**. Compare six training runs on two later-season holdouts and inspect per-island confusion matrices. [Data credit](experiment-penguin-islands/DATA-SOURCE.md)
+- **[Maine ranked-choice tally](experiment-maine-ranked-choice/experiment.py)**. Reconcile all 296,077 reported ballots in two rounds using aggregate counts from the certified 2018 district workbook.
 
 ## Use the experiments in development
 
@@ -104,3 +108,5 @@ GitHub Actions runs the suite on PRs and main pushes that change the experiments
 [First four studies on GitHub Actions](https://github.com/onConsensus/website/actions/runs/47640405048) · [Archived run receipt](run-47640405048.json)
 
 [Five-study GitHub Actions run](https://github.com/onConsensus/website/actions/runs/47640964469) · [Archived five-study receipt](run-47640964469.json)
+
+[Four new studies and five earlier replications on GitHub Actions](https://github.com/onConsensus/website/actions/runs/47656333102) · [Archived nine-study receipt](run-47656333102.json)
