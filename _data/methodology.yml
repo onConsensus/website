@@ -19,6 +19,16 @@ experiment-federated-drift:
     sha256: '08a7501cd994ec83f2561a7eb6c5e5f98bb1319cf8a336460d52fc3f08902e52'
     bytes: 4560
     url: "/methodology/experiment-federated-drift/result.json"
+experiment-merkle-inclusion:
+  files:
+  - name: experiment.py
+    sha256: 9741bba0dc922e6e695f410128313516ce4a643367bd54f63c2fe573e038afbd
+    bytes: 5366
+    url: "/methodology/experiment-merkle-inclusion/experiment.py"
+  - name: result.json
+    sha256: 7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02
+    bytes: 34090
+    url: "/methodology/experiment-merkle-inclusion/result.json"
 experiment-quorum-availability:
   files:
   - name: experiment.py
