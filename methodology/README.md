@@ -12,6 +12,7 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 - **[Key-wrap interoperability](experiment-wrapped-key-lengths/measure.mjs)**. Compare KW and KWP output lengths across forty public inputs, with three published known-answer tests.
 - **[DNSSEC key rollover](experiment-dnssec-rollover-cache/experiment.py)**. Follow cached signing keys and signed data through a modeled zone-signing key rollover.
 - **[Raft preliminary elections](experiment-raft-prevote/main.go)**. Replay a partitioned follower rejoining a three-member etcd Raft group with a stale or current log.
+- **[Ethereum checkpoint finality](experiment-ffg-finality/experiment.py)**. Replay weighted target participation and inspect justified and finalized epochs at each transition.
 - **[Raft membership transitions](experiment-raft-handover-trace/experiment.py)**. Follow a proposed validator retirement through committed entries and locally applied membership changes.
 - **[Federated training on Palmer Penguins](experiment-penguin-islands/experiment.py)**. Compare six training runs on two later-season holdouts and inspect per-island confusion matrices. [Data credit](experiment-penguin-islands/DATA-SOURCE.md)
 - **[Maine ranked-choice tally](experiment-maine-ranked-choice/experiment.py)**. Reconcile all 296,077 reported ballots in two rounds using aggregate counts from the certified 2018 district workbook.
