@@ -4,6 +4,7 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 
 - **[Quorum availability](experiment-quorum-availability/experiment.py)**. How does sharing a rack change the chance that a leader can reach a phase quorum? The study enumerates every live/down state, weights it by its exact probability and checks the totals against independent formulas.
 - **[Federated training](experiment-federated-drift/experiment.py)**. How does a proximal penalty change the solution after 40 training rounds? The study runs twelve synthetic conditions with exact rational updates and checks each against an analytically derived endpoint.
+- **[Fixed-point federated sums](experiment-federated-sum-encoding/experiment.py)**. Test how client-side clipping and rounding interact with the modulus chosen for a cohort.
 - **[Randomized response](experiment-randomized-response/experiment.py)**. How often does a private estimate miss the fixed cohort's true rate by two percentage points? The study records histograms for all 60,000 trials across six seeded sampling distributions and calculates the analytic mean-square error.
 - **[Apportionment](experiment-apportionment/experiment.py)**. Can a group lose a representative when the council gains one seat? The study enumerates integer allocations on a specified grid and records the inputs and outcomes for every seat loss and quota violation.
 - **[Council voting power](experiment-council-voting-power/experiment.py)**. Enumerate the coalitions and joining orders under both qualified-majority rules in the 1957 EEC treaty.

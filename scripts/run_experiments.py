@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 METHODS = ROOT / "methodology"
 STUDIES = ("experiment-council-handover", "experiment-quorum-availability", "experiment-federated-drift",
            "experiment-raft-handover-trace",
+           "experiment-federated-sum-encoding",
            "experiment-randomized-response", "experiment-apportionment",
            "experiment-council-voting-power",
            "experiment-dnssec-rollover-cache",
