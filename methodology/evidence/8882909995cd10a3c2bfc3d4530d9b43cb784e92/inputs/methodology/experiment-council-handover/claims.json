@@ -1,0 +1,263 @@
+{
+  "article_slug": "experiment-council-handover",
+  "prefix": "council",
+  "claims": {
+    "retire": {
+      "field": "retire_both_joint_ready",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "unit": "maintenance cases",
+      "denominator": "retirement_schedule_pairs"
+    },
+    "retain": {
+      "field": "retain_e_joint_ready",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "unit": "maintenance cases",
+      "denominator": "retirement_schedule_pairs"
+    },
+    "a-retire-old": {
+      "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "a-retire-new": {
+      "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "a-retire-status": {
+      "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "a-retain-old": {
+      "field": "retirement_schedule_pairs.0.retain_e_until_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "a-retain-new": {
+      "field": "retirement_schedule_pairs.0.retain_e_until_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "a-retain-status": {
+      "field": "retirement_schedule_pairs.0.retain_e_until_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "b-retire-old": {
+      "field": "retirement_schedule_pairs.1.retire_d_and_e_before_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "b-retire-new": {
+      "field": "retirement_schedule_pairs.1.retire_d_and_e_before_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "b-retire-status": {
+      "field": "retirement_schedule_pairs.1.retire_d_and_e_before_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "b-retain-old": {
+      "field": "retirement_schedule_pairs.1.retain_e_until_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "b-retain-new": {
+      "field": "retirement_schedule_pairs.1.retain_e_until_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "b-retain-status": {
+      "field": "retirement_schedule_pairs.1.retain_e_until_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "c-retire-old": {
+      "field": "retirement_schedule_pairs.2.retire_d_and_e_before_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "c-retire-new": {
+      "field": "retirement_schedule_pairs.2.retire_d_and_e_before_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "c-retire-status": {
+      "field": "retirement_schedule_pairs.2.retire_d_and_e_before_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "c-retain-old": {
+      "field": "retirement_schedule_pairs.2.retain_e_until_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "c-retain-new": {
+      "field": "retirement_schedule_pairs.2.retain_e_until_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "c-retain-status": {
+      "field": "retirement_schedule_pairs.2.retain_e_until_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "f-retire-old": {
+      "field": "retirement_schedule_pairs.3.retire_d_and_e_before_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "f-retire-new": {
+      "field": "retirement_schedule_pairs.3.retire_d_and_e_before_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "f-retire-status": {
+      "field": "retirement_schedule_pairs.3.retire_d_and_e_before_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "f-retain-old": {
+      "field": "retirement_schedule_pairs.3.retain_e_until_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "f-retain-new": {
+      "field": "retirement_schedule_pairs.3.retain_e_until_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "f-retain-status": {
+      "field": "retirement_schedule_pairs.3.retain_e_until_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "g-retire-old": {
+      "field": "retirement_schedule_pairs.4.retire_d_and_e_before_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "g-retire-new": {
+      "field": "retirement_schedule_pairs.4.retire_d_and_e_before_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "g-retire-status": {
+      "field": "retirement_schedule_pairs.4.retire_d_and_e_before_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "g-retain-old": {
+      "field": "retirement_schedule_pairs.4.retain_e_until_handoff.old_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "outgoing voters",
+      "denominator": "old_roster"
+    },
+    "g-retain-new": {
+      "field": "retirement_schedule_pairs.4.retain_e_until_handoff.new_count",
+      "uses": {
+        "body": 1
+      },
+      "unit": "incoming voters",
+      "denominator": "new_roster"
+    },
+    "g-retain-status": {
+      "field": "retirement_schedule_pairs.4.retain_e_until_handoff.joint_won",
+      "uses": {
+        "body": 1
+      },
+      "format": "status"
+    },
+    "incoming": {
+      "field": "retirement_schedule_pairs.0.retire_d_and_e_before_handoff.new_count",
+      "denominator": "new_roster",
+      "unit": "incoming voters",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      }
+    }
+  }
+}
