@@ -74,6 +74,15 @@ exclude:
   - .cache
   - attached_assets
   - .DS_Store
+  # OpenTimestamps proofs. `ots stamp` writes each proof beside its post as
+  # `_posts/YYYY-MM-DD-slug.md.ots`, and timestamps.yml and
+  # scripts/build_timestamps.rb read them from there. That name also matches
+  # Jekyll's post filename pattern, so without this exclusion Jekyll tries to
+  # read every binary proof as a post and logs
+  # "could not read file …md.ots: invalid byte sequence in UTF-8".
+  # The public copies are served from /timestamps/<slug>.ots, which
+  # build_timestamps.rb writes separately, so excluding these changes no output.
+  - "_posts/*.ots"
 
 
 #-------------------------------
