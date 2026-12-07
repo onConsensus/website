@@ -218,6 +218,18 @@ class AssembleRefusalTests(Case):
         with self.assertRaisesRegex(release.ManifestError, 'refused by A11b'):
             self.assemble()
 
+    def test_the_edition_verifier_runs_with_the_candidates_history(self):
+        # experiment_edition.py verify reads git history (R2, run 47816437126: "not a git repository" when it ran
+        # in the exported tree). It now runs in a worktree of the candidate, and sees the candidate's commit.
+        self.fixture.write('scripts/experiment_edition.py',
+                           'import subprocess, sys\n'
+                           'head = subprocess.run(["git", "log", "-1", "--format=%s"], capture_output=True, text=True)\n'
+                           'sys.exit(0 if "needs history" in head.stdout else "verify: no history")\n')
+        candidate = self.fixture.commit('stand-in verifier that needs history')
+        self.assemble(candidate=candidate)
+        worktrees = self.fixture.git('worktree', 'list', '--porcelain')
+        self.assertEqual(1, worktrees.count('worktree '), worktrees)
+
     def test_release_mode_needs_the_review(self):
         with self.assertRaisesRegex(release.ReviewError, 'methods-review.json is absent'):
             self.assemble('release')
@@ -242,6 +254,57 @@ class AssembleRefusalTests(Case):
     def test_accept_with_limits_needs_a_limit(self):
         self.reviewed(decision='accept_with_limits')
         with self.assertRaisesRegex(release.ReviewError, 'at least one stated limit'):
+            self.assemble('release')
+
+    # Owner decision on #127: while no second editor exists, the owner may be the methods reviewer of their own
+    # study, recorded with independent false and the disclosure. Every other author-reviewer is refused.
+
+    OWNER_REVIEW = {'reviewer': 'rehearsal-author', 'independent': False,
+                    'disclosure': 'reviewed by the author as owner; no independent reviewer'}
+
+    def name_owner(self, owner, second_editors=()):
+        path = '.github/research-desk/people.json'
+        people = json.loads((self.fixture.root / path).read_text())
+        people.update(owner=owner, second_editors=list(second_editors))
+        self.fixture.write(path, json.dumps(people, indent=2) + '\n')
+        self.fixture.commit('name the owner')
+
+    def test_the_owner_may_review_their_own_study_when_recorded(self):
+        self.name_owner('rehearsal-author')
+        self.reviewed(**self.OWNER_REVIEW)
+        result = self.assemble('release')
+        out = self.work / f'out-{self.count}'
+        review = json.loads((out / 'methods-review.json').read_text())
+        self.assertEqual((False, self.OWNER_REVIEW['disclosure']), (review['independent'], review['disclosure']))
+        self.assertTrue(result['edition_digest'])
+
+    def test_the_owner_reviewing_without_the_disclosure_is_refused(self):
+        self.name_owner('rehearsal-author')
+        self.reviewed(reviewer='rehearsal-author')
+        with self.assertRaisesRegex(release.ReviewError, 'reviewer rehearsal-author is an author of the article'):
+            self.assemble('release')
+
+    def test_an_author_reviewer_who_is_not_the_owner_is_refused(self):
+        self.name_owner('someone-else')
+        self.reviewed(**self.OWNER_REVIEW)
+        with self.assertRaisesRegex(release.ReviewError, 'is an author and not the owner someone-else'):
+            self.assemble('release')
+
+    def test_the_owner_may_not_review_once_a_second_editor_exists(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.reviewed(**self.OWNER_REVIEW)
+        with self.assertRaisesRegex(release.ReviewError, 'a second editor exists'):
+            self.assemble('release')
+
+    def test_an_independent_reviewer_may_not_carry_the_disclosure(self):
+        self.reviewed(independent=False, disclosure=self.OWNER_REVIEW['disclosure'])
+        with self.assertRaisesRegex(release.ReviewError, 'not an author, so the record is independent'):
+            self.assemble('release')
+
+    def test_a_wrong_disclosure_text_fails_the_schema(self):
+        self.name_owner('rehearsal-author')
+        self.reviewed(reviewer='rehearsal-author', independent=False, disclosure='reviewed by me')
+        with self.assertRaisesRegex(release.ReviewError, 'methods-review.json: .*disclosure'):
             self.assemble('release')
 
     def test_bundle_change_after_review_is_refused(self):
@@ -687,6 +750,9 @@ class PromoteTests(Case):
                                           '--published-at', '2026-12-01T03:05:00Z', '--out', str(out)]))
         granted = json.loads(out.read_text())['editorial_approval']
         self.assertEqual((False, record['disclosure']), (granted['independent'], granted['disclosure']))
+        self.assertEqual({'independent': True},
+                         {k: v for k, v in json.loads(out.read_text())['methods_review'].items()
+                          if k in ('independent', 'disclosure')})
 
     def test_the_owner_may_not_approve_once_a_second_editor_exists(self):
         self.name_owner('rehearsal-author', ['second-editor'])

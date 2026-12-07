@@ -139,6 +139,33 @@ status, output = run_validator(dir)
 status == 0 ? pass!('clean fixtures exit 0') : fail!(failures, 'clean fixtures exit 0', output)
 FileUtils.rm_rf dir
 
+puts "[test_validator] 1a. bibliographic records and desk annotations"
+dir = fixture_root
+paper_dir = File.join(dir, '_papers')
+FileUtils.mkdir_p paper_dir
+paper_path = File.join(paper_dir, 'sample.md')
+record = {
+  'title' => 'A Sample Paper', 'slug' => 'sample', 'paper_authors' => ['External Researcher'],
+  'venue' => 'Proceedings', 'year' => 1983, 'paper_url' => 'https://example.org/paper'
+}
+[
+  [{}, " \n", 0, 'record without a desk byline'],
+  [{ 'deck' => 'A guide.' }, 'Desk notes.', 1, 'unattributed notes'],
+  [{ 'deck' => 'A guide.', 'key_results' => ['A result.'] }, '', 1, 'unattributed key result'],
+  [{ 'deck' => 'A guide.', 'annotated' => '2026-12-07' }, '', 1, 'unattributed annotation date'],
+  [{ 'deck' => 'A guide.', 'annotator' => 'unknown' }, 'Notes.', 1, 'unknown annotator'],
+  [{ 'deck' => 'A guide.', 'annotator' => 'a-test' }, 'Notes.', 0, 'attributed guide']
+].each do |extra, body, expected, label|
+  File.write(paper_path, record.merge(extra).to_yaml + "---\n" + body)
+  status, output = run_validator(dir)
+  if status == expected && (status == 0 || output.include?('annotator'))
+    pass!(label)
+  else
+    fail!(failures, label, output)
+  end
+end
+FileUtils.rm_rf dir
+
 # Test 2: missing required field.
 puts "[test_validator] 2. missing required field"
 dir = fixture_root
@@ -239,6 +266,24 @@ File.write(post, File.read(post).sub("excerpt: \"A test post.\"\n",
                                        "excerpt: \"A test post.\"\nfeatured_image: /images/cover.svg\n"))
 status, output = run_validator(dir)
 status == 1 && output.include?('featured_caption') ? pass!('missing featured_caption caught') : fail!(failures, 'missing featured_caption caught', output)
+FileUtils.rm_rf dir
+
+# Test 7c2: an embargoed post without excerpt: leaks its first paragraph into
+# the seal page's meta, Open Graph and JSON-LD descriptions.
+puts "[test_validator] 7c2. embargoed post without excerpt"
+dir = fixture_root
+post = File.join(dir, '_posts', '2026-01-01-hello-world.md')
+File.write(post, File.read(post).sub("excerpt: \"A test post.\"\n", "embargo_until: 2026-12-15T14:00:00Z\n"))
+status, output = run_validator(dir)
+status == 1 && output.include?('embargoed post') ? pass!('embargoed post without excerpt caught') : fail!(failures, 'embargoed post without excerpt caught', output)
+FileUtils.rm_rf dir
+
+puts "[test_validator] 7c3. embargoed post with excerpt"
+dir = fixture_root
+post = File.join(dir, '_posts', '2026-01-01-hello-world.md')
+File.write(post, File.read(post).sub("excerpt: \"A test post.\"\n", "excerpt: \"A test post.\"\nembargo_until: 2026-12-15T14:00:00Z\n"))
+status, output = run_validator(dir)
+status == 0 ? pass!('embargoed post with excerpt passes') : fail!(failures, 'embargoed post with excerpt passes', output)
 FileUtils.rm_rf dir
 
 # Test 7d: malformed pgp_fingerprint.

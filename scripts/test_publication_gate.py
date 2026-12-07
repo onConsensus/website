@@ -342,6 +342,25 @@ class WorkflowTests(unittest.TestCase):
         for name in ('Scientific experiments', 'timestamps', 'list-bundles', 'audio', 'broadsheet'):
             self.assertIn(name, names)
 
+    def test_an_ignored_workflow_run_takes_a_group_of_its_own(self):
+        # A run that no job acts on must not replace the waiting deploy in pages-deploy (deploy 47800996808,
+        # replaced on 7 December by 47801342209, which skipped every job).
+        block = re.search(r'^concurrency:\n  group: >-\n((?:    .*\n)+)  cancel-in-progress: false\n', self.source,
+                          re.M)
+        self.assertTrue(block)
+        group = ' '.join(block.group(1).split())
+        match = re.fullmatch(r"\$\{\{ \((.+)\) && 'pages-deploy' \|\| format\('pages-deploy-ignored-\{0\}', "
+                             r"github\.run_id\) \}\}", group)
+        self.assertTrue(match, group)
+        guard = match.group(1)
+        self.assertEqual(condition(jobs(self.source)['decide']), guard)
+        for event in ('push', 'schedule', 'workflow_dispatch'):
+            self.assertTrue(evaluate(guard, self.context(event=event)), event)
+        self.assertTrue(evaluate(guard, self.context()))
+        for context in (self.context(conclusion='failure'), self.context(run_event='pull_request'),
+                        self.context(repository='someone/fork')):
+            self.assertFalse(evaluate(guard, context))
+
     def test_every_job_carries_the_workflow_run_condition(self):
         found = jobs(self.source)
         guard = condition(found['decide'])
@@ -561,18 +580,56 @@ class RollbackTests(Folder):
 
 
 class EmbargoOverrideTests(Folder):
-    def assert_embargo(self, site, clock, data):
+    def assert_embargo(self, site, clock, data, source_root=None):
         environment = {**os.environ, 'EMBARGO_NOW': clock, 'EMBARGO_DATA_DIR': str(data)}
+        if source_root is not None:
+            environment['EMBARGO_SOURCE_ROOT'] = str(source_root)
         return subprocess.run(['ruby', str(ROOT / 'scripts/assert_embargo.rb'), str(site)], env=environment,
                               capture_output=True, text=True)
 
-    def sealed_site(self, body):
+    CORRECTIONS = '<rss version="2.0"><channel>{}</channel></rss>'
+
+    def sealed_site(self, body, corrections='', head=''):
         surfaces = {'atom.xml': '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
                     'feed.xml': '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
-                    'feed.json': '{"items": []}', 'search.json': '[]'}
+                    'feed.json': '{"items": []}', 'search.json': '[]',
+                    'corrections/feed.xml': self.CORRECTIONS.format(corrections)}
         page = ('<article class="article--embargoed"><aside class="embargo-seal"></aside></article>'
                 if not body else '<div class="article__body">body</div>')
-        return self.site({**surfaces, 'feed/sealed.html': page})
+        return self.site({**surfaces, 'feed/sealed.html': head + page})
+
+    def source(self, front):
+        root = self.tmp / 'source'
+        (root / '_posts').mkdir(parents=True, exist_ok=True)
+        (root / '_posts/2026-04-30-sealed.md').write_text(
+            f'---\ntitle: Sealed\n{front}---\n\nThe four operators agreed to hold the disclosure until the '
+            'window closed.\n')
+        return root
+
+    @unittest.skipUnless(shutil.which('ruby'), 'ruby is not installed')
+    def test_a_sealed_posts_correction_in_the_corrections_feed_fails(self):
+        item = '<item><guid isPermaLink="false">https://example.invalid/feed/sealed#correction-20261206-0</guid></item>'
+        outcome = self.assert_embargo(self.sealed_site(body=False, corrections=item), '2026-12-15T13:59:59Z',
+                                      self.data())
+        self.assertEqual(1, outcome.returncode, outcome.stdout + outcome.stderr)
+        self.assertIn('embargoed entry appears in corrections/feed.xml', outcome.stderr)
+
+    @unittest.skipUnless(shutil.which('ruby'), 'ruby is not installed')
+    def test_seal_page_metadata_from_the_body_fails(self):
+        head = ('<meta name="description" content="The four operators agreed to hold the disclosure until the '
+                'window closed.">')
+        outcome = self.assert_embargo(self.sealed_site(body=False, head=head), '2026-12-15T13:59:59Z', self.data(),
+                                      self.source(''))
+        self.assertEqual(1, outcome.returncode, outcome.stdout + outcome.stderr)
+        self.assertIn('sets no excerpt: or description:', outcome.stderr)
+        self.assertIn('page metadata repeats the sealed body', outcome.stderr)
+
+    @unittest.skipUnless(shutil.which('ruby'), 'ruby is not installed')
+    def test_seal_page_metadata_from_the_excerpt_passes(self):
+        head = '<meta property="og:description" content="An embargoed editorial commitment.">'
+        outcome = self.assert_embargo(self.sealed_site(body=False, head=head), '2026-12-15T13:59:59Z', self.data(),
+                                      self.source('excerpt: An embargoed editorial commitment.\n'))
+        self.assertEqual(0, outcome.returncode, outcome.stdout + outcome.stderr)
 
     @unittest.skipUnless(shutil.which('ruby'), 'ruby is not installed')
     def test_recorded_clock_and_data_decide_the_assertion(self):
@@ -849,6 +906,33 @@ class GateTests(Folder):
     # Owner decision on #127: the owner may approve their own article while no second editor exists, and the
     # record says so.
     OWNER = {'independent': False, 'disclosure': 'approved by the author as owner; no independent approver'}
+
+    REVIEW = {'independent': False, 'disclosure': 'reviewed by the author as owner; no independent reviewer'}
+
+    def review_as(self, reviewer, **basis):
+        manifest = self.manifest()
+        manifest['release']['methods_review'].update(reviewer=reviewer, **basis)
+        self.write_manifest(manifest)
+
+    def test_the_owner_as_methods_reviewer_passes_when_recorded(self):
+        self.name_owner('rehearsal-author')
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assertEqual('pass', self.verdict()[0], self.verdict()[1])
+
+    def test_the_owner_as_methods_reviewer_without_the_disclosure_fails(self):
+        self.name_owner('rehearsal-author')
+        self.review_as('rehearsal-author')
+        self.assert_fails('reviewer rehearsal-author is an author of the article')
+
+    def test_an_author_reviewer_who_is_not_the_owner_fails(self):
+        self.name_owner('someone-else')
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assert_fails('reviewer rehearsal-author is an author and not the owner someone-else')
+
+    def test_the_owner_as_reviewer_with_a_second_editor_listed_fails(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assert_fails('reviewer rehearsal-author is an author, and a second editor exists')
 
     def test_the_owner_approving_their_own_article_passes_when_recorded(self):
         self.name_owner('rehearsal-author')
@@ -1138,6 +1222,12 @@ class AppendixTests(EnforceTests):
     def appendix(self):
         return json.loads((self.root / gate.APPENDIX_DATA).read_text())
 
+    def test_an_owner_review_carries_its_disclosure_into_the_appendix(self):
+        self.name_owner('rehearsal-author')
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assertEqual(0, self.enforce())
+        self.assertEqual(self.REVIEW['disclosure'], self.appendix()[self.study]['methods_review']['disclosure'])
+
     def test_an_owner_approval_carries_its_disclosure_into_the_appendix(self):
         self.name_owner('rehearsal-author')
         self.approve_as('rehearsal-author', **self.OWNER)
@@ -1313,6 +1403,14 @@ class AppendixRenderTests(Folder):
         self.assertNotIn('A revision is in review', html)
         self.assertNotIn('Versions of this edition', html)
         self.assertNotIn('independent approver', html)
+
+    def test_an_owner_review_is_disclosed_on_the_page(self):
+        entry = self.entry(['1.0'])
+        entry['methods_review'].update(reviewer=None,
+                                       disclosure='reviewed by the author as owner; no independent reviewer')
+        html = self.render(appendix=entry)
+        self.assertIn('Methods review: the methods reviewer accepted the method on', html)
+        self.assertIn('<strong>Reviewed by the author as owner; no independent reviewer.</strong>', html)
 
     def test_an_owner_approval_is_disclosed_on_the_page(self):
         entry = self.entry(['1.0'])

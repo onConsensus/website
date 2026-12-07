@@ -3,8 +3,9 @@
 
   Rendered once, straight after the masthead, so js/menu.js can make the rest
   of the page inert while it is open. Every destination in the desktop
-  masthead (six desks, Papers, Glossary, search, Follow) is reachable here,
-  plus the reference shelf that otherwise lives only in the footer.
+  masthead (six desks, Papers, Glossary, search, Discussions, Follow) is
+  reachable here, plus the reference shelf that otherwise lives only in the
+  footer.
 
   Without JavaScript the sheet opens through `:target` (the Menu link points
   at #site-menu) and Close links back to #main. With JavaScript it becomes a
@@ -81,6 +82,7 @@
         <li><a class="site-menu__link" href="{{ '/authors/' | relative_url }}" {% if page.url == '/authors/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Masthead</span></a></li>
         <li><a class="site-menu__link" href="{{ '/corrections/' | relative_url }}" {% if page.url == '/corrections/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Corrections</span></a></li>
         <li><a class="site-menu__link" href="{{ '/standards/' | relative_url }}" {% if page.url == '/standards/' %}aria-current="page"{% endif %}><span class="site-menu__link-title">Standards</span></a></li>
+        <li><a class="site-menu__link" href="https://github.com/{{ site.repository }}/discussions"><span class="site-menu__link-title">Discussions</span><span class="site-menu__link-note">Questions and conversation on GitHub</span></a></li>
         <li><a class="site-menu__link" href="{{ '/#support' | relative_url }}"><span class="site-menu__link-title">Support On Consensus</span><span class="site-menu__link-note">Sponsor the research and publication</span></a></li>
       </ul>
     </nav>

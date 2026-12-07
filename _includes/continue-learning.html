@@ -37,7 +37,7 @@
         {%- assign raft = site.papers | where: "slug", "in-search-of-an-understandable-consensus-algorithm" | first -%}
         {%- if raft -%}
           <li class="continue__item"><a class="continue__link" href="{{ raft.url | relative_url }}">
-            <span class="continue__kind">Read next · annotated paper</span>
+            <span class="continue__kind">Read next · paper</span>
             <span class="continue__name">{{ raft.title }}</span>
             <span class="continue__note">Compare a multisig approval threshold with the majority that commits an entry in Raft.</span>
           </a></li>
@@ -89,7 +89,7 @@
       <li class="continue__item">
         <a class="continue__link" href="{{ '/papers/' | relative_url }}">
           <span class="continue__kind">Library</span>
-          <span class="continue__name">All {{ site.papers | size }} annotated papers</span>
+          <span class="continue__name">All {{ site.papers | size }} papers</span>
         </a>
       </li>
     {%- endif -%}

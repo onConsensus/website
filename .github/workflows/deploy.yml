@@ -47,10 +47,12 @@ on:
   push:
     branches: [main]
   schedule:
-    # Twice an hour. Embargoes are timestamped to the minute, but Pages is
-    # rate-limited to ~10 deploys per hour and we don't need finer
-    # granularity than this for editorial use. A 14:00 UTC lift goes live
-    # no later than about 14:37 UTC.
+    # Requested twice an hour. GitHub runs scheduled workflows on a
+    # best-effort basis and drops many of them: in late 2026 this fired 3 to 8
+    # times a day, and not at all from 28 October to 6 December. The cron is a
+    # fallback only. An embargo lift is a manual dispatch at or after the
+    # lift time (.github/research-desk/embargo-lift.md); never rely on the
+    # cron to lift one.
     - cron: "7 * * * *"
     - cron: "37 * * * *"
   workflow_dispatch:
@@ -78,8 +80,21 @@ permissions:
 # Only one deploy at a time so the cron and a push don't race. A newer
 # waiting run replaces an older waiting one; each run builds the tip of
 # main when it starts, so the replacement loses nothing.
+#
+# A workflow_run that no job will act on (a failed upstream run, a pull
+# request, a fork) takes a group of its own. Otherwise it would join
+# pages-deploy, replace the waiting deploy and then skip every job, so that
+# commit was never deployed (deploy 47800996808, replaced on 7 December by
+# 47801342209 after experiments run 47800996897 failed). The condition is
+# the same guard every job carries; WorkflowTests checks that they match.
 concurrency:
-  group: pages-deploy
+  group: >-
+    ${{ (github.event_name != 'workflow_run' || (
+    github.event.workflow_run.event != 'pull_request' &&
+    github.event.workflow_run.event != 'pull_request_target' &&
+    github.event.workflow_run.head_repository.full_name == github.repository &&
+    github.event.workflow_run.conclusion == 'success'))
+    && 'pages-deploy' || format('pages-deploy-ignored-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
