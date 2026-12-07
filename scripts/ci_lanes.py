@@ -78,6 +78,15 @@ POST = re.compile(r'_posts/[^/]+\.md')
 # Kept equal to experiment_ci.NESTED_ARTICLE (a test checks this).
 NESTED = re.compile(r'(?:[^/_#~][^/]*/)+_(?:posts|drafts)/.+')
 NARROW_OFF = re.compile(r'_posts/[^/]+\.md\.ots|assets/.*|js/.*')
+# C05: an assets/ or js/ path skips science on a pull request only while its built file cannot be one that
+# check_experiment_rendering.py reads: article pages, search.json, every *.xml feed and every feed.json.
+# A static file keeps its path under _site/, so only its suffix matters. A file with front matter is a
+# Jekyll page: its keys (permalink, redirect_from, layout ...) and Liquid can put output anywhere, so only
+# an empty block (blank or comment lines) on a stylesheet or script stays narrowed, as on assets/css/main.scss.
+ASSET = re.compile(r'(?:assets|js)/.+')
+ASSET_FEED_SUFFIXES = ('.xml', '.json')
+ASSET_PAGE_SUFFIXES = ('.scss', '.sass', '.css', '.js')
+YAML_HEADER = re.compile(rb'---\s*\r?\n')  # Jekyll's Utils.has_yaml_header?
 DATE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 
 CHECKS = {
@@ -369,7 +378,45 @@ def _permalink_slug(value):
     return parts[-1] if parts else value.strip()
 
 
-def science_reason(path, ctx, relevant):
+def asset_science(path, root, base):
+    """C05 (an assets/ or js/ file the rendered-claims check could read) and C04 (fail-safe): a reason or None."""
+    try:
+        return _asset_science(path, Path(root), base)
+    except Exception as error:  # C04: any failure runs science
+        return f'C04: asset check failed ({error!r})'
+
+
+def _asset_science(path, root, base):
+    suffix = PurePosixPath(path).suffix.lower()
+    if suffix in ASSET_FEED_SUFFIXES:
+        return f'C05: a {suffix} file; the rendered-claims check reads every built .xml feed and feed.json'
+    head = root / path
+    if head.is_symlink() or (os.path.lexists(head) and not head.is_file()):
+        return 'C04: a symlink or not a regular file at HEAD'
+    entry = base_entry(root, base, path)
+    if entry is not None and (entry[0] not in ('100644', '100755') or entry[1] is None):
+        return 'C04: not a regular file at BASE'
+    for side, raw in (('HEAD', head.read_bytes() if head.is_file() else None), ('BASE', entry and entry[1])):
+        if raw is None or not YAML_HEADER.match(raw):
+            continue
+        if suffix not in ASSET_PAGE_SUFFIXES:
+            return f'C05: front matter at {side} makes this {suffix or "suffix-less"} file a Jekyll page'
+        if not empty_front_matter(raw):
+            return f'C05: front matter at {side} sets keys, which can place or fill output outside {path}'
+    return None
+
+
+def empty_front_matter(raw):
+    """True when the YAML block after the first line holds only blank and comment lines and is closed."""
+    for line in raw.decode('utf-8').splitlines()[1:]:
+        if line.rstrip() in ('---', '...'):
+            return True
+        if line.strip() and not line.lstrip().startswith('#'):
+            return False
+    return False
+
+
+def science_reason(path, ctx, relevant, root=None, base=None):
     lanes, rules = classify(path)
     if 'A01' in rules or rules == ['U00']:
         return f"{rules[0]}: every lane"
@@ -378,7 +425,9 @@ def science_reason(path, ctx, relevant):
     if NESTED.fullmatch(path):
         return 'C04: a nested _posts/ or _drafts/ folder (Jekyll reads it; the content rules cover the root only)'
     if NARROW_OFF.fullmatch(path):
-        return None
+        if not ASSET.fullmatch(path):
+            return None
+        return asset_science(path, root, base) if root is not None else 'C04: asset rules unavailable'
     if path.startswith(('_drafts/', '_posts/')):
         return 'C04: not a top-level .md article'
     if relevant([path]) or S in lanes:
@@ -395,7 +444,7 @@ def science_on_pr(paths, root, base, relevant, today=None):
         ctx = None
     reasons = {}
     for path in paths:
-        reason = science_reason(path, ctx, relevant)
+        reason = science_reason(path, ctx, relevant, root, base)
         if reason:
             reasons[path] = reason
     return bool(reasons), reasons

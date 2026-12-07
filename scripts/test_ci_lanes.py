@@ -3,7 +3,7 @@ import datetime
 import importlib.util
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -146,6 +146,7 @@ class ScienceCoverageTests(unittest.TestCase):
         return lanes.science_on_pr(list(paths), ROOT, 'HEAD', ci.relevant)[1]
 
     def test_every_evidence_input_is_science(self):
+        # So no evidence input can sit in a narrowed class (plain articles, .md.ots, assets/, js/).
         inputs = list(evidence.input_files(ROOT, studies()))
         self.assertTrue(inputs)
         reasons = self.science(inputs)
@@ -159,12 +160,6 @@ class ScienceCoverageTests(unittest.TestCase):
                  '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py']
         reasons = self.science(paths)
         self.assertEqual([], [p for p in paths if p not in reasons])
-
-    def test_no_evidence_input_is_in_a_narrowed_class(self):
-        # The narrowing is safe only while the science jobs never hash or read these classes.
-        inputs = list(evidence.input_files(ROOT, studies()))
-        self.assertEqual([], [p for p in inputs if lanes.NARROW_OFF.fullmatch(p)])
-        self.assertEqual([], [p for p in inputs if NARROW.fullmatch(p) and not lanes.ARTICLE.fullmatch(p)])
 
     def test_pr_rule_is_narrower_than_relevant_only_for_the_narrowed_classes(self):
         relevant = [p for p in tracked() if ci.relevant([p])]
@@ -425,6 +420,74 @@ class PostTests(RepoCase):
         repo = self.repo()
         self.assertIsNone(repo.reason('_posts/2026-01-01-old.md.ots'))
         self.assertIn('C04', repo.reason('_posts/x.html'))
+
+
+class AssetTests(RepoCase):
+    MAIN_SCSS = '---\n# Front matter so Jekyll runs the SCSS converter.\n---\n@import "main";\n'
+
+    def test_static_stylesheets_scripts_and_fonts_are_not_science(self):
+        repo = self.repo(files={'assets/css/main.scss': self.MAIN_SCSS, 'js/app.js': 'x();\n',
+                                'assets/fonts/a.woff2': b'\x00wOF2', 'assets/katex/README.md': '# KaTeX\n'})
+        repo.write('assets/css/main.scss', self.MAIN_SCSS + 'a { b: c; }\n')
+        repo.write('js/app.js', 'y();\n')
+        repo.write('js/new.js', '// a new script\n')
+        repo.write('assets/katex/README.md', '# KaTeX 0.16\n')
+        repo.remove('assets/fonts/a.woff2')
+        for path in ('assets/css/main.scss', 'js/app.js', 'js/new.js', 'assets/katex/README.md', 'assets/fonts/a.woff2'):
+            self.assertIsNone(repo.reason(path), path)
+
+    def test_feed_suffixes_are_science(self):
+        repo = self.repo(files={'assets/old.xml': '<x/>'})
+        repo.write('js/feed.json', '{}')
+        repo.write('assets/data/list.JSON', '[]')
+        repo.remove('assets/old.xml')
+        for path in ('js/feed.json', 'assets/data/list.JSON', 'assets/old.xml'):
+            self.assertIn('C05', repo.reason(path), path)
+
+    def test_front_matter_that_can_place_output_is_science(self):
+        repo = self.repo(files={'assets/css/keyed.scss': '---\nlayout: null\n---\n',
+                                'js/gone.js': '---\npermalink: /feed/alpha-article/\n---\n'})
+        repo.write('assets/css/keyed.scss', 'a { b: c; }\n')  # keys only at BASE
+        repo.remove('js/gone.js')  # deleted, keys at BASE
+        repo.write('assets/x.scss', '---\nredirect_from: /feed/alpha-article/\n---\n')
+        repo.write('assets/page.html', '---\n---\n<p>{{ site.posts.first.title }}</p>\n')
+        repo.write('assets/notes.md', '---\n# only a comment\n---\n')
+        repo.write('js/unclosed.js', '---\n# never closed\n')
+        for path in ('assets/css/keyed.scss', 'js/gone.js', 'assets/x.scss', 'assets/page.html', 'assets/notes.md',
+                     'js/unclosed.js'):
+            self.assertIn('C05', repo.reason(path), path)
+        repo.write('assets/plain.html', '<p>static</p>\n')
+        self.assertIsNone(repo.reason('assets/plain.html'))
+
+    def test_symlinks_and_failures_are_science(self):
+        repo = self.repo()
+        (repo.root / 'assets').mkdir()
+        os.symlink('../_posts', repo.root / 'assets/linked')
+        self.assertIn('C04', repo.reason('assets/linked'))
+        repo.write('js/bad.js', b'---\n\xff\n')
+        self.assertIn('C04', repo.reason('js/bad.js'))
+        self.assertIn('C04', lanes.science_reason('js/x.js', None, ci.relevant))
+
+    def test_the_rendering_check_ignores_every_narrowed_asset_suffix(self):
+        # C05 is safe only while check_experiment_rendering reads no built file it leaves narrowed. Put an Atom
+        # feed under every suffix now tracked in assets/ and js/: the check must read only the C05 suffixes.
+        rendering = load('check_experiment_rendering')
+        suffixes = {PurePosixPath(p).suffix.lower() for p in tracked() if lanes.ASSET.fullmatch(p)}
+        self.assertTrue(suffixes)
+        self.assertFalse(suffixes & set(lanes.ASSET_FEED_SUFFIXES))
+        atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>t</title></entry></feed>'
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            (site / 'assets').mkdir()
+            for suffix in sorted(suffixes) + ['']:
+                (site / 'assets' / f'probe{suffix}').write_text(atom)
+                (site / 'assets' / f'feed{suffix}').write_text(atom)
+            read = {path.relative_to(site).as_posix() for path, _ in rendering.feed_entries(site)}
+            self.assertEqual(set(), read)
+            (site / 'assets/probe.xml').write_text(atom)
+            (site / 'assets/feed.json').write_text('{"items": []}')
+            read = {path.relative_to(site).as_posix() for path, _ in rendering.feed_entries(site)}
+            self.assertEqual({'assets/probe.xml', 'assets/feed.json'}, read)
 
 
 class RouteTests(RepoCase):
