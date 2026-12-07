@@ -4,7 +4,9 @@
     edition_release.py assemble --study S --version M.m --candidate SHA --out DIR [--mode dry-run|release]
     edition_release.py verify-dir DIR [--edition-digest HEX] [--sums-sha256 HEX]
     edition_release.py check-runs --study S --version M.m --candidate SHA --repository OWNER/REPO
-    edition_release.py stage DIR --store local:PATH|github:OWNER/REPO --candidate SHA [--publish]
+    edition_release.py stage DIR --store local:PATH|github:OWNER/REPO --candidate SHA [--publish] [--extra FILE]
+    edition_release.py approve DIR --candidate SHA --approvals FILE --triggering-actor LOGIN ... --out FILE
+    edition_release.py release-section DIR --candidate SHA --approval FILE --machine-replay FILE ... --out FILE
 
 `assemble` reads every file from the candidate commit (never from the working
 tree), checks the edition against its manifest, package, protocol, article and
@@ -17,7 +19,9 @@ reads every asset back, and then publishes it or deletes the draft.
 record under provenance/runs/ once a run has expired, and says which it used.
 
 research-release.yml (B9) runs check-runs, assemble and verify-dir with
-read-only permissions; B12 adds the gated `promote` job that calls `stage`.
+read-only permissions. Its `promote` job (B12), behind the research-editorial
+environment, runs `approve` (the author and bot rules), `stage` and
+`release-section`.
 The GitHub store only acts when `stage` is called with it, and creates
 releases only as drafts unless --publish is given.
 """
@@ -113,6 +117,10 @@ class DuplicateReleaseError(ReleaseError):
 
 class RehearsalError(ReleaseError):
     """A manifest marked rehearsal: true may never be published."""
+
+
+class ApprovalError(ReleaseError):
+    """The author rule or the bot rule refuses this release, or no approval exists."""
 
 
 class RunRecordError(ReleaseError):
@@ -680,9 +688,15 @@ def open_store(spec):
     raise ReleaseError(f'unknown store {spec!r}; use local:PATH or github:OWNER/REPO')
 
 
-def stage(store, directory, candidate, publish=False, expected_edition_digest=None, expected_sums=None, log=print):
-    """Draft, upload, read back, then publish or delete the draft. A failure leaves no draft behind."""
+def stage(store, directory, candidate, publish=False, expected_edition_digest=None, expected_sums=None, log=print,
+          extras=()):
+    """Draft, upload, read back, then publish or delete the draft. A failure leaves no draft behind.
+
+    extras are files added by the promote job after assembly (approval.json, its attestation bundle,
+    machine-replay.json). They are outside SHA256SUMS, so each is read back and compared by digest.
+    """
     checked = verify_dir(directory, expected_edition_digest, expected_sums)
+    extras = {Path(path).name: Path(path) for path in extras}
     if not HEX40.fullmatch(candidate or ''):
         raise WrongRefError(f'candidate must be a full 40-hex commit, got {candidate!r}')
     if publish and checked['rehearsal'] is not False:
@@ -696,15 +710,26 @@ def stage(store, directory, candidate, publish=False, expected_edition_digest=No
         store.delete_draft(tag)
     listed = read_sums(directory)
     names = sorted([*listed, SUMS])
+    if len(extras) != len({Path(p).name for p in extras.values()}) or set(extras) & set(names):
+        raise IncompleteError(f'extra file names {sorted(extras)} repeat or collide with the release files')
+    extra_digests = {name: sha256(path.read_bytes()) for name, path in extras.items()}
     store.create_draft(tag, candidate, tag, f'edition_digest {checked["edition_digest"]}\n'
                                             f'SHA256SUMS {checked["sums_sha256"]}')
     try:
         for name in names:
             store.upload(tag, Path(directory) / name)
+        for name, path in sorted(extras.items()):
+            store.upload(tag, path)
+        expected = sorted([*names, *extras])
         release = store.lookup(tag)['release']
-        if release is None or release['assets'] != names:
-            raise IncompleteError(f'{tag}: the draft holds {release and release["assets"]}, expected {names}')
-        with tempfile.TemporaryDirectory(prefix='edition-roundtrip-') as temporary:
+        if release is None or release['assets'] != expected:
+            raise IncompleteError(f'{tag}: the draft holds {release and release["assets"]}, expected {expected}')
+        with tempfile.TemporaryDirectory(prefix='edition-roundtrip-') as temporary, \
+                tempfile.TemporaryDirectory(prefix='edition-roundtrip-extra-') as extra_folder:
+            for name in extras:
+                store.download(tag, name, extra_folder)
+                if sha256((Path(extra_folder) / name).read_bytes()) != extra_digests[name]:
+                    raise TamperError(f'{tag}: {name} read back differs from the one uploaded')
             for name in names:
                 store.download(tag, name, temporary)
             if sha256((Path(temporary) / SUMS).read_bytes()) != checked['sums_sha256']:
@@ -719,7 +744,93 @@ def stage(store, directory, candidate, publish=False, expected_edition_digest=No
     else:
         store.delete_draft(tag)
         log(f'{tag}: draft round trip passed; draft deleted (publish not requested)')
-    return {**checked, 'published': bool(publish)}
+    return {**checked, 'published': bool(publish), 'extras': extra_digests}
+
+
+# ------------------------------------------------------------- promote (B12): who may release
+EDITORIAL_ENVIRONMENT = 'research-editorial'
+PEOPLE = '.github/research-desk/people.json'
+
+
+def is_bot(login):
+    return not login or login.endswith('[bot]')
+
+
+def article_authors(raw):
+    """Author slugs from an article's front matter (`author:` as a string or a list)."""
+    front, _ = evidence.front_matter(raw.decode('utf-8') if isinstance(raw, bytes) else raw)
+    value = front.get('author')
+    slugs = [value] if isinstance(value, str) and value else list(value or [])
+    if not slugs or not all(isinstance(s, str) and STUDY.fullmatch(s) for s in slugs):
+        raise ApprovalError(f'the article names no usable author slug: {value!r}')
+    return slugs
+
+
+def authorize(approvals, slugs, people, triggering_actor):
+    """GitHub stops only the person who started the run from approving; this also stops every author.
+
+    approvals is GET /repos/{owner}/{repo}/actions/runs/{run_id}/approvals. Returns (logins by slug, approver).
+    """
+    if is_bot(triggering_actor):
+        raise ApprovalError(f'the run was triggered by {triggering_actor!r}; a bot may not start a release')
+    unmapped = [slug for slug in slugs if slug not in people]
+    if unmapped:
+        raise ApprovalError(f'author(s) {unmapped} are not in {PEOPLE}; an unmapped author is a refusal')
+    authors = {slug: people[slug] for slug in slugs}
+    relevant = [a for a in approvals
+                if any(e.get('name') == EDITORIAL_ENVIRONMENT for e in a.get('environments', []))]
+    if any(a.get('state') != 'approved' for a in relevant):
+        raise ApprovalError(f'a reviewer rejected the {EDITORIAL_ENVIRONMENT} deployment')
+    approvers = sorted({a['user']['login'] for a in relevant})
+    if not approvers:
+        raise ApprovalError(f'no approval for {EDITORIAL_ENVIRONMENT} on this run')
+    conflicted = sorted(set(approvers) & set(authors.values()))
+    if conflicted:
+        raise ApprovalError(f'{conflicted} approved but wrote the article; an author never approves their own '
+                            'edition, whoever dispatched the run')
+    if any(is_bot(login) for login in approvers):
+        raise ApprovalError(f'a bot approved: {approvers}')
+    return authors, approvers[0]
+
+
+def approval_record(directory, candidate, authors, approver, approvals, triggering_actor, run_id, attempt,
+                    extras, at):
+    """approval.json: what was approved, by whom, for which bytes. Attested by the promote job."""
+    checked = verify_dir(directory)
+    edition = json.loads((Path(directory) / 'edition.json').read_text())['edition']
+    comments = [a.get('comment') or '' for a in approvals if a['user']['login'] == approver]
+    return {'schema_version': 1, 'study': edition['study'], 'version': edition['version'], 'tag': checked['tag'],
+            'candidate': candidate, 'edition_digest': checked['edition_digest'],
+            'bundle_manifest_sha256': checked['bundle_manifest_sha256'], 'sums_sha256': checked['sums_sha256'],
+            'extras': {Path(p).name: sha256(Path(p).read_bytes()) for p in extras},
+            'authors': authors, 'approver': approver, 'comment': comments[0] if comments else '',
+            'approvals': approvals, 'triggering_actor': triggering_actor, 'run_id': str(run_id),
+            'attempt': int(attempt), 'at': at}
+
+
+def release_section(directory, approval, machine_replay, run_id, attempt, deployment_id, published_at, schema):
+    """The exact `release` object for edition.json, written by experiment_edition.py release (A11b)."""
+    directory = Path(directory)
+    review = json.loads((directory / 'methods-review.json').read_text())
+    replay = json.loads(Path(machine_replay).read_text())
+    edition = json.loads((directory / 'edition.json').read_text())['edition']
+    bundle, _ = asset_names(edition['study'], edition['version'])
+    raw = (directory / bundle).read_bytes()
+    section = {
+        'tag': approval['tag'],
+        'asset': {'name': bundle, 'sha256': sha256(raw), 'bytes': len(raw)},
+        'machine_replay': {'run_id': str(run_id), 'attempt': int(attempt), 'matched': replay.get('outcome') == 'match',
+                           'at': replay['replayed_at']},
+        'methods_review': {key: review[key] for key in ('reviewer', 'decision', 'edition_digest', 'replay_evidence',
+                                                        'at', 'consent_to_credit')},
+        'editorial_approval': {'authors': sorted(set(approval['authors'].values())), 'approver': approval['approver'],
+                               'decision': 'approve', 'edition_digest': approval['edition_digest'],
+                               'deployment_id': deployment_id, 'at': approval['at']},
+        'published_at': published_at, 'superseded_by': None}
+    errors = evidence.schema_errors(section, schema['properties']['release'])
+    if errors:
+        raise ManifestError('release section: ' + '; '.join(errors))
+    return section
 
 
 def gh_fetch(path):
@@ -818,6 +929,29 @@ def main(argv=None, fetch=gh_fetch):
     push.add_argument('--edition-digest')
     push.add_argument('--sums-sha256')
     push.add_argument('--publish', action='store_true')
+    push.add_argument('--extra', type=Path, action='append', default=[], help='a file added after assembly')
+    grant = commands.add_parser('approve', help='apply the author and bot rules; write approval.json')
+    grant.add_argument('directory', type=Path)
+    grant.add_argument('--root', type=Path, default=Path.cwd())
+    grant.add_argument('--candidate', required=True)
+    grant.add_argument('--approvals', type=Path, required=True, help='GET .../actions/runs/{id}/approvals')
+    grant.add_argument('--triggering-actor', required=True)
+    grant.add_argument('--run-id', required=True)
+    grant.add_argument('--attempt', required=True)
+    grant.add_argument('--extra', type=Path, action='append', default=[])
+    grant.add_argument('--at', required=True)
+    grant.add_argument('--out', type=Path, required=True)
+    section = commands.add_parser('release-section', help='write the release object for edition.json')
+    section.add_argument('directory', type=Path)
+    section.add_argument('--root', type=Path, default=Path.cwd())
+    section.add_argument('--candidate', required=True)
+    section.add_argument('--approval', type=Path, required=True)
+    section.add_argument('--machine-replay', type=Path, required=True)
+    section.add_argument('--replay-run-id', required=True)
+    section.add_argument('--replay-attempt', required=True)
+    section.add_argument('--deployment-id', type=int)
+    section.add_argument('--published-at')
+    section.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == 'assemble':
@@ -842,9 +976,33 @@ def main(argv=None, fetch=gh_fetch):
                 check_runs(manifest, args.repository, fetch, tree.path / folder / 'provenance')
             finally:
                 tree.close()
+        elif args.command == 'approve':
+            edition = json.loads((args.directory / 'edition.json').read_text())['edition']
+            tree = Tree(args.root, args.candidate)
+            try:
+                slugs = article_authors(tree.file(edition['article']['source_path'], ArticleError, 'article'))
+                people = json.loads(tree.file(PEOPLE, ApprovalError, 'people file'))['authors']
+            finally:
+                tree.close()
+            approvals = json.loads(args.approvals.read_text())
+            authors, approver = authorize(approvals, slugs, people, args.triggering_actor)
+            record = approval_record(args.directory, args.candidate, authors, approver, approvals,
+                                     args.triggering_actor, args.run_id, args.attempt, args.extra, args.at)
+            args.out.write_bytes(pretty(record))
+            print(f'approved by {approver}; authors {sorted(authors.values())}; triggered by {args.triggering_actor}')
+        elif args.command == 'release-section':
+            tree = Tree(args.root, args.candidate)
+            try:
+                schema = json.loads(tree.file('methodology/schemas/edition.schema.json'))
+            finally:
+                tree.close()
+            written = release_section(args.directory, json.loads(args.approval.read_text()), args.machine_replay,
+                                      args.replay_run_id, args.replay_attempt, args.deployment_id, args.published_at,
+                                      schema)
+            args.out.write_bytes(pretty(written))
         else:
             stage(open_store(args.store), args.directory, args.candidate, args.publish,
-                  args.edition_digest, args.sums_sha256)
+                  args.edition_digest, args.sums_sha256, extras=args.extra)
     except ReleaseError as error:
         print(f'edition_release: {type(error).__name__}: {error}', file=sys.stderr)
         return 1

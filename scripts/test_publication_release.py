@@ -2,6 +2,7 @@
 import io
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -480,14 +481,38 @@ class CheckRunsCommandTests(Case):
 
 
 class WorkflowTests(unittest.TestCase):
-    """research-release.yml holds no write permission and refuses a non-main dispatch first."""
+    """research-release.yml: only promote can write, behind research-editorial; dispatches from main only."""
 
     text = (ROOT / '.github/workflows/research-release.yml').read_text()
 
-    def test_no_job_can_write(self):
-        self.assertNotRegex(self.text, r':\s*write\b')
-        self.assertNotIn('promote', self.text.split('jobs:', 1)[1].split('#')[0])
-        self.assertNotIn('gh release', self.text)
+    def jobs(self):
+        body = self.text.split('\njobs:\n', 1)[1]
+        parts = re.split(r'^  ([a-z_]+):\n', body, flags=re.M)[1:]
+        return dict(zip(parts[::2], parts[1::2]))
+
+    def test_only_promote_can_write_and_it_needs_the_environment(self):
+        jobs = self.jobs()
+        self.assertEqual(['unit_tests', 'assemble', 'replay', 'promote'], list(jobs))
+        header = self.text.split('\njobs:\n', 1)[0]
+        self.assertNotRegex(header, r':\s*write\b')
+        for name, body in jobs.items():
+            if name != 'promote':
+                self.assertNotRegex(body, r':\s*write\b', name)
+                self.assertNotIn('gh release', body, name)
+        promote = jobs['promote']
+        self.assertIn('environment: research-editorial', promote)
+        self.assertIn("inputs.mode == 'release'", promote)
+        for permission in ('contents: write', 'id-token: write', 'attestations: write'):
+            self.assertIn(permission, promote)
+        self.assertNotIn('--clobber', self.text)
+
+    def test_promote_applies_the_rules_before_writing(self):
+        promote = self.jobs()['promote']
+        order = ['refs/heads/main', 'merge-base --is-ancestor', 'verify-dir', 'edition_release.py approve',
+                 'attest-build-provenance', 'edition_release.py stage', 'gh release verify', 'release-section']
+        positions = [promote.index(step) for step in order]
+        self.assertEqual(sorted(positions), positions)
+        self.assertIn('github.triggering_actor', promote)
 
     def test_the_first_assemble_step_refuses_another_ref(self):
         assemble = self.text.split('\n  assemble:', 1)[1]
@@ -500,6 +525,150 @@ class WorkflowTests(unittest.TestCase):
         for line in self.text.splitlines():
             if 'uses:' in line:
                 self.assertRegex(line, r'@[0-9a-f]{40} ')
+
+
+def approval(login, state='approved', environment='research-editorial', comment=''):
+    return {'environments': [{'name': environment}], 'state': state, 'comment': comment, 'user': {'login': login}}
+
+
+class AuthorRuleTests(unittest.TestCase):
+    """GitHub only stops whoever started the run; the author rule stops every author of the article."""
+
+    people = {'guillaume-lauzier': 'guillaumelauzier', 'second-editor': 'second-editor-login'}
+
+    def authorize(self, approvals, actor, slugs=('guillaume-lauzier',)):
+        return release.authorize(approvals, list(slugs), self.people, actor)
+
+    def test_author_dispatches_and_the_other_person_approves(self):
+        authors, approver = self.authorize([approval('second-editor-login', comment='ok')], 'guillaumelauzier')
+        self.assertEqual(({'guillaume-lauzier': 'guillaumelauzier'}, 'second-editor-login'), (authors, approver))
+
+    def test_the_author_as_only_approver_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
+            self.authorize([approval('guillaumelauzier')], 'guillaumelauzier')
+
+    def test_the_other_person_dispatches_and_the_author_approves_is_refused(self):
+        # GitHub allows this (the approver did not start the run); the author rule does not.
+        with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
+            self.authorize([approval('guillaumelauzier')], 'second-editor-login')
+
+    def test_an_author_among_several_approvers_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
+            self.authorize([approval('second-editor-login'), approval('guillaumelauzier')], 'someone')
+
+    def test_a_bot_trigger_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'bot'):
+            self.authorize([approval('second-editor-login')], 'github-actions[bot]')
+
+    def test_an_unmapped_author_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, r"\['k-arnaud'\] are not in"):
+            self.authorize([approval('second-editor-login')], 'guillaumelauzier', slugs=('k-arnaud',))
+
+    def test_no_approval_for_the_environment_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'no approval'):
+            self.authorize([approval('second-editor-login', environment='github-pages')], 'guillaumelauzier')
+
+    def test_a_rejection_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'rejected'):
+            self.authorize([approval('second-editor-login', state='rejected')], 'guillaumelauzier')
+
+    def test_author_slugs_come_from_front_matter(self):
+        self.assertEqual(['a-b'], release.article_authors(b'---\ntitle: x\nauthor: a-b\n---\nbody'))
+        self.assertEqual(['a-b', 'c'], release.article_authors('---\nauthor: [a-b, c]\n---\n'))
+        with self.assertRaises(release.ApprovalError):
+            release.article_authors('---\ntitle: x\n---\n')
+
+
+class PromoteTests(Case):
+    """approve, stage with extras, and release-section against the fixture and the fake store."""
+
+    def setUp(self):
+        super().setUp()
+        self.directory = self.released()
+        self.candidate = self.fixture.git('rev-parse', 'HEAD')
+        self.extras = self.work / 'extras'
+        self.extras.mkdir()
+        replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': '2026-12-01T02:00:00Z'}
+        (self.extras / 'machine-replay.json').write_bytes(release.pretty(replay))
+        (self.work / 'approvals.json').write_text(json.dumps([approval('second-editor', comment='Checked.')]))
+
+    def approve(self, actor='rehearsal-author', approvals=None):
+        if approvals is not None:
+            (self.work / 'approvals.json').write_text(json.dumps(approvals))
+        return release.main(['approve', str(self.directory), '--root', str(self.fixture.root),
+                             '--candidate', self.candidate, '--approvals', str(self.work / 'approvals.json'),
+                             '--triggering-actor', actor, '--run-id', '77', '--attempt', '1',
+                             '--extra', str(self.extras / 'machine-replay.json'), '--at', '2026-12-01T03:00:00Z',
+                             '--out', str(self.extras / 'approval.json')])
+
+    def test_approval_names_the_bytes_and_the_people(self):
+        self.assertEqual(0, self.approve())
+        record = json.loads((self.extras / 'approval.json').read_text())
+        checked = release.verify_dir(self.directory)
+        self.assertEqual({'rehearsal-fixture': 'rehearsal-author'}, record['authors'])
+        self.assertEqual(('second-editor', 'Checked.', 'rehearsal-author'),
+                         (record['approver'], record['comment'], record['triggering_actor']))
+        for key in ('edition_digest', 'bundle_manifest_sha256', 'sums_sha256'):
+            self.assertEqual(checked[key], record[key])
+        self.assertEqual(self.candidate, record['candidate'])
+        self.assertEqual(release.sha256((self.extras / 'machine-replay.json').read_bytes()),
+                         record['extras']['machine-replay.json'])
+
+    def test_the_author_approving_writes_nothing(self):
+        self.assertEqual(1, self.approve(actor='second-editor', approvals=[approval('rehearsal-author')]))
+        self.assertFalse((self.extras / 'approval.json').exists())
+
+    def test_publish_with_extras_and_write_the_release_section(self):
+        self.approve()
+        (self.extras / 'approval.sigstore.json').write_text('{"bundle": "stand-in"}\n')
+        store = release.LocalStore(self.work / 'store')
+        extras = sorted(self.extras.iterdir())
+        outcome = release.stage(store, self.directory, self.candidate, publish=True, log=lambda *_: None,
+                                extras=extras)
+        found = store.lookup(TAG)['release']
+        self.assertEqual(sorted([*(p.name for p in self.directory.iterdir()), *(p.name for p in extras)]),
+                         found['assets'])
+        self.assertEqual({p.name for p in extras}, set(outcome['extras']))
+        out = self.work / 'release-section.json'
+        code = release.main(['release-section', str(self.directory), '--root', str(self.fixture.root),
+                             '--candidate', self.candidate, '--approval', str(self.extras / 'approval.json'),
+                             '--machine-replay', str(self.extras / 'machine-replay.json'),
+                             '--replay-run-id', '77', '--replay-attempt', '1', '--deployment-id', '5',
+                             '--published-at', '2026-12-01T03:05:00Z', '--out', str(out)])
+        self.assertEqual(0, code)
+        section = json.loads(out.read_text())
+        self.assertEqual(TAG, section['tag'])
+        self.assertEqual(release.sha256((self.directory / BUNDLE).read_bytes()), section['asset']['sha256'])
+        self.assertEqual(['rehearsal-author'], section['editorial_approval']['authors'])
+        self.assertEqual('second-editor', section['editorial_approval']['approver'])
+        self.assertTrue(section['machine_replay']['matched'])
+        manifest = self.fixture.read_manifest()
+        manifest['release'] = section
+        schema = json.loads((ROOT / 'methodology/schemas/edition.schema.json').read_text())
+        self.assertEqual([], release.evidence.schema_errors(manifest, schema))
+        self.assertEqual(manifest['edition_digest'], release.edition_digest(manifest))
+
+    def test_tampered_extra_is_refused_and_leaves_no_draft(self):
+        self.approve()
+
+        class Altering(release.LocalStore):
+            def upload(self, tag, path):
+                super().upload(tag, path)
+                if Path(path).name == 'approval.json':
+                    (self._folder(tag) / 'assets/approval.json').write_text('{}')
+        store = Altering(self.work / 'store')
+        with self.assertRaisesRegex(release.TamperError, 'approval.json'):
+            release.stage(store, self.directory, self.candidate, publish=True, log=lambda *_: None,
+                          extras=sorted(self.extras.iterdir()))
+        self.assertEqual({'tag_exists': False, 'release': None}, store.lookup(TAG))
+
+    def test_an_extra_named_like_a_release_file_is_refused(self):
+        clash = self.work / 'clash'
+        clash.mkdir()
+        (clash / 'edition.json').write_text('{}')
+        with self.assertRaisesRegex(release.IncompleteError, 'collide'):
+            release.stage(release.LocalStore(self.work / 'store'), self.directory, self.candidate,
+                          log=lambda *_: None, extras=[clash / 'edition.json'])
 
 
 class GitHubStoreTests(unittest.TestCase):
