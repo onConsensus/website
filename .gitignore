@@ -18,3 +18,4 @@ Thumbs.db
 .env.local
 
 /.local/
+/_data/research_edition_appendix.json
