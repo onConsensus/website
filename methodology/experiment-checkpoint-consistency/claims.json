@@ -3,7 +3,562 @@
   "study": "experiment-checkpoint-consistency",
   "article_slug": "experiment-checkpoint-consistency",
   "prefix": "checkpoint-consistency",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "direct-bytes",
+    "every-step-bytes"
+  ],
+  "claims": {
+    "direct-bytes": {
+      "type": "count",
+      "field": "routes.0.digest_bytes",
+      "unit": "Bytes",
+      "uses": {
+        "title": 1
+      },
+      "domain": "RFC 9162 Merkle tree over ASCII release-000 to release-127 with SHA-256; one independent consistency proof per hop, no cache; 32 bytes per transmitted hash, no headers, sizes, roots or signatures; the direct proof from 64 to 128 entries"
+    },
+    "every-step-bytes": {
+      "type": "count",
+      "field": "routes.3.digest_bytes",
+      "unit": "digest bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "subtitle": 1
+      },
+      "domain": "RFC 9162 Merkle tree over ASCII release-000 to release-127 with SHA-256; one independent consistency proof per hop, no cache; 32 bytes per transmitted hash, no headers, sizes, roots or signatures; a separate proof for each of the 64 appends from 64 to 128 entries"
+    },
+    "subtitle-checkpoints": {
+      "type": "count",
+      "field": "routes.0.checkpoints",
+      "unit": "checkpoints",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "excerpt-old": {
+      "type": "count",
+      "field": "routes.0.checkpoints.0",
+      "unit": "entries",
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-new": {
+      "type": "count",
+      "field": "routes.0.checkpoints.1",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-bytes": {
+      "type": "count",
+      "field": "routes.0.digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}-byte"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "old-releases": {
+      "type": "count",
+      "field": "routes.0.checkpoints.0",
+      "unit": "releases",
+      "uses": {
+        "body": 1
+      }
+    },
+    "new-size": {
+      "type": "count",
+      "field": "routes.0.checkpoints.1",
+      "unit": "releases",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "one-digest": {
+      "type": "count",
+      "field": "routes.0.total_hashes",
+      "unit": "SHA-256 digest",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "appends": {
+      "type": "count",
+      "field": "routes.3.hashes_per_proof",
+      "unit": "appends",
+      "uses": {
+        "body": 1
+      }
+    },
+    "every-step-digests": {
+      "type": "count",
+      "field": "routes.3.total_hashes",
+      "unit": "digests",
+      "uses": {
+        "body": 1
+      }
+    },
+    "every-step-body-bytes": {
+      "type": "count",
+      "field": "routes.3.digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "first-hop": {
+      "type": "count",
+      "field": "routes.1.hashes_per_proof.0",
+      "unit": "digest",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "from-96": {
+      "type": "count",
+      "field": "routes.1.hashes_per_proof.1",
+      "unit": "digests",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "from-65": {
+      "type": "count",
+      "field": "routes.2.hashes_per_proof.1",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "pairs": {
+      "type": "count",
+      "field": "verified_growth_pairs",
+      "unit": "consistency paths",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "pairs-verified": {
+      "type": "count",
+      "field": "verified_growth_pairs",
+      "unit": "consistency paths",
+      "display": {
+        "grouping": true,
+        "template": "All {value} verified"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "itineraries": {
+      "type": "count",
+      "field": "reported.three_size_itineraries",
+      "unit": "itineraries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "same-cost": {
+      "type": "count",
+      "field": "reported.itineraries_costing_the_same",
+      "unit": "itineraries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "more-cost": {
+      "type": "count",
+      "field": "reported.itineraries_costing_more",
+      "unit": "itineraries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "route-totals": {
+      "type": "count",
+      "field": "routes",
+      "unit": "route totals",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "fixtures": {
+      "type": "count",
+      "field": "fixtures",
+      "unit": "portable fixtures",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "route0-checkpoint-0": {
+      "type": "count",
+      "field": "routes.0.checkpoints.0",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route0-checkpoint-1": {
+      "type": "count",
+      "field": "routes.0.checkpoints.1",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route0-proofs": {
+      "type": "count",
+      "field": "routes.0.hashes_per_proof",
+      "unit": "proofs",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route0-digests": {
+      "type": "count",
+      "field": "routes.0.total_hashes",
+      "unit": "digests",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route0-bytes": {
+      "type": "count",
+      "field": "routes.0.digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route1-checkpoint-0": {
+      "type": "count",
+      "field": "routes.1.checkpoints.0",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route1-checkpoint-1": {
+      "type": "count",
+      "field": "routes.1.checkpoints.1",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route1-checkpoint-2": {
+      "type": "count",
+      "field": "routes.1.checkpoints.2",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route1-proofs": {
+      "type": "count",
+      "field": "routes.1.hashes_per_proof",
+      "unit": "proofs",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route1-digests": {
+      "type": "count",
+      "field": "routes.1.total_hashes",
+      "unit": "digests",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route1-bytes": {
+      "type": "count",
+      "field": "routes.1.digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route2-checkpoint-0": {
+      "type": "count",
+      "field": "routes.2.checkpoints.0",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route2-checkpoint-1": {
+      "type": "count",
+      "field": "routes.2.checkpoints.1",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route2-checkpoint-2": {
+      "type": "count",
+      "field": "routes.2.checkpoints.2",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route2-proofs": {
+      "type": "count",
+      "field": "routes.2.hashes_per_proof",
+      "unit": "proofs",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route2-digests": {
+      "type": "count",
+      "field": "routes.2.total_hashes",
+      "unit": "digests",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route2-bytes": {
+      "type": "count",
+      "field": "routes.2.digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route3-checkpoint-0": {
+      "type": "count",
+      "field": "routes.3.checkpoints.0",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route3-checkpoint-64": {
+      "type": "count",
+      "field": "routes.3.checkpoints.64",
+      "unit": "entries",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route3-proofs": {
+      "type": "count",
+      "field": "routes.3.hashes_per_proof",
+      "unit": "proofs",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route3-digests": {
+      "type": "count",
+      "field": "routes.3.total_hashes",
+      "unit": "digests",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "route3-bytes": {
+      "type": "count",
+      "field": "routes.3.digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "routes": {
+      "header": [
+        "Checkpoints checked in order",
+        "Separate proofs",
+        "Digests sent across all proofs",
+        "Digest bytes"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "claim": "route0-checkpoint-0"
+            },
+            " → ",
+            {
+              "claim": "route0-checkpoint-1"
+            }
+          ],
+          {
+            "claim": "route0-proofs"
+          },
+          {
+            "claim": "route0-digests"
+          },
+          {
+            "claim": "route0-bytes"
+          }
+        ],
+        [
+          [
+            {
+              "claim": "route1-checkpoint-0"
+            },
+            " → ",
+            {
+              "claim": "route1-checkpoint-1"
+            },
+            " → ",
+            {
+              "claim": "route1-checkpoint-2"
+            }
+          ],
+          {
+            "claim": "route1-proofs"
+          },
+          {
+            "claim": "route1-digests"
+          },
+          {
+            "claim": "route1-bytes"
+          }
+        ],
+        [
+          [
+            {
+              "claim": "route2-checkpoint-0"
+            },
+            " → ",
+            {
+              "claim": "route2-checkpoint-1"
+            },
+            " → ",
+            {
+              "claim": "route2-checkpoint-2"
+            }
+          ],
+          {
+            "claim": "route2-proofs"
+          },
+          {
+            "claim": "route2-digests"
+          },
+          {
+            "claim": "route2-bytes"
+          }
+        ],
+        [
+          [
+            "Every size from ",
+            {
+              "claim": "route3-checkpoint-0"
+            },
+            " through ",
+            {
+              "claim": "route3-checkpoint-64"
+            }
+          ],
+          {
+            "claim": "route3-proofs"
+          },
+          {
+            "claim": "route3-digests"
+          },
+          {
+            "claim": "route3-bytes"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [
+      {
+        "text": "doubled",
+        "reason": "Names the growth from the 64-entry to the 128-entry checkpoint, both bound in the excerpt and the routes table."
+      }
+    ],
+    "subtitle": [],
+    "excerpt": []
+  }
 }

@@ -3,7 +3,544 @@
   "study": "experiment-wrapped-key-lengths",
   "article_slug": "experiment-wrapped-key-lengths",
   "prefix": "wrapped-key-lengths",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "title-bytes",
+    "padded-round-trips"
+  ],
+  "claims": {
+    "title-bytes": {
+      "type": "count",
+      "field": "length_cases.15.kwp_bytes",
+      "unit": "Byte",
+      "display": {
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "title": 1
+      },
+      "domain": "AES Key Wrap (RFC 3394) and AES Key Wrap with Padding (RFC 5649) in Node.js node:crypto under one public 192-bit key-encryption key; a 16-byte input wrapped by each mode, which both return 24 bytes with different ciphertexts"
+    },
+    "subtitle-input": {
+      "type": "count",
+      "field": "length_cases.15.input_bytes",
+      "unit": "byte",
+      "display": {
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "excerpt-bytes": {
+      "type": "count",
+      "field": "length_cases.15.kwp_bytes",
+      "unit": "bytes",
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-lengths": {
+      "type": "count",
+      "field": "length_cases",
+      "unit": "input lengths",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-vectors": {
+      "type": "count",
+      "field": "vectors",
+      "unit": "published test vectors",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "intro-bytes": {
+      "type": "count",
+      "field": "length_cases.15.kw_bytes",
+      "unit": "byte",
+      "display": {
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "intro-input": {
+      "type": "count",
+      "field": "length_cases.15.input_bytes",
+      "unit": "bytes",
+      "uses": {
+        "body": 1
+      }
+    },
+    "intro-same-input": {
+      "type": "count",
+      "field": "length_cases.15.input_bytes",
+      "unit": "input bytes",
+      "uses": {
+        "body": 1
+      }
+    },
+    "intro-returned": {
+      "type": "count",
+      "field": "length_cases.15.kw_bytes",
+      "unit": "bytes",
+      "uses": {
+        "body": 1
+      }
+    },
+    "shortest-input": {
+      "type": "count",
+      "field": "length_cases.0.input_bytes",
+      "unit": "byte",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "longest-input": {
+      "type": "count",
+      "field": "length_cases.39.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "kw-16": {
+      "type": "count",
+      "field": "length_cases.15.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "kw-24": {
+      "type": "count",
+      "field": "length_cases.23.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "kw-32": {
+      "type": "count",
+      "field": "length_cases.31.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "kw-40": {
+      "type": "count",
+      "field": "length_cases.39.input_bytes",
+      "unit": "bytes",
+      "uses": {
+        "body": 1
+      }
+    },
+    "padded-round-trips": {
+      "type": "count",
+      "field": "length_cases",
+      "unit": "padded cases",
+      "display": {
+        "style": "words",
+        "template": "All {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "AES Key Wrap (RFC 3394) and AES Key Wrap with Padding (RFC 5649) in Node.js node:crypto under one public 192-bit key-encryption key; one public KWP fixture at each plaintext length from 1 to 40 bytes, each ending in a zero byte"
+    },
+    "padded-fixtures": {
+      "type": "count",
+      "field": "length_cases",
+      "unit": "padded fixtures",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "forty-cases": {
+      "type": "count",
+      "field": "length_cases",
+      "unit": "cases",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "block8-first": {
+      "type": "count",
+      "field": "length_cases.0.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block8-last": {
+      "type": "count",
+      "field": "length_cases.7.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block8-kwp": {
+      "type": "count",
+      "field": "length_cases.7.kwp_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block16-first": {
+      "type": "count",
+      "field": "length_cases.8.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block16-last": {
+      "type": "count",
+      "field": "length_cases.15.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block16-kwp": {
+      "type": "count",
+      "field": "length_cases.15.kwp_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block16-kw-input": {
+      "type": "count",
+      "field": "length_cases.15.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block16-kw-output": {
+      "type": "count",
+      "field": "length_cases.15.kw_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block24-first": {
+      "type": "count",
+      "field": "length_cases.16.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block24-last": {
+      "type": "count",
+      "field": "length_cases.23.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block24-kwp": {
+      "type": "count",
+      "field": "length_cases.23.kwp_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block24-kw-input": {
+      "type": "count",
+      "field": "length_cases.23.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block24-kw-output": {
+      "type": "count",
+      "field": "length_cases.23.kw_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block32-first": {
+      "type": "count",
+      "field": "length_cases.24.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block32-last": {
+      "type": "count",
+      "field": "length_cases.31.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block32-kwp": {
+      "type": "count",
+      "field": "length_cases.31.kwp_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block32-kw-input": {
+      "type": "count",
+      "field": "length_cases.31.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block32-kw-output": {
+      "type": "count",
+      "field": "length_cases.31.kw_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block40-first": {
+      "type": "count",
+      "field": "length_cases.32.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block40-last": {
+      "type": "count",
+      "field": "length_cases.39.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block40-kwp": {
+      "type": "count",
+      "field": "length_cases.39.kwp_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block40-kw-input": {
+      "type": "count",
+      "field": "length_cases.39.input_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "block40-kw-output": {
+      "type": "count",
+      "field": "length_cases.39.kw_bytes",
+      "unit": "bytes",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "lengths": {
+      "header": [
+        "Input bytes",
+        "KWP output bytes",
+        "What the length tells a reader"
+      ],
+      "rows": [
+        [
+          [
+            {
+              "claim": "block8-first"
+            },
+            "–",
+            {
+              "claim": "block8-last"
+            }
+          ],
+          {
+            "claim": "block8-kwp"
+          },
+          "Eight possible input lengths share the smallest output size."
+        ],
+        [
+          [
+            {
+              "claim": "block16-first"
+            },
+            "–",
+            {
+              "claim": "block16-last"
+            }
+          ],
+          {
+            "claim": "block16-kwp"
+          },
+          [
+            "A ",
+            {
+              "claim": "block16-kw-input"
+            },
+            "-byte KW input also produces ",
+            {
+              "claim": "block16-kw-output"
+            },
+            " bytes."
+          ]
+        ],
+        [
+          [
+            {
+              "claim": "block24-first"
+            },
+            "–",
+            {
+              "claim": "block24-last"
+            }
+          ],
+          {
+            "claim": "block24-kwp"
+          },
+          [
+            "A ",
+            {
+              "claim": "block24-kw-input"
+            },
+            "-byte KW input also produces ",
+            {
+              "claim": "block24-kw-output"
+            },
+            " bytes."
+          ]
+        ],
+        [
+          [
+            {
+              "claim": "block32-first"
+            },
+            "–",
+            {
+              "claim": "block32-last"
+            }
+          ],
+          {
+            "claim": "block32-kwp"
+          },
+          [
+            "A ",
+            {
+              "claim": "block32-kw-input"
+            },
+            "-byte KW input also produces ",
+            {
+              "claim": "block32-kw-output"
+            },
+            " bytes."
+          ]
+        ],
+        [
+          [
+            {
+              "claim": "block40-first"
+            },
+            "–",
+            {
+              "claim": "block40-last"
+            }
+          ],
+          {
+            "claim": "block40-kwp"
+          },
+          [
+            "A ",
+            {
+              "claim": "block40-kw-input"
+            },
+            "-byte KW input also produces ",
+            {
+              "claim": "block40-kw-output"
+            },
+            " bytes."
+          ]
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "two",
+        "reason": "Names the two modes compared, KW and KWP; the study defines them rather than counting them."
+      }
+    ],
+    "excerpt": []
+  }
 }
