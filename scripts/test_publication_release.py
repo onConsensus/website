@@ -218,6 +218,18 @@ class AssembleRefusalTests(Case):
         with self.assertRaisesRegex(release.ManifestError, 'refused by A11b'):
             self.assemble()
 
+    def test_the_edition_verifier_runs_with_the_candidates_history(self):
+        # experiment_edition.py verify reads git history (R2, run 47816437126: "not a git repository" when it ran
+        # in the exported tree). It now runs in a worktree of the candidate, and sees the candidate's commit.
+        self.fixture.write('scripts/experiment_edition.py',
+                           'import subprocess, sys\n'
+                           'head = subprocess.run(["git", "log", "-1", "--format=%s"], capture_output=True, text=True)\n'
+                           'sys.exit(0 if "needs history" in head.stdout else "verify: no history")\n')
+        candidate = self.fixture.commit('stand-in verifier that needs history')
+        self.assemble(candidate=candidate)
+        worktrees = self.fixture.git('worktree', 'list', '--porcelain')
+        self.assertEqual(1, worktrees.count('worktree '), worktrees)
+
     def test_release_mode_needs_the_review(self):
         with self.assertRaisesRegex(release.ReviewError, 'methods-review.json is absent'):
             self.assemble('release')

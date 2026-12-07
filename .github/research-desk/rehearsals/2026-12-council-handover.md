@@ -1,7 +1,8 @@
 # Rehearsal record: council handover (unpublished) and the fixture edition (sandbox)
 
-**Status: draft. One rehearsal (R4) has been run.** Every other result
-reads "not run" and names what blocks it. This file is filled in as each run
+**Status: draft. R3 and R4 have passed; R2's first run failed on a tool
+defect (fixed in #208).** Every other result reads "not run" and names
+what blocks it. This file is filled in as each run
 happens. It is complete only when every row has a result and the reviewer
 has approved the pull request that adds the final version (#127, B15).
 
@@ -88,10 +89,10 @@ The gate rehearsals use fixture copies with `rehearsal: false`. Their
 | # | Rehearsal | Expected outcome | Run, attempt, API record | Result | Blocked by |
 |---|---|---|---|---|---|
 | R1 | The reviewer (the owner; no second editor exists) replays the package from a fresh Codespace at the candidate (`cold_replay.py`, offline) | `outcome: match`, isolation `netns`; receipt committed as `review/replay-receipt.json` | — | not run | A14 |
-| R2 | `dry-run` of v1.0, twice at the same candidate | both print the same `bundle-manifest.json` digest; `machine-replay.json` matches with isolation `netns` | — | not run | A14 |
-| R3 | `dry-run` with the candidate on a branch other than main | `assemble` fails with `WrongRefError` | — | not run | A14 |
+| R2 | `dry-run` of v1.0, twice at the same candidate | both print the same `bundle-manifest.json` digest; `machine-replay.json` matches with isolation `netns` | first attempt: [run 47816437126](https://github.com/onConsensus/website/actions/runs/47816437126), attempt 1, candidate `1af4416`; `provenance/runs/47816437126.json` | **not yet passed**: `assemble` failed with `experiment_edition.py verify: fatal: not a git repository`. The release tool ran A11b's verifier in the exported tree, which has no history. Tool defect, not an edition finding. A local `assemble` at `1af4416` with the fix gives `edition_digest 80864f5a…`, `bundle-manifest.json 86657fb1…` | #208 on main, then two runs |
+| R3 | `dry-run` with the candidate on a branch other than main | `assemble` fails with `WrongRefError` | [run 47817693465](https://github.com/onConsensus/website/actions/runs/47817693465), attempt 1, dispatched from main with candidate `399c874` (#208's head, not on main); `provenance/runs/47817693465.json` | **pass**: `assemble` failed with `WrongRefError: candidate 399c874… is not on origin/main`; `machine_replay` and `promote` skipped; 0 artifacts | — |
 | R4 | A dispatch from a ref other than main | fails at the first step | [run 47810048245](https://github.com/onConsensus/website/actions/runs/47810048245), attempt 1, `dry-run` from `claude/owner-approval-17966427169990` at `040c7b9` (then identical to main); `provenance/runs/47810048245.json` | **pass**: `assemble` failed at its first step, "dispatch research-release.yml from main, not refs/heads/claude/owner-approval-17966427169990"; checkout and every later step skipped; `machine_replay` and `promote` skipped; 0 artifacts | — |
-| R5 | A deliberately stale figure ("3 of 5") in a candidate article | `assemble` fails with `ArticleError`; nothing is written | — | not run | A14 |
+| R5 | A deliberately stale figure ("3 of 5") in a candidate article | `assemble` fails with `ArticleError`; nothing is written | — | not run | #208 (A14 is on main) |
 | R6 | `release`, `publish: no`: the owner dispatches and approves as owner (no second editor exists) | `approval.json` names the approver and the digests, with `independent: false` and the disclosure; `gh attestation verify` passes; the draft round trip passes; the draft is deleted; no tag exists | — | not run | the owner-approval change on main; environment; A14 |
 | R7 | `release`, `publish: no`: the reviewer rejects | `promote` never starts; the run fails; nothing is written | — | not run | environment; A14 |
 | R8 | An author who is not the owner is the only approver, or the owner approves while `second_editors` is not empty | refused by the author rule (`ApprovalError`) | — | not run | environment; needs a second account. Unit tests cover both cases |
