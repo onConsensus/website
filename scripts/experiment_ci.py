@@ -1,6 +1,7 @@
 """Relevance and final-status decisions for the always-present scientific check."""
 import argparse
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -10,14 +11,18 @@ import stat
 import subprocess
 import zipfile
 
-PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', '_includes/', '_layouts/', '_data/', 'assets/', 'js/')
+PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', '_includes/', '_layouts/', '_data/', 'assets/', 'js/',
+            '_third_party/', '_authors/', '_series/')
 FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scripts/run_council_pilot.py',
          'scripts/experiment_evidence.py', 'scripts/experiment_ci.py', 'scripts/archive_experiment_evidence.py',
          'scripts/replay_experiment_evidence.py', 'scripts/test_experiment_evidence.py',
          '_config.yml', 'Gemfile', 'Gemfile.lock', 'scripts/build_methodology.rb',
          # Bounded dispatch and run intake (#129): their tests run in reproduce.
          'scripts/case_ledger.py', 'scripts/test_case_ledger.py', 'scripts/intake_run_artifact.py',
-         'scripts/test_intake_run_artifact.py', '.github/workflows/bounded-dispatch.yml'}
+         'scripts/test_intake_run_artifact.py', '.github/workflows/bounded-dispatch.yml',
+         # Read by the staged rendered_claims build and its checks, or route pull requests (scripts/ci_lanes.py).
+         'feed.xml', 'atom.xml', 'feed.json', 'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb',
+         'scripts/stage_go_modules.py', 'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py'}
 
 
 # What the archive job itself writes. A push of only these paths must not
@@ -28,10 +33,32 @@ ARCHIVE_INDEX = '_data/experiment_evidence.json'
 
 # Every experiment script is an evidence input (the input_files glob), so any edit to one is relevant.
 EXPERIMENT_SCRIPT = re.compile(r'scripts/[^/]*experiment[^/]*\.py')
+# Nested _posts/ and _drafts/ folders Jekyll reads (no folder above starts with _, # or ~); same as ci_lanes.NESTED.
+NESTED_ARTICLE = re.compile(r'(?:[^/_#~][^/]*/)+_(?:posts|drafts)/.+')
 
 
 def relevant(paths):
-    return any(p.startswith(PREFIXES) or p in FILES or EXPERIMENT_SCRIPT.fullmatch(p) for p in paths)
+    return any(p.startswith(PREFIXES) or p in FILES or EXPERIMENT_SCRIPT.fullmatch(p) or NESTED_ARTICLE.fullmatch(p)
+               for p in paths)
+
+
+def changed_paths(base, head, no_renames=False):
+    command = ['git', 'diff', '--name-only', *(['--no-renames'] if no_renames else []), base, head, '--']
+    return subprocess.check_output(command, text=True).splitlines()
+
+
+def pr_relevant(paths, base, root='.'):
+    """Pull requests only: the content-aware lane router decides; any failure runs science."""
+    try:  # lazy and by path: check_archive_ledger.py and test_publication_archive.py load this file alone
+        spec = importlib.util.spec_from_file_location('ci_lanes', Path(__file__).with_name('ci_lanes.py'))
+        lanes = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(lanes)
+        run, reasons = lanes.science_on_pr(paths, Path(root), base, relevant)
+    except Exception as error:
+        print(f'lane router unavailable ({error!r}); running every science job')
+        return True
+    print(json.dumps({'science_reasons': reasons}, indent=2))
+    return run
 
 
 def archive_output_only(paths):
@@ -123,8 +150,9 @@ def main():
         if base == '0' * 40:
             paths, run = [], True
         else:
-            paths = subprocess.check_output(['git', 'diff', '--name-only', base, head, '--'], text=True).splitlines()
-            run = relevant(paths)
+            pr = event_name == 'pull_request'
+            paths = changed_paths(base, head, no_renames=pr)
+            run = pr_relevant(paths, base) if pr else relevant(paths)
     outputs = decide(event_name, paths, run, os.environ.get('STUDY'))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(''.join(f'{key}={value}\n' for key, value in outputs.items()))
