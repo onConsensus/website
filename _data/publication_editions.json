@@ -1,0 +1,56 @@
+[
+  {
+    "number": 12,
+    "commit": "040c7b9c37d5d657e4bc5ac3ec3d206b15d2c337",
+    "articles": [
+      {
+        "title": "Transaction Ordering, MEV, and Fairness",
+        "slug": "transaction-ordering-mev-and-fairness"
+      },
+      {
+        "title": "Data Availability and Light Clients",
+        "slug": "data-availability-and-light-clients"
+      },
+      {
+        "title": "What a Quorum Certificate Proves",
+        "slug": "what-a-quorum-certificate-proves"
+      },
+      {
+        "title": "Changing Membership Without Losing Agreement",
+        "slug": "changing-membership-without-losing-agreement"
+      },
+      {
+        "title": "Making reads correct in a replicated system",
+        "slug": "making-reads-correct-in-a-replicated-system"
+      },
+      {
+        "title": "Why consensus can be safe yet stop",
+        "slug": "why-consensus-can-be-safe-yet-stop"
+      },
+      {
+        "title": "On the Wire: Five Questions for Protocol Operators",
+        "slug": "on-the-wire-april-twenty-ninth"
+      },
+      {
+        "title": "The Quiet Violence of Emergency Multisigs",
+        "slug": "quiet-violence-of-emergency-multisigs"
+      },
+      {
+        "title": "Prover Markets Against Themselves",
+        "slug": "prover-markets-against-themselves"
+      },
+      {
+        "title": "Understanding Forks and Finality",
+        "slug": "postmortem-shadow-fork-of-march-third"
+      },
+      {
+        "title": "Folding Schemes Without Romance",
+        "slug": "folding-schemes-without-romance"
+      },
+      {
+        "title": "Against the Protocol as Literature",
+        "slug": "against-the-protocol-as-literature"
+      }
+    ]
+  }
+]

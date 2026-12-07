@@ -1,0 +1,56 @@
+name: Numbered publication editions
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '_data/publication_editions.json'
+      - 'scripts/publication_editions.py'
+      - 'scripts/test_publication_editions.py'
+      - '.github/workflows/publication-editions.yml'
+  push:
+    branches: [main]
+    paths: ['_data/publication_editions.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check publication records and release logic
+        env:
+          SNAPSHOT_HEAD: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_publication_editions.py'
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != '0000000000000000000000000000000000000000' ]; then
+            python3 scripts/publication_editions.py --ancestor-of "$SNAPSHOT_HEAD" --base "$BASE_SHA"
+          else
+            python3 scripts/publication_editions.py --ancestor-of "$SNAPSHOT_HEAD"
+          fi
+
+  publish:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'onConsensus/website'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: numbered-publication-editions
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish missing editions and verify existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publication_editions.py --publish "$GITHUB_REPOSITORY"

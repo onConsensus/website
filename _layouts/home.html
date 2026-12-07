@@ -2,6 +2,8 @@
 layout: default
 ---
 {% include visible-posts.html %}
+{%- assign publication_edition = site.data.publication_editions | last -%}
+{%- capture edition_url -%}https://github.com/{{ site.repository }}/releases/tag/edition-{{ publication_edition.number }}{%- endcapture -%}
 
 {%- assign featured_post = visible_posts | where: "featured", true | first -%}
 {%- if featured_post == nil -%}
@@ -22,7 +24,7 @@ layout: default
     wordmark stays in the masthead; this names the edition for assistive
     technology and document outlines.
   {%- endcomment -%}
-  <h1 class="visually-hidden">{{ site.title }}: edition of {{ site.time | date: "%-d %B %Y" }}</h1>
+  <h1 class="visually-hidden">{{ site.title }} — Edition {{ publication_edition.number }}</h1>
 
   {%- comment -%}
     Phone masthead (< 48em only). The sticky bar carries Menu and Search;
@@ -35,7 +37,7 @@ layout: default
     <p class="home__dateline">
       <time datetime="{{ site.time | date: '%Y-%m-%d' }}">{{ site.time | date: "%Y-%m-%d" }}</time>
       <span>Block ≈ {{ home_latest_height | default: '—' }}</span>
-      <span>Ed. {{ visible_posts | size }}</span>
+      <a href="{{ edition_url }}" aria-label="Edition {{ publication_edition.number }} on GitHub">Ed. {{ publication_edition.number }}</a>
     </p>
     <p class="home__wordmark" data-home-wordmark>{{ site.title }}</p>
     {%- comment -%}

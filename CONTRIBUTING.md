@@ -7,6 +7,26 @@ For the full architectural picture, read `replit.md`.
 
 ---
 
+## Publish a numbered edition
+
+The masthead links the current newspaper edition to its permanent GitHub Release.
+The archive shows the current count of public articles. Editors advance the edition
+number when they choose a new issue for publication.
+
+1. Select a commit already on `main` that contains the edition you want readers
+   to be able to download. Record its full 40-character Git SHA.
+2. In a pull request, append the next consecutive number to
+   [the publication edition archive](_data/publication_editions.json). Include
+   the commit and the titles and slugs of the public articles in reading order.
+   Use Edition 12 as the example. Keep previous records intact.
+3. Review the contents and merge the pull request. The publication-editions
+   workflow creates the release at the recorded commit under `edition-N`. Open
+   the edition link in the site masthead to check the release and its contents.
+
+The numbered release archive begins with Edition 12. Scientific research
+editions use `edition/<study>/v<version>` and follow the
+[research release process](methodology/editions/README.md).
+
 ## Implement a Claude Design handoff
 
 1. Open the finished design from **Artifacts** in the Claude workspace that owns it.
