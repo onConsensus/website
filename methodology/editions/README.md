@@ -21,7 +21,8 @@ methodology/editions/<study>/v<MAJOR>.<MINOR>/
   edition.json     written by scripts/experiment_edition.py (build, release)
   provenance/      committed Actions API records the edition relies on
     runs/<run_id>.json
-  review/          the second editor's records; the one hand-written folder
+  review/          the reviewer's records (the owner; no second editor exists);
+                   the one hand-written folder
   release/         approval.json, approval.sigstore.json and SHA256SUMS,
                    copied by `release` from the promote job's record
 ```
