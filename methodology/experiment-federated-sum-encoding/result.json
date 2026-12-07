@@ -1,4 +1,8 @@
 {
+  "reported": {
+    "opening_total_units": "5/2",
+    "opening_four_bit_decoded_units": "-3/2"
+  },
   "model": {
     "clients": 4,
     "input_levels_quarter_units": [
@@ -302,6 +306,7 @@
     "scale_8_width_7_oracle_and_capacity": true,
     "same_signed_readings_decode_to_three_then_negative_one_and_a_half": true,
     "positive_and_balanced_totals_share_zero_residue": true,
-    "five_bit_signed_boundary_is_asymmetric": true
+    "five_bit_signed_boundary_is_asymmetric": true,
+    "reported_values_match_traces": true
   }
 }

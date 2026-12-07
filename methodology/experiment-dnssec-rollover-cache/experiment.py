@@ -113,9 +113,14 @@ def study():
             for c in cases for x in c["mismatches"].values() if (w := x["first_witness"])
             for sample in [w["dnskey"], w["signed_rrset"]]),
     }
+    # Article figures with no field of their own: each plan's key-retention time after activation.
+    reported = {"retention_after_activation_seconds": {plan: retain for plan, (_, retain) in PLANS.items()}}
+    checks["reported_values_match_rows"] = all(
+        c["remove_second"] - c["activate_second"] == reported["retention_after_activation_seconds"][c["plan"]]
+        for c in cases)
     if not all(checks.values()):
         raise ValueError(checks)
-    return {"study": "experiment-dnssec-rollover-cache", "key_ttl_seconds": KEY_TTL,
+    return {"study": "experiment-dnssec-rollover-cache", "reported": reported, "key_ttl_seconds": KEY_TTL,
             "authority_delays_seconds": SERVERS, "ticks_per_second": 2,
             "observation": "Integer seconds; intervals [start, end); independent unexpired fills.",
             "mismatch_labels": {"old_only_new": "old-only DNSKEY set with a new-key signature",

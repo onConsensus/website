@@ -98,8 +98,9 @@ Claims (#124):
    and `article_slug` equals `study` unless the status is `no_article`.
 2. `partial` and `legacy_unbound` are allowed only for the study names
    frozen in `experiment_evidence.py`, and never when the article is in
-   `_posts/`. A `legacy_unbound` file has an empty `claims` object, and its
-   article has no marker.
+   `_posts/`. Both sets have been empty since A10, so every registered study
+   with an article is `bound`. A `legacy_unbound` file has an empty `claims`
+   object, and its article has no marker.
 3. Every name in `primary` is a key of `claims` and has a `domain`. A primary
    claim's displayed text includes its unit, and also its denominator when
    it is a `ratio`.
