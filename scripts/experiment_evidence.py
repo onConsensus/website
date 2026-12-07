@@ -155,7 +155,7 @@ def verify_protocols(root):
     root = Path(root)
     schema = json.loads((root / "methodology/schemas/protocol.schema.json").read_text())
     paths = sorted(p.relative_to(root).as_posix() for p in root.glob("methodology/*/protocol/**/*") if p.is_file())
-    errors, protocols, versions = [], [], {}
+    errors, protocols, versions, primaries = [], [], {}, {}
     for path in paths:
         match = PROTOCOL_PATH.fullmatch(path)
         if not match:
@@ -173,6 +173,7 @@ def verify_protocols(root):
         problems = schema_errors(protocol, schema)
         if not problems:
             problems = protocol_rules(root, path, study, number, protocol)
+            primaries.setdefault(study, {})[number] = protocol["primary_metric"]["claims"]
         errors += [f"{path}: {problem}" for problem in problems]
         versions.setdefault(study, []).append(number)
         protocols.append({"path": path, "study": study, "version": number, "sha256": digest(root / path),
@@ -180,6 +181,8 @@ def verify_protocols(root):
     for study, numbers in versions.items():
         if sorted(numbers) != list(range(1, len(numbers) + 1)):
             errors.append(f"methodology/{study}/protocol: versions {sorted(numbers)} must run 1, 2, 3 … without gaps")
+    for study, numbers in sorted(versions.items()):
+        errors += primary_claims_rule(root, study, max(numbers), primaries.get(study, {}))
     # Runs even with no protocol file left, so deleting every one still fails.
     registered = registered_protocols(root)
     current = dict(zip(paths, command(["git", "hash-object", "--", *paths], root).split())) if paths else {}
@@ -195,6 +198,29 @@ def verify_protocols(root):
     if errors:
         raise ValueError("protocol check failed:\n  " + "\n  ".join(errors))
     return protocols
+
+
+def primary_claims_rule(root, study, latest, primaries):
+    """Rule 8: the latest protocol's primary_metric.claims equals the primary list of the study's claims.json.
+
+    Registered versions never change and a later version supersedes an earlier one, so only the highest
+    version binds. A study without claims.json yet (a protocol registered before its harness) passes.
+    The protocol is immutable, so a mismatch is fixed in claims.json or by registering the next version.
+    """
+    spec = root / f"methodology/{study}/claims.json"
+    if latest not in primaries or not (spec.exists() or spec.is_symlink()):
+        return []  # an invalid latest protocol is already reported; no claims.json yet passes
+    where = f"methodology/{study}/claims.json"
+    try:
+        primary = json.loads(spec.read_text(encoding="utf-8"), parse_constant=reject_constant).get("primary")
+    except (ValueError, AttributeError, OSError) as error:
+        return [f"{where}: cannot read its primary list for rule 8: {error}"]
+    expected = primaries[latest]
+    if primary != expected:
+        return [f"{where}: primary is {primary!r} but $.primary_metric.claims of protocol/v{latest}.json is "
+                f"{expected!r}; they must be equal and in the same order (rule 8). A registered protocol is "
+                f"immutable, so change claims.json to match, or add protocol v{latest + 1}.json"]
+    return []
 
 
 def reject_constant(name):
