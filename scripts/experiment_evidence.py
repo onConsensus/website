@@ -293,7 +293,6 @@ def article_path(root, slug):
 LEGACY_UNBOUND = frozenset({
     "experiment-quorum-availability",
     "experiment-federated-drift",
-    "experiment-raft-handover-trace",
     "experiment-randomized-response",
     "experiment-apportionment",
     "experiment-council-voting-power",
@@ -521,6 +520,8 @@ def render_claim(claim, result):
     if unknown:
         raise ValueError(f"template uses unknown token(s) {sorted(unknown)}")
     text = re.sub(r"\{(value|denominator|unit)\}", lambda m: tokens[m.group(1)], template)
+    if claim.get("display", {}).get("capitalize"):
+        text = text[:1].upper() + text[1:]
     plain = lambda q: q.numerator if q is not None and q.denominator == 1 else (None if q is None else str(q))
     return text, {"value": plain(number), "denominator": plain(denominator)}
 

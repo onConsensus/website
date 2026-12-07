@@ -175,6 +175,8 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
     def test_existing_records_render_as_archived(self):
         archived = json.loads((ROOT / 'methodology/evidence/dbd28d5fc2c8191eeee63ac8b548a77ff1f99c85/receipt.json').read_text())
         for entry in archived['results']:
+            if not entry['verified_article_values']:
+                continue  # bound after that receipt (raft-handover-trace in A3)
             result = json.loads((ROOT / 'methodology' / entry['study'] / 'result.json').read_text(), parse_float=Decimal)
             records = evidence.verify_article(ROOT, entry['study'], result)['records']
             self.assertEqual([(b['region'], b['claim'], b['expected']) for b in entry['verified_article_values']],
@@ -349,6 +351,92 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
         self.assertEqual(['1,025th', '24', 'seven', '70.7%', '+2.5', '−1.5', 'Fifty-four', 'twice'],
                          evidence.numeral_tokens('the 1,025th entry, 24-Byte, seven-node, 70.7%, +2.5 to −1.5; Fifty-four losses twice'))
         self.assertEqual([], evidence.numeral_tokens('v3.6.0 someone often'))
+
+
+class RaftHandoverBindingTests(unittest.TestCase):
+    """A3 (#124): raft-handover-trace is bound, with number words, labels, a positional table and `reported` lists."""
+    STUDY = 'experiment-raft-handover-trace'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas', f'methodology/{self.STUDY}'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / self.STUDY / name, self.root / 'methodology' / self.STUDY)
+        self.article = self.root / '_drafts' / f'{self.STUDY}.md'
+        self.source = (ROOT / '_drafts' / f'{self.STUDY}.md').read_text(encoding='utf-8')
+        self.article.write_text(self.source, encoding='utf-8')
+
+    def result(self):
+        return json.loads((self.root / 'methodology' / self.STUDY / 'result.json').read_text(), parse_float=Decimal)
+
+    def check(self):
+        return evidence.verify_article(self.root, self.STUDY, self.result())
+
+    def edit(self, old, new):
+        self.assertEqual(1, self.source.count(old), old)
+        self.article.write_text(self.source.replace(old, new), encoding='utf-8')
+
+    def test_bound_with_words_and_positional_table(self):
+        coverage = self.check()
+        self.assertEqual(('bound', ['retire', 'retain']), (coverage['status'], coverage['primary']))
+        expected = {r['claim']: r['expected'] for r in coverage['records']}
+        self.assertEqual({'retire': 'two of five maintenance choices', 'retain': 'five of five maintenance choices',
+                          'stored-title': 'Four', 'stored-excerpt': 'Four incoming validators', 'stored-all': 'all four',
+                          'waiting': 'three maintenance windows', 'waiting-body': 'three waiting cases'}, expected)
+        rows = coverage['tables']['outcomes']['rows']
+        self.assertEqual(15, sum(len(row) for row in rows))
+        self.assertEqual(['A', 'Index 3. None had applied the exit.', 'Index 4. B, C, F and G had applied it.'], rows[0])
+        self.assertEqual(['F', 'Index 4. A, B, C and G had applied it.', 'Index 4. A, B, C and G had applied it.'], rows[3])
+        self.assertNotIn(self.STUDY, evidence.LEGACY_UNBOUND | evidence.PARTIAL)
+
+    def test_reported_lists_recount_from_summary(self):
+        result = json.loads((ROOT / 'methodology' / self.STUDY / 'result.json').read_text())
+        summary, reported = result['summary'], result['reported']
+        cid = lambda r: f"{r['maintenance']}-{'retain-e' if r['retain_e'] else 'retire-both'}"
+        self.assertEqual([cid(r) for r in summary if not r['retain_e'] and not r['leader_committed_exit']], reported['retire_both_waiting'])
+        self.assertEqual([cid(r) for r in summary if not r['retain_e'] and r['leader_committed_exit']], reported['retire_both_completed'])
+        self.assertEqual([cid(r) for r in summary if r['retain_e'] and r['leader_committed_exit']], reported['retain_e_completed'])
+        self.assertEqual({4}, {len(r['incoming_members_that_stored_exit']) for r in summary})
+        self.assertIs(True, result['checks']['reported_lists_match_case_list'])
+
+    def test_changed_excerpt_count_fails(self):
+        self.edit(">three maintenance windows<", ">two maintenance windows<")
+        self.fails(r"\[excerpt\] field reported\.retire_both_waiting")
+
+    def test_swapped_rows_fail(self):
+        a = '| A | Index 3. None had applied the exit. | Index 4. B, C, F and G had applied it. |'
+        f = '| F | Index 4. A, B, C and G had applied it. | Index 4. A, B, C and G had applied it. |'
+        swapped = self.source.replace(a, '\0').replace(f, a).replace('\0', f)
+        self.article.write_text(swapped, encoding='utf-8')
+        self.fails("table 'outcomes' differs")
+
+    def test_hand_edited_reported_list_fails(self):
+        path = self.root / 'methodology' / self.STUDY / 'result.json'
+        result = json.loads(path.read_text())
+        result['reported']['retire_both_waiting'].pop()
+        path.write_text(json.dumps(result, indent=2) + '\n')
+        self.fails(r"field reported\.retire_both_waiting: expected 1 × 'two maintenance windows'")
+
+    def test_removed_table_attribute_fails(self):
+        self.edit('{: data-result-table="raft-handover-trace:outcomes"}\n', '')
+        self.fails('every table in a bound article needs')
+
+    def test_title_number_must_stay_bound(self):
+        self.edit('title: "Four Replicas', 'title: "Five Replicas')
+        self.fails(r"\[title\] field reported\.incoming_members_storing_exit_in_every_case: expected 1 × 'Four'")
+
+    def test_capitalize(self):
+        claim = {'type': 'count', 'field': 'n', 'unit': 'replicas', 'display': {'style': 'words', 'capitalize': True}}
+        self.assertEqual('Four replicas', evidence.render_claim(claim, {'n': 4})[0])
+        self.assertEqual('four replicas', evidence.render_claim({**claim, 'display': {'style': 'words'}}, {'n': 4})[0])
+
+    def fails(self, pattern):
+        with self.assertRaisesRegex(ValueError, pattern):
+            self.check()
 
 
 SCHEMAS = ROOT / 'methodology' / 'schemas'

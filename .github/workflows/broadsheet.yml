@@ -90,5 +90,5 @@ jobs:
             echo "no broadsheet changes"
           else
             git commit -m "press: ${{ steps.m.outputs.ym }} broadsheet"
-            git push
+            bash scripts/push_with_retry.sh
           fi

@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-council-voting-power",
+  "article_slug": "experiment-council-voting-power",
+  "prefix": "council-voting-power",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}
