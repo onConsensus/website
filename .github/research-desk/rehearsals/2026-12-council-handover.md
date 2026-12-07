@@ -128,11 +128,14 @@ step's URL, so it works without the custom domain.
 
 Run each of these and paste the output:
 
-    gh api repos/onConsensus/website/releases --jq length     # expect 0
-    gh api 'repos/onConsensus/website/tags?per_page=100' --jq '[.[].name | select(startswith("edition/"))] | length'   # expect 0
+    gh api --paginate --slurp 'repos/onConsensus/website/releases?per_page=100' --jq '[.[][] | .tag_name | select(startswith("edition/"))] | length'   # expect 0
+    gh api --paginate --slurp 'repos/onConsensus/website/tags?per_page=100' --jq '[.[][] | .name | select(startswith("edition/"))] | length'   # expect 0
     git ls-tree --name-only origin/main _posts/ | grep experiment   # expect no output
 
 In the sandbox, `_posts/` must contain no council article.
+
+The commands above count research editions under `edition/`. The interim
+check below counted every release before the numbered newspaper archive began.
 
 The final check is run when the record is complete. An interim run on 7
 December 2026 at 11:00Z, on `main` at `b6fc5c6`:

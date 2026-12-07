@@ -12,8 +12,7 @@
   focus returns to the Menu control. The appearance controls need script to
   persist, so they stay hidden until js/menu.js reveals them.
 
-  Expects `now_iso`, `latest_height`, `post_count` and `visible_posts` from
-  masthead.html.
+  Reads the dateline, publication edition and archive count from masthead.html.
 {%- endcomment -%}
 <div class="site-menu" id="site-menu" role="dialog" aria-modal="true"
      aria-labelledby="site-menu-title" data-site-menu>
@@ -109,7 +108,7 @@
     <p class="site-menu__dateline">
       <time datetime="{{ now_iso }}">{{ now_iso }}</time>
       <span>Block ≈ {{ latest_height | default: '—' }}</span>
-      <span>Ed. {{ post_count }}</span>
+      <a href="{{ edition_url }}" aria-label="Edition {{ publication_edition.number }} on GitHub">Ed. {{ publication_edition.number }}</a>
     </p>
   </div>
 </div>

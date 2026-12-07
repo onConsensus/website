@@ -8,6 +8,8 @@
 {% include visible-posts.html %}
 {%- assign latest_height = visible_posts | map: "block_height" | compact | first -%}
 {%- assign post_count = visible_posts | size -%}
+{%- assign publication_edition = site.data.publication_editions | last -%}
+{%- capture edition_url -%}https://github.com/{{ site.repository }}/releases/tag/edition-{{ publication_edition.number }}{%- endcapture -%}
 
 {%- assign is_home = false -%}
 {%- if page.layout == 'home' or page.url == '/' -%}{%- assign is_home = true -%}{%- endif -%}
@@ -60,7 +62,7 @@
         {%- endif -%}
       </span>
       <span class="masthead__edition">
-        ED. {{ post_count }} · {{ site.title | upcase }}
+        <a href="{{ edition_url }}" aria-label="Edition {{ publication_edition.number }} on GitHub">ED. {{ publication_edition.number }}</a> · {{ site.title | upcase }}
       </span>
     </div>
 
