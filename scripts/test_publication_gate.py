@@ -449,5 +449,315 @@ class NestedPostsTests(Folder):
                           '/2026/01/01/essay.html'], posts)
 
 
+sys.path.insert(0, str(ROOT / 'tests/_research_editions/fixtures'))
+_TEMPLATE = {}
+
+
+def gate_template():
+    """Build the released fixture once; each test copies it."""
+    if 'built' not in _TEMPLATE:
+        import build_gate_fixture
+        temporary = tempfile.TemporaryDirectory()
+        _TEMPLATE['temporary'] = temporary
+        _TEMPLATE['module'] = build_gate_fixture
+        _TEMPLATE['built'] = build_gate_fixture.build(Path(temporary.name))
+    return _TEMPLATE['built'], _TEMPLATE['module']
+
+
+def tearDownModule():
+    if 'temporary' in _TEMPLATE:
+        _TEMPLATE['temporary'].cleanup()
+
+
+class GateTests(Folder):
+    """B10: report mode classifies posts and checks the chain for each released edition."""
+
+    def setUp(self):
+        super().setUp()
+        built, self.module = gate_template()
+        self.root = self.tmp / 'repo'
+        self.source = self.tmp / 'source'
+        shutil.copytree(built['root'], self.root, symlinks=True)
+        shutil.copytree(built['source'], self.source)
+        self.study = self.module.STUDY
+        self.folder = self.root / f'methodology/editions/{self.study}/v{self.module.VERSION}'
+        self.tag_file = self.source / 'releases' / (self.module.TAG.replace('/', '__') + '.json')
+
+    def report(self, served=None, allow_mutable=False):
+        return gate.gate(self.root, gate.LocalSource(self.source), served, allow_mutable)
+
+    def row(self, report, subject):
+        return next(row for row in report['rows'] if row['subject'].startswith(subject))
+
+    def verdict(self, **options):
+        report = self.report(**options)
+        row = self.row(report, self.study if report['editions'] else '_posts/')
+        return row['verdict'], ' '.join(row['detail'])
+
+    def manifest(self):
+        return json.loads((self.folder / 'edition.json').read_text())
+
+    def write_manifest(self, manifest, digest=True):
+        if digest:
+            manifest['edition_digest'] = gate.release_tools().edition_digest(manifest)
+        (self.folder / 'edition.json').write_text(gate.pretty(manifest))
+
+    def edit_json(self, path, change):
+        value = json.loads(Path(path).read_text())
+        change(value)
+        Path(path).write_text(gate.pretty(value))
+
+    def package(self):
+        return self.root / self.manifest()['edition']['source']['package']
+
+    def assert_fails(self, needle, **options):
+        verdict, detail = self.verdict(**options)
+        self.assertEqual('would fail', verdict, detail)
+        self.assertIn(needle, detail)
+
+    # Positive cases
+
+    def test_real_site_has_no_editions_and_the_folding_essay_is_not_one(self):
+        report = gate.gate(ROOT, gate.LocalSource(self.tmp / 'empty'), None)
+        self.assertEqual(len(list((ROOT / '_posts').glob('*.md'))), report['posts'])
+        self.assertEqual((0, 0, 0), (report['editions'], report['counts']['would fail'],
+                                     report['counts']['would withhold']))
+        folding = self.row(report, '_posts/2026-04-01-folding-schemes-without-romance.md')
+        self.assertEqual('not a research edition', folding['verdict'])
+        self.assertTrue((ROOT / 'methodology/folding-schemes-without-romance').is_dir())
+
+    def test_approved_fixture_passes_every_link(self):
+        report = self.report()
+        self.assertEqual((1, 1, 1), (report['posts'], report['editions'], report['counts']['pass']))
+        verdict, detail = self.verdict()
+        self.assertEqual('pass', verdict, detail)
+        self.assertIn('new to the site: checks 5-7 ran', detail)
+
+    def test_edition_already_served_skips_checks_5_to_7(self):
+        (self.source / 'attestations.json').unlink()
+        verdict, detail = self.verdict(served={self.manifest()['edition_digest']})
+        self.assertEqual('pass', verdict, detail)
+        self.assertNotIn('checks 5-7', detail)
+
+    def test_unrelated_essay_and_rolling_index_change_nothing(self):
+        (self.root / '_posts/2026-12-02-an-essay.md').write_text('---\ntitle: Essay\n---\nText.\n')
+        (self.root / '_data/experiment_evidence.json').write_text(json.dumps(
+            {self.study: {'package': 'methodology/evidence/' + 'f' * 40}}))
+        report = self.report()
+        self.assertEqual('pass', self.row(report, self.study)['verdict'])
+        self.assertEqual('not a research edition', self.row(report, '_posts/2026-12-02-an-essay.md')['verdict'])
+
+    def test_main_ahead_passes_and_says_it_would_restore(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nA correction under review.\n')
+        verdict, detail = self.verdict()
+        self.assertEqual('pass', verdict, detail)
+        self.assertIn('main is ahead', detail)
+
+    def test_mutable_release_passes_only_with_allow_mutable(self):
+        self.edit_json(self.tag_file, lambda record: record.update(immutable=False))
+        self.assert_fails('is not immutable')
+        self.assertEqual('pass', self.verdict(allow_mutable=True)[0])
+
+    def test_a11b_verify_runs_when_it_is_on_main(self):
+        script = self.root / 'scripts/experiment_edition.py'
+        script.parent.mkdir(exist_ok=True)
+        script.write_text('import sys\nsys.exit(0)\n')
+        self.assertIn('experiment_edition.py verify ran', self.verdict()[1])
+        script.write_text('import sys\nprint("frozen section changed", file=sys.stderr)\nsys.exit(1)\n')
+        self.assert_fails('experiment_edition.py verify: frozen section changed')
+
+    # Negative cases: "would fail"
+
+    def test_missing_receipt(self):
+        (self.package() / 'receipt.json').unlink()
+        self.assert_fails('package')
+
+    def test_no_package(self):
+        shutil.rmtree(self.package())
+        self.assert_fails('absent')
+
+    def test_package_file_with_a_flipped_byte(self):
+        target = next(p for p in sorted((self.package() / 'inputs').rglob('*')) if p.is_file())
+        raw = bytearray(target.read_bytes())
+        raw[0] ^= 1
+        target.write_bytes(bytes(raw))
+        self.assert_fails('package')
+
+    def test_failed_control(self):
+        receipt = self.package() / 'receipt.json'
+        self.edit_json(receipt, lambda r: r['results'][0]['controls'].update(
+            {next(iter(r['results'][0]['controls'])): False}))
+        self.assert_fails('package')
+
+    def test_article_digest_differs_from_the_manifest(self):
+        manifest = self.manifest()
+        manifest['edition']['article']['sha256'] = '0' * 64
+        self.write_manifest(manifest)
+        self.assert_fails('article.sha256 is not the package copy')
+
+    def test_hand_edited_digest_is_caught(self):
+        manifest = self.manifest()
+        manifest['edition']['analysis']['controls_passed'] -= 1
+        self.write_manifest(manifest, digest=False)
+        self.assert_fails('edition_digest')
+
+    def test_release_is_a_draft(self):
+        self.edit_json(self.tag_file, lambda record: record.update(draft=True))
+        self.assert_fails('is a draft')
+
+    def test_no_release(self):
+        self.tag_file.unlink()
+        self.assert_fails('no release for')
+
+    def test_asset_digest_differs(self):
+        name = self.manifest()['release']['asset']['name']
+        self.edit_json(self.tag_file, lambda record: record['assets'].update({name: '1' * 64}))
+        self.assert_fails(f'asset {name} digest')
+
+    def test_committed_approval_differs_from_the_released_asset(self):
+        self.edit_json(self.folder / 'release/approval.json', lambda a: a.update(comment='edited'))
+        self.assert_fails('asset approval.json differs')
+
+    def test_approver_is_an_author(self):
+        manifest = self.manifest()
+        manifest['release']['editorial_approval']['approver'] = 'rehearsal-author'
+        self.write_manifest(manifest)
+
+        def change(approval):
+            approval['approver'] = 'rehearsal-author'
+        self.edit_json(self.folder / 'release/approval.json', change)
+        approval_digest = gate.sha256((self.folder / 'release/approval.json').read_bytes())
+        self.edit_json(self.tag_file, lambda record: record['assets'].update({'approval.json': approval_digest}))
+        self.assert_fails('is an author of the article')
+
+    def test_release_section_edited_by_hand(self):
+        manifest = self.manifest()
+        manifest['release']['editorial_approval']['approver'] = 'someone-else'
+        self.write_manifest(manifest)
+        self.assert_fails('disagree on approver or authors')
+
+    def test_attestation_missing_for_a_new_edition(self):
+        (self.source / 'attestations.json').unlink()
+        self.assert_fails('no attestation')
+
+    def test_attestation_from_another_workflow(self):
+        self.edit_json(self.source / 'attestations.json', lambda a: [v.update(
+            signer_workflow='onConsensus/website/.github/workflows/other.yml') for v in a.values()])
+        self.assert_fails('no attestation')
+
+    def test_run_is_not_an_approved_release_dispatch(self):
+        run = self.source / 'runs' / f'{self.module.RUN_ID}.json'
+        self.edit_json(run, lambda r: r['run'].update(event='push'))
+        self.assert_fails('is not a workflow_dispatch')
+        self.edit_json(run, lambda r: (r['run'].update(event='workflow_dispatch'), r.update(approvals=[])))
+        self.assert_fails('has no research-editorial approval')
+
+    def test_gh_release_verify_fails(self):
+        self.edit_json(self.tag_file, lambda record: record.update(verified=False))
+        self.assert_fails('gh release verify failed')
+
+    def test_swapped_slug(self):
+        manifest = self.manifest()
+        manifest['edition']['article']['slug'] = 'experiment-council-handover'
+        self.write_manifest(manifest)
+        self.assert_fails('is not the article of')
+
+    def test_released_edition_without_a_post_file(self):
+        (self.root / self.module.POST).unlink()
+        self.assert_fails('0 post files')
+
+    # Negative cases: "would withhold"
+
+    def assert_withheld(self):
+        (self.root / 'feed').mkdir(exist_ok=True)
+        (self.root / f'feed/{self.study}.bib').write_text('@misc{}\n')
+        (self.root / f'audio').mkdir(exist_ok=True)
+        (self.root / f'audio/{self.study}.mp3').write_bytes(b'ID3')
+        (self.root / '_data/audio.yml').write_text(f'{self.study}:\n  url: "/audio/{self.study}.mp3"\n')
+        report = self.report()
+        row = self.row(report, self.module.POST)
+        self.assertEqual((0, 'would withhold'), (report['editions'], row['verdict']))
+        detail = ' '.join(row['detail'])
+        for path in (f'feed/{self.study}.bib', f'audio/{self.study}.mp3', f'_data/audio.yml (entry {self.study})'):
+            self.assertIn(f'would remove {path}', detail)
+        self.assertNotIn('would remove methodology/', detail)
+
+    def test_research_post_without_a_release_is_withheld(self):
+        manifest = self.manifest()
+        manifest['release'] = None
+        self.write_manifest(manifest)
+        self.assert_withheld()
+
+    def test_rehearsal_edition_is_withheld(self):
+        manifest = self.manifest()
+        manifest['edition']['rehearsal'] = True
+        self.write_manifest(manifest)
+        self.assert_withheld()
+
+    def test_research_post_with_no_manifest_is_withheld(self):
+        shutil.rmtree(self.root / 'methodology/editions')
+        self.assert_withheld()
+
+    # Report mode
+
+    def test_report_mode_prints_a_summary_and_never_fails(self):
+        (self.package() / 'receipt.json').unlink()
+        summary = self.tmp / 'summary.md'
+        code = gate.main(['gate', '--mode', 'report', '--root', str(self.root), '--source', str(self.source),
+                          '--served-url', 'none', '--summary', str(summary)])
+        self.assertEqual(0, code)
+        self.assertIn('| would fail |', summary.read_text())
+        self.assertEqual(0, gate.main(['gate', '--mode', 'report', '--root', str(self.root),
+                                       '--repository', 'not a repository', '--served-url', 'none']))
+
+    def test_report_mode_changes_nothing(self):
+        before = gate.site_files(self.root)
+        gate.main(['gate', '--mode', 'report', '--root', str(self.root), '--source', str(self.source),
+                   '--served-url', 'none'])
+        self.assertEqual(before, gate.site_files(self.root))
+
+
+class Completed:
+    def __init__(self, returncode=0, stdout='', stderr=''):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+class GitHubSourceTests(unittest.TestCase):
+    def test_release_digests_and_immutability_are_read(self):
+        body = json.dumps({'draft': False, 'immutable': True, 'assets': [
+            {'name': 'a.tar', 'digest': 'sha256:' + 'a' * 64}, {'name': 'old', 'digest': None}]})
+        source = gate.GitHubSource('o/r', run=lambda args: Completed(stdout=body))
+        self.assertEqual({'draft': False, 'immutable': True, 'assets': {'a.tar': 'a' * 64, 'old': None}},
+                         source.release('edition/x/v1.0'))
+
+    def test_missing_release_is_none_and_errors_retry_three_times(self):
+        self.assertIsNone(gate.GitHubSource('o/r', run=lambda args: Completed(1, stderr='HTTP 404')).release('t'))
+        calls, pauses = [], []
+        source = gate.GitHubSource('o/r', run=lambda args: calls.append(args) or Completed(1, stderr='HTTP 502'),
+                                   sleep=pauses.append)
+        with self.assertRaisesRegex(gate.GateError, 'failed three times'):
+            source.release('t')
+        self.assertEqual((3, [2, 4]), (len(calls), pauses))
+
+    def test_attestation_is_verified_against_the_release_workflow_on_main(self):
+        seen = []
+        source = gate.GitHubSource('o/r', run=lambda args: seen.append(args) or Completed())
+        identity = source.attestation('approval.json')
+        self.assertEqual('refs/heads/main', identity['source_ref'])
+        self.assertIn('o/r/.github/workflows/research-release.yml', seen[0])
+        self.assertIsNone(gate.GitHubSource('o/r', run=lambda args: Completed(1)).attestation('approval.json'))
+
+
+class GateWorkflowTests(unittest.TestCase):
+    def test_build_runs_the_gate_in_report_mode_after_checkout(self):
+        build = jobs(WORKFLOW.read_text())['build']
+        steps = build.split('\n      - name: ')
+        self.assertTrue(steps[1].startswith('Checkout the tip of main'), steps[1][:40])
+        self.assertTrue(steps[2].startswith('Edition gate (report only'), steps[2][:40])
+        self.assertIn('edition_gate.py gate --mode report', steps[2])
+        self.assertNotIn('--mode enforce', build)
+
+
 if __name__ == '__main__':
     unittest.main()
