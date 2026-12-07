@@ -113,7 +113,7 @@ Claims (#124):
    map must cover every value the result holds.
 
 Protocols (#126). `verify_protocols()` in `scripts/experiment_evidence.py`
-enforces rules 6, 7, 9 and 10 on every `methodology/*/protocol/v*.json`,
+enforces rules 6 to 10 on every `methodology/*/protocol/v*.json`,
 including folders whose study is not yet in `STUDIES`. Each such file is
 also an evidence input, so the package archived for the merge that adds a
 protocol holds its bytes and the run that recorded it. That package is the
@@ -129,7 +129,11 @@ registration witness.
    inside the registering pull request are harmless. The check compares
    blob IDs, so it needs the git history that the `reproduce` job fetches.
 8. `primary_metric.claims` equals the `primary` list of the study's
-   `claims.json`. (Added with claims v2, #124.)
+   `claims.json`, in the same order. (Added with claims v2, #124.) Only the
+   highest protocol version binds, since it supersedes the earlier ones. A
+   study with no `claims.json` yet, as when a protocol is registered before
+   its harness, passes. On a mismatch, `claims.json` changes: the registered
+   protocol cannot, short of adding the next version.
 9. `inclusion.kind: "fixed_cases"` lists exactly `planned_cases` cases.
    `"sample"` has a non-null `seed_derivation`. Case IDs are unique.
 10. A `confirmatory` protocol whose `inputs` already exist in the repository

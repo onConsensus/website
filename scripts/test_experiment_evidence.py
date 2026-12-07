@@ -853,6 +853,54 @@ class ProtocolTests(unittest.TestCase):
         self.write(**{'class': 'confirmatory', 'oracle': oracle, 'data_exposure': 'partly_scored'})
         evidence.verify_protocols(self.root)
 
+    def claims(self, primary, study=None):
+        target = self.root / f'methodology/{study or self.STUDY}/claims.json'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({'version': 2, 'primary': primary}) + '\n')
+        return target
+
+    def test_rule_8_primary_claims_must_equal_claims_json(self):
+        claims = self.protocol['primary_metric']['claims']
+        self.write()
+        self.assertEqual(1, len(evidence.verify_protocols(self.root)))  # no claims.json yet: passes
+        self.claims(claims)
+        evidence.verify_protocols(self.root)
+        self.claims(claims[:-1] + ['other'])
+        self.fails(r'claims\.json: primary is .* but \$\.primary_metric\.claims of protocol/v1\.json is .*'
+                   r'change claims\.json to match, or add protocol v2\.json')
+        # Order matters: it is the order the article renders.
+        self.write(primary_metric=dict(self.protocol['primary_metric'], claims=['retire', 'retain']))
+        self.claims(['retain', 'retire'])
+        self.fails('in the same order')
+        self.write()
+        self.claims(claims, study='experiment-legacy')  # a claims.json with no protocol is a legacy study
+        self.claims(claims)
+        evidence.verify_protocols(self.root)
+
+    def test_rule_8_the_highest_protocol_version_binds(self):
+        first = self.write()
+        metric = dict(self.protocol['primary_metric'], claims=['amended'])
+        self.write(f'methodology/{self.STUDY}/protocol/v2.json', version=2, primary_metric=metric,
+                   supersedes={'version': 1, 'sha256': evidence.digest(first), 'reason': 'Amended', 'changes': ['primary_metric']})
+        self.claims(self.protocol['primary_metric']['claims'])
+        self.fails(r'protocol/v2\.json is \[\'amended\'\]')
+        self.claims(['amended'])
+        self.assertEqual([1, 2], [p['version'] for p in evidence.verify_protocols(self.root)])
+
+    def test_rule_8_unreadable_claims_json_fails(self):
+        self.write()
+        target = self.claims([])
+        for text in ('not json', '["a list"]', '{"primary": NaN}'):
+            with self.subTest(text=text):
+                target.write_text(text)
+                self.fails('cannot read its primary list for rule 8')
+        target.write_text('{}')
+        self.fails(r'primary is None but')
+
+    def test_rule_8_holds_on_the_repository(self):
+        records = evidence.verify_protocols(ROOT)
+        self.assertTrue(records)
+
     def test_non_json_constants_are_rejected(self):
         target = self.write()
         target.write_text(target.read_text().replace('"planned_cases": 10', '"planned_cases": NaN'))
