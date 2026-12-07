@@ -44,6 +44,8 @@ on:
     paths:
       - 'scripts/edition_release.py'
       - 'scripts/test_publication_release.py'
+      - 'scripts/collect_run_record.py'
+      - 'scripts/test_publication_run_record.py'
       - 'tests/_research_editions/release/**'
       - '.github/workflows/research-release.yml'
 
@@ -67,7 +69,9 @@ jobs:
         with:
           python-version: '3.12.12'
       - name: Unit tests
-        run: python -m unittest discover -s scripts -p 'test_publication_release.py' -v
+        run: |
+          python -m unittest discover -s scripts -p 'test_publication_release.py' -v
+          python -m unittest discover -s scripts -p 'test_publication_run_record.py' -v
 
   assemble:
     name: Assemble and verify the release files

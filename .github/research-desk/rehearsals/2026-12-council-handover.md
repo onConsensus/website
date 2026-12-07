@@ -33,7 +33,7 @@ API returned them. It never overwrites an existing record.
 
 | Needed | Plan item | State on 7 December 2026 |
 |---|---|---|
-| `promote` behind `research-editorial` | B12 | open pull request, not merged |
+| `promote` behind `research-editorial` | B12 | merged |
 | Enforced publication gate, `deploy` fixture dispatches | B5, B10, B11 (#125) | not started; B5 waits until 16 December |
 | Council-handover edition manifest, `rehearsal: true` | A14 (#126) | absent |
 | `experiment_edition.py` (`verify`, `release`) | A11b (#126) | absent |
