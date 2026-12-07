@@ -1,0 +1,149 @@
+{
+  "edition": {
+    "analysis": {
+      "command": "python3 scripts/run_experiments.py --study experiment-council-handover",
+      "controls": 6,
+      "controls_passed": 6,
+      "result": {
+        "path": "results/experiment-council-handover.json",
+        "sha256": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8"
+      },
+      "scripts": [
+        {
+          "path": "methodology/experiment-council-handover/experiment.py",
+          "sha256": "f3652218a7aa2e4bebb5961e27c3822e2b37f35775d77ca1d03b892999d3af9a"
+        },
+        {
+          "path": "methodology/experiment-council-handover/go.mod",
+          "sha256": "b786c4f99d7021cd88b7304490fe0fea341d0f6a911b3ff58a87f0c267a22d47"
+        },
+        {
+          "path": "methodology/experiment-council-handover/go.sum",
+          "sha256": "d22ac7f838714c1e10cbf61467eb40e402421c6851d7932ca8a9fee6fc9c1d38"
+        },
+        {
+          "path": "methodology/experiment-council-handover/main.go",
+          "sha256": "3532986967bfa063cbcc6d717e15ccc10cdfd621ff9f920748348afb35a3f345"
+        }
+      ]
+    },
+    "article": {
+      "bindings": 36,
+      "claims_sha256": "b6d5820637e50d4106201fd72433418a5192569e5ed634aa36d265ee0a70de84",
+      "primary": [
+        {
+          "claim": "retire",
+          "expected": "2 of 5 maintenance cases",
+          "field": "retire_both_joint_ready"
+        },
+        {
+          "claim": "retain",
+          "expected": "5 of 5 maintenance cases",
+          "field": "retain_e_joint_ready"
+        }
+      ],
+      "sha256": "d4f5cc4ee2680e12943e96b045f236a0cb3afedacd823e1626406dd5cdfb022e",
+      "slug": "experiment-council-handover",
+      "source_path": "_drafts/experiment-council-handover.md",
+      "status": "bound",
+      "unmarked_body_numerals": 52
+    },
+    "case_ledger": {
+      "censored": 0,
+      "completed": 10,
+      "excluded": [],
+      "failed": 0,
+      "kind": "enumerated",
+      "missing": 0,
+      "path": null,
+      "planned": 10,
+      "result_denominator": 5,
+      "result_denominator_field": "retirement_schedule_pairs",
+      "sha256": null
+    },
+    "class": "retrospective",
+    "dates": {
+      "run_completed_at": "2026-12-07T11:15:26Z",
+      "run_started_at": "2026-12-07T11:12:29Z",
+      "subject": null
+    },
+    "deviations": [],
+    "figures": [],
+    "protocol": {
+      "path": "methodology/experiment-council-handover/protocol/v1.json",
+      "registration": {
+        "commit": "f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+        "committed_at": "2026-12-07T11:12:25Z",
+        "package": "methodology/evidence/f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+        "run_id": "47807755273"
+      },
+      "sha256": "8c639ba0ed0ba9859e8a45ba1106f9cdc22c968cb28ea18ab7ced9501be8b2ab",
+      "version": 1
+    },
+    "raw_data": [],
+    "rehearsal": true,
+    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d --study experiment-council-handover",
+    "runs": [
+      {
+        "actor": "guillaumelauzier",
+        "artifacts": [
+          {
+            "bytes": 5547,
+            "expires_at": "2026-12-21T11:13:24Z",
+            "id": 16055010805,
+            "name": "developer-scenarios-47807755273-1",
+            "zip_sha256": "e662bf43a9bb87b3c345be80817e4a8b33a56d3789beb61d8b07b6635107a0c3"
+          },
+          {
+            "bytes": 9136,
+            "expires_at": "2026-12-21T11:14:41Z",
+            "id": 16054746973,
+            "name": "rendered-claims-47807755273-1",
+            "zip_sha256": "31b458b463242f0de90717feed81f97421f1956031ef77e6018d09df47730b98"
+          },
+          {
+            "bytes": 97736,
+            "expires_at": "2026-12-21T11:13:46Z",
+            "id": 16053737432,
+            "name": "experiment-results-47807755273-1",
+            "zip_sha256": "c575f3ad3843e55a1ccd92e72319263647d00d53b407d6e489c0014ded6e5dc3"
+          },
+          {
+            "bytes": 19252,
+            "expires_at": "2026-12-21T11:13:12Z",
+            "id": 16052819568,
+            "name": "pilot-regression-47807755273-1",
+            "zip_sha256": "6e7d391d3d8a6838b013516b3bb2e9338576f143df2bf0f779b6c95d5e06ad1d"
+          }
+        ],
+        "attempt": 1,
+        "completed_at": "2026-12-07T11:15:26Z",
+        "conclusion": "success",
+        "event": "push",
+        "host": {
+          "kind": "github_hosted",
+          "runner": "ubuntu-24.04"
+        },
+        "note": "",
+        "receipt_sha256": "31b00747529fc93b3418336eb5a7eafa1ee961c12abbb90030ccde87312ea89f",
+        "role": "primary",
+        "run_id": "47807755273",
+        "source_commit": "f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+        "started_at": "2026-12-07T11:12:29Z",
+        "workflow_sha": "f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d"
+      }
+    ],
+    "source": {
+      "archive_commit": "9b1f2ebdf2211bc664a446b00f95ede7551dfff5",
+      "commit": "f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+      "package": "methodology/evidence/f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+      "package_manifest_sha256": "7faefdc255a9157e3f72c2c5e3ef6ad14b4f8564818d46ac06808ea4cabf4c23"
+    },
+    "study": "experiment-council-handover",
+    "supersedes": null,
+    "version": "1.0"
+  },
+  "edition_digest": "80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f",
+  "release": null,
+  "schema_version": 1
+}
