@@ -396,6 +396,8 @@ def _asset_science(path, root, base):
     entry = base_entry(root, base, path)
     if entry is not None and (entry[0] not in ('100644', '100755') or entry[1] is None):
         return 'C04: not a regular file at BASE'
+    if entry is None and not os.path.lexists(head):
+        return 'C04: missing at both HEAD and BASE'
     for side, raw in (('HEAD', head.read_bytes() if head.is_file() else None), ('BASE', entry and entry[1])):
         if raw is None or not YAML_HEADER.match(raw):
             continue

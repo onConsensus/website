@@ -467,6 +467,7 @@ class AssetTests(RepoCase):
         repo.write('js/bad.js', b'---\n\xff\n')
         self.assertIn('C04', repo.reason('js/bad.js'))
         self.assertIn('C04', lanes.science_reason('js/x.js', None, ci.relevant))
+        self.assertIn('C04', repo.reason('js/never-existed.js'))
 
     def test_the_rendering_check_ignores_every_narrowed_asset_suffix(self):
         # C05 is safe only while check_experiment_rendering reads no built file it leaves narrowed. Put an Atom
@@ -475,6 +476,8 @@ class AssetTests(RepoCase):
         suffixes = {PurePosixPath(p).suffix.lower() for p in tracked() if lanes.ASSET.fullmatch(p)}
         self.assertTrue(suffixes)
         self.assertFalse(suffixes & set(lanes.ASSET_FEED_SUFFIXES))
+        # Plus feed-like suffixes nothing tracks yet, so a checker that starts reading them fails here first.
+        suffixes |= {'.rss', '.atom', '.rdf', '.html', '.htm', '.txt', '.md', '.yml'}
         atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>t</title></entry></feed>'
         with tempfile.TemporaryDirectory() as temp:
             site = Path(temp)
@@ -490,9 +493,21 @@ class AssetTests(RepoCase):
             self.assertEqual({'assets/probe.xml', 'assets/feed.json'}, read)
 
 
+    def test_the_rendering_check_walks_the_site_only_for_feeds(self):
+        # Pages and search.json are read at fixed paths (site / 'feed' / slug, site / 'search.json'); the only
+        # walks over the built site are the two feed globs. A new walk would widen what assets/ and js/ can
+        # change, so it must come with a C05 update.
+        source = (SCRIPTS / 'check_experiment_rendering.py').read_text(encoding='utf-8')
+        walks = re.findall(r'\bsite\.(r?glob|walk|iterdir)\(\s*([^)]*)\)', source)
+        self.assertEqual([('rglob', '"*.xml"'), ('rglob', '"*.json"')], walks)
+        self.assertNotIn('os.walk', source)
+        self.assertEqual(set(lanes.ASSET_FEED_SUFFIXES), {'.xml', '.json'})
+
+
 class RouteTests(RepoCase):
     def test_unions_and_edges(self):
         repo = self.repo()
+        repo.write('assets/x.css', 'a { b: c; }\n')
         self.assertTrue(repo.science('_drafts/plain.md', '_data/x.yml')[0])
         self.assertFalse(repo.science('_drafts/plain.md', 'assets/x.css')[0])
         empty = repo.route()

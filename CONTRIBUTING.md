@@ -277,7 +277,9 @@ symlink, or a file with front matter at the head or the base (except an
 empty block on a `.scss`, `.sass`, `.css` or `.js` file, as on
 `assets/css/main.scss`). Such a file could become a feed or be placed at
 an article URL. The tests also check that the rendered-claims check reads
-no file with any suffix now under `assets/` or `js/`.
+no feed with any suffix now under `assets/` or `js/` (or `.rss`, `.atom`,
+`.html` and other feed-like suffixes), and that its only walks over the
+built site are the `*.xml` and `*.json` feed globs.
 
 | Paths | Lanes |
 |---|---|
