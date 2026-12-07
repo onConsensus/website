@@ -1,0 +1,4 @@
+# Fixed clock one second before the fixture embargo (B11, #125). Used with
+# --config _config.yml,tests/_research_editions/clock-before.yml by
+# scripts/publication_clock_check.py; `time:` sets site.time (K18).
+time: 2027-01-01T11:59:59Z

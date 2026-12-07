@@ -1,0 +1,2 @@
+# Fixed clock one second after the fixture embargo (B11, #125). See clock-before.yml.
+time: 2027-01-01T12:00:01Z

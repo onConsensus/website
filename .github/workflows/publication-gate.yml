@@ -4,8 +4,11 @@ name: publication-gate
 # the embargo assertion's clock and data overrides, the nested-posts fixture
 # built with the site's Jekyll, and the shape of deploy.yml (SHA pins, the
 # workflow_run condition on every job, and that only `publish` can write to
-# Pages), and the report-only edition gate (B10) against its fixtures.
-# Read-only; it builds and publishes nothing.
+# Pages), and the edition gate (B10, B11) against its fixtures.
+# `fixed_clock` (B11) builds the real site three times with fixture posts at
+# fixed clocks; `release_guard` refuses a pull request that adds a filled
+# release section while Pages is not published by deploy.yml.
+# Read-only; it publishes nothing.
 
 on:
   pull_request:
@@ -18,9 +21,12 @@ on:
       - scripts/assert_embargo.rb
       - scripts/edition_gate.py
       - scripts/test_publication_gate.py
-      - tests/_research_editions/nested-posts/**
-      - tests/_research_editions/fixtures/**
-      - tests/_research_editions/release/**
+      - .github/workflows/preview.yml
+      - _layouts/post.html
+      - _includes/visible-posts.html
+      - methodology/editions/**
+      - scripts/publication_clock_check.py
+      - tests/_research_editions/**
       - scripts/edition_release.py
   push:
     branches: [main]
@@ -33,9 +39,12 @@ on:
       - scripts/assert_embargo.rb
       - scripts/edition_gate.py
       - scripts/test_publication_gate.py
-      - tests/_research_editions/nested-posts/**
-      - tests/_research_editions/fixtures/**
-      - tests/_research_editions/release/**
+      - .github/workflows/preview.yml
+      - _layouts/post.html
+      - _includes/visible-posts.html
+      - methodology/editions/**
+      - scripts/publication_clock_check.py
+      - tests/_research_editions/**
       - scripts/edition_release.py
   workflow_dispatch:
 
@@ -70,3 +79,54 @@ jobs:
           PUBLICATION_GATE_REQUIRE_JEKYLL: "1"
           LC_ALL: C.UTF-8
         run: python3 -m unittest -v scripts/test_publication_gate.py
+
+  fixed_clock:
+    name: Fixed-clock embargo builds
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12.12"
+
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+
+      - name: Build before, after and unapproved at fixed clocks
+        env:
+          LC_ALL: C.UTF-8
+        run: python3 scripts/publication_clock_check.py
+
+  release_guard:
+    name: No release before Pages is published by deploy.yml
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse a new release section while the Pages source is not GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          build_type=$(gh api "repos/$REPOSITORY/pages" --jq .build_type 2>/dev/null || true)
+          if [ -z "$build_type" ] && [ -f .github/research-desk/pages-build-type ]; then
+            # Fallback when the token cannot read the setting: the administrator
+            # step commits the one-line value it saw.
+            build_type=$(head -n 1 .github/research-desk/pages-build-type)
+          fi
+          python3 scripts/edition_gate.py release-guard --base "$BASE" --head HEAD --build-type "${build_type:-unknown}"

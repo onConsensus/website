@@ -62,6 +62,17 @@ jobs:
           ruby-version: "3.2"
           bundler-cache: true
 
+      - name: Edition gate (enforced)
+        # The preview is a second path that can make an edition public, so it
+        # applies the same gate as deploy.yml before any generator or Jekyll
+        # step: approved bytes only, unreleased research posts removed, and
+        # an unverifiable released edition fails the preview (B11, #125).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/edition_gate.py gate --mode enforce --repository "$GITHUB_REPOSITORY" \
+            --served-url auto --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Generate content data
         run: |
           ruby scripts/build_changelog.rb

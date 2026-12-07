@@ -54,6 +54,15 @@ on:
     - cron: "7 * * * *"
     - cron: "37 * * * *"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Deploy the site (false builds and verifies only; must be false with a fixture)'
+        type: boolean
+        default: true
+      fixture:
+        description: 'Rehearsal fixture under tests/_research_editions/ (e.g. gate-edition); never deployed'
+        type: string
+        default: ''
   workflow_run:
     workflows: [Scientific experiments, timestamps, list-bundles, audio, broadsheet]
     types: [completed]
@@ -149,15 +158,35 @@ jobs:
           # the introducing commit for each sealed post.
           fetch-depth: 0
 
-      - name: Edition gate (report only; changes nothing)
-        # Classifies every post and checks every released research edition
-        # (design points 3 and 4 of #125), then writes what an enforcing gate
-        # would do to the step summary. It always exits 0; B11 enforces.
+      - name: Check the dispatch inputs and apply a rehearsal fixture
+        # A fixture build never publishes: it fails here at once if
+        # `publish` is true, and its site is uploaded as `rehearsal-site`,
+        # never as the Pages artifact, so no later job or re-run can deploy it.
+        env:
+          FIXTURE: ${{ inputs.fixture }}
+          PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+        run: |
+          python3 scripts/edition_gate.py check-dispatch --fixture "$FIXTURE" --publish "$PUBLISH"
+          source=github
+          if [ -n "$FIXTURE" ]; then
+            python3 "tests/_research_editions/$FIXTURE/apply.py" . "$RUNNER_TEMP/fixture-source"
+            source="$RUNNER_TEMP/fixture-source"
+          fi
+          echo "EDITION_SOURCE=$source" >> "$GITHUB_ENV"
+
+      - name: Edition gate (enforced)
+        # Before any generator or Jekyll step (design points 3 and 4 of
+        # #125): restores the approved bytes of each released edition,
+        # removes research-edition posts that have no released edition with
+        # every file derived from them, and fails the run when a released
+        # edition cannot be verified, so the previous site keeps serving.
+        # It never commits.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/edition_gate.py gate --mode report --repository "$GITHUB_REPOSITORY" \
-            --served-url auto --summary "$GITHUB_STEP_SUMMARY"
+          python3 scripts/edition_gate.py gate --mode enforce --source "$EDITION_SOURCE" \
+            --repository "$GITHUB_REPOSITORY" --served-url auto --state "$RUNNER_TEMP/edition-gate.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Take the run's clock
         id: clock
@@ -265,7 +294,7 @@ jobs:
           COMMIT: ${{ steps.clock.outputs.commit }}
         run: |
           digest=$(python3 scripts/edition_gate.py editions --commit "$COMMIT" --clock "$CLOCK" \
-            --out _site/research-editions.json)
+            --state "$RUNNER_TEMP/edition-gate.json" --out _site/research-editions.json)
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
           cat _site/research-editions.json
 
@@ -275,14 +304,30 @@ jobs:
           COMMIT: ${{ steps.clock.outputs.commit }}
         run: |
           python3 scripts/edition_gate.py build-record --site _site --commit "$COMMIT" \
-            --attempt "$GITHUB_RUN_ATTEMPT" --clock "$CLOCK" --data _data --out "$RUNNER_TEMP/deploy-record"
+            --attempt "$GITHUB_RUN_ATTEMPT" --clock "$CLOCK" --data _data --out "$RUNNER_TEMP/deploy-record" \
+            --gate-state "$RUNNER_TEMP/edition-gate.json"
+
+      - name: Check a rehearsal site against the gate
+        if: ${{ inputs.fixture }}
+        run: python3 scripts/edition_gate.py assert-site --site _site --state "$RUNNER_TEMP/edition-gate.json"
+
+      - name: Upload a rehearsal site (never deployed)
+        if: ${{ inputs.fixture }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rehearsal-site
+          path: _site
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Pages artifact
+        if: ${{ !inputs.fixture }}
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: _site
 
       - name: Upload the deploy record
+        if: ${{ !inputs.fixture }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: deploy-record-${{ github.run_attempt }}
@@ -294,11 +339,12 @@ jobs:
     name: Verify the exact Pages artifact
     needs: build
     if: >-
-      github.event_name != 'workflow_run' || (
+      (github.event_name != 'workflow_run' || (
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.event != 'pull_request_target' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion == 'success')
+      github.event.workflow_run.conclusion == 'success')) &&
+      !inputs.fixture
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -347,15 +393,28 @@ jobs:
           EMBARGO_NOW: ${{ needs.build.outputs.clock }}
         run: EMBARGO_DATA_DIR="$RUNNER_TEMP/deploy-record" ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
 
+      - name: Assert the edition gate on the artifact
+        # Withheld slugs are absent from every path outside methodology/ and
+        # timestamps/ and from every HTML, XML and JSON file; each approved
+        # edition's page exists, its result.json hashes to the manifest, and
+        # research-editions.json lists it (B11).
+        run: |
+          python3 scripts/edition_gate.py assert-site --site "$RUNNER_TEMP/site" \
+            --state "$RUNNER_TEMP/deploy-record/edition-gate.json"
+
+      - name: Compare rendered values with the pinned packages (chain link 4)
+        run: python3 scripts/check_experiment_rendering.py check "$RUNNER_TEMP/site" --published
+
   publish:
     name: Publish to GitHub Pages
     needs: [build, verify]
     if: >-
-      github.event_name != 'workflow_run' || (
+      (github.event_name != 'workflow_run' || (
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.event != 'pull_request_target' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion == 'success')
+      github.event.workflow_run.conclusion == 'success')) &&
+      !inputs.fixture && (github.event_name != 'workflow_dispatch' || inputs.publish)
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -383,11 +442,12 @@ jobs:
     name: Check the served site
     needs: [build, publish]
     if: >-
-      github.event_name != 'workflow_run' || (
+      (github.event_name != 'workflow_run' || (
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.event != 'pull_request_target' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion == 'success')
+      github.event.workflow_run.conclusion == 'success')) &&
+      !inputs.fixture && (github.event_name != 'workflow_dispatch' || inputs.publish)
     runs-on: ubuntu-latest
     permissions:
       contents: read

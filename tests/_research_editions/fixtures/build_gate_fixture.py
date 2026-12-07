@@ -6,7 +6,8 @@ Builds B8's rehearsal fixture (tests/_research_editions/release/), runs the dry 
 release assembly, the approval and the release-section step with the real tools, then:
 
 - fills the manifest's `release` section and commits SHA256SUMS and approval.json under `release/`;
-- publishes the article as `_posts/2026-12-01-experiment-rehearsal-fixture.md`;
+- publishes the article as `_posts/2026-12-01-experiment-rehearsal-fixture.md` and commits the result as
+  `methodology/experiment-rehearsal-fixture/result.json`;
 - writes DIRECTORY/source, a LocalSource holding the published, immutable release, the attestation of
   approval.json from research-release.yml on main, and the approved research-release run.
 
@@ -40,10 +41,26 @@ def approval(login, state='approved'):
             'user': {'login': login}}
 
 
-def build(directory):
+class Fixture(build_fixture.FixtureRepository):
+    """B8's fixture, optionally with `embargo_until` in the article's front matter before it is committed."""
+
+    def __init__(self, directory, embargo_until=None):
+        self.embargo_until = embargo_until
+        super().__init__(directory)
+
+    def commit(self, message):
+        if self.embargo_until and message == 'rehearsal fixture study':
+            article = self.root / build_fixture.ARTICLE
+            text = article.read_text()
+            article.write_text(text.replace('\nsitemap: false\n',
+                                            f"\nembargo_until: '{self.embargo_until}'\nsitemap: false\n", 1))
+        return super().commit(message)
+
+
+def build(directory, embargo_until=None):
     """Return {'root', 'source', 'fixture', 'directory'} for a released fixture edition under DIRECTORY."""
     directory = Path(directory)
-    fixture = build_fixture.FixtureRepository(directory / 'repo')
+    fixture = Fixture(directory / 'repo', embargo_until)
     dry = fixture.assemble(directory / 'dry')
     fixture.review(dry['edition_digest'], dry['bundle_manifest_sha256'])
     out = directory / 'release'
@@ -74,6 +91,7 @@ def build(directory):
     shutil.copyfile(out / release.SUMS, committed / release.SUMS)
     shutil.copyfile(extras / 'approval.json', committed / 'approval.json')
     fixture.write(POST, (fixture.root / build_fixture.ARTICLE).read_bytes())
+    fixture.write(f'methodology/{STUDY}/result.json', fixture.result)
     fixture.commit('publish: rehearsal fixture v1.0')
 
     source = directory / 'source'

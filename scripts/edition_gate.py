@@ -6,8 +6,11 @@
     edition_gate.py unpack --tar ARTIFACT.tar --out DIR
     edition_gate.py site-digest --site SITE [--record DIR]
     edition_gate.py postverify --url URL --sha256 HEX [--timeout SECONDS] [--interval SECONDS]
-    edition_gate.py gate --mode report [--root DIR] [--source github|DIR] [--repository OWNER/NAME]
-                         [--served-url URL|auto|none] [--allow-mutable] [--summary FILE]
+    edition_gate.py gate --mode report|enforce [--root DIR] [--source github|DIR] [--repository OWNER/NAME]
+                         [--served-url URL|auto|none] [--allow-mutable] [--summary FILE] [--state FILE]
+    edition_gate.py assert-site --site SITE --state FILE
+    edition_gate.py check-dispatch [--fixture NAME] [--publish true|false]
+    edition_gate.py release-guard --base SHA --head SHA --build-type TYPE
 
 `build` in .github/workflows/deploy.yml writes research-editions.json into the site and a deploy record
 beside it: the run's single clock, the commit it built, the run attempt, the embargo and Bitcoin data the
@@ -17,7 +20,11 @@ those bytes with the recorded clock and data. `postverify` fetches the served re
 compares it with the bytes the build wrote.
 
 `gate --mode report` (B10) classifies every post and checks every released research edition, then prints
-what an enforcing gate would do; it changes nothing and always exits 0. The rules are design points 3 and 4
+what an enforcing gate would do; it changes nothing and always exits 0. `gate --mode enforce` (B11) does it
+in the CI workspace, never committing: it restores the approved bytes of each current released edition (the
+post, the study folder's files held by the package, and the matching archived proof), removes research posts
+without a released edition and every file derived from them, writes the gate state for `editions` and
+`assert-site`, and exits 1 without changing anything when a released edition cannot be verified. The rules are design points 3 and 4
 of the #125 plan: a research edition is a post whose slug is in STUDIES in scripts/run_experiments.py or
 has methodology/<slug>/experiment.py; it is released when methodology/editions/<study>/v<M>.<m>/edition.json
 has `rehearsal: false` and a filled `release` section; each released edition must pass the chain.
@@ -42,6 +49,8 @@ import urllib.request
 RECORD = 'record.json'
 FILES = 'files.sha256'
 DATA_FILES = ('embargoes.yml', 'bitcoin.yml')
+GATE_STATE = 'edition-gate.json'
+RECORDED_FILES = DATA_FILES + (GATE_STATE,)
 SKIPPED_NAMES = {'.git', '.github'}
 SHA = re.compile(r'[0-9a-f]{40}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
@@ -139,20 +148,28 @@ def released_editions(index_path):
     return editions
 
 
-def editions_document(commit, clock, index_path):
+def gate_editions(state_path):
+    """The current editions the enforced gate verified, with `main_ahead` (B11)."""
+    state = read_state(state_path)
+    return [{key: edition[key] for key in ('study', 'version', 'edition_digest', 'main_ahead')}
+            for edition in sorted(state['editions'], key=lambda e: e['study']) if edition['current']]
+
+
+def editions_document(commit, clock, index_path, state_path=None):
+    editions = gate_editions(state_path) if state_path else released_editions(index_path)
     return {'schema_version': 1, 'site_commit': check_commit(commit), 'built_at': check_clock(clock),
-            'editions': released_editions(index_path)}
+            'editions': editions}
 
 
-def write_editions(commit, clock, index_path, out):
-    raw = pretty(editions_document(commit, clock, index_path)).encode()
+def write_editions(commit, clock, index_path, out, state_path=None):
+    raw = pretty(editions_document(commit, clock, index_path, state_path)).encode()
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(raw)
     return sha256(raw)
 
 
-def build_record(site, commit, attempt, clock, data, out):
+def build_record(site, commit, attempt, clock, data, out, gate_state=None):
     """Write the deploy record for SITE into OUT and return the record."""
     if not str(attempt).isdigit() or int(attempt) < 1:
         raise GateError(f'run attempt {attempt!r} is not a positive integer')
@@ -172,6 +189,10 @@ def build_record(site, commit, attempt, clock, data, out):
         if source.is_file():
             shutil.copyfile(source, out / name)
             data_files[name] = sha256(source.read_bytes())
+    if gate_state:
+        read_state(gate_state)
+        shutil.copyfile(gate_state, out / GATE_STATE)
+        data_files[GATE_STATE] = sha256(Path(gate_state).read_bytes())
     record = {'schema_version': 1, 'site_commit': check_commit(commit), 'run_attempt': int(attempt),
               'clock': check_clock(clock), 'file_count': len(files), 'files_sha256': sha256(listing.encode()),
               'research_editions_sha256': editions, 'data': data_files}
@@ -193,7 +214,7 @@ def read_record(folder):
     if sha256(listing.encode()) != record.get('files_sha256'):
         raise GateError(f'{FILES} does not match files_sha256 in {RECORD}')
     for name, digest in record.get('data', {}).items():
-        if name not in DATA_FILES or not (folder / name).is_file() or sha256((folder / name).read_bytes()) != digest:
+        if name not in RECORDED_FILES or not (folder / name).is_file() or sha256((folder / name).read_bytes()) != digest:
             raise GateError(f'recorded data file {name} is missing or altered')
     return record, parse_file_list(listing)
 
@@ -651,24 +672,39 @@ def gate(root, source, served=None, allow_mutable=False):
             if sha256((root / post[0]).read_bytes()) != article['sha256']:
                 notes.append(f'main is ahead: {post[0]} differs from the approved bytes (would restore)')
         editions.setdefault(study, []).append(version)
+        edition = manifest.get('edition') or {}
         rows.append({'subject': f'{study} v{version}', 'verdict': 'would fail' if problems else 'pass',
-                     'detail': problems + notes, 'edition_digest': manifest.get('edition_digest')})
+                     'detail': problems + notes, 'edition_digest': manifest.get('edition_digest'),
+                     'study': study, 'version': version, 'manifest': relative,
+                     'post': post[0] if len(post) == 1 else None,
+                     'current': ((manifest.get('release') or {}).get('superseded_by') is None),
+                     'result_sha256': ((edition.get('analysis') or {}).get('result') or {}).get('sha256')})
+    for study in sorted(editions):
+        current = [row for row in rows if row.get('study') == study and row.get('current')]
+        if len(current) != 1:
+            for row in rows:
+                if row.get('study') == study:
+                    row['verdict'] = 'would fail'
+                    row['detail'].append(f'{len(current)} current (not superseded) released editions of {study}; '
+                                         'exactly one is required')
     for slug, paths in sorted(found_posts.items()):
         if not is_research(root, slug, registered):
             rows.append({'subject': paths[0], 'verdict': 'not a research edition', 'detail': []})
         elif slug not in editions:
-            rows.append({'subject': paths[0], 'verdict': 'would withhold',
-                         'detail': ['no released edition'] + [f'would remove {p}' for p in
-                                                              paths[1:] + derived_files(root, slug)]})
+            removed = [*paths[1:], *(f'{p}.ots' for p in paths if (root / f'{p}.ots').is_file()),
+                       *derived_files(root, slug)]
+            rows.append({'subject': paths[0], 'verdict': 'would withhold', 'slug': slug, 'posts': paths,
+                         'detail': ['no released edition'] + [f'would remove {p}' for p in removed]})
     counts = {verdict: sum(row['verdict'] == verdict for row in rows)
               for verdict in ('pass', 'would fail', 'would withhold', 'not a research edition')}
     return {'posts': sum(len(p) for p in found_posts.values()),
             'editions': counts['pass'] + counts['would fail'], 'counts': counts, 'rows': rows}
 
 
-def report_markdown(report):
+def report_markdown(report, mode='report'):
     counts = report['counts']
-    lines = ['### Edition gate (report only; changes nothing)', '',
+    title = 'report only; changes nothing' if mode == 'report' else 'enforced'
+    lines = [f'### Edition gate ({title})', '',
              f"{report['posts']} posts, {report['editions']} released editions: {counts['pass']} pass, "
              f"{counts['would fail']} would fail, {counts['would withhold']} would be withheld.", '',
              '| Subject | Verdict | Detail |', '|---|---|---|']
@@ -679,8 +715,197 @@ def report_markdown(report):
 
 
 
+def restore(root, row, tools, log=print):
+    """Overwrite main's working copy with the approved bytes of one passing edition. Returns main_ahead."""
+    root = Path(root)
+    manifest = json.loads((root / row['manifest']).read_text(encoding='utf-8'))
+    edition = manifest['edition']
+    package = root / edition['source']['package'] / 'inputs'
+    study = row['study']
+    restored = []
+    article = edition['article']
+    if article['status'] != 'no_article':
+        approved = (package / article['source_path']).read_bytes()
+        post = root / row['post']
+        if post.read_bytes() != approved:
+            post.write_bytes(approved)
+            restored.append(row['post'])
+            history = sorted((root / 'timestamps/history' / study).glob(f"{article['sha256']}*.ots"),
+                             key=lambda path: (path.stem != article['sha256'], path.name))
+            proof = Path(f'{post}.ots')
+            if history:
+                shutil.copyfile(history[0], proof)
+                restored.append(f"{row['post']}.ots (from {history[0].relative_to(root).as_posix()})")
+            elif proof.exists():
+                proof.unlink()
+                log(f'::warning title=Edition gate::no archived proof for the approved bytes of {study}; '
+                    f'removed the proof of the newer text so the build does not present it')
+    study_inputs = package / 'methodology' / study
+    for source in sorted(study_inputs.rglob('*')) if study_inputs.is_dir() else ():
+        if not source.is_file():
+            continue
+        relative = source.relative_to(package)
+        target = root / relative
+        if not target.is_file() or target.read_bytes() != source.read_bytes():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+            restored.append(relative.as_posix())
+    if restored:
+        log(f"::warning title=Edition gate::main is ahead of approved {study} v{row['version']}; served the "
+            f"approved bytes of: {', '.join(restored)}")
+    return bool(restored)
+
+
+def remove_audio_entry(root, slug):
+    path = Path(root) / '_data/audio.yml'
+    if not path.is_file():
+        return False
+    lines = path.read_text(encoding='utf-8').splitlines(keepends=True)
+    kept, skipping, removed = [], False, False
+    for line in lines:
+        if re.match(rf'{re.escape(slug)}:\s*$', line):
+            skipping = removed = True
+            continue
+        if skipping and (line.startswith((' ', '\t')) or not line.strip()):
+            continue
+        skipping = False
+        kept.append(line)
+    if removed:
+        path.write_text(''.join(kept), encoding='utf-8')
+    return removed
+
+
+def withhold(root, row, log=print):
+    """Remove a research-edition post without a released edition, and every file derived from it."""
+    root = Path(root)
+    slug = row['slug']
+    removed = []
+    for relative in [*row['posts'], *(f'{p}.ots' for p in row['posts'])]:
+        if (root / relative).is_file():
+            (root / relative).unlink()
+            removed.append(relative)
+    for relative in derived_files(root, slug):
+        if relative.startswith('_data/audio.yml'):
+            if remove_audio_entry(root, slug):
+                removed.append(relative)
+        elif (root / relative).is_file():
+            (root / relative).unlink()
+            removed.append(relative)
+    log(f"::notice title=Edition gate::withheld {slug} (no released edition): removed {', '.join(removed)}")
+    return removed
+
+
+def enforce(root, report, log=print):
+    """Apply the report: restore approved bytes and withhold unreleased research posts. Returns the gate state.
+
+    Changes nothing, and raises, when any released edition would fail: the previous site keeps serving."""
+    failing = [row['subject'] for row in report['rows'] if row['verdict'] == 'would fail']
+    if failing:
+        raise GateError(f"released edition(s) cannot be verified: {', '.join(failing)}")
+    tools = None
+    editions, withheld = [], []
+    for row in report['rows']:
+        if row['verdict'] == 'pass':
+            tools = tools or release_tools()
+            main_ahead = restore(root, row, tools, log) if row['current'] else False
+            editions.append({'study': row['study'], 'version': row['version'], 'current': row['current'],
+                             'edition_digest': row['edition_digest'], 'result_sha256': row['result_sha256'],
+                             'main_ahead': main_ahead})
+        elif row['verdict'] == 'would withhold':
+            withhold(root, row, log)
+            withheld.append(row['slug'])
+    return {'schema_version': 1, 'mode': 'enforce', 'editions': editions, 'withheld': sorted(withheld)}
+
+
+def read_state(path):
+    state = json.loads(Path(path).read_text(encoding='utf-8'))
+    if state.get('schema_version') != 1 or state.get('mode') != 'enforce':
+        raise GateError(f'{path} is not an enforced gate state')
+    return state
+
+
+SLUG_BOUNDARY = r'(?<![a-z0-9-]){}(?![a-z0-9-])'
+
+
+def assert_site(site, state):
+    """The artifact assertions of `verify` (B11): withheld slugs are absent, approved editions are present."""
+    site = Path(site)
+    problems = []
+    files = site_files(site)
+    withheld = state['withheld']
+    for slug in withheld:
+        name = re.compile(SLUG_BOUNDARY.format(re.escape(slug)))
+        reference = re.compile(r'feed/' + re.escape(slug) + r'(?![a-z0-9-])')
+        for path in files:
+            if not path.startswith(('methodology/', 'timestamps/')) and name.search(path):
+                problems.append(f'withheld {slug}: {path} is in the artifact')
+            if path.endswith(('.html', '.xml', '.json')) and reference.search(
+                    (site / path).read_text(encoding='utf-8', errors='replace')):
+                problems.append(f'withheld {slug}: {path} refers to feed/{slug}')
+    listed = set()
+    if 'research-editions.json' in files:
+        document = json.loads((site / 'research-editions.json').read_text(encoding='utf-8'))
+        listed = {(entry.get('study'), entry.get('edition_digest')) for entry in document.get('editions', [])}
+    for edition in state['editions']:
+        if not edition['current']:
+            continue
+        study = edition['study']
+        if not ({f'feed/{study}.html', f'feed/{study}/index.html'} & set(files)):
+            problems.append(f'{study}: the edition page feed/{study}.html is missing')
+        result = files.get(f'methodology/{study}/result.json')
+        if result != edition['result_sha256']:
+            problems.append(f'{study}: methodology/{study}/result.json does not hash to analysis.result.sha256')
+        if (study, edition['edition_digest']) not in listed:
+            problems.append(f'{study}: research-editions.json does not list edition {edition["edition_digest"]}')
+    if problems:
+        raise GateError('the site does not match the gate:\n  ' + '\n  '.join(problems[:40]))
+    return len(withheld), len(state['editions'])
+
+
+FIXTURE = re.compile(r'[a-z0-9-]+')
+
+
+def check_dispatch(fixture, publish, root='.'):
+    """deploy.yml dispatch inputs: a fixture build never publishes, and names only a folder of fixtures."""
+    publish = str(publish).strip().lower() not in ('false', '0', 'no')
+    if not fixture:
+        return None
+    if publish:
+        raise GateError('a fixture build must run with publish: false; it is never deployed')
+    if not FIXTURE.fullmatch(fixture):
+        raise GateError(f'fixture {fixture!r} must match ^[a-z0-9-]+$')
+    apply = Path(root) / 'tests/_research_editions' / fixture / 'apply.py'
+    if not apply.is_file():
+        raise GateError(f'tests/_research_editions/{fixture}/apply.py does not exist')
+    return apply
+
+
+def release_guard(root, base, head, build_type):
+    """Refuse a pull request that adds a filled release section while Pages is not published by deploy.yml."""
+    changed = subprocess.run(['git', 'diff', '--name-only', f'{base}...{head}', '--', 'methodology/editions'],
+                             cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    added = []
+    for relative in changed:
+        if not MANIFEST_PATH.fullmatch(relative):
+            continue
+        def section(ref):
+            shown = subprocess.run(['git', 'show', f'{ref}:{relative}'], cwd=root, capture_output=True, text=True)
+            return json.loads(shown.stdout).get('release') if not shown.returncode else None
+        if section(head) is not None and section(base) is None:
+            added.append(relative)
+    if added and build_type != 'workflow':
+        raise GateError(f"{', '.join(added)} add a release section while the Pages build_type is "
+                        f"{build_type!r}; an administrator must first set the Pages source to GitHub Actions")
+    return added
+
+
 def run_gate(arguments, get=fetch):
-    """Report mode never fails the deploy: an error in the gate itself is printed as a warning."""
+    """Report mode never fails the deploy: an error in the gate itself is printed as a warning.
+
+    Enforce mode fails closed: an unverifiable released edition, or an error in the gate, exits 1 before any
+    file changes, so the previous deployment keeps serving."""
+    if arguments.mode == 'enforce':
+        return run_enforce(arguments, get)
     try:
         if arguments.source == 'github':
             source = GitHubSource(arguments.repository, arguments.root)
@@ -708,6 +933,34 @@ def run_gate(arguments, get=fetch):
             summary.write(text)
     return 0
 
+def run_enforce(arguments, get=fetch):
+    try:
+        source = GitHubSource(arguments.repository, arguments.root) if arguments.source == 'github' \
+            else LocalSource(arguments.source)
+        url = arguments.served_url
+        if url == 'auto':
+            try:
+                url = source._api(f'repos/{arguments.repository}/pages').get('html_url') \
+                    if isinstance(source, GitHubSource) else None
+            except (GateError, ValueError):
+                url = None
+        served = served_digests(None if url in (None, 'none') else url, get)
+        report = gate(arguments.root, source, served, arguments.allow_mutable)
+        text = report_markdown(report, 'enforce')
+        print(text, end='')
+        if arguments.summary:
+            with open(arguments.summary, 'a', encoding='utf-8') as summary:
+                summary.write(text)
+        state = enforce(arguments.root, report)
+    except Exception as error:  # noqa: BLE001 - every failure stops the deploy before Jekyll runs
+        print(f'::error title=Edition gate::{type(error).__name__}: {error}')
+        return 1
+    if arguments.state:
+        Path(arguments.state).parent.mkdir(parents=True, exist_ok=True)
+        Path(arguments.state).write_text(pretty(state), encoding='utf-8')
+    print(f"[edition-gate] enforced: {len(state['editions'])} editions, {len(state['withheld'])} withheld")
+    return 0
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -716,6 +969,7 @@ def main(argv=None):
     editions.add_argument('--commit', required=True)
     editions.add_argument('--clock', required=True)
     editions.add_argument('--data', default='_data/research_editions.json')
+    editions.add_argument('--state', help='the enforced gate state; overrides --data')
     editions.add_argument('--out', required=True)
     record = commands.add_parser('build-record')
     record.add_argument('--site', required=True)
@@ -723,6 +977,7 @@ def main(argv=None):
     record.add_argument('--attempt', required=True)
     record.add_argument('--clock', required=True)
     record.add_argument('--data', default='_data')
+    record.add_argument('--gate-state', help='copy the enforced gate state into the record')
     record.add_argument('--out', required=True)
     unpacking = commands.add_parser('unpack')
     unpacking.add_argument('--tar', required=True)
@@ -736,23 +991,45 @@ def main(argv=None):
     post.add_argument('--timeout', type=float, default=300)
     post.add_argument('--interval', type=float, default=15)
     checking = commands.add_parser('gate')
-    checking.add_argument('--mode', choices=['report'], required=True)
+    checking.add_argument('--mode', choices=['report', 'enforce'], required=True)
+    checking.add_argument('--state', help='enforce: write the gate state (editions, withheld slugs) here')
     checking.add_argument('--root', default='.')
     checking.add_argument('--source', default='github', help='github, or a LocalSource directory')
     checking.add_argument('--repository', default=os.environ.get('GITHUB_REPOSITORY', ''))
     checking.add_argument('--served-url', default='auto', help='site URL, auto (from the Pages API) or none')
     checking.add_argument('--allow-mutable', action='store_true')
     checking.add_argument('--summary', help='append the Markdown report here (e.g. $GITHUB_STEP_SUMMARY)')
+    asserting = commands.add_parser('assert-site')
+    asserting.add_argument('--site', required=True)
+    asserting.add_argument('--state', required=True)
+    dispatch = commands.add_parser('check-dispatch')
+    dispatch.add_argument('--fixture', default='')
+    dispatch.add_argument('--publish', default='true')
+    guard = commands.add_parser('release-guard')
+    guard.add_argument('--base', required=True)
+    guard.add_argument('--head', required=True)
+    guard.add_argument('--build-type', required=True)
+    guard.add_argument('--root', default='.')
     arguments = parser.parse_args(argv)
     if arguments.command == 'gate':
         return run_gate(arguments)
     try:
         if arguments.command == 'editions':
-            print(write_editions(arguments.commit, arguments.clock, arguments.data, arguments.out))
+            print(write_editions(arguments.commit, arguments.clock, arguments.data, arguments.out, arguments.state))
         elif arguments.command == 'build-record':
             outcome = build_record(arguments.site, arguments.commit, arguments.attempt, arguments.clock,
-                                   arguments.data, arguments.out)
+                                   arguments.data, arguments.out, arguments.gate_state)
             print(f"[deploy-record] {outcome['file_count']} files, list digest {outcome['files_sha256']}")
+        elif arguments.command == 'assert-site':
+            withheld, editions = assert_site(arguments.site, read_state(arguments.state))
+            print(f'[assert-site] {editions} editions present, {withheld} withheld slugs absent')
+        elif arguments.command == 'check-dispatch':
+            apply = check_dispatch(arguments.fixture, arguments.publish)
+            print(f'[check-dispatch] fixture {apply}' if apply else '[check-dispatch] ordinary build')
+        elif arguments.command == 'release-guard':
+            added = release_guard(arguments.root, arguments.base, arguments.head, arguments.build_type)
+            print(f'[release-guard] {len(added)} release section(s) added; Pages build_type '
+                  f'{arguments.build_type}')
         elif arguments.command == 'unpack':
             print(f'[unpack] {unpack(arguments.tar, arguments.out)} files')
         elif arguments.command == 'site-digest':
