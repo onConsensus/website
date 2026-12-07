@@ -2,8 +2,23 @@
 
 **Status: draft. No rehearsal below has been run.** Every result reads
 "not run" and names what blocks it. This file is filled in as each run
-happens. It is complete only when every row has a result and the second
-editor has approved the pull request that adds the final version (#127, B15).
+happens. It is complete only when every row has a result and the reviewer
+has approved the pull request that adds the final version (#127, B15).
+
+**Reviewer.** The owner decisions recorded on #123 on 7 December say there is
+no second editor: the owner does every review this plan gives the second
+editor. Each row below that names a review says "reviewed by the owner; no
+second editor exists".
+
+**Open conflict: no release can be approved today.** `research-release.yml`
+refuses an approval by any author of the article (B12, `authorize()` in
+`scripts/edition_release.py`), and `.github/research-desk/people.json` maps
+the only author slug, `guillaume-lauzier`, to the owner's account. With no
+second editor, every `release` (R6, S1, S3 and later) is refused by design.
+Resolving this is the owner's decision. Options: name a second approver, or
+change the rule. The rule exists so that an author never approves their own
+article, so changing it removes that control. Until it is decided, the rows
+that need an approval stay blocked.
 
 ## What this record may claim
 
@@ -31,17 +46,24 @@ API returned them. It never overwrites an existing record.
 
 ## Prerequisites
 
-| Needed | Plan item | State on 7 December 2026 |
+| Needed | Plan item | State on 7 December 2026 (updated 11:00Z) |
 |---|---|---|
 | `promote` behind `research-editorial` | B12 | merged |
-| Enforced publication gate, `deploy` fixture dispatches | B5, B10, B11 (#125) | not started; B5 waits until 16 December |
+| Served-site checks: one clock, deploy record, `verify`, `postverify` | B5 (#174) | merged 7 December, 00:44Z (`9df9aed`); kept by owner decision 5 on #123 |
+| Edition gate, report mode | B10 (#177) | merged |
+| Enforced gate, `deploy` fixture dispatches (`fixture`, `publish: false`) | B11 (#181) | merged 7 December (`017e3c8`) |
+| Pinned links and review lines in the appendix | B13 (#187) | open |
+| Exact-artifact rollback (S6) | B14 (#193) | open |
+| Pages source set to GitHub Actions | administrator | still `legacy`; to switch before 13 December (owner decision 5) |
 | Council-handover edition manifest, `rehearsal: true` | A14 (#126) | absent |
 | `experiment_edition.py` (`verify`, `release`) | A11b (#126) | absent |
 | Pinned research image and Codespace | B3, B4 | merged; the image package is still private |
 | `research-editorial` environment, immutable releases | administrator (B6 audit) | not confirmed |
 | Sandbox repository, a public copy | administrator decision 4 | does not exist |
-| Second editor | owner decision 6 | not named |
-| Fixture copies with `rehearsal: false` (`tests/_research_editions/rehearsal/`) | this item | waiting on A14 and B11 |
+| Reviewer | owner decision 1 (#123) | the owner; no second editor exists |
+| An approver who is not an author | B12 author rule | none: see "Open conflict" above |
+| Fixture copies with `rehearsal: false` (`tests/_research_editions/rehearsal/`) | this item | waiting on A14 |
+| Permission to dispatch workflows for the rehearsal runs | owner | not given to the agent; the owner dispatches, or gives the go-ahead |
 
 ## Digests
 
@@ -61,16 +83,16 @@ The gate rehearsals use fixture copies with `rehearsal: false`. Their
 
 | # | Rehearsal | Expected outcome | Run, attempt, API record | Result | Blocked by |
 |---|---|---|---|---|---|
-| R1 | The second editor replays the package from a fresh Codespace at the candidate (`cold_replay.py`, offline) | `outcome: match`, isolation `netns`; receipt committed as `review/replay-receipt.json` | — | not run | second editor; A14 |
+| R1 | The reviewer (the owner; no second editor exists) replays the package from a fresh Codespace at the candidate (`cold_replay.py`, offline) | `outcome: match`, isolation `netns`; receipt committed as `review/replay-receipt.json` | — | not run | A14 |
 | R2 | `dry-run` of v1.0, twice at the same candidate | both print the same `bundle-manifest.json` digest; `machine-replay.json` matches with isolation `netns` | — | not run | A14 |
 | R3 | `dry-run` with the candidate on a branch other than main | `assemble` fails with `WrongRefError` | — | not run | A14 |
-| R4 | A dispatch from a ref other than main | fails at the first step | — | not run | none; possible today |
+| R4 | A dispatch from a ref other than main | fails at the first step | — | not run | a dispatch (the owner's to run or authorize); otherwise possible today |
 | R5 | A deliberately stale figure ("3 of 5") in a candidate article | `assemble` fails with `ArticleError`; nothing is written | — | not run | A14 |
-| R6 | `release`, `publish: no`: Guillaume dispatches and the second editor approves | `approval.json` names the second editor and the digests; `gh attestation verify` passes; the draft round trip passes; the draft is deleted; no tag exists | — | not run | B12, environment, second editor, A14 |
-| R7 | `release`, `publish: no`: the second editor rejects | `promote` never starts; the run fails; nothing is written | — | not run | B12, environment, second editor |
+| R6 | `release`, `publish: no`: the owner dispatches and a non-author approves | `approval.json` names the approver and the digests; `gh attestation verify` passes; the draft round trip passes; the draft is deleted; no tag exists | — | not run | the author-rule conflict above; environment; A14 |
+| R7 | `release`, `publish: no`: the reviewer rejects | `promote` never starts; the run fails; nothing is written | — | not run | environment; A14 |
 | R8 | The author is the only approver | refused by the author rule (`ApprovalError`) | — | not run | B12, environment |
-| R9 | A mismatched deployment: a fixture build that fails `verify` | `deploy` is blocked | — | not run | B5, B11 |
-| R10 | `rehearsal-site` builds for v1.0, v1.1 with the correction notice and both links, and a withdrawal with the retraction banner | three `rehearsal-site` artifacts, none deployed | — | not run | B11, fixture copies |
+| R9 | A mismatched deployment: an artifact that differs from its deploy record | `verify` fails and `publish` is skipped | — | not run | design change: since B11 a fixture build skips `verify` and never uploads a Pages artifact, so this needs the sandbox (a branch whose artifact is altered after `build`) |
+| R10 | `rehearsal-site` builds for v1.0, v1.1 with the correction notice and both links, and a withdrawal with the retraction banner | three `rehearsal-site` artifacts, none deployed | — | not run | fixture copies (A14); a dispatch |
 
 ## Part 2. Sandbox repository: fixture edition, published
 
@@ -81,7 +103,7 @@ The gate rehearsals use fixture copies with `rehearsal: false`. Their
 | S3 | v1.1 published with `supersedes` | correction release; v1.0 untouched | — | not run | sandbox, B12, A11b |
 | S4 | A Pages failure, then a retry against the same tag and digest | the release is untouched; the redeploy serves the same digest | — | not run | sandbox, B5, B11 |
 | S5 | A reverted publication commit | the page is withheld at the next deploy | — | not run | sandbox, B5, B11 |
-| S6 | An artifact rollback | the served manifest is v1.0 again | — | not run | sandbox, B11 |
+| S6 | An artifact rollback (`deploy` dispatch with `rollback_run_id`) | the served manifest is v1.0 again | — | not run | sandbox, B14 (#193) |
 | S7 | The other person dispatches and the author approves | refused by the author rule, although GitHub allows it | — | not run | sandbox, B12 |
 | S8 | An asset changed between `assemble` and `promote` (test hook) | refused before any write | — | not run | sandbox, B12 |
 | S9 | Main rewritten so the candidate is no longer an ancestor | refused | — | not run | sandbox, B12 |
@@ -112,14 +134,18 @@ Run each of these and paste the output:
 
 In the sandbox, `_posts/` must contain no council article.
 
+The final check is run when the record is complete. An interim run on 7
+December 2026 at 11:00Z, on `main` at `b6fc5c6`:
+
 | Check | Output | Result |
 |---|---|---|
-| No release in the real repository | — | not run |
-| No `edition/**` tag in the real repository | — | not run |
-| No `_posts/*experiment*` file on main | — | not run |
-| No council article in the sandbox's `_posts/` | — | not run |
+| No release in the real repository | `0` (interim) | interim pass; final not run |
+| No `edition/**` tag in the real repository | `0` (interim) | interim pass; final not run |
+| No `_posts/*experiment*` file on main | no output (interim) | interim pass; final not run |
+| No council article in the sandbox's `_posts/` | — | not run; no sandbox |
 
 ## Sign-off
 
-The second editor signs by approving the pull request that adds the
-completed record. Until then this record supports no claim.
+The owner signs, as reviewer (no second editor exists), by approving the
+pull request that adds the completed record. Until then this record supports
+no claim.
