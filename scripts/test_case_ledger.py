@@ -430,6 +430,48 @@ class WorkflowShapeTests(unittest.TestCase):
                 case_ledger.fetch_list(handle.name, '7')
 
 
+class PilotSplitTests(unittest.TestCase):
+    """run_council_pilot.py's plan_cases and summarize reproduce an archived hosted run without Go."""
+    package = ROOT / 'methodology/exploratory/council-pilot-47663300311/artifact.zip'
+
+    def setUp(self):
+        if not pilot_split_present():
+            self.skipTest('run_council_pilot.py split (plan_cases, summarize) not applied')
+        import run_council_pilot
+        self.pilot = run_council_pilot
+
+    def args(self, **values):
+        base = dict(profile='explore', case='all', seed_start=1, seeds=3, ticks=16)
+        base.update(values)
+        return argparse.Namespace(**base)
+
+    def test_plan_cases_lists_pairs_then_the_seed_control(self):
+        planned = self.pilot.plan_cases(self.args())
+        self.assertEqual(len(planned), 33)
+        self.assertEqual(planned[:3], [(1, 'A', self.pilot.POLICIES[0]), (1, 'A', self.pilot.POLICIES[1]), (1, 'B', self.pilot.POLICIES[0])])
+        self.assertEqual([p for p in planned if p[1] is None], [(1, None, None), (2, None, None), (3, None, None)])
+        self.assertEqual(self.pilot.trace_name(2, None, None), 'seed-2-invalid-authorization.json')
+
+    def test_summarize_reproduces_the_archived_summary_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(self.package) as bundle:
+            bundle.extractall(folder)
+            archived = (Path(folder) / 'summary.json').read_bytes()
+            (Path(folder) / 'summary.json').unlink()
+            summary = self.pilot.summarize(self.args(), Path(folder))
+            self.pilot.dump(Path(folder) / 'summary.json', summary)
+            self.assertEqual((Path(folder) / 'summary.json').read_bytes(), archived)
+
+    def test_summarize_refuses_a_failed_semantic_control(self):
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(self.package) as bundle:
+            bundle.extractall(folder)
+            trace = Path(folder) / 'seed-1-F-retain_e_until_handoff.json'
+            data = json.loads(trace.read_text())
+            data['complete'] = False
+            trace.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, 'semantic control failed'):
+                self.pilot.summarize(self.args(), Path(folder))
+
+
 def tearDownModule():
     if Workspace.cache is not None:
         shutil.rmtree(Workspace.cache[0], ignore_errors=True)
