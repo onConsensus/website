@@ -18,6 +18,7 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 - **[Raft membership transitions](experiment-raft-handover-trace/experiment.py)**. Follow a proposed validator retirement through committed entries and locally applied membership changes.
 - **[Delayed validator return](experiment-validator-return/experiment.py)**. For each uniform message delay, find the latest return tick at which a retired outgoing validator still lets the exit from joint consensus apply by a fixed logical deadline. Registered before any code ([protocol v1](experiment-validator-return/protocol/v1.json)).
 - **[Federated training on Palmer Penguins](experiment-penguin-islands/experiment.py)**. Compare six training runs on two later-season holdouts and inspect per-island confusion matrices. [Data credit](experiment-penguin-islands/DATA-SOURCE.md)
+- **[Penguin model ranking under island and season shifts](experiment-penguin-shift-ranking/experiment.py)**. Choose among pooled and FedAvg schedules on validation rows and compare them on nine predetermined island and season splits, with exact paired record counts. Registered before any code ([protocol v1](experiment-penguin-shift-ranking/protocol/v1.json)); [data credit](experiment-penguin-shift-ranking/README.md#data-credit).
 - **[Maine ranked-choice tally](experiment-maine-ranked-choice/experiment.py)**. Reconcile all 296,077 reported ballots in two rounds using aggregate counts from the certified 2018 district workbook.
 
 ## Study classes, protocols and editions
