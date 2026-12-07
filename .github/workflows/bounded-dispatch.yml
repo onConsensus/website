@@ -1,0 +1,170 @@
+name: Bounded dispatch
+
+# Manually dispatched, sharded study runs with complete case accounting (#129).
+# Every case is planned before anything runs; scripts/case_ledger.py is the
+# only place a study and profile map to a command. This file is not a security
+# boundary: a dispatch on a branch runs that branch's copy, so the binding
+# checks are repeated at intake from GitHub's own record of the run.
+# There is deliberately no schedule and no pull_request trigger
+# (scripts/test_case_ledger.py fails if one is added).
+on:
+  workflow_dispatch:
+    inputs:
+      study:
+        type: choice
+        options: [selftest, council-handover-pilot]
+        default: selftest
+      profile:
+        description: 'selftest: clean or faults. council-handover-pilot: reference or explore'
+        type: choice
+        options: [clean, faults, reference, explore]
+        default: clean
+      shards:
+        description: '1 is the serial run'
+        type: choice
+        options: ['1', '2', '4']
+        default: '1'
+      seed_start:
+        description: 'Pilot only: first schedule seed (0..31)'
+        default: '0'
+      seeds:
+        description: 'Pilot only: number of consecutive seeds (1..8)'
+        default: '1'
+      ticks:
+        description: 'Pilot only: logical-tick limit (1..40; reference fixes 12)'
+        default: '12'
+      protocol_sha256:
+        description: 'Required by registered profiles only: SHA-256 of the protocol file on main'
+        default: ''
+
+run-name: bounded ${{ inputs.study }}/${{ inputs.profile }} shards=${{ inputs.shards }} ${{ inputs.protocol_sha256 }}
+
+permissions:
+  contents: read
+
+# One run at a time and one waiting; a further dispatch cancels the waiting one.
+concurrency:
+  group: bounded-dispatch
+  cancel-in-progress: false
+
+env:
+  STUDY: ${{ inputs.study }}
+  PROFILE: ${{ inputs.profile }}
+  SHARDS: ${{ inputs.shards }}
+  SEED_START: ${{ inputs.seed_start }}
+  SEEDS: ${{ inputs.seeds }}
+  TICKS: ${{ inputs.ticks }}
+  PROTOCOL_SHA256: ${{ inputs.protocol_sha256 }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      plan-sha256: ${{ steps.plan.outputs.plan-sha256 }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - id: plan
+        run: >-
+          python -I scripts/case_ledger.py plan --study "$STUDY" --profile "$PROFILE" --shards "$SHARDS"
+          --seed-start "$SEED_START" --seeds "$SEEDS" --ticks "$TICKS" --protocol-sha256 "$PROTOCOL_SHA256"
+          --out "$RUNNER_TEMP/plan.json" --github-output
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      GOPROXY: file://${{ github.workspace }}/_third_party/go-modules
+      GOSUMDB: 'off'
+      GOTOOLCHAIN: local
+      SHARD: ${{ matrix.shard }}
+      PLAN_SHA256: ${{ needs.plan.outputs.plan-sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Run every planned case of this shard; never stop on a failed case
+        run: >-
+          python -I scripts/case_ledger.py run-shard --study "$STUDY" --profile "$PROFILE" --shards "$SHARDS"
+          --seed-start "$SEED_START" --seeds "$SEEDS" --ticks "$TICKS" --protocol-sha256 "$PROTOCOL_SHA256"
+          --shard "$SHARD" --expect-plan-sha256 "$PLAN_SHA256" --out "$RUNNER_TEMP/shard"
+      - name: Record peak disk of the shard folder
+        if: always()
+        run: du -sb "$RUNNER_TEMP/shard" | tee "$RUNNER_TEMP/shard/disk-bytes.txt" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: bounded-${{ github.run_id }}-shard-${{ matrix.shard }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/shard/
+          if-no-files-found: error
+          retention-days: 14
+
+  aggregate:
+    needs: [plan, shard]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Fetch every shard artifact of every attempt by identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/api" "$RUNNER_TEMP/zips"
+          gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/api/artifacts.json"
+          python -I scripts/case_ledger.py fetch-list "$RUNNER_TEMP/api/artifacts.json" | while read -r id name; do
+            gh api "repos/$REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/zips/$name.zip"
+          done
+      - name: Account for every planned case, or refuse
+        run: >-
+          python -I scripts/case_ledger.py aggregate --study "$STUDY" --profile "$PROFILE" --shards "$SHARDS"
+          --seed-start "$SEED_START" --seeds "$SEEDS" --ticks "$TICKS" --protocol-sha256 "$PROTOCOL_SHA256"
+          --zips "$RUNNER_TEMP/zips" --artifacts "$RUNNER_TEMP/api/artifacts.json" --out "$RUNNER_TEMP/aggregate"
+      - name: Show the accounting
+        if: always()
+        run: |
+          cp "$RUNNER_TEMP/api/artifacts.json" "$RUNNER_TEMP/aggregate/api-artifacts.json" || true
+          { echo '```json'; cat "$RUNNER_TEMP/aggregate/accounting.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: bounded-${{ github.run_id }}-aggregate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aggregate/
+          if-no-files-found: error
+          retention-days: 14
