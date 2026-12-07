@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-wrapped-key-lengths",
+  "article_slug": "experiment-wrapped-key-lengths",
+  "prefix": "wrapped-key-lengths",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}
