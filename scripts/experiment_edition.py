@@ -66,6 +66,12 @@ RECORD_FILES = ('approval.json', 'approval.sigstore.json', release_tools.SUMS)
 # Owner decision 14 (#123): a release published more than this many days after the article's `date:` needs a
 # new minor version with the corrected date. The owner set the number at seven.
 SLIP_DAYS = 7
+# Owner decisions: while no second editor exists, the owner may approve, and be the methods reviewer of, their own
+# article. The record then says so: independent false and these exact disclosures (fields agreed with the release
+# tooling, edition_release.py).
+PEOPLE = '.github/research-desk/people.json'
+APPROVAL_DISCLOSURE = 'approved by the author as owner; no independent approver'
+REVIEW_DISCLOSURE = 'reviewed by the author as owner; no independent reviewer'
 SOURCE_CODE = re.compile(r'[^/]+\.(?:py|go|mod|sum)')
 STATUSES = ('rehearsal', 'candidate', 'released', 'superseded', 'withdrawn')
 
@@ -112,6 +118,42 @@ def is_ancestor(root, older, newer):
 def utc(text):
     """An RFC 3339 time as an aware datetime."""
     return datetime.fromisoformat(text.replace('Z', '+00:00'))
+
+
+def people_at(root, commit=None):
+    """people.json at a commit (the working tree when the commit is absent or lacks the file); {} if none."""
+    if commit and has_commit(root, commit):
+        text = git(root, 'show', f'{commit}:{PEOPLE}')
+        if text is not None:
+            return json.loads(text)
+    path = Path(root) / PEOPLE
+    return read_json(path) if path.is_file() else {}
+
+
+def author_rule(label, role, decision, person, authors, disclosure, people):
+    """The author rule for one decision: never an author, except the owner while no second editor exists.
+
+    The record must then read independent false with the exact disclosure. people is people.json as it stood
+    when release was first set ({} when absent); when it names an owner, the person must be that owner and
+    second_editors must have been empty.
+    """
+    independent = decision.get('independent', True)
+    stated = decision.get('disclosure')
+    if person not in authors:
+        if independent is not True or stated is not None:
+            return [f'rule 9: release.{label} records independent false or a disclosure, but {role} {person} is not '
+                    'an author']
+        return []
+    if independent is not False or stated != disclosure:
+        return [f'rule 9: {role} {person} is an author; only the owner, while no second editor exists, may be, '
+                f'recorded with independent false and the disclosure {disclosure!r}']
+    if people:
+        if people.get('owner') != person:
+            return [f'rule 9: {role} {person} is an author and not the owner named in {PEOPLE}']
+        if people.get('second_editors'):
+            return [f'rule 9: {role} {person} is an author, but {PEOPLE} names second editor(s) '
+                    f'{people["second_editors"]}; the owner exception holds only while there is none']
+    return []
 
 
 def committed_at(root, commit):
@@ -478,7 +520,8 @@ def verify(root, relative):
     problems += run_rules(edition)
 
     # Rule 9: the release section, rehearsal and slip rules.
-    problems += release_rules(root, edition, digest, section, version)
+    problems += release_rules(root, edition, digest, section, version,
+                              people_at(root, first_release[0] if first_release else None))
     if edition['supersedes'] is not None:
         older = root / manifest_path(study, edition['supersedes']['version'])
         if not older.is_file() or read_json(older).get('edition_digest') != edition['supersedes']['edition_digest']:
@@ -661,7 +704,7 @@ def run_rules(edition):
     return problems
 
 
-def release_rules(root, edition, digest, section, version):
+def release_rules(root, edition, digest, section, version, people):
     problems = []
     if edition['rehearsal'] and section is not None:
         problems.append('rule 9 (K9): a rehearsal edition never has a release section')
@@ -676,10 +719,10 @@ def release_rules(root, edition, digest, section, version):
     if review['decision'] not in release_tools.ACCEPTED or approval['decision'] != 'approve':
         problems.append('rule 9: the release section records no acceptance and approval')
     authors = set(approval.get('authors') or [])
-    if approval['approver'] in authors:
-        problems.append(f'rule 9: approver {approval["approver"]} is an author')
-    if review['reviewer'] in authors:
-        problems.append(f'rule 9: reviewer {review["reviewer"]} is an author')
+    problems += author_rule('editorial_approval', 'approver', approval, approval['approver'], authors,
+                            APPROVAL_DISCLOSURE, people)
+    problems += author_rule('methods_review', 'reviewer', review, review['reviewer'], authors,
+                            REVIEW_DISCLOSURE, people)
     if not section['machine_replay']['matched']:
         problems.append('rule 9: release.machine_replay did not match')
     published = section['published_at']
@@ -784,7 +827,10 @@ def release(root, relative, record):
     if manifest['release'] is not None and manifest['release'] != section:
         raise EditionError(f'{relative} already has a different release section')
     candidate = {**manifest, 'release': section}
-    problems = release_rules(root, edition, digest, section, version)
+    problems = release_rules(root, edition, digest, section, version, people_at(root))
+    for key in ('independent', 'disclosure'):
+        if approval.get(key) != section['editorial_approval'].get(key):
+            problems.append(f'approval.json and release-section.json record different {key} values')
     if problems:
         raise EditionError('; '.join(problems))
     folder = root / release_tools.edition_folder(study, version) / 'release'

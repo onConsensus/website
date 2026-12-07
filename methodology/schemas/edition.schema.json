@@ -938,6 +938,14 @@
                 },
                 "consent_to_credit": {
                   "type": "boolean"
+                },
+                "independent": {
+                  "type": "boolean",
+                  "description": "Absent means true. False only for the owner deciding on their own article while no second editor exists."
+                },
+                "disclosure": {
+                  "const": "reviewed by the author as owner; no independent reviewer",
+                  "description": "Present only when independent is false."
                 }
               },
               "additionalProperties": false
@@ -988,18 +996,18 @@
                     }
                   ]
                 },
-                "independent": {
-                  "type": "boolean",
-                  "description": "False only when the owner approved their own article while no second editor existed (#127). Absent means true."
-                },
-                "disclosure": {
-                  "const": "approved by the author as owner; no independent approver",
-                  "description": "Present exactly when independent is false."
-                },
                 "at": {
                   "type": "string",
                   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$",
                   "description": "RFC 3339 date-time"
+                },
+                "independent": {
+                  "type": "boolean",
+                  "description": "Absent means true. False only for the owner deciding on their own article while no second editor exists."
+                },
+                "disclosure": {
+                  "const": "approved by the author as owner; no independent approver",
+                  "description": "Present only when independent is false."
                 }
               },
               "additionalProperties": false

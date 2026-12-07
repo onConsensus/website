@@ -791,5 +791,239 @@ class IntakeTests(unittest.TestCase):
             self.f.package, 'pending_review', None, None, [self.f.digest_entry()], 'rights', 'test', repo=self.f.repo))
 
 
+# ---------------------------------------------------------------------------
+# Bounded-dispatch intake (dispatch-check, dispatch-record, dispatch-verify), #129 C4 and #130 C9.
+
+import os  # noqa: E402
+import shutil  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+DISPATCH_RUN = 424242
+DISPATCH_HEAD = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+DISPATCH_LEDGER = [sys.executable, '-I', str(ROOT / 'scripts/case_ledger.py')]
+DISPATCH_PLAN = ['--study', 'selftest', '--profile', 'clean', '--shards', '2', '--ref', 'refs/heads/topic', '--run-id', str(DISPATCH_RUN)]
+
+
+def dispatch_zip(folder, path):
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as bundle:
+        for item in sorted(Path(folder).rglob('*')):
+            if item.is_file():
+                bundle.write(item, item.relative_to(folder).as_posix())
+
+
+def dispatch_listing(zips):
+    artifacts = []
+    for i, path in enumerate(sorted(Path(zips).glob('*.zip')), start=1):
+        raw = path.read_bytes()
+        artifacts.append({'id': i, 'name': path.stem, 'size_in_bytes': len(raw), 'digest': 'sha256:' + hashlib.sha256(raw).hexdigest()})
+    return {'total_count': len(artifacts), 'artifacts': artifacts}
+
+
+class DispatchFixture(unittest.TestCase):
+    """One real selftest dispatch, laid out as dispatch-collect saves it. Built once per test process."""
+    source = None
+
+    @classmethod
+    def setUpClass(cls):
+        if DispatchFixture.source is None:
+            work = Path(tempfile.mkdtemp())
+            folder = work / 'run'
+            (folder / 'zips').mkdir(parents=True)
+            env = {**os.environ, 'GITHUB_RUN_ID': str(DISPATCH_RUN), 'GITHUB_RUN_ATTEMPT': '1'}
+            for shard in (0, 1):
+                out = work / f'shard{shard}'
+                subprocess.run([*DISPATCH_LEDGER, 'run-shard', *DISPATCH_PLAN, '--shard', str(shard), '--out', str(out)], env=env, check=True,
+                               capture_output=True, cwd=ROOT)
+                dispatch_zip(out, folder / 'zips' / f'bounded-{DISPATCH_RUN}-shard-{shard}-1.zip')
+            # The workflow's aggregate job lists the shard artifacts, aggregates them, then uploads its own artifact.
+            (work / 'shard-listing.json').write_text(json.dumps(dispatch_listing(folder / 'zips')))
+            subprocess.run([*DISPATCH_LEDGER, 'aggregate', *DISPATCH_PLAN, '--zips', str(folder / 'zips'), '--artifacts', str(work / 'shard-listing.json'),
+                            '--out', str(work / 'aggregate')], env=env, check=True, capture_output=True, cwd=ROOT)
+            dispatch_zip(work / 'aggregate', folder / 'zips' / f'bounded-{DISPATCH_RUN}-aggregate-1.zip')
+            (folder / 'artifacts.json').write_text(json.dumps(dispatch_listing(folder / 'zips')))
+            run = {'id': DISPATCH_RUN, 'run_attempt': 1, 'event': 'workflow_dispatch', 'path': intake.DISPATCH_WORKFLOW,
+                   'head_sha': DISPATCH_HEAD, 'created_at': '2026-12-08T10:00:00Z', 'display_title': 'bounded selftest/clean shards=2 ',
+                   'triggering_actor': {'login': 'owner', 'type': 'User'},
+                   'repository': {'full_name': intake.REPOSITORY, 'owner': {'login': 'owner'}}}
+            (folder / 'run.json').write_text(json.dumps(run))
+            (folder / 'jobs.json').write_text(json.dumps({'total_count': 0, 'jobs': []}))
+            (folder / 'runs.json').write_text(json.dumps({'total_count': 1, 'workflow_runs': [run]}))
+            DispatchFixture.source = work
+
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.work)
+        self.folder = self.work / 'run'
+        shutil.copytree(DispatchFixture.source / 'run', self.folder)
+
+    def check(self):
+        return intake.dispatch_check(self.folder, ROOT, None)
+
+    def refused(self, label):
+        with self.assertRaises(intake.IntakeError) as caught:
+            self.check()
+        self.assertIn(label, str(caught.exception))
+        return str(caught.exception)
+
+
+class DispatchCheckTests(DispatchFixture):
+    def test_a_complete_run_passes_every_check(self):
+        result = self.check()
+        self.assertEqual(sorted(result['checks']), ['D1', 'D2', 'D3', 'D5', 'D9'])
+        self.assertIn('planned 8 = completed 8 + censored 0', result['checks']['D3'])
+
+    def test_d1_refuses_another_event_workflow_or_a_bot(self):
+        for field, value in (('event', 'push'), ('path', '.github/workflows/experiments.yml'),
+                             ('triggering_actor', {'login': 'bot', 'type': 'Bot'})):
+            with self.subTest(field):
+                run = json.loads((self.folder / 'run.json').read_text())
+                original = run[field]
+                run[field] = value
+                (self.folder / 'run.json').write_text(json.dumps(run))
+                self.refused('D1')
+                run[field] = original
+                (self.folder / 'run.json').write_text(json.dumps(run))
+
+    def test_d2_refuses_a_zip_that_differs_from_the_api_digest(self):
+        victim = next((self.folder / 'zips').glob('*shard-0-1.zip'))
+        victim.write_bytes(victim.read_bytes() + b'\0')
+        self.refused('D2')
+
+    def test_d2_refuses_a_partial_listing(self):
+        artifacts = json.loads((self.folder / 'artifacts.json').read_text())
+        artifacts['total_count'] += 1
+        (self.folder / 'artifacts.json').write_text(json.dumps(artifacts))
+        self.refused('D2')
+
+    def tamper_aggregate(self, name, change):
+        path = next((self.folder / 'zips').glob('*aggregate-1.zip'))
+        with zipfile.ZipFile(path) as bundle:
+            members = {info.filename: bundle.read(info) for info in bundle.infolist()}
+        members[name] = change(members[name])
+        with zipfile.ZipFile(path, 'w') as bundle:
+            for member, data in members.items():
+                bundle.writestr(member, data)
+        artifacts = dispatch_listing(self.folder / 'zips')
+        (self.folder / 'artifacts.json').write_text(json.dumps(artifacts))
+
+    def test_d3_refuses_an_aggregate_whose_summary_was_edited(self):
+        self.tamper_aggregate('summary.json', lambda raw: raw.replace(b'"sum_of_values": 28', b'"sum_of_values": 29'))
+        self.refused('D3')
+
+    def test_d3_refuses_an_incomplete_accounting(self):
+        def incomplete(raw):
+            data = json.loads(raw)
+            data.update(complete=False, missing=1)
+            return json.dumps(data).encode()
+        self.tamper_aggregate('accounting.json', incomplete)
+        self.refused('D3')
+
+    def test_d3_refuses_a_shard_ledger_row_changed_inside_a_valid_zip(self):
+        # Re-zipped and re-listed, so D2 passes; the re-aggregation catches the forged row.
+        path = next((self.folder / 'zips').glob('*shard-0-1.zip'))
+        with zipfile.ZipFile(path) as bundle:
+            members = {info.filename: bundle.read(info) for info in bundle.infolist()}
+        name = next(m for m in members if m.startswith('ledger-shard-'))
+        rows = [json.loads(line) for line in members[name].decode().splitlines()]
+        rows[0]['output_sha256'] = '0' * 64
+        members[name] = ''.join(json.dumps(row) + '\n' for row in rows).encode()
+        with zipfile.ZipFile(path, 'w') as bundle:
+            for member, data in members.items():
+                bundle.writestr(member, data)
+        (self.folder / 'artifacts.json').write_text(json.dumps(dispatch_listing(self.folder / 'zips')))
+        self.refused('D3')
+
+    def test_record_then_verify(self):
+        out, checks = intake.dispatch_record(self.folder, self.work / 'record' / str(DISPATCH_RUN), ROOT, None)
+        names = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
+        self.assertEqual(names, ['accounting.json', 'attempts.jsonl', 'intake.json', 'ledger.jsonl', 'outcomes.jsonl',
+                                 'provenance/artifacts.json', 'provenance/jobs.json', 'provenance/run.json',
+                                 'provenance/runs.json', 'receipt.json'])
+        intake_record = json.loads((out / 'intake.json').read_text())
+        self.assertEqual(intake_record['decision'], 'pending_review')
+        self.assertIn('no second editor exists', intake_record['note'])
+        self.assertTrue(intake.dispatch_verify(out, ROOT, None))
+        (out / 'outcomes.jsonl').write_text('')
+        with self.assertRaises(intake.IntakeError):
+            intake.dispatch_verify(out, ROOT, None)
+
+    def test_record_refuses_an_existing_folder_and_needs_out_for_non_confirm_runs(self):
+        with self.assertRaisesRegex(intake.IntakeError, 'needs --out'):
+            intake.dispatch_record(self.folder, None, ROOT, None)
+        (self.work / 'taken').mkdir()
+        with self.assertRaisesRegex(intake.IntakeError, 'already exists'):
+            intake.dispatch_record(self.folder, self.work / 'taken', ROOT, None)
+
+
+class ConfirmRuleTests(unittest.TestCase):
+    """D6 to D8 on fabricated API records."""
+    digest, freeze = 'd' * 64, 'f' * 40
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder)
+        self.run = {'id': 9, 'created_at': '2026-12-08T10:00:00Z', 'display_title': f'bounded validator-return/confirm shards=4 {self.digest}'}
+        self.plan = {'study_header': {'freeze_commit': self.freeze}, 'protocol': {'sha256': self.digest}}
+        self.write('freeze-commit.json', {'sha': self.freeze, 'committer': {'login': 'web-flow'},
+                                          'commit': {'verification': {'verified': True}}})
+        self.write('go-ahead.json', {'id': 1, 'user': {'login': 'owner'}, 'created_at': '2026-12-08T09:00:00Z',
+                                     'issue_url': 'https://api.github.com/repos/onConsensus/website/issues/130',
+                                     'body': f'Go ahead: protocol {self.digest}, freeze commit {self.freeze}.'})
+        self.write('runs.json', {'total_count': 1, 'workflow_runs': [self.run]})
+
+    def write(self, name, value):
+        path = self.folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value))
+
+    def edit(self, name, **changes):
+        data = json.loads((self.folder / name).read_text())
+        data.update(changes)
+        self.write(name, data)
+
+    def checks(self):
+        return intake.confirm_checks(self.folder, self.run, self.plan, 'owner')
+
+    def test_good_records_pass(self):
+        self.assertEqual(sorted(self.checks()), ['D6', 'D7', 'D8'])
+
+    def test_d6_freeze_commit(self):
+        for change in ({'committer': {'login': 'someone'}}, {'commit': {'verification': {'verified': False}}}, {'sha': 'e' * 40}):
+            with self.subTest(change):
+                self.setUp()
+                self.edit('freeze-commit.json', **change)
+                with self.assertRaisesRegex(intake.IntakeError, 'D6'):
+                    self.checks()
+
+    def test_d7_go_ahead(self):
+        for change in ({'body': f'Go ahead, freeze commit {self.freeze}.'}, {'body': f'Go ahead, protocol {self.digest}.'},
+                       {'user': {'login': 'someone'}}, {'created_at': '2026-12-08T11:00:00Z'},
+                       {'issue_url': 'https://api.github.com/repos/onConsensus/website/issues/129'}):
+            with self.subTest(change):
+                self.setUp()
+                self.edit('go-ahead.json', **change)
+                with self.assertRaisesRegex(intake.IntakeError, 'D7'):
+                    self.checks()
+
+    def test_d8_one_shot(self):
+        earlier = {**self.run, 'id': 8, 'created_at': '2026-12-08T09:30:00Z'}
+        self.write('runs.json', {'total_count': 2, 'workflow_runs': [self.run, earlier]})
+        self.write('earlier/8.jobs.json', {'jobs': [{'name': 'plan', 'started_at': '2026-12-08T09:30:05Z'},
+                                                     {'name': 'shard (0)', 'started_at': None}]})
+        self.assertIn('1 earlier confirm run', self.checks()['D8'])
+        self.write('earlier/8.jobs.json', {'jobs': [{'name': 'shard (0)', 'started_at': '2026-12-08T09:31:00Z'}]})
+        with self.assertRaisesRegex(intake.IntakeError, 'D8: earlier confirm run 8 started a shard'):
+            self.checks()
+        self.edit('runs.json', total_count=3)
+        with self.assertRaisesRegex(intake.IntakeError, 'partial'):
+            self.checks()
+
+
+def tearDownModule():
+    if DispatchFixture.source is not None:
+        shutil.rmtree(DispatchFixture.source, ignore_errors=True)
+
+
 if __name__ == '__main__':
     unittest.main()
