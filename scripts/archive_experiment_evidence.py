@@ -145,6 +145,9 @@ def archive(source, root=ROOT, skip_identical=False):
                                   'package': f'/methodology/evidence/{revision}',
                                   'run_id': receipt.get('run_id'), 'controls': len(result['controls']),
                                   'bindings': len(result.get('verified_article_values') or [])}
+        # K4c (#125 plan): the claim status reaches the rolling index once the receipt carries it (A2).
+        if result.get('claim_status') is not None:
+            index[result['study']]['claim_status'] = result['claim_status']
     index_path.write_text(json.dumps(index, indent=2, sort_keys=True) + '\n')
     print(f'Archived {len(receipt["results"])} studies and {len(files)} evidence files at {destination}')
     return destination

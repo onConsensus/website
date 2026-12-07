@@ -89,6 +89,8 @@ def build(label, base, unapproved=False):
          '--source', str(source), '--served-url', 'none', '--state', str(state)], ws)
     gemfile = {'BUNDLE_GEMFILE': str(ROOT / 'Gemfile'), 'JEKYLL_ENV': 'production'}
     run(['bundle', 'exec', 'ruby', 'scripts/build_embargoes.rb'], ws, **gemfile)
+    # deploy.yml generates the methodology file list too; the appendix (B13) renders only with it.
+    run(['bundle', 'exec', 'ruby', 'scripts/build_methodology.rb'], ws, **gemfile)
     out = base / f'{label}-site'
     run(['bundle', 'exec', 'jekyll', 'build', '--quiet', '--config', f'_config.yml,{clock_file}',
          '--destination', str(out)], ws, **gemfile)
@@ -120,6 +122,26 @@ def served(html):
     return html is not None and 'class="article__body"' in html and 'class="embargo-seal"' not in html
 
 
+def appendix_matches_manifest(out, study, html):
+    """B13 done-when: the page and its downloadable manifest show the same five digests."""
+    version = json.loads((out / 'research-editions.json').read_text())['editions'][0]['version']
+    served = out / f'methodology/editions/{study}/v{version}/edition.json'
+    if html is None or not served.is_file():
+        return [(f'edition page and {served.relative_to(out)} are served', False)]
+    manifest = json.loads(served.read_text())
+    edition, release = manifest['edition'], manifest['release']
+    digests = {'article': edition['article']['sha256'], 'result': edition['analysis']['result']['sha256'],
+               'package manifest': edition['source']['package_manifest_sha256'],
+               'release asset': release['asset']['sha256'], 'edition': manifest['edition_digest']}
+    checks = [(f'appendix shows the served manifest\'s {name} digest', f'<code>{value}</code>' in html)
+              for name, value in digests.items()]
+    for line in ('Machine replay:', 'Methods review:', 'Editorial approval:'):
+        checks.append((f'appendix has its "{line}" line', line in html))
+    checks.append(('appendix links the per-version manifest',
+                   f'href="/methodology/editions/{study}/v{version}/edition.json"' in html))
+    return checks
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--keep', type=Path, help='build here and keep the workspaces')
@@ -142,6 +164,8 @@ def main(argv=None):
                 expect(served(edition), 'approved embargoed edition is served after the embargo', failures)
                 expect([e['study'] for e in state['editions']] == [study], 'edition verified at the lift', failures)
                 expect(not any(e['main_ahead'] for e in state['editions']), 'main is not ahead', failures)
+                for message, ok in appendix_matches_manifest(out, study, edition):
+                    expect(ok, message, failures)
             else:
                 expect(served(essay), 'essay is served while the edition is withheld', failures)
                 expect(edition is None, 'unapproved edition page is absent', failures)

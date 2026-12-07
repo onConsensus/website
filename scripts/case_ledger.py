@@ -160,6 +160,111 @@ class CouncilPilot:
         return self.pilot().summarize(args, outputs)
 
 
+class ValidatorReturn:
+    """methodology/experiment-validator-return (#130). The grid profile rehearses the canonical block g, whose
+    outcomes are already public in result.json; confirm runs the 1,088 held-out cases once, under protocol v1."""
+    name = 'validator-return'
+    folder = ROOT / 'methodology/experiment-validator-return'
+
+    def __init__(self):
+        self.header = None
+
+    def module(self, name):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(f'validator_return_{name}', self.folder / f'{name}.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def plan(self, profile, args):
+        cases = self.module('cases')
+        if profile == 'grid':
+            runs, self.header = cases.plan('g'), {'block': 'g', 'order': 'canonical'}
+        else:
+            confirm = cases.confirm_plan(args.protocol_sha256, args.ref, args.source_commit)
+            runs = confirm['runs']
+            self.header = {'freeze_commit': confirm['freeze_commit'], 'block_seeds': confirm['block_seeds']}
+        # Both arms of every pair, and the pair's keep twin, share the group (block, m, d) and so one shard.
+        return [{'case_id': run['case_id'], 'pair_id': run['group'], 'seed': run['params'].get('order_seed'),
+                 'params': {**run['params'], 'kind': run['kind']}, 'output': f'{run["case_id"]}.json'} for run in runs]
+
+    def prepare(self, workdir):
+        binary = Path(workdir) / 'validator-return'
+        subprocess.run(['go', 'build', '-mod=readonly', '-o', str(binary), '.'], cwd=self.folder, check=True)
+        confirmation = None
+        if self.header and 'block_seeds' in self.header:
+            # The harness accepts a held-out seed only from a confirmation receipt. This run's receipt is written
+            # here, from the seeds confirm_plan() just derived; intake commits it with the run's evidence.
+            run_id = os.environ.get('GITHUB_RUN_ID') or 'local'
+            confirmation = Path(workdir) / 'experiment-validator-return' / 'confirmation' / run_id
+            confirmation.mkdir(parents=True)
+            dump(confirmation / 'receipt.json', self.header)
+        return binary, confirmation
+
+    def command(self, context, case, ticks):
+        binary, confirmation = context
+        p = case['params']
+        command = [str(binary), '--fixture', str(ROOT / 'methodology/experiment-raft-handover-trace/council.json'),
+                   '--case', p['maintenance'], '--policy', p['policy'], '--delay', str(p['delay']), '--ticks', str(p['ticks']),
+                   '--order', 'canonical' if p['order'] == 'canonical' else str(p['order_seed'])]
+        if p['policy'] == 'ret':
+            command += ['--return-tick', 'never' if p['return_tick'] is None else str(p['return_tick'])]
+        if p['invalid_authorization']:
+            command.append('--invalid-authorization')
+        if p['order'] != 'canonical':
+            command += ['--confirmation', str(confirmation)]
+        return command
+
+    def classify(self, case, raw):
+        try:
+            trace = json.loads(raw)
+        except ValueError as error:
+            return 'failed', 'invalid_output', f'not JSON: {error}'
+        if case['params']['kind'] == 'control':
+            if self.module('experiment').control_ok(trace):
+                return 'completed', None, ''
+            return 'failed', 'control', 'invalid authorization reached a proposal or changed the configuration'
+        return ('completed' if trace['applied_by_limit'] else 'censored'), None, ''
+
+    def summarize(self, plan, outputs):
+        experiment, oracle = self.module('experiment'), self.module('oracle')
+        rows, traces = [], {}
+        for case in plan['cases']:
+            raw = (outputs / case['output']).read_bytes()
+            trace = traces[case['case_id']] = json.loads(raw)
+            p = case['params']
+            rows.append({'case_id': case['case_id'], 'kind': p['kind'], 'applied_by_limit': trace['applied_by_limit'],
+                         'first_applied_tick': trace['first_applied_tick'], 'trace_sha256': sha256(raw)})
+        by_id = {case['case_id']: case for case in plan['cases']}
+        keep = lambda c: traces[c.replace(c.split('-')[2], 'rna').rsplit('-', 1)[0] + '-keep']
+        checks = {
+            'oracle_safety': all(oracle.o1_o2(by_id[r['case_id']]['params']['maintenance'], by_id[r['case_id']]['params']['policy'],
+                                              by_id[r['case_id']]['params']['return_tick'], r['first_applied_tick'])
+                                 for r in rows if r['kind'] != 'control'),
+            'invalid_authorization_never_proposed': all(experiment.control_ok(traces[r['case_id']]) for r in rows if r['kind'] == 'control'),
+            'placebo_zero_absence': all(experiment.without_params(traces[r['case_id']]) == experiment.without_params(keep(r['case_id']))
+                                        for r in rows if r['kind'] == 'placebo'),
+            'paired_starting_states_match': all(traces[r['case_id']]['initial_state_sha256'] == keep(r['case_id'])['initial_state_sha256']
+                                                for r in rows if r['kind'] in ('pair', 'placebo')),
+        }
+        result = json.loads((self.folder / 'result.json').read_text())
+        columns = result['grid']['columns']
+        committed = {row[0]: dict(zip(columns, row)) for row in result['grid']['runs']}
+        summary = {'schema_version': 1, 'study': 'experiment-validator-return', 'profile': plan['profile'],
+                   'header': self.header, 'outcomes': rows, 'checks': checks}
+        if plan['profile'] == 'grid':
+            checks['trace_digests_equal_result_json'] = all(committed[r['case_id']]['trace_sha256'] == r['trace_sha256'] for r in rows)
+        else:
+            canonical = []
+            for run in self.module('cases').plan('g'):
+                row = committed[run['case_id']]
+                canonical.append({'case_id': run['case_id'], 'kind': run['kind'], 'applied_by_limit': row['first_applied_tick'] is not None})
+            summary['h4'] = experiment.heldout_agreement(canonical, {r['case_id']: r for r in rows})
+        if not all(checks.values()):
+            raise ValueError(f'validator-return control failed: {checks}')
+        return summary
+
+
 @dataclass(frozen=True)
 class Profile:
     study: object
@@ -172,12 +277,16 @@ class Profile:
     pilot_arguments: bool
 
 
-SELFTEST, PILOT = Selftest(), CouncilPilot()
+SELFTEST, PILOT, VALIDATOR_RETURN = Selftest(), CouncilPilot(), ValidatorReturn()
 ALLOWLIST = {
     ('selftest', 'clean'): Profile(SELFTEST, 'none', None, False, 12, 2, 512, False),
     ('selftest', 'faults'): Profile(SELFTEST, 'none', None, False, 12, 2, 512, False),
     ('council-handover-pilot', 'reference'): Profile(PILOT, 'regression', None, False, 11, 60, 8192, True),
     ('council-handover-pilot', 'explore'): Profile(PILOT, 'exploratory', None, False, 88, 60, 8192, True),
+    # #130: rehearsal on the canonical order (outcomes already public), then the one-shot held-out confirmation.
+    ('validator-return', 'grid'): Profile(VALIDATOR_RETURN, 'regression', None, False, 544, 30, 8192, False),
+    ('validator-return', 'confirm'): Profile(VALIDATOR_RETURN, 'confirmatory',
+                                             'methodology/experiment-validator-return/protocol/v1.json', True, 1088, 30, 8192, False),
 }
 
 
@@ -222,6 +331,7 @@ def build_plan(args):
     if profile.main_only and ref != 'refs/heads/main':
         raise ValueError(f'{args.study}/{args.profile} runs only on refs/heads/main, not {ref or "an unknown ref"}')
     arguments = {'seed_start': args.seed_start, 'seeds': args.seeds, 'ticks': args.ticks} if profile.pilot_arguments else {}
+    args.source_commit, args.ref = source_commit, ref
     cases = profile.study.plan(args.profile, args)
     if len(cases) > profile.max_cases:
         raise ValueError(f'{len(cases)} cases exceed the profile maximum of {profile.max_cases}')
@@ -239,7 +349,8 @@ def build_plan(args):
     plan = {'schema_version': 1, 'study': args.study, 'profile': args.profile, 'class': profile.klass,
             'source_commit': source_commit, 'ref': ref, 'protocol': protocol, 'shards': args.shards,
             'ceiling': CEILING, 'case_timeout_seconds': profile.case_timeout, 'arguments': arguments,
-            'estimated_compressed_bytes': estimate, 'cases': sorted(cases, key=lambda c: c['case_id'])}
+            'estimated_compressed_bytes': estimate, 'study_header': getattr(profile.study, 'header', None),
+            'cases': sorted(cases, key=lambda c: c['case_id'])}
     plan['plan_sha256'] = sha256(canonical(plan))
     return plan
 
