@@ -589,7 +589,7 @@ class SchemaTests(unittest.TestCase):
                                'replay_evidence': 'run 1', 'at': '2026-12-10T00:00:00Z', 'consent_to_credit': True},
             'editorial_approval': {'authors': ['author-one', 'author-two'], 'approver': 'second-editor', 'decision': 'approve',
                                    'edition_digest': edition['edition_digest'], 'deployment_id': None, 'at': '2026-12-10T00:00:00Z'},
-            'published_at': None, 'superseded_by': None}
+            'data_license': 'CC0-1.0', 'published_at': None, 'superseded_by': None}
         evidence.validate(edition, self.schema('edition'))
         edition['release']['editorial_approval']['authors'] = 'author-one'
         with self.assertRaisesRegex(ValueError, r'\$\.release\.editorial_approval\.authors: expected array'):

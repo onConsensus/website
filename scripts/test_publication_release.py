@@ -97,6 +97,14 @@ class AssembleTests(Case):
         self.assertIn(f'_drafts/{STUDY}.md', names)
         self.assertIn(f'methodology/{STUDY}/protocol/v1.json', names)
 
+    def test_bundle_carries_the_data_licence(self):
+        # Owner decision 12 (#123): a downloaded bundle states its terms.
+        self.assemble()
+        with tarfile.open(self.work / 'out-1' / BUNDLE) as tar:
+            raw = tar.extractfile(release.DATA_LICENSE_FILE).read()
+        self.assertEqual((self.fixture.root / release.DATA_LICENSE_FILE).read_bytes(), raw)
+        self.assertEqual((ROOT / release.DATA_LICENSE_FILE).read_bytes(), raw)
+
     def test_tables_list_every_bound_value(self):
         self.assemble()
         rows = (self.work / 'out-1' / TABLES).read_text().splitlines()
@@ -126,6 +134,12 @@ class AssembleTests(Case):
 
 
 class AssembleRefusalTests(Case):
+    def test_candidate_without_the_data_licence_is_refused(self):
+        (self.fixture.root / release.DATA_LICENSE_FILE).unlink()
+        self.fixture.commit('drop the data licence')
+        with self.assertRaisesRegex(release.PackageError, 'data licence LICENSE-DATA is absent'):
+            self.assemble()
+
     def test_candidate_not_on_main_is_refused(self):
         self.fixture.git('checkout', '-q', '-b', 'side')
         self.fixture.write('notes.txt', 'side branch\n')
@@ -338,6 +352,21 @@ class VerifyDirTests(Case):
                        for n in sorted(release.read_sums(self.directory)))
         (self.directory / release.SUMS).write_text(sums)
         with self.assertRaisesRegex(release.TamperError, 'differs from bundle-manifest.json'):
+            release.verify_dir(self.directory)
+
+    def test_bundle_without_the_data_licence_is_refused(self):
+        with tarfile.open(self.directory / BUNDLE) as tar:
+            members = {m.name: tar.extractfile(m).read() for m in tar.getmembers()}
+        del members[release.DATA_LICENSE_FILE]
+        listing = json.loads(members[release.BUNDLE_MANIFEST])
+        listing['members'] = [m for m in listing['members'] if m['path'] != release.DATA_LICENSE_FILE]
+        members[release.BUNDLE_MANIFEST] = release.pretty(listing)
+        (self.directory / release.BUNDLE_MANIFEST).write_bytes(members[release.BUNDLE_MANIFEST])
+        (self.directory / BUNDLE).write_bytes(release.deterministic_tar(members))
+        sums = ''.join(f'{release.sha256((self.directory / n).read_bytes())}  {n}\n'
+                       for n in sorted(release.read_sums(self.directory)))
+        (self.directory / release.SUMS).write_text(sums)
+        with self.assertRaisesRegex(release.IncompleteError, 'does not carry LICENSE-DATA'):
             release.verify_dir(self.directory)
 
     def test_expected_sums_digest_is_enforced(self):
@@ -788,6 +817,12 @@ class PromoteTests(Case):
         schema = json.loads((ROOT / 'methodology/schemas/edition.schema.json').read_text())
         self.assertEqual([], release.evidence.schema_errors(manifest, schema))
         self.assertEqual(manifest['edition_digest'], release.edition_digest(manifest))
+        self.assertEqual('CC0-1.0', section['data_license'])
+        for value in (None, 'CC-BY-4.0'):
+            with self.subTest(data_license=value):
+                changed = dict(section, data_license=value) if value else \
+                    {k: v for k, v in section.items() if k != 'data_license'}
+                self.assertTrue(release.evidence.schema_errors(dict(manifest, release=changed), schema))
 
     def test_tampered_extra_is_refused_and_leaves_no_draft(self):
         self.approve()

@@ -12,7 +12,10 @@ The field meanings and the canonical JSON behind `edition_digest` are in
 - A **rehearsal edition** has `edition.rehearsal: true`. It can never be
   released, and the tool refuses to write a `release` section into it.
 - A **released edition** has `rehearsal: false` and a `release` section
-  whose `published_at` is set.
+  whose `published_at` is set. That section records `data_license:
+  "CC0-1.0"`, and the release bundle carries a copy of `LICENSE-DATA`
+  from the candidate commit, so a downloaded bundle states its terms
+  (owner decision 12, #123).
 
 ## Layout
 

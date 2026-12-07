@@ -121,7 +121,7 @@ class EditionTestCase(unittest.TestCase):
                                'consent_to_credit': False},
             'editorial_approval': {'authors': ['rehearsal-fixture'], 'approver': 'editor', 'decision': 'approve',
                                    'edition_digest': digest, 'deployment_id': None, 'at': '2026-12-03T00:00:00Z'},
-            'published_at': '2026-12-04T00:00:00Z', 'superseded_by': None}
+            'data_license': 'CC0-1.0', 'published_at': '2026-12-04T00:00:00Z', 'superseded_by': None}
         for key, value in changes.items():
             section[key] = value
         return section
@@ -319,6 +319,15 @@ class VerifyRuleTests(EditionTestCase):
     def test_rule_9_k9_rehearsal_never_has_a_release(self):
         self.mutate(lambda m: m.update(release=self.section()))
         self.fails(r'rule 9 \(K9\): a rehearsal edition')
+
+    def test_a_release_section_must_record_the_cc0_data_licence(self):
+        # Owner decision 12 (#123): edition.schema.json requires release.data_license, and only "CC0-1.0".
+        section = self.section()
+        del section['data_license']
+        self.mutate(lambda m: m.update(release=section))
+        self.fails(r"\$\.release: missing required key 'data_license'")
+        self.mutate(lambda m: m.update(release=self.section(data_license='CC-BY-4.0')))
+        self.fails(r'rule 1: .*\$\.release')  # the oneOf reports no matching branch
 
 
 class ConfirmatoryTests(EditionTestCase):

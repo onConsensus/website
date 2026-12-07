@@ -836,6 +836,7 @@
           "type": "object",
           "required": [
             "asset",
+            "data_license",
             "editorial_approval",
             "machine_replay",
             "methods_review",
@@ -870,6 +871,10 @@
                 }
               },
               "additionalProperties": false
+            },
+            "data_license": {
+              "const": "CC0-1.0",
+              "description": "licence of the generated evidence data in the release bundle; the bundle carries LICENSE-DATA (owner decision 12, #123)"
             },
             "machine_replay": {
               "type": "object",

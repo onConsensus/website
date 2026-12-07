@@ -44,6 +44,7 @@ class FixtureRepository:
         self.clock = 0
         shutil.copytree(HERE / 'fixture', self.root)
         shutil.copytree(ROOT / 'methodology/schemas', self.root / 'methodology/schemas')
+        shutil.copyfile(ROOT / release.DATA_LICENSE_FILE, self.root / release.DATA_LICENSE_FILE)  # every bundle carries it
         (self.root / '_data').mkdir()
         (self.root / '_data/.keep').write_text('')
         self.git('init', '-q', '-b', 'main')
