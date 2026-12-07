@@ -119,6 +119,10 @@ dispatch-pilot-47810571904/     C4: council pilot, explore, seeds 1-3, 16 ticks,
 dispatch-rehearsal-47808933757/ C3: the fault rehearsal (two attempts) and the three
                                 concurrency dispatches: API records, and the rehearsal's two
                                 aggregate artifacts
+d7-go-ahead-fixtures/           not a run record: test fixtures for intake check D7 (#130 C9).
+                                Two real #130 status comments posted by sessions (refused) and
+                                two fabricated comments, one accepted and one edited after the
+                                run (refused); used by scripts/test_intake_run_artifact.py
 ```
 
 The same caveats apply as above: these runs had no registered protocol, and timing is a single
