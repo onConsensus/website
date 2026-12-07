@@ -472,6 +472,90 @@ class PilotSplitTests(unittest.TestCase):
                 self.pilot.summarize(self.args(), Path(folder))
 
 
+class ValidatorReturnTests(unittest.TestCase):
+    """The #130 profiles. The confirm path is tested with synthetic seeds only: the registered held-out orders
+    are derived and run in the one confirmation dispatch, never here."""
+    digest = hashlib.sha256((ROOT / 'methodology/experiment-validator-return/protocol/v1.json').read_bytes()).hexdigest()
+
+    def synthetic(self):
+        real = case_ledger.ValidatorReturn.module
+
+        def module(adapter, name):
+            loaded = real(adapter, name)
+            if name == 'cases':
+                seeds = {'h1': 7, 'h2': 11}
+                loaded.confirm_plan = lambda digest, ref, source: {
+                    'freeze_commit': 'f' * 40, 'block_seeds': seeds,
+                    'runs': [run for block in loaded.HELD_OUT for run in loaded.plan(block, seeds[block])]}
+            return loaded
+        return mock.patch.object(case_ledger.ValidatorReturn, 'module', module)
+
+    def test_grid_plan_keeps_each_pair_group_on_one_shard(self):
+        for shards in (1, 2, 4):
+            plan = case_ledger.build_plan(plan_args(study='validator-return', profile='grid', shards=shards))
+            self.assertEqual(len(plan['cases']), 544)
+            groups = {}
+            for case in plan['cases']:
+                groups.setdefault(case['pair_id'], set()).add(case['shard'])
+            self.assertEqual(len(groups), 20)
+            self.assertTrue(all(len(s) == 1 for s in groups.values()))
+            if shards == 4:
+                delays = [{c['params']['delay'] for c in plan['cases'] if c['shard'] == k} for k in range(4)]
+                self.assertTrue(all(len(d) > 1 for d in delays), 'a shard holds a single delay level')
+
+    def test_confirm_is_refused_without_digest_off_main_or_with_a_wrong_digest(self):
+        for label, args in (('no digest', plan_args(study='validator-return', profile='confirm', ref='refs/heads/main')),
+                            ('wrong digest', plan_args(study='validator-return', profile='confirm', ref='refs/heads/main',
+                                                       protocol_sha256='0' * 64)),
+                            ('topic ref', plan_args(study='validator-return', profile='confirm', protocol_sha256=self.digest))):
+            with self.subTest(label), self.assertRaises(ValueError):
+                case_ledger.build_plan(args)
+        with self.assertRaisesRegex(ValueError, 'takes no protocol digest'):
+            case_ledger.build_plan(plan_args(study='validator-return', profile='grid', protocol_sha256=self.digest))
+
+    def test_confirm_plan_records_freeze_commit_and_seeds_and_binds_the_protocol(self):
+        with self.synthetic():
+            plan = case_ledger.build_plan(plan_args(study='validator-return', profile='confirm', ref='refs/heads/main',
+                                                    protocol_sha256=self.digest, shards=4))
+        self.assertEqual(len(plan['cases']), 1088)
+        self.assertEqual(plan['study_header'], {'freeze_commit': 'f' * 40, 'block_seeds': {'h1': 7, 'h2': 11}})
+        self.assertEqual(plan['protocol']['sha256'], self.digest)
+        self.assertEqual(plan['class'], 'confirmatory')
+        sizes = sorted(sum(c['shard'] == k for c in plan['cases']) for k in range(4))
+        self.assertLessEqual(sizes[-1] - sizes[0], 28)
+
+    def test_command_passes_a_held_out_seed_only_with_this_runs_receipt(self):
+        adapter = case_ledger.ValidatorReturn()
+        adapter.header = {'freeze_commit': 'f' * 40, 'block_seeds': {'h1': 7, 'h2': 11}}
+        with tempfile.TemporaryDirectory() as work, mock.patch('subprocess.run'):
+            binary, folder = adapter.prepare(work)
+            self.assertEqual(json.loads((folder / 'receipt.json').read_text())['block_seeds'], {'h1': 7, 'h2': 11})
+            self.assertIn('experiment-validator-return/confirmation/', folder.as_posix())
+            seeded = {'params': {'maintenance': 'C', 'policy': 'ret', 'return_tick': None, 'delay': 1, 'ticks': 24,
+                                 'order': 'seeded', 'order_seed': 7, 'invalid_authorization': False, 'kind': 'pair'}}
+            command = adapter.command((binary, folder), seeded, None)
+            self.assertEqual(command[command.index('--order') + 1], '7')
+            self.assertEqual(command[command.index('--confirmation') + 1], str(folder))
+            self.assertEqual(command[command.index('--return-tick') + 1], 'never')
+            canonical = {'params': {**seeded['params'], 'order': 'canonical', 'order_seed': None, 'policy': 'keep'}}
+            command = adapter.command((binary, None), canonical, None)
+            self.assertNotIn('--confirmation', command)
+            self.assertNotIn('--return-tick', command)
+
+    def test_classification(self):
+        adapter = case_ledger.ValidatorReturn()
+        pair = {'params': {'kind': 'pair'}}
+        self.assertEqual(adapter.classify(pair, b'{"applied_by_limit": true}')[0], 'completed')
+        self.assertEqual(adapter.classify(pair, b'{"applied_by_limit": false}')[0], 'censored')
+        self.assertEqual(adapter.classify(pair, b'oops')[:2], ('failed', 'invalid_output'))
+        control = {'params': {'kind': 'control'}}
+        proposed = {'exit_proposed': True, 'authorization': {'accepted': False, 'valid_signatures': 3, 'distinct_institutions': 2},
+                    'events': [{'kind': 'propose_exit'}], 'frames': []}
+        self.assertEqual(adapter.classify(control, json.dumps(proposed).encode())[:2], ('failed', 'control'))
+        clean = {**proposed, 'exit_proposed': False, 'events': []}
+        self.assertEqual(adapter.classify(control, json.dumps(clean).encode())[0], 'completed')
+
+
 def tearDownModule():
     if Workspace.cache is not None:
         shutil.rmtree(Workspace.cache[0], ignore_errors=True)
