@@ -64,7 +64,7 @@ MANIFEST_PATH = re.compile(r'methodology/editions/([a-z0-9]+(?:-[a-z0-9]+)*)/v((
 PROTOCOL_PATH = re.compile(r'methodology/([a-z0-9]+(?:-[a-z0-9]+)*)/protocol/v([1-9][0-9]*)\.json')
 RECORD_FILES = ('approval.json', 'approval.sigstore.json', release_tools.SUMS)
 # Owner decision 14 (#123): a release published more than this many days after the article's `date:` needs a
-# new minor version with the corrected date. The plan recommends seven and leaves the number to the owner.
+# new minor version with the corrected date. The owner set the number at seven.
 SLIP_DAYS = 7
 SOURCE_CODE = re.compile(r'[^/]+\.(?:py|go|mod|sum)')
 STATUSES = ('rehearsal', 'candidate', 'released', 'superseded', 'withdrawn')

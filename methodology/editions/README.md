@@ -124,7 +124,7 @@ The numbers follow the #126 plan.
    - a rehearsal with a `release` section (K9);
    - a publication more than `SLIP_DAYS` (7) days after the article's
      `date:`. That needs a new minor version with the corrected date (owner
-     decision 14; the number of days is the owner's to set).
+     decision 14; the owner set the number at seven).
 
 Checks that read git history pass trivially when the history does not reach
 the commits they need, as in a one-commit replay checkout.
