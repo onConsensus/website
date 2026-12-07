@@ -901,6 +901,92 @@ class ProtocolTests(unittest.TestCase):
         records = evidence.verify_protocols(ROOT)
         self.assertTrue(records)
 
+    def split_case(self, case_id, split, train, held_out, expected=None):
+        params = {'train': train, 'held_out': held_out}
+        if expected is not None:
+            params['expected'] = expected
+        return {'case_id': case_id, 'split': split, 'params': params}
+
+    def split_protocol(self, cases):
+        inclusion = dict(self.protocol['inclusion'], kind='fixed_cases', grid=None, planned_cases=len(cases), cases=cases)
+        self.write(inclusion=inclusion)
+
+    def test_seed_derivation_needs_a_dependency(self):
+        # #133 D7's negative test: an empty depends_on was accepted.
+        seeds = {'rule': 'sha256 of the registering commit', 'depends_on': [], 'shared_within_pair': True}
+        self.write(inclusion=dict(self.protocol['inclusion'], kind='sample'), seed_derivation=seeds)
+        self.fails(r'\$\.seed_derivation\.depends_on is empty')
+        self.write(inclusion=dict(self.protocol['inclusion'], kind='sample'),
+                   seed_derivation=dict(seeds, depends_on=['registering commit of this protocol']))
+        evidence.verify_protocols(self.root)
+
+    def test_split_predicates_must_not_overlap(self):
+        # #134 D10's negative test: a split whose predicates overlap was accepted.
+        for train, held_out, overlaps in (({'years': [2007]}, {'years': [2009]}, False),
+                                          ({'years': [2007, 2009]}, {'years': [2009]}, True),
+                                          ({'islands': ['Dream'], 'years': [2007]}, {'islands': ['Biscoe'], 'years': [2007]}, False),
+                                          ({'islands': ['Dream']}, {'years': [2009]}, True),
+                                          ({'islands': ['Dream'], 'years': [2007]}, {'islands': ['Dream'], 'years': [2007, 2008]}, True)):
+            with self.subTest(train=train, held_out=held_out):
+                self.split_protocol([self.split_case('S1-a', 'S1', train, held_out)])
+                if overlaps:
+                    self.fails(r'cases\[S1-a\]: the train predicate .* can select the same rows')
+                else:
+                    evidence.verify_protocols(self.root)
+
+    def test_split_cases_must_declare_the_same_counts(self):
+        # #134 D10's negative test: an edited per-case expected count was accepted.
+        expected = {'training_rows': 10, 'fit_rows': 8, 'validation_rows': 2, 'fit_by_species': {'A': 5, 'B': 3},
+                    'held_out_rows': 4, 'held_out_by_species': {'A': 4, 'B': 0}}
+        train, held_out = {'years': [2007]}, {'years': [2009]}
+        good = [self.split_case(f'S1-{c}', 'S1', train, held_out, expected) for c in 'ab']
+        self.split_protocol(good)
+        evidence.verify_protocols(self.root)
+        edited = [good[0], self.split_case('S1-b', 'S1', train, held_out, dict(expected, held_out_rows=5))]
+        self.split_protocol(edited)
+        self.fails(r'cases\[S1-b\]: params\.expected differs from case S1-a of the same split')
+        self.split_protocol([good[0], self.split_case('S1-b', 'S1', {'years': [2008]}, held_out, expected)])
+        self.fails(r'cases\[S1-b\]: params\.train differs from case S1-a')
+        for change, pattern in (({'fit_rows': 7}, r'fit_rows 7 \+ validation_rows 2 != training_rows 10'),
+                                ({'fit_by_species': {'A': 5, 'B': 4}}, r'fit_by_species sums to 9, not fit_rows 8'),
+                                ({'held_out_by_species': {'A': 3, 'B': 0}}, r'held_out_by_species sums to 3, not held_out_rows 4')):
+            with self.subTest(change=change):
+                self.split_protocol([self.split_case(f'S1-{c}', 'S1', train, held_out, dict(expected, **change)) for c in 'ab'])
+                self.fails(r'cases\[S1-a\]: params\.expected: ' + pattern)
+
+    def test_the_registered_penguin_splits_catch_both_edits(self):
+        penguin = json.loads((ROOT / 'methodology/experiment-penguin-shift-ranking/protocol/v1.json').read_text())
+        penguin['study'] = self.STUDY
+        self.protocol = penguin
+        self.write()
+        evidence.verify_protocols(self.root)
+        cases = copy.deepcopy(penguin['inclusion']['cases'])
+        cases[1]['params']['expected']['fit_rows'] += 1  # one case of S3 edited, its siblings not
+        self.write(inclusion=dict(penguin['inclusion'], cases=cases))
+        self.fails(r'cases\[S3-fedavg-4\]: params\.expected differs from case S3-pooled')
+        cases = copy.deepcopy(penguin['inclusion']['cases'])
+        for case in cases:
+            if case['split'] == 'S9':
+                case['params']['held_out']['islands'] = ['Biscoe', 'Dream']  # Dream is also a training island,
+        self.write(inclusion=dict(penguin['inclusion'], cases=cases))
+        evidence.verify_protocols(self.root)  # but training is 2007-2008 and held out 2009: still disjoint
+        for case in cases:
+            if case['split'] == 'S9':
+                case['params']['held_out']['years'] = [2008, 2009]  # now Dream 2008 rows are on both sides
+        self.write(inclusion=dict(penguin['inclusion'], cases=cases))
+        self.fails(r'cases\[S9-pooled\]: the train predicate .* can select the same rows')
+
+    def test_the_six_registered_protocols_pass_unchanged(self):
+        records = evidence.verify_protocols(ROOT)
+        self.assertEqual(['experiment-apportionment-ties', 'experiment-checkpoint-cadence', 'experiment-council-handover',
+                          'experiment-penguin-shift-ranking', 'experiment-randomized-response-participation',
+                          'experiment-validator-return'], [r['study'] for r in records])
+        for record in records:
+            with self.subTest(record['path']):
+                self.assertIsNotNone(record['registered_by'])
+                blob = git(ROOT, 'rev-parse', f"{record['registered_by']}:{record['path']}")
+                self.assertEqual(blob, git(ROOT, 'hash-object', record['path']))
+
     def test_non_json_constants_are_rejected(self):
         target = self.write()
         target.write_text(target.read_text().replace('"planned_cases": 10', '"planned_cases": NaN'))

@@ -227,6 +227,60 @@ def reject_constant(name):
     raise ValueError(f"{name} is not JSON")
 
 
+def predicates_overlap(train, held_out):
+    """True if one row could satisfy both split predicates (each maps a column to the values it keeps).
+
+    A row satisfies a predicate when its value is in the listed values for every column the predicate names, so the
+    two sides select disjoint rows only if some column named by both keeps no common value.
+    """
+    shared = set(train) & set(held_out)
+    return not any(not ({json.dumps(v) for v in train[c]} & {json.dumps(v) for v in held_out[c]}) for c in shared)
+
+
+def expected_count_sums(expected):
+    """Arithmetic a split's declared counts must satisfy, for the keys present: fit + validation = training rows,
+    and every <part>_by_<class> breakdown sums to <part>_rows."""
+    found = []
+    if all(isinstance(expected.get(k), int) for k in ("training_rows", "fit_rows", "validation_rows")) and \
+            expected["fit_rows"] + expected["validation_rows"] != expected["training_rows"]:
+        found.append(f"fit_rows {expected['fit_rows']} + validation_rows {expected['validation_rows']} "
+                     f"!= training_rows {expected['training_rows']}")
+    for key, value in sorted(expected.items()):
+        part, separator, _ = key.partition("_by_")
+        total = expected.get(f"{part}_rows")
+        if separator and isinstance(value, dict) and isinstance(total, int) and \
+                all(isinstance(n, int) for n in value.values()) and sum(value.values()) != total:
+            found.append(f"{key} sums to {sum(value.values())}, not {part}_rows {total}")
+    return found
+
+
+def split_rules(cases):
+    """Data-free checks of cases that declare a train / held-out split in params (#133, #134 negative checks).
+
+    A case's train and held_out predicates must not overlap. Every case of one split must declare the same
+    predicates and the same expected counts, and those counts must add up. Whether the counts match the data is a
+    recount, left to the study's own control and to scripts/experiment-tools/split_audit.py.
+    """
+    found, splits = [], {}
+    for case in cases:
+        params = case.get("params")
+        if not isinstance(params, dict) or not all(isinstance(params.get(k), dict) for k in ("train", "held_out")):
+            continue
+        name = case.get("split", case["case_id"])
+        where = f"$.inclusion.cases[{case['case_id']}]"
+        if predicates_overlap(params["train"], params["held_out"]):
+            found.append(f"{where}: the train predicate {params['train']} and the held_out predicate "
+                         f"{params['held_out']} can select the same rows")
+        declared = {k: params.get(k) for k in ("train", "held_out", "expected")}
+        first = splits.setdefault(name, (case["case_id"], declared))
+        for key in ("train", "held_out", "expected"):
+            if declared[key] != first[1][key]:
+                found.append(f"{where}: params.{key} differs from case {first[0]} of the same split {name!r}")
+        if isinstance(params.get("expected"), dict) and first[0] == case["case_id"]:
+            found += [f"{where}: params.expected: {problem}" for problem in expected_count_sums(params["expected"])]
+    return found
+
+
 def protocol_rules(root, path, study, number, protocol):
     """Rules of methodology/schemas/README.md that one protocol file and its predecessor decide."""
     problems = []
@@ -246,6 +300,10 @@ def protocol_rules(root, path, study, number, protocol):
         if previous.is_file() and supersedes["sha256"] != digest(previous):
             problems.append(f"$.supersedes.sha256 is not the SHA-256 of v{number - 1}.json")
     inclusion = protocol["inclusion"]
+    seeds = protocol["seed_derivation"]
+    if seeds is not None and not seeds["depends_on"]:
+        problems.append("$.seed_derivation.depends_on is empty; name every input the seeds are derived from")
+    problems += split_rules(inclusion.get("cases") or [])
     if inclusion["kind"] == "fixed_cases" and len(inclusion["cases"]) != inclusion["planned_cases"]:
         problems.append(f"$.inclusion.cases lists {len(inclusion['cases'])} cases; planned_cases is {inclusion['planned_cases']}")
     if inclusion["kind"] == "sample" and protocol["seed_derivation"] is None:
