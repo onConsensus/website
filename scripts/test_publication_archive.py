@@ -47,7 +47,7 @@ class Fixture:
                  'commit', '-qm', message)
         return self.git('rev-parse', 'HEAD')
 
-    def run(self, result=b'{"checks":{"control":true}}\n', bindings=2, pilot=None):
+    def run(self, result=b'{"checks":{"control":true}}\n', bindings=2, pilot=None, claim_status=None):
         """Write a run directory for HEAD as the reproduce job would."""
         commit = self.git('rev-parse', 'HEAD')
         run = self.runs / f'{commit}-{len(list(self.runs.glob("*"))) if self.runs.exists() else 0}'
@@ -58,6 +58,8 @@ class Fixture:
                    'inputs': self.evidence.input_files(self.root, (STUDY,)),
                    'results': [{'study': STUDY, 'result_sha256': hashlib.sha256(result).hexdigest(),
                                 'controls': json.loads(result)['checks'], 'verified_article_values': values}]}
+        if claim_status is not None:
+            receipt['results'][0]['claim_status'] = claim_status
         if pilot is not None:
             summary = json.dumps({'checks': {'pilot': True}, 'cases': [], 'negative_controls': [], 'note': pilot}).encode()
             (run / 'pilot').mkdir()
@@ -146,6 +148,14 @@ class DedupeTests(unittest.TestCase):
     def test_index_counts_checked_article_values(self):
         self.assertEqual(2, self.fixture.index()[STUDY]['bindings'])
         self.assertEqual(1, self.fixture.index()[STUDY]['controls'])
+        self.assertNotIn('claim_status', self.fixture.index()[STUDY])
+
+    def test_index_carries_the_receipts_claim_status(self):
+        second = self.unrelated_merge()
+        _, run = self.fixture.run(claim_status='supported')
+        archive(run, self.fixture.root)
+        self.assertIn(second, self.fixture.packages())
+        self.assertEqual('supported', self.fixture.index()[STUDY]['claim_status'])
 
     def test_corrupted_indexed_package_is_not_trusted(self):
         self.unrelated_merge()

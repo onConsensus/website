@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDY = ROOT / "methodology/experiment-validator-return"
@@ -86,7 +87,10 @@ class PlanTests(unittest.TestCase):
             cases.confirm_plan(digest, "refs/heads/topic", head)
         with self.assertRaises(ValueError):
             cases.plan("h1")
-        plan = cases.confirm_plan(digest, "refs/heads/main", head)
+        # A synthetic freeze commit: the registered held-out orders are derived only by the confirm dispatch.
+        with unittest.mock.patch.object(cases, "freeze_commit", lambda source: "a" * 40):
+            plan = cases.confirm_plan(digest, "refs/heads/main", head)
+        self.assertEqual(plan["freeze_commit"], "a" * 40)
         self.assertEqual(len(plan["runs"]), 1088)
         self.assertEqual(plan["block_seeds"]["h1"], cases.block_seed(plan["freeze_commit"], 1))
         self.assertLess(plan["block_seeds"]["h2"], 2 ** 63)

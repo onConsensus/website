@@ -9,7 +9,10 @@
     edition_gate.py gate --mode report|enforce [--root DIR] [--source github|DIR] [--repository OWNER/NAME]
                          [--served-url URL|auto|none] [--allow-mutable] [--summary FILE] [--state FILE]
     edition_gate.py assert-site --site SITE --state FILE
-    edition_gate.py check-dispatch [--fixture NAME] [--publish true|false]
+    edition_gate.py check-dispatch [--fixture NAME] [--publish true|false] [--rollback-run-id ID]
+    edition_gate.py edition-change --site SITE --url URL
+    edition_gate.py rollback-source --run-id ID [--repository OWNER/NAME]
+    edition_gate.py rollback-check --site SITE [--root DIR]
     edition_gate.py release-guard --base SHA --head SHA --build-type TYPE
 
 `build` in .github/workflows/deploy.yml writes research-editions.json into the site and a deploy record
@@ -24,7 +27,9 @@ what an enforcing gate would do; it changes nothing and always exits 0. `gate --
 in the CI workspace, never committing: it restores the approved bytes of each current released edition (the
 post, the study folder's files held by the package, and the matching archived proof), removes research posts
 without a released edition and every file derived from them, writes the gate state for `editions` and
-`assert-site`, and exits 1 without changing anything when a released edition cannot be verified. The rules are design points 3 and 4
+`assert-site`, writes _data/research_edition_appendix.json for the article appendix (B13) from the manifests
+it has just verified, and exits 1 without changing anything when a released edition cannot be verified, lacks a
+field the appendix prints, or was released more than SLIP_DAYS after the article's date. The rules are design points 3 and 4
 of the #125 plan: a research edition is a post whose slug is in STUDIES in scripts/run_experiments.py or
 has methodology/<slug>/experiment.py; it is released when methodology/editions/<study>/v<M>.<m>/edition.json
 has `rehearsal: false` and a filled `release` section; each released edition must pass the chain.
@@ -51,6 +56,13 @@ FILES = 'files.sha256'
 DATA_FILES = ('embargoes.yml', 'bitcoin.yml')
 GATE_STATE = 'edition-gate.json'
 RECORDED_FILES = DATA_FILES + (GATE_STATE,)
+# Written by `gate --mode enforce` for _includes/methodology-appendix.html (B13): one entry per post that has a
+# verified, current released edition. Absent when there are none, so a site without editions builds unchanged.
+APPENDIX_DATA = '_data/research_edition_appendix.json'
+REPOSITORY = 'onConsensus/website'
+# A release published more than this many days after the article's `date:` needs a new minor version with
+# the corrected date (#125 plan, owner decision 14; the number of days is the owner's to set).
+SLIP_DAYS = 7
 SKIPPED_NAMES = {'.git', '.github'}
 SHA = re.compile(r'[0-9a-f]{40}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
@@ -664,10 +676,14 @@ def gate(root, source, served=None, allow_mutable=False):
             problems += check_new(root, study, version, manifest, source, tools)
         if index is not None and (index.get(study) or {}).get('status', 'released') != 'released':
             problems.append('_data/research_editions.json does not give this study status released')
+        problems += appendix_problems(manifest)
         post = found_posts.get(study, [])
+        current = (manifest.get('release') or {}).get('superseded_by') is None
         if len(post) != 1:
             problems.append(f'{len(post)} post files for {study} in _posts/; exactly one is required')
-        elif not problems:
+        elif current and not problems:
+            problems += slip_problems(root, post[0], manifest)
+        if len(post) == 1 and not problems:
             article = manifest['edition']['article']
             if sha256((root / post[0]).read_bytes()) != article['sha256']:
                 notes.append(f'main is ahead: {post[0]} differs from the approved bytes (would restore)')
@@ -677,7 +693,7 @@ def gate(root, source, served=None, allow_mutable=False):
                      'detail': problems + notes, 'edition_digest': manifest.get('edition_digest'),
                      'study': study, 'version': version, 'manifest': relative,
                      'post': post[0] if len(post) == 1 else None,
-                     'current': ((manifest.get('release') or {}).get('superseded_by') is None),
+                     'current': current,
                      'result_sha256': ((edition.get('analysis') or {}).get('result') or {}).get('sha256')})
     for study in sorted(editions):
         current = [row for row in rows if row.get('study') == study and row.get('current')]
@@ -814,7 +830,140 @@ def enforce(root, report, log=print):
         elif row['verdict'] == 'would withhold':
             withhold(root, row, log)
             withheld.append(row['slug'])
-    return {'schema_version': 1, 'mode': 'enforce', 'editions': editions, 'withheld': sorted(withheld)}
+    state = {'schema_version': 1, 'mode': 'enforce', 'editions': editions, 'withheld': sorted(withheld)}
+    write_appendix(root, report, state, log)
+    return state
+
+
+def appendix_problems(manifest):
+    """Fields the appendix prints. A released edition missing one fails here, before Jekyll can render a blank."""
+    release = manifest.get('release') or {}
+    edition = manifest.get('edition') or {}
+    needed = {
+        'release.tag': release.get('tag'),
+        'release.published_at': release.get('published_at'),
+        'release.asset.sha256': (release.get('asset') or {}).get('sha256'),
+        'release.machine_replay.run_id': (release.get('machine_replay') or {}).get('run_id'),
+        'release.machine_replay.at': (release.get('machine_replay') or {}).get('at'),
+        'release.methods_review.reviewer': (release.get('methods_review') or {}).get('reviewer'),
+        'release.methods_review.decision': (release.get('methods_review') or {}).get('decision'),
+        'release.methods_review.at': (release.get('methods_review') or {}).get('at'),
+        'release.editorial_approval.approver': (release.get('editorial_approval') or {}).get('approver'),
+        'release.editorial_approval.at': (release.get('editorial_approval') or {}).get('at'),
+        'edition.article.sha256': (edition.get('article') or {}).get('sha256'),
+        'edition.analysis.result.sha256': ((edition.get('analysis') or {}).get('result') or {}).get('sha256'),
+        'edition.source.archive_commit': (edition.get('source') or {}).get('archive_commit'),
+        'edition.source.package': (edition.get('source') or {}).get('package'),
+        'edition.source.package_manifest_sha256': (edition.get('source') or {}).get('package_manifest_sha256'),
+    }
+    problems = [f'{name} is missing; the appendix would print it blank' for name, value in needed.items()
+                if value in (None, '')]
+    published = release.get('published_at')
+    if published and not CLOCK.fullmatch(str(published)):
+        problems.append(f'release.published_at {published} is not a UTC time like 2026-12-01T03:05:00Z')
+    return problems
+
+
+def article_date(path):
+    """The date (YYYY-MM-DD) in a post's front matter, else in its file name."""
+    text = Path(path).read_text(encoding='utf-8')
+    if text.startswith('---'):
+        for line in text.split('\n')[1:]:
+            if line.strip() == '---':
+                break
+            match = re.match(r"date:\s*['\"]?(\d{4}-\d{2}-\d{2})", line)
+            if match:
+                return match.group(1)
+    match = re.match(r'(\d{4}-\d{2}-\d{2})-', Path(path).name)
+    return match.group(1) if match else None
+
+
+def slip_problems(root, post, manifest):
+    """A release published more than SLIP_DAYS after the article's date needs a new minor version."""
+    import datetime
+    dated = article_date(Path(root) / post)
+    published = (manifest.get('release') or {}).get('published_at')
+    if not dated or not published or not CLOCK.fullmatch(str(published)):
+        return []
+    days = (datetime.date.fromisoformat(published[:10]) - datetime.date.fromisoformat(dated)).days
+    if days > SLIP_DAYS:
+        return [f'released {published}, {days} days after the article date {dated}; more than {SLIP_DAYS} days '
+                'needs a new minor version with the corrected date']
+    return []
+
+
+def appendix_entries(root, report, state):
+    """What _includes/methodology-appendix.html prints for each post with a current released edition (B13).
+
+    Built only from manifests the gate has just verified, so the page cannot show facts the chain did not check."""
+    root = Path(root)
+    passed = [row for row in report['rows'] if row['verdict'] == 'pass']
+    ahead = {edition['study']: edition['main_ahead'] for edition in state['editions'] if edition['current']}
+    entries = {}
+    for study in sorted({row['study'] for row in passed}):
+        rows = sorted((row for row in passed if row['study'] == study),
+                      key=lambda row: tuple(int(part) for part in row['version'].split('.')))
+        manifests_by_version = {row['version']: json.loads((root / row['manifest']).read_text(encoding='utf-8'))
+                                for row in rows}
+        current = next(row for row in rows if row['current'])
+        manifest = manifests_by_version[current['version']]
+        release, edition = manifest['release'], manifest['edition']
+        approval_path = root / PurePosixPath(current['manifest']).parent / 'release' / 'approval.json'
+        approval = json.loads(approval_path.read_text(encoding='utf-8')) if approval_path.is_file() else {}
+        review = release['methods_review']
+        replay = release['machine_replay']
+        granted = release['editorial_approval']
+        versions = []
+        for position, row in enumerate(rows):
+            versions.append({
+                'version': row['version'], 'current': row['current'],
+                'manifest_url': manifest_url(study, row['version']),
+                'tag': manifests_by_version[row['version']]['release']['tag'],
+                'supersedes': rows[position - 1]['version'] if position else None,
+                'superseded_by': rows[position + 1]['version'] if position + 1 < len(rows) else None})
+        entries[current['post'] and article_slug(current['post']) or study] = {
+            'study': study, 'version': current['version'], 'edition_digest': manifest['edition_digest'],
+            'tag': release['tag'], 'published_at': release['published_at'],
+            'manifest_url': manifest_url(study, current['version']),
+            'release_url': f'https://github.com/{REPOSITORY}/releases/tag/{release["tag"]}',
+            'package_url': f'https://github.com/{REPOSITORY}/tree/{edition["source"]["archive_commit"]}/'
+                           f'{edition["source"]["package"]}',
+            'archive_commit': edition['source']['archive_commit'],
+            'package': edition['source']['package'],
+            'digests': {'article': edition['article']['sha256'],
+                        'result': edition['analysis']['result']['sha256'],
+                        'package_manifest': edition['source']['package_manifest_sha256'],
+                        'release_asset': release['asset']['sha256'],
+                        'edition': manifest['edition_digest']},
+            'machine_replay': {'run_id': str(replay['run_id']), 'matched': bool(replay.get('matched')),
+                               'at': replay['at'],
+                               'run_url': f'https://github.com/{REPOSITORY}/actions/runs/{replay["run_id"]}'},
+            # The reviewer is named only with their consent (#125 plan, K4c and G8).
+            'methods_review': {'reviewer': review['reviewer'] if review.get('consent_to_credit') else None,
+                               'decision': review['decision'], 'at': review['at']},
+            'editorial_approval': {'approver': granted['approver'], 'at': granted['at'],
+                                   'run_url': f'https://github.com/{REPOSITORY}/actions/runs/{approval["run_id"]}'
+                                   if approval.get('run_id') else None},
+            'main_ahead': bool(ahead.get(study)),
+            'versions': versions}
+    return entries
+
+
+def manifest_url(study, version):
+    return f'/methodology/editions/{study}/v{version}/edition.json'
+
+
+def write_appendix(root, report, state, log=print):
+    """Write APPENDIX_DATA for Jekyll, or remove a stale copy when no edition is current."""
+    path = Path(root) / APPENDIX_DATA
+    entries = appendix_entries(root, report, state)
+    if entries:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(pretty(entries), encoding="utf-8")
+        log(f'[edition-gate] appendix data for {len(entries)} edition(s) in {APPENDIX_DATA}')
+    elif path.exists():
+        path.unlink()
+    return entries
 
 
 def read_state(path):
@@ -865,9 +1014,16 @@ def assert_site(site, state):
 FIXTURE = re.compile(r'[a-z0-9-]+')
 
 
-def check_dispatch(fixture, publish, root='.'):
-    """deploy.yml dispatch inputs: a fixture build never publishes, and names only a folder of fixtures."""
+def check_dispatch(fixture, publish, root='.', rollback_run_id=''):
+    """deploy.yml dispatch inputs: a fixture build never publishes, and names only a folder of fixtures.
+
+    A rollback (B14) names one earlier run by its numeric ID and cannot be combined with a fixture."""
     publish = str(publish).strip().lower() not in ('false', '0', 'no')
+    if rollback_run_id:
+        if fixture:
+            raise GateError('a rollback cannot use a fixture')
+        if not RUN_ID.fullmatch(str(rollback_run_id)):
+            raise GateError(f'rollback_run_id {rollback_run_id!r} must be a run ID (digits only)')
     if not fixture:
         return None
     if publish:
@@ -878,6 +1034,98 @@ def check_dispatch(fixture, publish, root='.'):
     if not apply.is_file():
         raise GateError(f'tests/_research_editions/{fixture}/apply.py does not exist')
     return apply
+
+
+# B14: exact-artifact rollback. `verify` keeps the reviewed Pages tarball of every deploy that changes the edition
+# set as `reviewed-site-<site_commit>` for 90 days; a dispatch with `rollback_run_id` re-checks one and publishes it.
+RUN_ID = re.compile(r'[1-9][0-9]{0,19}')
+REVIEWED_SITE = re.compile(r'reviewed-site-([0-9a-f]{40})')
+DEPLOY_WORKFLOW = '.github/workflows/deploy.yml'
+
+
+def edition_key(document):
+    return sorted((e.get('study'), e.get('version'), e.get('edition_digest')) for e in document.get('editions') or [])
+
+
+def edition_list_changed(site, url, get=None):
+    """True when the site's edition list differs from the served one, or the served one cannot be read."""
+    get = get or fetch
+    built = json.loads((Path(site) / 'research-editions.json').read_text(encoding='utf-8'))
+    try:
+        served = json.loads(get(url.rstrip('/') + '/research-editions.json?keep=' + str(built.get('site_commit'))))
+    except Exception:  # noqa: BLE001 - an unreadable served list keeps the artifact, which is the safe side
+        return True
+    return edition_key(built) != edition_key(served)
+
+
+def rollback_source(source, run_id):
+    """Check that RUN_ID is a deploy.yml run on main in this repository and name its reviewed-site artifact."""
+    if not RUN_ID.fullmatch(str(run_id)):
+        raise GateError(f'rollback_run_id {run_id!r} must be a run ID (digits only)')
+    repository = source.repository
+    run = source._api(f'repos/{repository}/actions/runs/{run_id}')
+    problems = []
+    if run.get('path', '').split('@')[0] != DEPLOY_WORKFLOW:
+        problems.append(f'run {run_id} is not a run of {DEPLOY_WORKFLOW}')
+    if run.get('head_branch') != 'main' or run.get('event') in ('pull_request', 'pull_request_target'):
+        problems.append(f'run {run_id} did not run on main')
+    for key in ('repository', 'head_repository'):
+        if (run.get(key) or {}).get('full_name') != repository:
+            problems.append(f'run {run_id} {key} is not {repository}')
+    if problems:
+        raise GateError('; '.join(problems))
+    listing = source._api(f'repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100')
+    reviewed = [a for a in listing.get('artifacts') or [] if REVIEWED_SITE.fullmatch(a.get('name', ''))]
+    if not reviewed:
+        raise GateError(f'run {run_id} kept no reviewed-site artifact; only deploys that changed the edition set '
+                        'keep one')
+    if len(reviewed) != 1:
+        raise GateError(f'run {run_id} has {len(reviewed)} reviewed-site artifacts; expected one')
+    if reviewed[0].get('expired'):
+        raise GateError(f'{reviewed[0]["name"]} from run {run_id} has expired')
+    return reviewed[0]['name']
+
+
+def superseding_version(value):
+    if isinstance(value, dict):
+        value = value.get('version')
+    return str(value).lstrip('v') if value else None
+
+
+def rollback_problems(site, root):
+    """Editions the artifact shows that main no longer releases, has withdrawn, or replaced with a withdrawal."""
+    site, root = Path(site), Path(root)
+    document = json.loads((site / 'research-editions.json').read_text(encoding='utf-8'))
+    problems = []
+    for edition in document.get('editions') or []:
+        study, version, digest = edition.get('study'), edition.get('version'), edition.get('edition_digest')
+        label = f'{study} v{version}'
+        path = root / f'methodology/editions/{study}/v{version}/edition.json'
+        if not path.is_file():
+            problems.append(f'{label}: main has no manifest {path.relative_to(root)}')
+            continue
+        manifest = json.loads(path.read_text(encoding='utf-8'))
+        release = manifest.get('release') or {}
+        if manifest.get('edition_digest') != digest:
+            problems.append(f'{label}: main\'s manifest has another edition_digest')
+        if not released(manifest):
+            problems.append(f'{label}: no longer released on main')
+        if release.get('withdrawn'):
+            problems.append(f'{label}: withdrawn on main')
+        seen = {version}
+        later = superseding_version(release.get('superseded_by'))
+        while later and later not in seen:
+            seen.add(later)
+            successor = root / f'methodology/editions/{study}/v{later}/edition.json'
+            if not successor.is_file():
+                problems.append(f'{label}: superseded by v{later}, which main does not have')
+                break
+            following = json.loads(successor.read_text(encoding='utf-8')).get('release') or {}
+            if following.get('withdrawn'):
+                problems.append(f'{label}: superseded by v{later}, which is a withdrawal')
+                break
+            later = superseding_version(following.get('superseded_by'))
+    return problems
 
 
 def release_guard(root, base, head, build_type):
@@ -1005,6 +1253,16 @@ def main(argv=None):
     dispatch = commands.add_parser('check-dispatch')
     dispatch.add_argument('--fixture', default='')
     dispatch.add_argument('--publish', default='true')
+    dispatch.add_argument('--rollback-run-id', default='')
+    change = commands.add_parser('edition-change')
+    change.add_argument('--site', required=True)
+    change.add_argument('--url', required=True)
+    rsource = commands.add_parser('rollback-source')
+    rsource.add_argument('--run-id', required=True)
+    rsource.add_argument('--repository', default=os.environ.get('GITHUB_REPOSITORY', ''))
+    rcheck = commands.add_parser('rollback-check')
+    rcheck.add_argument('--site', required=True)
+    rcheck.add_argument('--root', default='.')
     guard = commands.add_parser('release-guard')
     guard.add_argument('--base', required=True)
     guard.add_argument('--head', required=True)
@@ -1024,8 +1282,20 @@ def main(argv=None):
             withheld, editions = assert_site(arguments.site, read_state(arguments.state))
             print(f'[assert-site] {editions} editions present, {withheld} withheld slugs absent')
         elif arguments.command == 'check-dispatch':
-            apply = check_dispatch(arguments.fixture, arguments.publish)
-            print(f'[check-dispatch] fixture {apply}' if apply else '[check-dispatch] ordinary build')
+            apply = check_dispatch(arguments.fixture, arguments.publish, rollback_run_id=arguments.rollback_run_id)
+            print(f'[check-dispatch] fixture {apply}' if apply else
+                  f'[check-dispatch] rollback to run {arguments.rollback_run_id}' if arguments.rollback_run_id else
+                  '[check-dispatch] ordinary build')
+        elif arguments.command == 'edition-change':
+            changed = edition_list_changed(arguments.site, arguments.url)
+            print(f'changed={"true" if changed else "false"}')
+        elif arguments.command == 'rollback-source':
+            print(f'artifact={rollback_source(GitHubSource(arguments.repository), arguments.run_id)}')
+        elif arguments.command == 'rollback-check':
+            problems = rollback_problems(arguments.site, arguments.root)
+            if problems:
+                raise GateError('refusing the rollback:\n  ' + '\n  '.join(problems))
+            print('[rollback-check] every edition the artifact shows is still released on main')
         elif arguments.command == 'release-guard':
             added = release_guard(arguments.root, arguments.base, arguments.head, arguments.build_type)
             print(f'[release-guard] {len(added)} release section(s) added; Pages build_type '

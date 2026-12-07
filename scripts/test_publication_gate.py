@@ -297,12 +297,15 @@ class WorkflowTests(unittest.TestCase):
 
     def test_job_graph_and_permissions(self):
         found = jobs(self.source)
-        self.assertEqual(['decide', 'build', 'verify', 'publish', 'postverify'], list(found))
+        self.assertEqual(['decide', 'build', 'verify', 'publish', 'postverify',
+                          'rollback', 'rollback_publish', 'rollback_postverify'], list(found))
         self.assertIn('\npermissions:\n  contents: read\n\n', self.source)
         for name, block in found.items():
             self.assertIn('    permissions:\n', block, name)
             writes = set(re.findall(r'^      ([a-z-]+): write$', block, re.M))
-            self.assertEqual({'pages', 'id-token'} if name == 'publish' else set(), writes, name)
+            self.assertEqual({'pages', 'id-token'} if name in ('publish', 'rollback_publish') else set(), writes,
+                             name)
+        self.assertRegex(found['rollback'], r'    permissions:\n      contents: read\n      actions: read\n    outputs')
         self.assertIn('      pages: read', found['build'])
         self.assertRegex(found['verify'], r'    permissions:\n      contents: read\n    steps:')
 
@@ -348,6 +351,8 @@ class WorkflowTests(unittest.TestCase):
 
     def test_condition_allows_own_successful_runs_and_other_events(self):
         for name, block in jobs(self.source).items():
+            if name.startswith('rollback'):
+                continue  # dispatch-only; RollbackWorkflowTests
             expression = condition(block)
             for event in ('push', 'schedule'):
                 self.assertTrue(evaluate(expression, self.context(event=event)), (name, event))
@@ -372,7 +377,187 @@ class WorkflowTests(unittest.TestCase):
     def test_no_job_uses_the_triggering_runs_code(self):
         self.assertNotIn('github.event.workflow_run.head_sha', self.source)
         self.assertNotIn('github.event.workflow_run.head_branch', self.source)
-        self.assertEqual(3, self.source.count('uses: actions/checkout@'))
+        self.assertEqual(5, self.source.count('uses: actions/checkout@'))
+        for name in ('rollback', 'rollback_postverify'):
+            self.assertIn('          ref: main\n', jobs(self.source)[name])
+
+
+class RollbackWorkflowTests(unittest.TestCase):
+    """B14: rollback jobs run only on a rollback dispatch, and then nothing is built."""
+    source = WORKFLOW.read_text()
+
+    def context(self, event='workflow_dispatch', **inputs):
+        values = {'publish': True, 'fixture': '', 'rollback_run_id': ''}
+        values.update(inputs)
+        return {'github': {'event_name': event, 'repository': 'onConsensus/website',
+                           'event': {'workflow_run': {'event': 'push', 'conclusion': 'success',
+                                                      'head_repository': {'full_name': 'onConsensus/website'}}}},
+                'needs': {'decide': {'outputs': {'build': 'true'}}},
+                'inputs': values if event == 'workflow_dispatch' else {}}
+
+    def runs(self, name, context):
+        return evaluate(condition(jobs(self.source)[name]), context)
+
+    def test_rollback_dispatch_builds_nothing_and_runs_the_rollback_chain(self):
+        rollback = self.context(rollback_run_id='123')
+        self.assertFalse(self.runs('build', rollback))
+        for name in ('rollback', 'rollback_publish', 'rollback_postverify'):
+            self.assertTrue(self.runs(name, rollback), name)
+
+    def test_rollback_dry_run_checks_but_does_not_publish(self):
+        dry = self.context(rollback_run_id='123', publish=False)
+        self.assertTrue(self.runs('rollback', dry))
+        self.assertFalse(self.runs('rollback_publish', dry))
+        self.assertFalse(self.runs('rollback_postverify', dry))
+
+    def test_rollback_jobs_never_run_otherwise(self):
+        for context in (self.context(), self.context(event='push'), self.context(event='schedule'),
+                        self.context(event='workflow_run'), self.context(fixture='gate-edition', publish=False)):
+            for name in ('rollback', 'rollback_publish', 'rollback_postverify'):
+                self.assertFalse(self.runs(name, context), (name, context['github']['event_name']))
+            self.assertTrue(self.runs('build', context))
+
+    def test_rollback_with_a_fixture_reaches_check_dispatch(self):
+        # Not skipped silently: the rollback job runs and check-dispatch refuses the combination.
+        both = self.context(rollback_run_id='123', fixture='gate-edition', publish=False)
+        self.assertTrue(self.runs('rollback', both))
+        self.assertFalse(self.runs('rollback_publish', both))
+        self.assertIn('--rollback-run-id "$RUN"', jobs(self.source)['rollback'])
+
+    def test_rollback_chain_checks_before_it_publishes(self):
+        block = jobs(self.source)['rollback']
+        order = ['check-dispatch', 'rollback-source', 'actions/download-artifact@', 'site-digest --site',
+                 'rollback-check', 'assert_embargo.rb "$RUNNER_TEMP/site"\n          EMBARGO_DATA_DIR=_data',
+                 'actions/upload-pages-artifact@']
+        positions = [block.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        self.assertIn('run-id: ${{ inputs.rollback_run_id }}', block)
+        self.assertIn('needs: rollback\n', jobs(self.source)['rollback_publish'])
+        self.assertIn('BUILT: ${{ needs.rollback.outputs.attempt }}', jobs(self.source)['rollback_publish'])
+        self.assertIn('EXPECTED: ${{ needs.rollback.outputs.editions_sha256 }}',
+                      jobs(self.source)['rollback_postverify'])
+
+    def test_verify_keeps_the_reviewed_site_only_on_an_edition_change(self):
+        verify = jobs(self.source)['verify']
+        self.assertIn("if: ${{ steps.change.outputs.changed == 'true' }}", verify)
+        self.assertIn('name: reviewed-site-${{ needs.build.outputs.commit }}', verify)
+        self.assertIn('retention-days: 90', verify.split('Keep the reviewed site for rollback', 1)[1])
+        self.assertIn('${{ runner.temp }}/pages/artifact.tar\n            ${{ runner.temp }}/deploy-record', verify)
+
+
+class RollbackTests(Folder):
+    """B14: the rollback source, the artifact's editions against main, and the dispatch inputs."""
+
+    def write_manifest(self, study, version, digest='d' * 64, release=None, rehearsal=False):
+        path = self.tmp / f'methodology/editions/{study}/v{version}/edition.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        release = {'tag': f'edition/{study}/v{version}', 'superseded_by': None} if release is None else release
+        path.write_text(json.dumps({'edition_digest': digest, 'edition': {'rehearsal': rehearsal},
+                                    'release': release}))
+
+    def site(self, *editions):
+        site = self.tmp / 'site'
+        site.mkdir(exist_ok=True)
+        (site / 'research-editions.json').write_text(json.dumps({'site_commit': COMMIT, 'editions': [
+            {'study': study, 'version': version, 'edition_digest': digest} for study, version, digest in editions]}))
+        return site
+
+    def test_still_released_edition_passes(self):
+        self.write_manifest('s', '1.0')
+        self.assertEqual([], gate.rollback_problems(self.site(('s', '1.0', 'd' * 64)), self.tmp))
+
+    def test_an_artifact_without_editions_passes(self):
+        self.assertEqual([], gate.rollback_problems(self.site(), self.tmp))
+
+    def test_editions_main_no_longer_releases_are_refused(self):
+        self.write_manifest('gone', '1.0', release={})
+        (self.tmp / 'methodology/editions/gone/v1.0/edition.json').write_text(
+            json.dumps({'edition_digest': 'd' * 64, 'edition': {'rehearsal': False}, 'release': None}))
+        self.write_manifest('changed', '1.0', digest='e' * 64)
+        self.write_manifest('withdrawn', '1.0', release={'tag': 't', 'withdrawn': {'reason': 'error'}})
+        problems = gate.rollback_problems(self.site(('gone', '1.0', 'd' * 64), ('changed', '1.0', 'd' * 64),
+                                                    ('withdrawn', '1.0', 'd' * 64), ('missing', '1.0', 'd' * 64)),
+                                          self.tmp)
+        joined = '\n'.join(problems)
+        for text in ('gone v1.0: no longer released on main', 'changed v1.0: main\'s manifest has another '
+                     'edition_digest', 'withdrawn v1.0: withdrawn on main', 'missing v1.0: main has no manifest'):
+            self.assertIn(text, joined)
+
+    def test_superseded_by_a_withdrawal_is_refused_and_by_a_release_is_not(self):
+        self.write_manifest('s', '1.0', release={'tag': 't', 'superseded_by': '1.1'})
+        self.write_manifest('s', '1.1', release={'tag': 't', 'superseded_by': {'version': '1.2'}})
+        self.write_manifest('s', '1.2', release={'tag': 't', 'superseded_by': None})
+        site = self.site(('s', '1.0', 'd' * 64))
+        self.assertEqual([], gate.rollback_problems(site, self.tmp))
+        self.write_manifest('s', '1.2', release={'tag': 't', 'superseded_by': None, 'withdrawn': True})
+        self.assertEqual(['s v1.0: superseded by v1.2, which is a withdrawal'], gate.rollback_problems(site, self.tmp))
+
+    def test_check_dispatch_rollback_inputs(self):
+        self.assertIsNone(gate.check_dispatch('', 'true', rollback_run_id='47726448910'))
+        for bad in ('0', '12a', '../1', '1 2', '-1'):
+            with self.subTest(bad=bad), self.assertRaises(gate.GateError):
+                gate.check_dispatch('', 'true', rollback_run_id=bad)
+        with self.assertRaisesRegex(gate.GateError, 'cannot use a fixture'):
+            gate.check_dispatch('gate-edition', 'false', rollback_run_id='1')
+
+    def source(self, run=None, artifacts=None):
+        responses = {
+            'repos/onConsensus/website/actions/runs/5': run if run is not None else {
+                'path': '.github/workflows/deploy.yml', 'head_branch': 'main', 'event': 'schedule',
+                'repository': {'full_name': 'onConsensus/website'},
+                'head_repository': {'full_name': 'onConsensus/website'}},
+            'repos/onConsensus/website/actions/runs/5/artifacts?per_page=100': {'artifacts': artifacts if artifacts
+                                                                                 is not None else [
+                {'name': 'github-pages', 'expired': False}, {'name': 'deploy-record-1', 'expired': False},
+                {'name': 'reviewed-site-' + COMMIT, 'expired': False}]}}
+
+        def run_gh(args):
+            return Completed(0, json.dumps(responses[args[-1]]))
+        return gate.GitHubSource('onConsensus/website', run=run_gh)
+
+    def test_rollback_source_names_the_reviewed_site(self):
+        self.assertEqual('reviewed-site-' + COMMIT, gate.rollback_source(self.source(), '5'))
+
+    def test_rollback_source_refusals(self):
+        good = self.source().execute(['gh', 'api', 'repos/onConsensus/website/actions/runs/5'])
+        run = json.loads(good.stdout)
+        cases = {
+            'is not a run of': dict(run, path='.github/workflows/preview.yml'),
+            'did not run on main': dict(run, head_branch='feature'),
+            'head_repository is not': dict(run, head_repository={'full_name': 'someone/website'}),
+        }
+        for message, changed in cases.items():
+            with self.subTest(message=message), self.assertRaisesRegex(gate.GateError, message):
+                gate.rollback_source(self.source(run=changed), '5')
+        with self.assertRaisesRegex(gate.GateError, 'kept no reviewed-site artifact'):
+            gate.rollback_source(self.source(artifacts=[{'name': 'github-pages', 'expired': False}]), '5')
+        with self.assertRaisesRegex(gate.GateError, 'has expired'):
+            gate.rollback_source(self.source(artifacts=[{'name': 'reviewed-site-' + COMMIT, 'expired': True}]), '5')
+        with self.assertRaisesRegex(gate.GateError, 'digits only'):
+            gate.rollback_source(self.source(), '5; rm')
+
+    def test_edition_change(self):
+        site = self.site(('s', '1.0', 'd' * 64))
+        same = json.dumps({'site_commit': 'other', 'editions': [{'study': 's', 'version': '1.0',
+                                                                  'edition_digest': 'd' * 64}]}).encode()
+        self.assertFalse(gate.edition_list_changed(site, 'https://example.invalid', get=lambda url: same))
+        self.assertTrue(gate.edition_list_changed(site, 'https://example.invalid',
+                                                  get=lambda url: b'{"editions": []}'))
+
+        def unreachable(url):
+            raise OSError('offline')
+        self.assertTrue(gate.edition_list_changed(site, 'https://example.invalid', get=unreachable))
+
+    def test_tampered_artifact_is_refused_by_the_record(self):
+        site = self.tmp / 'reviewed'
+        (site / 'feed').mkdir(parents=True)
+        (site / 'feed/a.html').write_text('approved')
+        gate.write_editions(COMMIT, CLOCK, self.tmp / 'absent.json', site / 'research-editions.json')
+        gate.build_record(site, COMMIT, '1', CLOCK, self.tmp / 'nodata', self.tmp / 'record')
+        gate.verify_site(site, self.tmp / 'record')
+        (site / 'feed/a.html').write_text('changed after review')
+        with self.assertRaisesRegex(gate.GateError, 'bytes differ'):
+            gate.verify_site(site, self.tmp / 'record')
 
 
 class EmbargoOverrideTests(Folder):
@@ -785,7 +970,11 @@ class EnforceTests(GateTests):
     def test_verified_edition_changes_nothing(self):
         before = gate.site_files(self.root)
         self.assertEqual(0, self.enforce())
-        self.assertEqual(before, gate.site_files(self.root))
+        after = gate.site_files(self.root)
+        # The only new file is the appendix data for Jekyll (B13), which .gitignore keeps out of commits.
+        self.assertIn(gate.APPENDIX_DATA, after)
+        del after[gate.APPENDIX_DATA]
+        self.assertEqual(before, after)
         state = self.state()
         self.assertEqual(([self.study], [], [False]), ([e['study'] for e in state['editions']], state['withheld'],
                                                        [e['main_ahead'] for e in state['editions']]))
@@ -858,6 +1047,199 @@ class EnforceTests(GateTests):
         self.assertEqual('# narration\nother-essay:\n  url: "/audio/other-essay.mp3"\n'
                          'last-essay:\n  url: "/audio/last-essay.mp3"\n',
                          (self.root / '_data/audio.yml').read_text())
+
+
+class AppendixTests(EnforceTests):
+    """B13: the appendix data comes only from verified manifests, and a manifest it cannot print fails the gate."""
+
+    def appendix(self):
+        return json.loads((self.root / gate.APPENDIX_DATA).read_text())
+
+    def test_appendix_entry_matches_the_manifest(self):
+        self.assertEqual(0, self.enforce())
+        manifest = self.manifest()
+        entry = self.appendix()[self.study]
+        edition, release = manifest['edition'], manifest['release']
+        self.assertEqual({'article': edition['article']['sha256'], 'result': edition['analysis']['result']['sha256'],
+                          'package_manifest': edition['source']['package_manifest_sha256'],
+                          'release_asset': release['asset']['sha256'], 'edition': manifest['edition_digest']},
+                         entry['digests'])
+        self.assertEqual(('1.0', release['tag'], release['published_at'], False),
+                         (entry['version'], entry['tag'], entry['published_at'], entry['main_ahead']))
+        self.assertEqual(f'/methodology/editions/{self.study}/v1.0/edition.json', entry['manifest_url'])
+        self.assertEqual(f'https://github.com/onConsensus/website/tree/{edition["source"]["archive_commit"]}/'
+                         f'{edition["source"]["package"]}', entry['package_url'])
+        self.assertEqual('https://github.com/onConsensus/website/releases/tag/' + release['tag'], entry['release_url'])
+        self.assertEqual({'run_id': '77', 'matched': True, 'at': release['machine_replay']['at'],
+                          'run_url': 'https://github.com/onConsensus/website/actions/runs/77'},
+                         entry['machine_replay'])
+        self.assertEqual(('second-editor', 'https://github.com/onConsensus/website/actions/runs/77'),
+                         (entry['editorial_approval']['approver'], entry['editorial_approval']['run_url']))
+        self.assertEqual([{'version': '1.0', 'current': True, 'manifest_url': entry['manifest_url'],
+                           'tag': release['tag'], 'supersedes': None, 'superseded_by': None}], entry['versions'])
+
+    def test_reviewer_is_named_only_with_consent(self):
+        self.assertEqual(0, self.enforce())
+        self.assertIsNone(self.appendix()[self.study]['methods_review']['reviewer'])
+        self.assertEqual('accept', self.appendix()[self.study]['methods_review']['decision'])
+        manifest = self.manifest()
+        manifest['release']['methods_review']['consent_to_credit'] = True
+        self.write_manifest(manifest)
+        entries = gate.appendix_entries(self.root, gate.gate(self.root, gate.LocalSource(self.source)),
+                                        {'editions': [{'study': self.study, 'current': True, 'main_ahead': False}]})
+        self.assertEqual('second-editor', entries[self.study]['methods_review']['reviewer'])
+
+    def test_main_ahead_reaches_the_appendix(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nA correction under review.\n')
+        self.assertEqual(0, self.enforce())
+        self.assertTrue(self.appendix()[self.study]['main_ahead'])
+
+    def test_a_missing_approval_field_fails_before_jekyll(self):
+        for path in (('editorial_approval', 'at'), ('methods_review', 'at'), ('machine_replay', 'run_id'),
+                     ('published_at',)):
+            with self.subTest(path='.'.join(path)):
+                manifest = self.manifest()
+                original = json.loads(json.dumps(manifest))
+                target = manifest['release']
+                for key in path[:-1]:
+                    target = target[key]
+                del target[path[-1]]
+                self.write_manifest(manifest)
+                report = gate.gate(self.root, gate.LocalSource(self.source))
+                self.assertEqual('would fail', report['rows'][0]['verdict'])
+                self.assertIn(f'release.{".".join(path)} is missing; the appendix would print it blank',
+                              report['rows'][0]['detail'])
+                self.assertEqual(1, self.enforce())
+                self.assertFalse((self.root / gate.APPENDIX_DATA).exists())
+                self.write_manifest(original)
+
+    def test_release_more_than_seven_days_after_the_article_date_fails(self):
+        for published, verdict in (('2026-12-08T23:59:59Z', 'pass'), ('2026-12-09T00:00:00Z', 'would fail')):
+            with self.subTest(published=published):
+                manifest = self.manifest()
+                manifest['release']['published_at'] = published
+                self.write_manifest(manifest)
+                report = gate.gate(self.root, gate.LocalSource(self.source))
+                self.assertEqual(verdict, report['rows'][0]['verdict'], report['rows'][0]['detail'])
+
+    def test_front_matter_date_wins_over_the_file_name(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text().replace('---\n', '---\ndate: 2026-11-20 09:00:00 +0000\n', 1))
+        self.assertEqual('2026-11-20', gate.article_date(post))
+        self.assertIn('more than 7 days', '\n'.join(gate.slip_problems(self.root, self.module.POST, self.manifest())))
+
+    def test_no_edition_writes_no_appendix_and_removes_a_stale_one(self):
+        manifest = self.manifest()
+        manifest['release'] = None
+        self.write_manifest(manifest)
+        (self.root / gate.APPENDIX_DATA).write_text('{"stale": {}}\n')
+        self.assertEqual(0, self.enforce())
+        self.assertFalse((self.root / gate.APPENDIX_DATA).exists())
+
+    def test_appendix_data_is_never_committed(self):
+        ignored = subprocess.run(['git', 'check-ignore', '-q', gate.APPENDIX_DATA], cwd=ROOT)
+        self.assertEqual(0, ignored.returncode)
+
+
+class AppendixRenderTests(Folder):
+    """B13: render _includes/methodology-appendix.html with the site's Jekyll on a minimal site."""
+
+    ROLLING = {'bindings': 3, 'controls': 5, 'package': '/methodology/evidence/' + 'a' * 40,
+               'result_sha256': 'b' * 64, 'run_id': '9', 'source_commit': 'a' * 40}
+
+    def setUp(self):
+        super().setUp()
+        if not shutil.which('bundle'):
+            if REQUIRE_JEKYLL:
+                self.fail('bundle is required (PUBLICATION_GATE_REQUIRE_JEKYLL=1)')
+            self.skipTest('bundle is not installed')
+
+    def entry(self, versions):
+        digest = {name: name[0] * 64 for name in ('article', 'result', 'package_manifest', 'release_asset', 'edition')}
+        current = versions[-1]
+        return {
+            'study': 'fixture-study', 'version': current, 'edition_digest': digest['edition'],
+            'tag': f'edition/fixture-study/v{current}', 'published_at': '2026-12-01T03:05:00Z',
+            'manifest_url': f'/methodology/editions/fixture-study/v{current}/edition.json',
+            'release_url': f'https://github.com/onConsensus/website/releases/tag/edition/fixture-study/v{current}',
+            'package_url': 'https://github.com/onConsensus/website/tree/' + 'c' * 40 + '/methodology/evidence/x',
+            'archive_commit': 'c' * 40, 'package': 'methodology/evidence/x', 'digests': digest,
+            'machine_replay': {'run_id': '77', 'matched': True, 'at': '2026-12-01T02:00:00Z',
+                               'run_url': 'https://github.com/onConsensus/website/actions/runs/77'},
+            'methods_review': {'reviewer': None, 'decision': 'accept', 'at': '2026-12-01T01:00:00Z'},
+            'editorial_approval': {'approver': 'second-editor', 'at': '2026-12-01T03:00:00Z',
+                                   'run_url': 'https://github.com/onConsensus/website/actions/runs/78'},
+            'main_ahead': False,
+            'versions': [{'version': v, 'current': v == current, 'tag': f'edition/fixture-study/v{v}',
+                          'manifest_url': f'/methodology/editions/fixture-study/v{v}/edition.json',
+                          'supersedes': versions[i - 1] if i else None,
+                          'superseded_by': versions[i + 1] if i + 1 < len(versions) else None}
+                         for i, v in enumerate(versions)]}
+
+    def render(self, appendix=None, rolling=None):
+        site = self.tmp / f'site-{len(list(self.tmp.iterdir()))}'
+        (site / '_includes').mkdir(parents=True)
+        (site / '_data').mkdir()
+        shutil.copyfile(ROOT / '_includes/methodology-appendix.html', site / '_includes/methodology-appendix.html')
+        (site / '_data/methodology.yml').write_text(
+            'fixture-study:\n  files:\n    - name: experiment.py\n      url: /methodology/fixture-study/experiment.py\n'
+            '      bytes: 10\n      sha256: "' + 'd' * 64 + '"\n')
+        if appendix is not None:
+            (site / '_data/research_edition_appendix.json').write_text(json.dumps({'fixture-study': appendix}))
+        if rolling is not None:
+            (site / '_data/experiment_evidence.json').write_text(json.dumps({'fixture-study': rolling}))
+        (site / 'page.html').write_text('---\nslug: fixture-study\n---\n{% include methodology-appendix.html %}\n')
+        out = site / '_out'
+        environment = {**os.environ, 'BUNDLE_GEMFILE': str(ROOT / 'Gemfile'), 'LC_ALL': 'C.UTF-8',
+                       'JEKYLL_ENV': 'production'}
+        subprocess.run(['bundle', 'exec', 'jekyll', 'build', '--quiet', '--source', str(site),
+                        '--destination', str(out)], env=environment, check=True, cwd=self.tmp)
+        return re.sub(r'\s+', ' ', (out / 'page.html').read_text())
+
+    def test_rolling_evidence_alone_is_never_called_reviewed(self):
+        html = self.render(rolling=self.ROLLING)
+        self.assertIn('Machine-checked experimental evidence, not yet reviewed', html)
+        self.assertIn('It checked 3 article values against the result.', html)
+        self.assertNotIn('Reviewed', html)
+        self.assertNotIn('approved', html)
+
+    def test_released_edition_shows_three_review_lines_links_and_digests(self):
+        html = self.render(appendix=self.entry(['1.0']), rolling=self.ROLLING)
+        self.assertIn('Reviewed experimental evidence', html)
+        self.assertNotIn('not yet reviewed', html)
+        self.assertIn('Machine replay: <a href="https://github.com/onConsensus/website/actions/runs/77">run 77</a> '
+                      'reproduced the result on <time datetime="2026-12-01T02:00:00Z">1 December 2026</time>.', html)
+        self.assertIn('Methods review: the methods reviewer accepted the method on', html)
+        self.assertIn('Editorial approval: second-editor approved the release on', html)
+        self.assertIn('released <time datetime="2026-12-01T03:05:00Z">1 December 2026</time>', html)
+        self.assertIn('href="/methodology/editions/fixture-study/v1.0/edition.json"', html)
+        self.assertIn('Release <code>edition/fixture-study/v1.0</code>', html)
+        for digest in self.entry(['1.0'])['digests'].values():
+            self.assertIn(f'<code>{digest}</code>', html)
+        self.assertNotIn('A revision is in review', html)
+        self.assertNotIn('Versions of this edition', html)
+
+    def test_named_reviewer_and_revision_in_review(self):
+        entry = self.entry(['1.0'])
+        entry['methods_review']['reviewer'] = 'methods-reviewer'
+        entry['main_ahead'] = True
+        html = self.render(appendix=entry)
+        self.assertIn('Methods review: methods-reviewer accepted the method on', html)
+        self.assertIn('A revision is in review. This page shows approved version 1.0.', html)
+
+    def test_version_history_links_both_ways(self):
+        html = self.render(appendix=self.entry(['1.0', '1.1']))
+        self.assertIn('<a href="/methodology/editions/fixture-study/v1.0/edition.json">Version 1.0</a>, superseded by '
+                      '<a href="/methodology/editions/fixture-study/v1.1/edition.json">version 1.1</a>', html)
+        self.assertIn('<a href="/methodology/editions/fixture-study/v1.1/edition.json">Version 1.1</a> (this page), '
+                      'supersedes <a href="/methodology/editions/fixture-study/v1.0/edition.json">version 1.0</a>',
+                      html)
+
+    def test_no_evidence_renders_neither_block(self):
+        html = self.render()
+        self.assertNotIn('methodology__evidence', html)
+        self.assertIn('Reproduce this', html)
 
 
 class AssertSiteTests(Folder):
