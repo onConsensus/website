@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
-  "description": "Author slug (the article's author: front matter, a file in _authors/) to GitHub login. research-release.yml's promote job refuses a release whose author is missing here, and refuses an approval by any author of the article. Add the second editor when named.",
+  "description": "Author slug (the article's author: front matter, a file in _authors/) to GitHub login. research-release.yml's promote job refuses a release whose author is missing here, and refuses an approval or methods review by any author of the article, except the owner's own while second_editors is empty, recorded with independent false and the exact disclosure. Add each second editor's login to second_editors when named; the exception then ends.",
+  "owner": "guillaumelauzier",
+  "second_editors": [],
   "authors": {
     "guillaume-lauzier": "guillaumelauzier"
   }

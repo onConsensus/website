@@ -408,6 +408,94 @@ class ReleasedTests(EditionTestCase):
         self.release_with(published_at='2026-12-08T00:00:00Z')
         self.passes()
 
+    def people(self, owner='rehearsal-fixture', second_editors=()):
+        self.fixture.write(tool.PEOPLE, json.dumps({'schema_version': 1, 'owner': owner,
+                                                    'second_editors': list(second_editors),
+                                                    'authors': {'rehearsal-fixture': 'rehearsal-fixture'}}))
+
+    def own(self):
+        """The owner (the fixture's author) approving and reviewing their own article, recorded plainly."""
+        section = self.section()
+        return ({**section['editorial_approval'], 'approver': 'rehearsal-fixture', 'independent': False,
+                 'disclosure': tool.APPROVAL_DISCLOSURE},
+                {**section['methods_review'], 'reviewer': 'rehearsal-fixture', 'independent': False,
+                 'disclosure': tool.REVIEW_DISCLOSURE})
+
+    def test_owner_may_approve_and_review_their_own_article_while_no_second_editor_exists(self):
+        approval, review = self.own()
+        for people in (True, False):  # with people.json, and with the record alone
+            with self.subTest(people_json=people):
+                if people:
+                    self.people()
+                else:
+                    (self.root / tool.PEOPLE).unlink(missing_ok=True)
+                self.release_with(editorial_approval=approval, methods_review=review)
+                self.passes()
+                self.release_with(editorial_approval=approval)
+                self.passes()
+                self.release_with(methods_review=review)
+                self.passes()
+
+    def test_an_author_decision_is_refused_in_every_other_case(self):
+        approval, review = self.own()
+        plain = self.section()
+        bare_approval = {key: value for key, value in approval.items() if key not in ('independent', 'disclosure')}
+        bare_review = {key: value for key, value in review.items() if key not in ('independent', 'disclosure')}
+        cases = (
+            ('approver not recorded plainly', {}, {'editorial_approval': bare_approval},
+             'approver rehearsal-fixture is an author; only the owner'),
+            ('reviewer not recorded plainly', {}, {'methods_review': bare_review},
+             'reviewer rehearsal-fixture is an author; only the owner'),
+            ('approval disclosure on the review', {},
+             {'methods_review': {**review, 'disclosure': tool.APPROVAL_DISCLOSURE}},
+             r'\$\.release\.methods_review\.disclosure: expected'),
+            ('independent false without disclosure', {},
+             {'editorial_approval': {**bare_approval, 'independent': False}}, 'only the owner'),
+            ('author who is not the owner', {'owner': 'someone-else'}, {'editorial_approval': approval},
+             'is an author and not the owner'),
+            ('a second editor exists', {'second_editors': ['second-editor']}, {'methods_review': review},
+             'names second editor'),
+            ('disclosure without an author approver', {},
+             {'editorial_approval': {**plain['editorial_approval'], 'independent': False,
+                                     'disclosure': tool.APPROVAL_DISCLOSURE}},
+             'approver editor is not an author'),
+            ('independent false for an outside reviewer', {},
+             {'methods_review': {**plain['methods_review'], 'independent': False}},
+             'reviewer second-editor is not an author'))
+        for name, people, changes, pattern in cases:
+            with self.subTest(name):
+                self.people(**people)
+                self.release_with(**changes)
+                self.fails(pattern)
+
+    def test_a_past_owner_decision_survives_naming_a_second_editor(self):
+        # verify reads people.json as it stood when release was first set on main.
+        approval, review = self.own()
+        self.people()
+        self.release_with(editorial_approval=approval, methods_review=review)
+        self.fixture.commit('release approved and reviewed by the owner')
+        self.people(second_editors=['second-editor'])
+        self.fixture.commit('a second editor is named')
+        self.passes()
+
+    def test_release_copies_the_owner_fields_and_refuses_a_mismatch(self):
+        self.people()
+        approval, review = self.own()
+        section = self.section(editorial_approval=approval, methods_review=review)
+        record = self.record(section)
+        written = json.loads((record / 'approval.json').read_text())
+        (record / 'approval.json').write_text(json.dumps({**written, 'approver': 'rehearsal-fixture'}))
+        with self.assertRaisesRegex(tool.EditionError, 'different independent values'):
+            tool.release(self.root, MANIFEST, record)
+        (record / 'approval.json').write_text(json.dumps({**written, 'approver': 'rehearsal-fixture',
+                                                          'independent': False,
+                                                          'disclosure': tool.APPROVAL_DISCLOSURE}))
+        tool.release(self.root, MANIFEST, record)
+        released = json.loads((self.root / MANIFEST).read_text())['release']
+        self.assertEqual((False, tool.APPROVAL_DISCLOSURE), (released['editorial_approval']['independent'],
+                                                              released['editorial_approval']['disclosure']))
+        self.assertEqual(tool.REVIEW_DISCLOSURE, released['methods_review']['disclosure'])
+
     def test_rule_1_edition_frozen_once_released(self):
         self.release_with()
         self.fixture.commit('release recorded')
