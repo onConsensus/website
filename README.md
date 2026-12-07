@@ -227,7 +227,7 @@ third-party outages; rerun `htmlproofer` locally without
 
 ## Licensing
 
-The repository is **dual-licensed**:
+The repository is licensed in **three parts**:
 
 - **Editorial content** (every `_posts/` article, the prose copy in
   layouts / includes / `_pages/`, author bios, series notes, images
@@ -237,10 +237,17 @@ The repository is **dual-licensed**:
   `_sass/`, `js/`, `_config.yml`, `admin/config.yml`, the GitHub
   Actions workflows, the Jekyll chassis) is licensed under the
   **[MIT License](./LICENSE-CODE)**.
+- **Generated evidence data** (each `methodology/<study>/result.json`,
+  the archived packages under `methodology/evidence/` except their
+  `inputs/` copies, the run records under `methodology/exploratory/`,
+  and run provenance records) is dedicated to the public domain under
+  **[CC0 1.0](./LICENSE-DATA)**. Protocols, prose, code, `_third_party/`
+  and third-party input datasets are not covered and keep their own
+  terms; `LICENSE-DATA` lists the paths.
 
 When a single file mixes prose and code, the prose portion is
 CC BY-SA 4.0 and the structural portion is MIT. See [`LICENSE`](./LICENSE)
-for the dual-license notice.
+for the licence notice.
 
 The On Consensus name, masthead, and logo are **not** licensed for
 reuse.
