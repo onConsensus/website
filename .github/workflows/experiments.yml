@@ -76,10 +76,10 @@ jobs:
         with:
           go-version: '1.27.4'
           cache: false
-      - name: Reproduce all ten studies and verify article figures
+      - name: Reproduce all registered studies and verify article values
         run: python -I scripts/run_experiments.py
-      - name: Verify stale figures, provenance and status decisions
-        run: python -m unittest discover -s scripts -p 'test_experiment_evidence.py' -v
+      - name: Verify stale figures, provenance, rendering and status decisions
+        run: python -m unittest discover -s scripts -p 'test_experiment*.py' -v
       - name: Test replay without temporary Actions artifacts
         run: |
           python scripts/archive_experiment_evidence.py _experiment-results
@@ -95,6 +95,51 @@ jobs:
           retention-days: 14
       - name: Show the article values actually verified
         run: cat _experiment-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+  rendered_claims:
+    name: Check rendered article values
+    needs: relevance
+    if: needs.relevance.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the exact research revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      # Same Ruby and gem cache as deploy.yml and build-check.yml. A pull-request
+      # run can restore main's cache but cannot write one that main restores.
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+      - name: Stage every study article as a post with its embargo lifted
+        # Only this disposable checkout changes; expectations come from verify_article.
+        run: python3 -I scripts/check_experiment_rendering.py stage --out "$RUNNER_TEMP/stage"
+      - name: Validate staged front matter
+        run: ruby scripts/validate_frontmatter.rb
+      - name: Production build of the staged tree
+        env:
+          JEKYLL_ENV: production
+        run: bundle exec jekyll build --config _config.yml,"$RUNNER_TEMP/stage/override.yml" -d "$RUNNER_TEMP/site"
+      - name: Compare pages, feeds and search with the verified values
+        run: >-
+          python3 -I scripts/check_experiment_rendering.py check "$RUNNER_TEMP/site"
+          --expected "$RUNNER_TEMP/stage/expected.json" --summary "$RUNNER_TEMP/stage/rendered.md"
+      - name: Show the rendered check
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/stage/rendered.md" ]; then cat "$RUNNER_TEMP/stage/rendered.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: rendered-claims-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stage/
+          if-no-files-found: ignore
+          retention-days: 14
 
   developer_scenarios:
     name: Check developer scenarios and implementation fixtures
@@ -201,10 +246,11 @@ jobs:
 
   archive:
     name: Preserve reviewed evidence on main
-    needs: [relevance, reproduce, developer_scenarios, pilot_regression]
+    needs: [relevance, reproduce, rendered_claims, developer_scenarios, pilot_regression]
     if: >-
       always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.relevance.outputs.archive == 'true' && needs.reproduce.result == 'success' &&
+      needs.rendered_claims.result == 'success' &&
       needs.developer_scenarios.result == 'success' && needs.pilot_regression.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -256,7 +302,7 @@ jobs:
 
   evidence:
     name: Scientific evidence
-    needs: [relevance, reproduce, developer_scenarios, pilot_regression, broader_pilot, archive]
+    needs: [relevance, reproduce, rendered_claims, developer_scenarios, pilot_regression, broader_pilot, archive]
     if: always()
     runs-on: ubuntu-24.04
     steps:
