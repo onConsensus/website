@@ -6,18 +6,18 @@ date: 2026-12-06 00:00:00 +0000
 section: cryptography
 tags: [aes, key-management, interoperability, experiments]
 slug: experiment-wrapped-key-lengths
-excerpt: "An import routine sees 24 bytes of wrapped key material. Forty input lengths and three published test vectors show which decisions it can make from those bytes and which belong in the backup format."
+excerpt: "An import routine sees <span data-result='wrapped-key-lengths:excerpt-bytes'>24 bytes</span> of wrapped key material. <span data-result='wrapped-key-lengths:excerpt-lengths'>Forty input lengths</span> and <span data-result='wrapped-key-lengths:excerpt-vectors'>three published test vectors</span> show which decisions it can make from those bytes and which belong in the backup format."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
 
-A team rehearsing a key-store migration finds a 24-byte value in an old inventory. The accompanying record says AES, identifies the wrapping key and gives the original length as 16 bytes. That sounds like enough information to write the importer. Yet two standard key-wrap algorithms, given that same wrapping key and the same 16 input bytes, both returned 24 bytes in our experiment. Their ciphertexts differed. Which decoder should the importer call?
+A team rehearsing a key-store migration finds a <span data-result="wrapped-key-lengths:intro-bytes">24-byte</span> value in an old inventory. The accompanying record says AES, identifies the wrapping key and gives the original length as <span data-result="wrapped-key-lengths:intro-input">16 bytes</span>. That sounds like enough information to write the importer. Yet two standard key-wrap algorithms, given that same wrapping key and the same <span data-result="wrapped-key-lengths:intro-same-input">16 input bytes</span>, both returned <span data-result="wrapped-key-lengths:intro-returned">24 bytes</span> in our experiment. Their ciphertexts differed. Which decoder should the importer call?
 
 The team in this example is fictional. The ambiguity comes from two real formats. AES Key Wrap (KW) protects key material whose length is a multiple of eight bytes and at least sixteen bytes. AES Key Wrap with Padding (KWP) also handles shorter and unaligned values. They overlap at the lengths of widely used AES keys. The reader of an inventory therefore needs to know which wrapping convention the writer used. [^kw][^kwp]
 
 ## What forty restores revealed
 
-We gave KWP one public fixture at each plaintext length from one through forty bytes. Every fixture ended in a genuine zero byte, including the shortest fixture, whose entire payload was zero. We also gave KW the four eligible inputs of 16, 24, 32 and 40 bytes. Both modes used the same public 192-bit key-encryption key. The program checked the exact recovered bytes for every round trip.
+We gave KWP one public fixture at each plaintext length from <span data-result="wrapped-key-lengths:shortest-input">one</span> through <span data-result="wrapped-key-lengths:longest-input">forty bytes</span>. Every fixture ended in a genuine zero byte, including the shortest fixture, whose entire payload was zero. We also gave KW the four eligible inputs of <span data-result="wrapped-key-lengths:kw-16">16</span>, <span data-result="wrapped-key-lengths:kw-24">24</span>, <span data-result="wrapped-key-lengths:kw-32">32</span> and <span data-result="wrapped-key-lengths:kw-40">40 bytes</span>. Both modes used the same public 192-bit key-encryption key. The program checked the exact recovered bytes for every round trip.
 
 | Input bytes | KWP output bytes | What the length tells a reader |
 | --- | ---: | --- |
@@ -26,10 +26,11 @@ We gave KWP one public fixture at each plaintext length from one through forty b
 | 17–24 | 32 | A 24-byte KW input also produces 32 bytes. |
 | 25–32 | 40 | A 32-byte KW input also produces 40 bytes. |
 | 33–40 | 48 | A 40-byte KW input also produces 48 bytes. |
+{: data-result-table="wrapped-key-lengths:lengths"}
 
-All forty padded cases recovered the final zero. All four unpadded cases did too. At each of the four shared input sizes, the two modes produced different bytes of identical length. An inventory can use length to flag some impossible records. RFC 5649 explains that attempting to unwrap a value with the other convention fails the integrity check. A format identifier lets the importer select the intended operation before asking the key store to perform it.[^ids] For the 24-byte backup at the start of this article, even knowing the original length leaves two candidates.
+<span data-result="wrapped-key-lengths:padded-round-trips">All forty padded cases</span> recovered the final zero. All four unpadded cases did too. At each of the four shared input sizes, the two modes produced different bytes of identical length. An inventory can use length to flag some impossible records. RFC 5649 explains that attempting to unwrap a value with the other convention fails the integrity check. A format identifier lets the importer select the intended operation before asking the key store to perform it.[^ids] For the 24-byte backup at the start of this article, even knowing the original length leaves two candidates.
 
-KWP can recover the difference between a zero belonging to the key and a zero added as padding because its internal initial value includes the original byte count. The unwrap procedure checks that count and the required padding before returning the indicated number of bytes. An application that trims trailing zeroes after a successful unwrap would discard genuine key material in every one of our forty padded fixtures. [^kwp]
+KWP can recover the difference between a zero belonging to the key and a zero added as padding because its internal initial value includes the original byte count. The unwrap procedure checks that count and the required padding before returning the indicated number of bytes. An application that trims trailing zeroes after a successful unwrap would discard genuine key material in every one of our <span data-result="wrapped-key-lengths:padded-fixtures">forty padded fixtures</span>. [^kwp]
 
 ## Why a round trip alone is weak evidence
 
@@ -37,7 +38,7 @@ A writer and reader built around the same mistaken convention can agree with one
 
 For the migration team, the practical question is what to preserve when writing the next inventory. RFC 5649 lists distinct algorithm identifiers to padded and unpadded wrapping, including distinct identifiers for each wrapping-key size. A typed field carried through backup and restore can preserve that distinction. A compatibility fixture should include the selected identifier, the public example inputs, the exact expected ciphertext and the expected recovered bytes. Such a fixture can detect a format change even if a new library passes its own round-trip tests. [^ids]
 
-The forty cases exercised a software API using public data. A hardware-backed restore also has to demonstrate that the destination accepts the intended key type and usage policy. A known-answer test settles the encoding question. A rehearsal with a disposable test key and the destination's actual import policy establishes whether the recovered object can perform the operation for which the team backed it up.
+The <span data-result="wrapped-key-lengths:forty-cases">forty cases</span> exercised a software API using public data. A hardware-backed restore also has to demonstrate that the destination accepts the intended key type and usage policy. A known-answer test settles the encoding question. A rehearsal with a disposable test key and the destination's actual import policy establishes whether the recovered object can perform the operation for which the team backed it up.
 
 ## Reproduce the result
 

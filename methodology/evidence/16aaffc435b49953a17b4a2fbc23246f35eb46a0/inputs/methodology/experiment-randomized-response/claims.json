@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-randomized-response",
+  "article_slug": "experiment-randomized-response",
+  "prefix": "randomized-response",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}

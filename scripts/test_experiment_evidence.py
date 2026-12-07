@@ -926,6 +926,77 @@ class StatusTests(unittest.TestCase):
         self.assertIn('python scripts/archive_experiment_evidence.py _experiment-results\n', source)
 
 
+class BatchThreeBindingTests(unittest.TestCase):
+    """A7 (#124): merkle-inclusion, checkpoint-consistency and wrapped-key-lengths are bound."""
+    # (study, headline edit, expected failure, table cell edit)
+    CASES = {
+        'experiment-merkle-inclusion': (
+            ("merkle-inclusion:proofs'>6,304", "merkle-inclusion:proofs'>6,305"),
+            r"\[excerpt\] field total_verified_paths",
+            ('| 1,025 | 1 at one, 1,024 at eleven | 351.69 | 32,800 bytes |',
+             '| 1,025 | 1 at one, 1,024 at eleven | 351.69 | 32,832 bytes |')),
+        'experiment-checkpoint-consistency': (
+            ('Its Consistency Proof Was 32 Bytes.', 'Its Consistency Proof Was 33 Bytes.'),
+            r"\[title\] field routes\.0\.digest_bytes",
+            ('| 64 → 65 → 128 | 2 | 9 | 288 |', '| 64 → 65 → 128 | 2 | 8 | 256 |')),
+        'experiment-wrapped-key-lengths': (
+            ('from the same 16-byte input', 'from the same 15-byte input'),
+            r"\[subtitle\] field length_cases\.15\.input_bytes",
+            ('| 9–16 | 24 | A 16-byte KW input also produces 24 bytes. |',
+             '| 9–16 | 24 | A 16-byte KW input also produces 32 bytes. |')),
+    }
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+
+    def load(self, study):
+        (self.root / 'methodology' / study).mkdir()
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / study / name, self.root / 'methodology' / study)
+        source = (ROOT / '_drafts' / f'{study}.md').read_text(encoding='utf-8')
+        return source, self.root / '_drafts' / f'{study}.md'
+
+    def check(self, study):
+        result = json.loads((self.root / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
+        return evidence.verify_article(self.root, study, result)
+
+    def test_each_study_is_bound_and_mutations_fail(self):
+        for study, (headline, pattern, cell) in self.CASES.items():
+            with self.subTest(study=study):
+                source, article = self.load(study)
+                article.write_text(source, encoding='utf-8')
+                coverage = self.check(study)
+                self.assertEqual('bound', coverage['status'])
+                self.assertNotIn(study, evidence.LEGACY_UNBOUND | evidence.PARTIAL)
+                for old, new, expected in ((*headline, pattern), (*cell, 'differs from its binding')):
+                    self.assertEqual(1, source.count(old), old)
+                    article.write_text(source.replace(old, new), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, expected):
+                        self.check(study)
+
+    def test_checkpoint_reported_totals_recount_from_histogram(self):
+        result = json.loads((ROOT / 'methodology/experiment-checkpoint-consistency/result.json').read_text())
+        extra = {int(cost): count for cost, count in result['extra_hashes_with_one_intermediate_histogram'].items()}
+        sizes = result['model']['size_range_inclusive'][1]
+        self.assertEqual({'three_size_itineraries': sizes * (sizes - 1) * (sizes - 2) // 6,
+                          'itineraries_costing_the_same': extra[0],
+                          'itineraries_costing_more': sum(count for cost, count in extra.items() if cost)},
+                         result['reported'])
+        self.assertTrue(result['checks']['reported_totals_match_histogram'])
+
+    def test_merkle_table_reads_every_row_from_its_case(self):
+        source, article = self.load('experiment-merkle-inclusion')
+        article.write_text(source, encoding='utf-8')
+        rows = self.check('experiment-merkle-inclusion')['tables']['sizes']['rows']
+        self.assertEqual(['1,025', '1 at one, 1,024 at eleven', '351.69', '32,800 bytes'], rows[-1])
+        self.assertEqual(['128', '128 at seven', '224.00', '4,096 bytes'], rows[1])
+
+
 class PackageTests(unittest.TestCase):
     def test_archive_validates_source_and_result_and_detects_later_corruption(self):
         with tempfile.TemporaryDirectory() as temporary:

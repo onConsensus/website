@@ -294,9 +294,6 @@ LEGACY_UNBOUND = frozenset({
     "experiment-quorum-availability",
     "experiment-federated-drift",
     "experiment-randomized-response",
-    "experiment-merkle-inclusion",
-    "experiment-wrapped-key-lengths",
-    "experiment-checkpoint-consistency",
     "experiment-raft-prevote",
     "experiment-penguin-islands",
 })

@@ -103,6 +103,12 @@ def study():
         "equal_and_more_expensive_routes_match_totals": min(extra) == 0 and extra[0] == 10026
                                                        and sum(extra.values()) - extra[0] == 331350,
     }
+    # Totals the article quotes, stored so its claims can bind them; recomputed here as a control.
+    reported = {"three_size_itineraries": sum(extra.values()), "itineraries_costing_the_same": extra[0],
+                "itineraries_costing_more": sum(count for cost, count in extra.items() if cost > 0)}
+    checks["reported_totals_match_histogram"] = (
+        reported["itineraries_costing_the_same"] + reported["itineraries_costing_more"] == reported["three_size_itineraries"]
+        == len(list(combinations(range(1, LIMIT + 1), 3))))
     if not all(checks.values()):
         raise ValueError(checks)
     return {"model": {"leaves": "ASCII release-000 through release-127", "hash": "SHA-256",
@@ -110,7 +116,8 @@ def study():
                       "unit": "32 bytes per transmitted hash, no headers, sizes, roots or signatures",
                       "verifier": "github.com/transparency-dev/merkle v0.0.2 proof.VerifyConsistency"},
             "verified_growth_pairs": len(pairs), "proof_hashes_histogram": dict(sorted(Counter(lengths.values()).items())),
-            "extra_hashes_with_one_intermediate_histogram": dict(sorted(extra.items())), "routes": routes,
+            "extra_hashes_with_one_intermediate_histogram": dict(sorted(extra.items())), "reported": reported,
+            "routes": routes,
             "fixtures": [{"id": name, **encode_case(case, bytes.hex), "hash_encoding": "hex",
                           "expected": expected, "verified": actual}
                          for (name, case, expected), actual in zip(fixtures, fixture_verdicts)],
