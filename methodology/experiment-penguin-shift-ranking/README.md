@@ -9,7 +9,7 @@ hypotheses, the tie band, the controls and the limits. Read it first. This READM
 check the implementation.
 
 The data are already partly scored. The parent study,
-[`experiment-penguin-islands`](../experiment-penguin-islands/), has already scored 585 of the 803 held-out
+[`experiment-penguin-islands`](../experiment-penguin-islands/experiment.py), has already scored 585 of the 803 held-out
 row evaluations here. The protocol records this as `data_exposure: partly_scored`.
 
 ## Data credit
