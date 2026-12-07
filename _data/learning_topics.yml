@@ -335,3 +335,72 @@ data-availability-and-light-clients:
 transaction-ordering-mev-and-fairness:
   keywords: MEV, transaction inclusion, censorship, encrypted mempool, ordering fairness, builder
   terms: [sequencer, liveness, finality, maximal-extractable-value, inclusion-list, order-fairness, threshold-encryption, proposer-builder-separation, batch-auction, encrypted-mempool, logical-clock, condorcet-cycle, happened-before, block-builder, clearing-price, mempool, transaction-inclusion-delay]
+
+algebraic-methods-for-interactive-proof-systems:
+  label: Algebraic interactive proofs
+  keywords: LFKN, permanent, interactive proofs for counting, arithmetization
+  terms:
+  - interactive-proof
+  - soundness
+  next:
+  - paper: the-knowledge-complexity-of-interactive-proof-systems
+    reason: Read the definition of what a verifier can learn from an interactive proof.
+authenticated-algorithms-for-byzantine-agreement:
+  label: Dolev–Strong authenticated agreement
+  keywords: synchronous broadcast, signature chains, signed messages, Byzantine agreement
+  terms:
+  - digital-signature
+  - safety
+  next:
+  - paper: the-byzantine-generals-problem
+    reason: Compare the signed-message and oral-message models.
+efficient-multiparty-protocols-using-circuit-randomization:
+  label: Beaver multiplication triples
+  keywords: MPC, secure multiparty computation, circuit randomization, correlated randomness, preprocessing
+  terms:
+  - shamir-secret-sharing
+  next:
+  - paper: how-to-share-a-secret
+    reason: Start with the mathematics of sharing a value before computing on shares.
+groth16:
+  label: Groth16 proofs
+  keywords: zkSNARK, circuit satisfiability, pairing-based proof, quadratic arithmetic program, succinct argument
+  terms:
+  - zero-knowledge
+  - witness
+  - zk-snark
+  next:
+  - paper: algebraic-methods-for-interactive-proof-systems
+    reason: Follow an earlier interactive proof for an algebraic problem.
+kzg-polynomial-commitments:
+  label: KZG polynomial commitments
+  keywords: evaluation proof, Kate Zaverucha Goldberg, pairing, polynomial opening
+  terms:
+  - kzg-commitment
+  - witness
+  next:
+  - paper: protocols-for-public-key-cryptosystems
+    reason: Compare a polynomial opening with a Merkle authentication path.
+learning-with-errors:
+  label: Learning with errors
+  keywords: LWE, Regev cryptosystem, lattice cryptography, worst-case reduction, noisy linear equations
+  next:
+  - paper: probabilistic-encryption
+    reason: Review the security definition for randomized public-key encryption.
+pedersen-verifiable-secret-sharing:
+  label: Pedersen verifiable secret sharing
+  keywords: VSS, Pedersen commitments, information-theoretic privacy, share verification
+  terms:
+  - shamir-secret-sharing
+  next:
+  - paper: how-to-share-a-secret
+    reason: Work through polynomial reconstruction from a threshold of shares.
+weighted-voting-for-replicated-data:
+  label: Gifford’s weighted quorums
+  keywords: read quorum, write quorum, quorum intersection, replicated data
+  terms:
+  - quorum
+  - quorum-intersection
+  next:
+  - paper: linearizability
+    reason: Compare the voting rule with a correctness condition for the history of reads and writes.

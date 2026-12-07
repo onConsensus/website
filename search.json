@@ -38,7 +38,7 @@ permalink: /search.json
     "url": {{ reading.url | relative_url | jsonify }},
     "section": {{ desk_name | jsonify }},
     "section_slug": {{ desk | jsonify }},
-    "author": {{ author.name | default: byline | jsonify }},
+    "author": {% if byline %}{{ author.name | default: byline | jsonify }}{% else %}null{% endif %},
     "paper_authors": {{ reading.paper_authors | join: ', ' | jsonify }},
     "date": {{ date_value | date: '%Y-%m-%d' | jsonify }},
     "date_long": {{ date_label | jsonify }},
