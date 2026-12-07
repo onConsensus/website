@@ -22,7 +22,7 @@ post:
     subtitle: "Standfirst / deck. One sentence, sets up the article."
     series: "Slug of an entry in `_series/`."
     tags: "Array of free-form tag strings."
-    excerpt: "Plain-text summary used in cards, feeds, and meta description (~155 chars)."
+    excerpt: "Summary used in cards, feeds, and meta description (~155 chars). At most 300 visible characters; the only markup allowed is a `<span data-result=…>` result marker (#124), which every surface strips."
     featured_image: "Path under `/images/` for the lead image. A matching article_images manifest entry takes precedence."
     featured_caption: "Caption + credit for the featured image. The article_images caption takes precedence with its artwork."
     image: "OG / Twitter card image. Artwork for existing articles is supplied through path-specific defaults in `_config.yml`."

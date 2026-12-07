@@ -197,6 +197,9 @@ end
 # Per-type validators
 # ---------------------------------------------------------------------------
 
+# An opening result marker with either quote style, or its closing tag.
+EXCERPT_MARKER = %r{<span data-result=(?:"[^"<>]*"|'[^'<>]*')>|</span>}
+
 def check_type(kind, key, val, errors, file)
   type = TYPES.dig(kind, key)
   unless type
@@ -278,8 +281,15 @@ def check_type(kind, key, val, errors, file)
   when :excerpt
     if !val.is_a?(String) || val.strip.empty?
       err(errors, file, key, 'must be a non-empty string')
-    elsif val.length > 300
-      err(errors, file, key, "is #{val.length} characters; cap is 300 (truncates badly in cards/feeds)")
+    else
+      # Result markers (#124) are the only markup allowed. The 300 cap applies
+      # to what readers see: cards, feeds and the meta description strip tags.
+      visible = val.gsub(EXCERPT_MARKER, '')
+      if (tag = visible[/<[^>]*>?/])
+        err(errors, file, key, "may contain only <span data-result=\"…\"> markup; found #{tag.inspect}")
+      elsif visible.length > 300
+        err(errors, file, key, "is #{visible.length} visible characters; cap is 300 (truncates badly in cards/feeds)")
+      end
     end
 
   when :featured_image
