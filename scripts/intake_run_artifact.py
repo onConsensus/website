@@ -873,6 +873,9 @@ def confirm_checks(folder, run, plan, approver):
     require(header['freeze_commit'] in body, 'D7: the go-ahead comment does not quote the freeze commit')
     require(comment['user']['login'] == approver, f'D7: the go-ahead comment is by {comment["user"]["login"]}, not {approver}')
     require(utc(comment['created_at'], 'go-ahead') < utc(run['created_at'], 'run'), 'D7: the go-ahead comment does not predate the run')
+    # The body is read at collect time: a comment edited after the run could say anything the run then "had".
+    require(not comment.get('updated_at') or utc(comment['updated_at'], 'go-ahead edit') < utc(run['created_at'], 'run'),
+            'D7: the go-ahead comment was edited after the run was created')
     require(comment['issue_url'].endswith('/issues/130'), 'D7: the go-ahead comment is not on #130')
     app = comment.get('performed_via_github_app', 'missing')
     require(app != 'missing', 'D7: the go-ahead record lacks performed_via_github_app; collect it again with gh api')
@@ -892,7 +895,7 @@ def confirm_checks(folder, run, plan, approver):
         require(not started, f'D8: earlier confirm run {other["id"]} started a shard ({", ".join(started)}); this run is a replication')
     return {'D6': f'freeze commit {header["freeze_commit"]} is a web-flow commit with a verified signature',
             'D7': (f'go-ahead comment {comment["id"]} by {approver} on #130, typed on github.com (no app, no session footer), '
-                   f'begins "{GO_AHEAD_PREFIX}", quotes the protocol digest and the freeze commit and predates the run'),
+                   f'begins "{GO_AHEAD_PREFIX}", quotes the protocol digest and the freeze commit, and was posted and last edited before the run'),
             'D8': f'{len(earlier)} earlier confirm run(s) under this protocol, none with a started shard'}
 
 
