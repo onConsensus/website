@@ -766,10 +766,19 @@ def article_authors(raw):
     return slugs
 
 
-def authorize(approvals, slugs, people, triggering_actor):
+# Owner decision on #127 (7 December 2026): while no second editor exists, the owner may approve an article they
+# wrote. The approval then says so in approval.json, in release.editorial_approval and in the appendix.
+OWNER_DISCLOSURE = 'approved by the author as owner; no independent approver'
+
+
+def authorize(approvals, slugs, people, triggering_actor, owner=None, second_editors=()):
     """GitHub stops only the person who started the run from approving; this also stops every author.
 
-    approvals is GET /repos/{owner}/{repo}/actions/runs/{run_id}/approvals. Returns (logins by slug, approver).
+    The one exception (owner decision on #127): the owner, as the only approver, while `second_editors` in
+    people.json is empty. Every other approval by an author is refused.
+
+    approvals is GET /repos/{owner}/{repo}/actions/runs/{run_id}/approvals.
+    Returns (logins by slug, approver, independent).
     """
     if is_bot(triggering_actor):
         raise ApprovalError(f'the run was triggered by {triggering_actor!r}; a bot may not start a release')
@@ -784,17 +793,48 @@ def authorize(approvals, slugs, people, triggering_actor):
     approvers = sorted({a['user']['login'] for a in relevant})
     if not approvers:
         raise ApprovalError(f'no approval for {EDITORIAL_ENVIRONMENT} on this run')
-    conflicted = sorted(set(approvers) & set(authors.values()))
-    if conflicted:
-        raise ApprovalError(f'{conflicted} approved but wrote the article; an author never approves their own '
-                            'edition, whoever dispatched the run')
     if any(is_bot(login) for login in approvers):
         raise ApprovalError(f'a bot approved: {approvers}')
-    return authors, approvers[0]
+    conflicted = sorted(set(approvers) & set(authors.values()))
+    if not conflicted:
+        return authors, approvers[0], True
+    if owner_may_approve(approvers, owner, second_editors):
+        return authors, owner, False
+    raise ApprovalError(f'{conflicted} approved but wrote the article; an author never approves their own '
+                        'edition, whoever dispatched the run (the owner alone may, and only while '
+                        f'{PEOPLE} names no second editor)')
+
+
+def owner_may_approve(approvers, owner, second_editors):
+    """The owner is the only approver and no second editor exists."""
+    return bool(owner) and not is_bot(owner) and list(approvers) == [owner] and not list(second_editors or [])
+
+
+def approval_problems(approver, authors, independent, disclosure, owner=None, second_editors=None):
+    """The recorded approval obeys the author rule. owner and second_editors are None where people.json is not
+    at hand; the record alone is then checked."""
+    problems = []
+    if independent is None:
+        independent = True
+    if approver not in set(authors):
+        if not independent or disclosure is not None:
+            problems.append(f'approver {approver} is not an author, so the approval is independent and carries no '
+                            'disclosure')
+        return problems
+    if independent:
+        problems.append(f'approver {approver} is an author of the article')
+        return problems
+    if disclosure != OWNER_DISCLOSURE:
+        problems.append(f'approver {approver} is an author; the record must say {OWNER_DISCLOSURE!r}')
+    if owner is not None and approver != owner:
+        problems.append(f'approver {approver} is an author and not the owner {owner}')
+    if second_editors:
+        problems.append(f'approver {approver} is an author, and a second editor exists: {sorted(second_editors)}')
+    return problems
 
 
 def approval_record(directory, candidate, authors, approver, approvals, triggering_actor, run_id, attempt,
-                    extras, at):
+                    extras, at, independent=True):
     """approval.json: what was approved, by whom, for which bytes. Attested by the promote job."""
     checked = verify_dir(directory)
     edition = json.loads((Path(directory) / 'edition.json').read_text())['edition']
@@ -805,7 +845,12 @@ def approval_record(directory, candidate, authors, approver, approvals, triggeri
             'extras': {Path(p).name: sha256(Path(p).read_bytes()) for p in extras},
             'authors': authors, 'approver': approver, 'comment': comments[0] if comments else '',
             'approvals': approvals, 'triggering_actor': triggering_actor, 'run_id': str(run_id),
-            'attempt': int(attempt), 'at': at}
+            'attempt': int(attempt), 'at': at, **approval_basis(independent)}
+
+
+def approval_basis(independent):
+    """The two fields that say whether the approver is independent of the article's authors."""
+    return {'independent': True} if independent else {'independent': False, 'disclosure': OWNER_DISCLOSURE}
 
 
 def release_section(directory, approval, machine_replay, run_id, attempt, deployment_id, published_at, schema):
@@ -825,7 +870,8 @@ def release_section(directory, approval, machine_replay, run_id, attempt, deploy
                                                         'at', 'consent_to_credit')},
         'editorial_approval': {'authors': sorted(set(approval['authors'].values())), 'approver': approval['approver'],
                                'decision': 'approve', 'edition_digest': approval['edition_digest'],
-                               'deployment_id': deployment_id, 'at': approval['at']},
+                               'deployment_id': deployment_id, 'at': approval['at'],
+                               **approval_basis(approval.get('independent', True))},
         'published_at': published_at, 'superseded_by': None}
     errors = evidence.schema_errors(section, schema['properties']['release'])
     if errors:
@@ -981,15 +1027,19 @@ def main(argv=None, fetch=gh_fetch):
             tree = Tree(args.root, args.candidate)
             try:
                 slugs = article_authors(tree.file(edition['article']['source_path'], ArticleError, 'article'))
-                people = json.loads(tree.file(PEOPLE, ApprovalError, 'people file'))['authors']
+                roster = json.loads(tree.file(PEOPLE, ApprovalError, 'people file'))
             finally:
                 tree.close()
             approvals = json.loads(args.approvals.read_text())
-            authors, approver = authorize(approvals, slugs, people, args.triggering_actor)
+            authors, approver, independent = authorize(approvals, slugs, roster['authors'], args.triggering_actor,
+                                                       roster.get('owner'), roster.get('second_editors') or [])
             record = approval_record(args.directory, args.candidate, authors, approver, approvals,
-                                     args.triggering_actor, args.run_id, args.attempt, args.extra, args.at)
+                                     args.triggering_actor, args.run_id, args.attempt, args.extra, args.at,
+                                     independent)
             args.out.write_bytes(pretty(record))
-            print(f'approved by {approver}; authors {sorted(authors.values())}; triggered by {args.triggering_actor}')
+            basis = 'independent' if independent else OWNER_DISCLOSURE
+            print(f'approved by {approver} ({basis}); authors {sorted(authors.values())}; '
+                  f'triggered by {args.triggering_actor}')
         elif args.command == 'release-section':
             tree = Tree(args.root, args.candidate)
             try:

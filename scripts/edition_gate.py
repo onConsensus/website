@@ -614,9 +614,40 @@ def check_release(root, study, version, manifest, source, allow_mutable, tools):
             problems.append(f'approval.json names tag {approval.get("tag")}')
         if (approval.get('approver'), authors) != (granted.get('approver'), sorted(granted.get('authors') or [])):
             problems.append('approval.json and release.editorial_approval disagree on approver or authors')
-        if approval.get('approver') in set(authors) | set(granted.get('authors') or []):
-            problems.append(f'approver {approval.get("approver")} is an author of the article')
+        basis = (approval.get('independent', True), approval.get('disclosure'))
+        if basis != (granted.get('independent', True), granted.get('disclosure')):
+            problems.append('approval.json and release.editorial_approval disagree on whether the approval is '
+                            'independent')
+        roster = roster_at_release(root, folder.parent / 'edition.json', tools.PEOPLE)
+        # The owner exception (#127) holds only while people.json names the owner and no second editor, judged
+        # as people.json stood when the release was recorded, so naming a second editor later voids nothing.
+        problems += tools.approval_problems(approval.get('approver'), set(authors) | set(granted.get('authors') or []),
+                                            *basis, owner=roster.get('owner') or '',
+                                            second_editors=roster.get('second_editors') or [])
     return problems
+
+
+def roster_at_release(root, manifest_path, people):
+    """people.json as it stood at the first commit whose copy of manifest_path has a release section; the working
+    tree's copy when there is no such history (a shallow or non-git checkout). The same point in time as
+    experiment_edition.py rule 9."""
+    root = Path(root)
+
+    def git(*args):
+        found = subprocess.run(['git', *args], cwd=root, capture_output=True, text=True)
+        return found.stdout if found.returncode == 0 else None
+
+    relative = Path(manifest_path).relative_to(root).as_posix()
+    for commit in (git('log', '--reverse', '--format=%H', '--', relative) or '').split():
+        try:
+            recorded = json.loads(git('show', f'{commit}:{relative}') or 'null')
+        except ValueError:
+            continue
+        if isinstance(recorded, dict) and recorded.get('release') is not None:
+            text = git('show', f'{commit}:{people}')
+            return json.loads(text) if text else {}
+    path = root / people
+    return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
 
 
 def check_new(root, study, version, manifest, source, tools):
@@ -942,6 +973,7 @@ def appendix_entries(root, report, state):
             'methods_review': {'reviewer': review['reviewer'] if review.get('consent_to_credit') else None,
                                'decision': review['decision'], 'at': review['at']},
             'editorial_approval': {'approver': granted['approver'], 'at': granted['at'],
+                                   'disclosure': None if granted.get('independent', True) else granted.get('disclosure'),
                                    'run_url': f'https://github.com/{REPOSITORY}/actions/runs/{approval["run_id"]}'
                                    if approval.get('run_id') else None},
             'main_ahead': bool(ahead.get(study)),

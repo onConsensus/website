@@ -819,6 +819,89 @@ class GateTests(Folder):
         self.edit_json(self.tag_file, lambda record: record['assets'].update({'approval.json': approval_digest}))
         self.assert_fails('is an author of the article')
 
+    def approve_as(self, approver, **basis):
+        manifest = self.manifest()
+        manifest['release']['editorial_approval'].update(approver=approver, **basis)
+        self.write_manifest(manifest)
+
+        def change(approval):
+            approval.update(approver=approver, **basis)
+        self.edit_json(self.folder / 'release/approval.json', change)
+        approval_digest = gate.sha256((self.folder / 'release/approval.json').read_bytes())
+        self.edit_json(self.tag_file, lambda record: record['assets'].update({'approval.json': approval_digest}))
+        # The stand-in attestation and the run's approvals follow the new approval.json.
+        attestations = self.source / 'attestations.json'
+        if attestations.is_file():
+            self.edit_json(attestations, lambda found: found.update({approval_digest: next(iter(found.values()))}))
+        for record in (self.source / 'runs').glob('*.json'):
+            self.edit_json(record, lambda run: [a['user'].update(login=approver) for a in run.get('approvals', [])])
+
+    def name_owner(self, owner, second_editors=()):
+        # The fixture's history recorded its release before people.json named an owner. These tests start a
+        # history of their own (commit_root) or none: without history the gate reads the working tree.
+        if not getattr(self, 'own_history', False):
+            shutil.rmtree(self.root / '.git', ignore_errors=True)
+        people = self.root / '.github/research-desk/people.json'
+        people.parent.mkdir(parents=True, exist_ok=True)
+        people.write_text(json.dumps({'schema_version': 1, 'owner': owner, 'second_editors': list(second_editors),
+                                      'authors': {}}))
+
+    # Owner decision on #127: the owner may approve their own article while no second editor exists, and the
+    # record says so.
+    OWNER = {'independent': False, 'disclosure': 'approved by the author as owner; no independent approver'}
+
+    def test_the_owner_approving_their_own_article_passes_when_recorded(self):
+        self.name_owner('rehearsal-author')
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.assertEqual('pass', self.verdict()[0], self.verdict()[1])
+
+    def test_the_owner_approving_without_the_disclosure_fails(self):
+        self.name_owner('rehearsal-author')
+        self.approve_as('rehearsal-author')
+        self.assert_fails('is an author of the article')
+
+    def test_an_author_who_is_not_the_owner_fails_even_when_recorded(self):
+        self.name_owner('someone-else')
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.assert_fails('not the owner someone-else')
+
+    def test_the_owner_exception_ends_with_a_second_editor(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.assert_fails('a second editor exists')
+
+    def test_the_owner_exception_needs_people_json(self):
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.assert_fails('not the owner')
+
+    def commit_root(self, message):
+        environment = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.invalid',
+                       'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.invalid'}
+        for args in (['init', '-q', '-b', 'main'], ['add', '-A'], ['-c', 'commit.gpgsign=false', 'commit', '-qm', message]):
+            subprocess.run(['git', *args], cwd=self.root, check=True, env=environment, capture_output=True)
+        self.own_history = True
+
+    def test_a_second_editor_named_after_the_release_voids_nothing(self):
+        self.name_owner('rehearsal-author')
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.commit_root('release recorded while no second editor exists')
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.commit_root('name the second editor')
+        self.assertEqual('pass', self.verdict()[0], self.verdict()[1])
+
+    def test_people_json_is_read_as_it_stood_at_the_release(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.commit_root('release recorded although a second editor exists')
+        self.name_owner('rehearsal-author')
+        self.assert_fails('a second editor exists')
+
+    def test_approval_and_release_section_disagree_on_independence(self):
+        manifest = self.manifest()
+        manifest['release']['editorial_approval'].update(self.OWNER)
+        self.write_manifest(manifest)
+        self.assert_fails('disagree on whether the approval is independent')
+
     def test_release_section_edited_by_hand(self):
         manifest = self.manifest()
         manifest['release']['editorial_approval']['approver'] = 'someone-else'
@@ -1055,6 +1138,16 @@ class AppendixTests(EnforceTests):
     def appendix(self):
         return json.loads((self.root / gate.APPENDIX_DATA).read_text())
 
+    def test_an_owner_approval_carries_its_disclosure_into_the_appendix(self):
+        self.name_owner('rehearsal-author')
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.assertEqual(0, self.enforce())
+        self.assertEqual(self.OWNER['disclosure'], self.appendix()[self.study]['editorial_approval']['disclosure'])
+
+    def test_an_independent_approval_has_no_disclosure(self):
+        self.assertEqual(0, self.enforce())
+        self.assertIsNone(self.appendix()[self.study]['editorial_approval']['disclosure'])
+
     def test_appendix_entry_matches_the_manifest(self):
         self.assertEqual(0, self.enforce())
         manifest = self.manifest()
@@ -1219,6 +1312,15 @@ class AppendixRenderTests(Folder):
             self.assertIn(f'<code>{digest}</code>', html)
         self.assertNotIn('A revision is in review', html)
         self.assertNotIn('Versions of this edition', html)
+        self.assertNotIn('independent approver', html)
+
+    def test_an_owner_approval_is_disclosed_on_the_page(self):
+        entry = self.entry(['1.0'])
+        entry['editorial_approval'].update(approver='guillaumelauzier',
+                                           disclosure='approved by the author as owner; no independent approver')
+        html = self.render(appendix=entry)
+        self.assertIn('Editorial approval: guillaumelauzier approved the release on', html)
+        self.assertIn('<strong>Approved by the author as owner; no independent approver.</strong>', html)
 
     def test_named_reviewer_and_revision_in_review(self):
         entry = self.entry(['1.0'])

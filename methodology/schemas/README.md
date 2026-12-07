@@ -151,9 +151,15 @@ Editions (#126, the edition tool PR):
     0. Every excluded case names an exclusion declared in the protocol, and
     the result's denominator equals `planned_denominator`.
 15. Attempt numbers have no gaps, and exactly one run has the role `primary`.
-16. Every decision in `release` cites `edition_digest`. `approver` and
-    `reviewer` are not among `authors`. `published_at` follows the approval.
-    An exploratory or rehearsal edition never has a `release` section.
+16. Every decision in `release` cites `edition_digest`. Neither `approver`
+    nor `reviewer` is among `authors`, except the owner while no second editor
+    exists: that decision sets `independent` to false and `disclosure` to
+    "approved by the author as owner; no independent approver" (approval) or
+    "reviewed by the author as owner; no independent reviewer" (methods
+    review). `independent` absent means true, and `disclosure` is present only
+    when it is false. `.github/research-desk/people.json` names the `owner` and
+    the `second_editors`. `published_at` follows the approval. An exploratory
+    or rehearsal edition never has a `release` section.
 17. For a sampled study, the result's `seed_commit` equals the protocol's
     registration commit.
 

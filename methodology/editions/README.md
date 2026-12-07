@@ -117,7 +117,16 @@ The numbers follow the #126 plan.
    - a non-primary run with no note.
 9. **Release:**
    - a decision citing another digest;
-   - an approver or reviewer who is an author;
+   - an approver or methods reviewer who is an author. The one exception is
+     the owner, while no second editor exists (owner decisions): the decision
+     records `independent: false` and the exact `disclosure`, "approved by the
+     author as owner; no independent approver" or "reviewed by the author as
+     owner; no independent reviewer". When `.github/research-desk/people.json`
+     is present, the person must be its `owner` and `second_editors` must be
+     empty, read as the file stood when `release` was first set on main, so
+     naming a second editor later does not void a past decision;
+   - `independent: false` or a `disclosure` on a decision whose person is not
+     an author;
    - a replay that did not match;
    - `published_at` that is null or earlier than the approval;
    - a minor version without `supersedes`;
