@@ -136,8 +136,12 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(lanes.glob_regex('{x,y}.txt').fullmatch('z.txt'))
 
 
-# B. Science superset on the real tree (base = HEAD) ----------------------------------------------------------
-class SupersetTests(unittest.TestCase):
+# B. Science coverage on the real tree (base = HEAD) ----------------------------------------------------------
+# The PR rule covers every evidence input and every path the science jobs read. It is deliberately NARROWER than
+# experiment_ci.relevant() for one set of classes (NARROW): top-level drafts and posts with no research, date or
+# feed reason, posts' .md.ots proofs, assets/ and js/. No evidence input and no rendered-claims check reads those,
+# so on a pull request they skip science; the push to main still runs science through relevant().
+class ScienceCoverageTests(unittest.TestCase):
     def science(self, paths):
         return lanes.science_on_pr(list(paths), ROOT, 'HEAD', ci.relevant)[1]
 
@@ -155,6 +159,21 @@ class SupersetTests(unittest.TestCase):
                  '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py']
         reasons = self.science(paths)
         self.assertEqual([], [p for p in paths if p not in reasons])
+
+    def test_no_evidence_input_is_in_a_narrowed_class(self):
+        # The narrowing is safe only while the science jobs never hash or read these classes.
+        inputs = list(evidence.input_files(ROOT, studies()))
+        self.assertEqual([], [p for p in inputs if lanes.NARROW_OFF.fullmatch(p)])
+        self.assertEqual([], [p for p in inputs if NARROW.fullmatch(p) and not lanes.ARTICLE.fullmatch(p)])
+
+    def test_pr_rule_is_narrower_than_relevant_only_for_the_narrowed_classes(self):
+        relevant = [p for p in tracked() if ci.relevant([p])]
+        reasons = self.science(relevant)
+        narrowed = sorted(p for p in relevant if p not in reasons)
+        classes = {'article' if lanes.ARTICLE.fullmatch(p) else p.split('/')[0] if not p.endswith('.md.ots') else 'ots'
+                   for p in narrowed}
+        self.assertLessEqual(classes, {'article', 'ots', 'assets', 'js'})
+        self.assertTrue({'assets', 'js'} <= classes, 'assets/ and js/ are expected to be narrowed on the real tree')
 
     def test_only_narrowable_classes_lose_science(self):
         relevant = [p for p in tracked() if ci.relevant([p])]

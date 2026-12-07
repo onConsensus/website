@@ -258,7 +258,18 @@ lanes, so an article, an experiment, a UI change and an editorial change
 each run their own checks. Pushes to `main` and manual runs always run
 the editorial checks. On a push, science runs when
 `experiment_ci.relevant()` matches a changed path; a manual run of
-`Scientific experiments` runs every science job.
+`Scientific experiments` runs every science job. Since #212, `relevant()`
+also matches `_authors/`, `_series/`, `_third_party/`, the root feed and
+search files, `validate_frontmatter.rb`, `stage_go_modules.py` and the
+router, because the science jobs read them. A push touching only those
+runs science on `main`; the archive job writes no new evidence package
+unless a study input changed (`--skip-identical`).
+
+On a pull request the router is deliberately narrower than `relevant()`
+for one set of paths: plain drafts and posts (no research, date or feed
+reason), `.md.ots` proofs, `assets/` and `js/`. No evidence input and no
+rendered-claims check reads them, and `scripts/test_ci_lanes.py` keeps it
+that way.
 
 | Paths | Lanes |
 |---|---|
