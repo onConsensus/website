@@ -1,0 +1,7 @@
+$ python3 -I scripts/case_ledger.py compare <serial aggregate> <sharded aggregate>
+identical: 33 cases, canonical ledger 796213f287fb179e0c1cfd0d50ed2d270b7d743751c4d5bec7d4decdf79abf86
+
+# trace digests against methodology/exploratory/council-pilot-47663300311/artifact.zip
+47810308924 summary.json equals archived 47663300311: True
+47810571904 summary.json equals archived 47663300311: True
+traces: 33 | serial==sharded: 33 | serial==archived: 33 | sharded==archived: 33

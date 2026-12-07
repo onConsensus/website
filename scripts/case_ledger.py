@@ -562,7 +562,7 @@ def aggregate(args):
                 continue
             final = next((r for r in rows if r['status'] == 'failed' and r['failure']['kind'] in FINAL_FAILURES), None)
             if final is not None:
-                if rows[-1] is not final:
+                if any(r['attempt'] > final['attempt'] and r['status'] != 'failed' for r in rows):
                     cleared.append({'case_id': key, 'final_attempt': final['attempt'], 'later_attempts': [r['attempt'] for r in rows if r['attempt'] > final['attempt']]})
             else:
                 final = rows[-1]

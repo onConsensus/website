@@ -1,0 +1,14 @@
+{
+  "aggregate_artifact": "bounded-47810571904-aggregate-1",
+  "block_seeds": null,
+  "class": "exploratory",
+  "freeze_commit": null,
+  "h4": null,
+  "head_sha": "e788053c6fc734de0c0d2df6a7ed9ca64ad4d7a2",
+  "plan_sha256": "41281cd83297d421cf9f5eed83f389b20760a6183f08fa021dda19a0ce735ccf",
+  "profile": "explore",
+  "protocol": null,
+  "run_attempt": 1,
+  "run_id": 47810571904,
+  "study": "council-handover-pilot"
+}
