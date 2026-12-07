@@ -3,7 +3,484 @@
   "study": "experiment-raft-handover-trace",
   "article_slug": "experiment-raft-handover-trace",
   "prefix": "raft-handover-trace",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "retire",
+    "retain"
+  ],
+  "claims": {
+    "retire": {
+      "type": "ratio",
+      "field": "reported.retire_both_completed",
+      "denominator": "reported.maintenance_choices",
+      "unit": "maintenance choices",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "five specified maintenance choices (A, B, C, F or G offline with D), each observed four logical ticks after the exit proposal, with E offline too"
+    },
+    "retain": {
+      "type": "ratio",
+      "field": "reported.retain_e_completed",
+      "denominator": "reported.maintenance_choices",
+      "unit": "maintenance choices",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "five specified maintenance choices (A, B, C, F or G offline with D), each observed four logical ticks after the exit proposal, with E serving"
+    },
+    "stored-title": {
+      "type": "count",
+      "field": "reported.incoming_members_storing_exit_in_every_case",
+      "unit": "replicas",
+      "display": {
+        "style": "words",
+        "template": "{value}",
+        "capitalize": true
+      },
+      "uses": {
+        "title": 1
+      }
+    },
+    "stored-excerpt": {
+      "type": "count",
+      "field": "reported.incoming_members_storing_exit_in_every_case",
+      "unit": "incoming validators",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "stored-all": {
+      "type": "count",
+      "field": "reported.incoming_members_storing_exit_in_every_case",
+      "unit": "incoming validators",
+      "display": {
+        "style": "words",
+        "template": "all {value}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "waiting": {
+      "type": "count",
+      "field": "reported.retire_both_waiting",
+      "unit": "maintenance windows",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "waiting-body": {
+      "type": "count",
+      "field": "reported.retire_both_waiting",
+      "unit": "waiting cases",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "a-voter": {
+      "type": "label",
+      "field": "summary.0.maintenance",
+      "uses": {}
+    },
+    "a-retire-index": {
+      "type": "boolean",
+      "field": "summary.0.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "a-retire-applied": {
+      "type": "label",
+      "field": "summary.0.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "a-retain-index": {
+      "type": "boolean",
+      "field": "summary.1.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "a-retain-applied": {
+      "type": "label",
+      "field": "summary.1.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "b-voter": {
+      "type": "label",
+      "field": "summary.2.maintenance",
+      "uses": {}
+    },
+    "b-retire-index": {
+      "type": "boolean",
+      "field": "summary.2.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "b-retire-applied": {
+      "type": "label",
+      "field": "summary.2.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "b-retain-index": {
+      "type": "boolean",
+      "field": "summary.3.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "b-retain-applied": {
+      "type": "label",
+      "field": "summary.3.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "c-voter": {
+      "type": "label",
+      "field": "summary.4.maintenance",
+      "uses": {}
+    },
+    "c-retire-index": {
+      "type": "boolean",
+      "field": "summary.4.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "c-retire-applied": {
+      "type": "label",
+      "field": "summary.4.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "c-retain-index": {
+      "type": "boolean",
+      "field": "summary.5.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "c-retain-applied": {
+      "type": "label",
+      "field": "summary.5.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "f-voter": {
+      "type": "label",
+      "field": "summary.6.maintenance",
+      "uses": {}
+    },
+    "f-retire-index": {
+      "type": "boolean",
+      "field": "summary.6.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "f-retire-applied": {
+      "type": "label",
+      "field": "summary.6.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "f-retain-index": {
+      "type": "boolean",
+      "field": "summary.7.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "f-retain-applied": {
+      "type": "label",
+      "field": "summary.7.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "g-voter": {
+      "type": "label",
+      "field": "summary.8.maintenance",
+      "uses": {}
+    },
+    "g-retire-index": {
+      "type": "boolean",
+      "field": "summary.8.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "g-retire-applied": {
+      "type": "label",
+      "field": "summary.8.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    },
+    "g-retain-index": {
+      "type": "boolean",
+      "field": "summary.9.leader_committed_exit",
+      "labels": {
+        "true": "Index 4",
+        "false": "Index 3"
+      },
+      "uses": {}
+    },
+    "g-retain-applied": {
+      "type": "label",
+      "field": "summary.9.incoming_members_that_applied_exit",
+      "labels": {
+        "": "None had applied the exit.",
+        "ABCF": "A, B, C and F had applied it.",
+        "ABCG": "A, B, C and G had applied it.",
+        "ABFG": "A, B, F and G had applied it.",
+        "ACFG": "A, C, F and G had applied it.",
+        "BCFG": "B, C, F and G had applied it."
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "outcomes": {
+      "header": [
+        "Incoming voter in maintenance",
+        "D and E offline",
+        "D offline, E serving"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "a-voter"
+          },
+          [
+            {
+              "claim": "a-retire-index"
+            },
+            ". ",
+            {
+              "claim": "a-retire-applied"
+            }
+          ],
+          [
+            {
+              "claim": "a-retain-index"
+            },
+            ". ",
+            {
+              "claim": "a-retain-applied"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "b-voter"
+          },
+          [
+            {
+              "claim": "b-retire-index"
+            },
+            ". ",
+            {
+              "claim": "b-retire-applied"
+            }
+          ],
+          [
+            {
+              "claim": "b-retain-index"
+            },
+            ". ",
+            {
+              "claim": "b-retain-applied"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "c-voter"
+          },
+          [
+            {
+              "claim": "c-retire-index"
+            },
+            ". ",
+            {
+              "claim": "c-retire-applied"
+            }
+          ],
+          [
+            {
+              "claim": "c-retain-index"
+            },
+            ". ",
+            {
+              "claim": "c-retain-applied"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "f-voter"
+          },
+          [
+            {
+              "claim": "f-retire-index"
+            },
+            ". ",
+            {
+              "claim": "f-retire-applied"
+            }
+          ],
+          [
+            {
+              "claim": "f-retain-index"
+            },
+            ". ",
+            {
+              "claim": "f-retain-applied"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "g-voter"
+          },
+          [
+            {
+              "claim": "g-retire-index"
+            },
+            ". ",
+            {
+              "claim": "g-retire-applied"
+            }
+          ],
+          [
+            {
+              "claim": "g-retain-index"
+            },
+            ". ",
+            {
+              "claim": "g-retain-applied"
+            }
+          ]
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "seven",
+        "reason": "Size of the modelled group (A to G), an input of the experiment, not a result."
+      }
+    ],
+    "excerpt": [
+      {
+        "text": "One",
+        "reason": "Names the single outgoing voter E whose availability the paired runs vary, a design input."
+      }
+    ]
+  }
 }

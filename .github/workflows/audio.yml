@@ -82,5 +82,5 @@ jobs:
             echo "no audio or artwork changes"
           else
             git commit -m "audio: regenerate narration + cover art"
-            git push
+            bash scripts/push_with_retry.sh
           fi

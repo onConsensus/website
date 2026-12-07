@@ -125,6 +125,10 @@
               "template": {
                 "type": "string",
                 "minLength": 1
+              },
+              "capitalize": {
+                "type": "boolean",
+                "description": "Upper-case the first letter of the displayed text, for a claim that opens a sentence or a title word."
               }
             },
             "additionalProperties": false
