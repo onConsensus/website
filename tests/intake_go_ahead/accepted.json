@@ -1,0 +1,15 @@
+{
+  "_fixture": "Fabricated accepted example, not a real comment: typed on github.com (performed_via_github_app null), first line begins with C9 go-ahead, quotes both full hashes, no session footer.",
+  "id": 1,
+  "html_url": "https://github.com/onConsensus/website/issues/130#issuecomment-1",
+  "issue_url": "https://api.github.com/repos/onConsensus/website/issues/130",
+  "created_at": "2026-12-07T09:00:00Z",
+  "updated_at": "2026-12-07T09:00:00Z",
+  "author_association": "MEMBER",
+  "user": {
+    "login": "guillaumelauzier",
+    "type": "User"
+  },
+  "performed_via_github_app": null,
+  "body": "C9 go-ahead: dispatch validator-return/confirm once, on main.\n\nProtocol v1 digest 5c9b8ecffb4348d481ae56c6ea5ad718a22dbdb9df7d76e3758f0acefcb1d275\nFreeze commit d9224619cba2c97393136c033e5b157cb2a72337\n"
+}
