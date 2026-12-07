@@ -2,8 +2,10 @@
 import argparse
 import dataclasses
 import hashlib
+import io
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -351,6 +353,81 @@ class ShardAndAggregateTests(Workspace):
         self.assertEqual(self.rows(out), [])
         _, code, accounting = self.aggregate([out])
         self.assertEqual((code, accounting['missing']), (1, 8))
+
+
+class WorkflowShapeTests(unittest.TestCase):
+    """Static checks of .github/workflows/bounded-dispatch.yml (standard library; no YAML parser in CI)."""
+    text = (ROOT / '.github/workflows/bounded-dispatch.yml').read_text()
+
+    def job(self, name):
+        match = re.search(rf'^  {name}:\n(.*?)(?=^  [a-z_-]+:\n|\Z)', self.text.split('\njobs:\n', 1)[1], re.M | re.S)
+        self.assertIsNotNone(match, name)
+        return match.group(1)
+
+    def test_only_manual_dispatch(self):
+        triggers = re.search(r'^on:\n((?:  .*\n|\n)*?)(?=^\S)', self.text, re.M).group(1)
+        self.assertEqual(re.findall(r'^  ([a-z_]+):', triggers, re.M), ['workflow_dispatch'])
+        self.assertNotRegex(self.text, r'(?m)^\s*schedule:',
+                            'No schedule until a manual run has produced a case whose outcome differs from its oracle or '
+                            'its canonical-order twin, and that case is a checked-in regression fixture (#129).')
+
+    def test_permissions_read_only_except_aggregate_reads_actions(self):
+        self.assertRegex(self.text, r'(?m)^permissions:\n  contents: read\n')
+        self.assertEqual(len(re.findall(r'actions: read', self.text)), 1)
+        self.assertIn('actions: read', self.job('aggregate'))
+        self.assertNotRegex(self.text, r'(?m)^\s*(contents|actions|packages|id-token|pull-requests): write')
+
+    def test_every_action_is_pinned_to_a_commit(self):
+        uses = re.findall(r'uses:\s*(\S+)', self.text)
+        self.assertTrue(uses)
+        for item in uses:
+            self.assertRegex(item, r'^[\w.-]+/[\w.-]+@[0-9a-f]{40}$')
+
+    def test_shard_matrix_bounds(self):
+        shard = self.job('shard')
+        self.assertIn('fail-fast: false', shard)
+        self.assertIn('max-parallel: 2', shard)
+        self.assertRegex(shard, r'timeout-minutes: 10\n')
+        self.assertIn("bounded-${{ github.run_id }}-shard-${{ matrix.shard }}-${{ github.run_attempt }}", shard)
+        self.assertRegex(shard, r'if: always\(\)\n\s+with:\n\s+name: bounded-')
+        self.assertEqual([int(n) for n in re.findall(r"options: \['(\d)', '(\d)', '(\d)'\]", self.text)[0]],
+                         list(case_ledger.SHARD_CHOICES))
+        self.assertLessEqual(case_ledger.SHARD_DEADLINE_SECONDS, 8 * 60)
+        for job in ('plan', 'aggregate'):
+            self.assertRegex(self.job(job), r'timeout-minutes: 5\n')
+
+    def test_one_run_at_a_time(self):
+        self.assertRegex(self.text, r'(?m)^concurrency:\n  group: bounded-dispatch\n  cancel-in-progress: false\n')
+        self.assertNotIn('queue:', self.text)
+
+    def test_inputs_reach_commands_only_through_env(self):
+        for block in re.findall(r'run: [|>]-?\n((?:\s{10,}.*\n)+)|run: (.*)\n', self.text):
+            body = ''.join(block)
+            self.assertNotIn('${{', body, body)
+
+    def test_allowlist_choices_match_the_tool(self):
+        studies = re.search(r'study:\n\s+type: choice\n\s+options: \[(.*?)\]', self.text).group(1).split(', ')
+        profiles = re.search(r'profile:\n(?:\s+description:.*\n)?\s+type: choice\n\s+options: \[(.*?)\]', self.text).group(1).split(', ')
+        self.assertEqual(set(studies), {study for study, _ in case_ledger.ALLOWLIST})
+        self.assertEqual(set(profiles), {profile for _, profile in case_ledger.ALLOWLIST})
+
+    def test_fetch_list_selects_this_runs_shards_of_every_attempt(self):
+        listing = {'total_count': 4, 'artifacts': [
+            {'id': 1, 'name': 'bounded-7-shard-0-1'}, {'id': 2, 'name': 'bounded-7-shard-0-2'},
+            {'id': 3, 'name': 'bounded-7-aggregate-1'}, {'id': 4, 'name': 'bounded-8-shard-0-1'}]}
+        with tempfile.NamedTemporaryFile('w', suffix='.json') as handle:
+            json.dump(listing, handle)
+            handle.flush()
+            with mock.patch('sys.stdout', new=io.StringIO()) as printed:
+                case_ledger.fetch_list(handle.name, '7')
+            self.assertEqual(printed.getvalue().split(), ['1', 'bounded-7-shard-0-1', '2', 'bounded-7-shard-0-2'])
+            listing['total_count'] = 200
+            handle.seek(0)
+            handle.truncate()
+            json.dump(listing, handle)
+            handle.flush()
+            with self.assertRaisesRegex(ValueError, 'page through'):
+                case_ledger.fetch_list(handle.name, '7')
 
 
 def tearDownModule():

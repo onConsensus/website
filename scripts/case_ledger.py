@@ -539,6 +539,19 @@ def receipt(plan, args, out):
             'python': platform.python_version()}
 
 
+def fetch_list(path, run_id):
+    """The shard artifacts of this run, every attempt, as '<id> <name>' lines (names are digits and hyphens only)."""
+    listing = json.loads(Path(path).read_text())
+    artifacts = listing.get('artifacts', []) if isinstance(listing, dict) else listing
+    if isinstance(listing, dict) and listing.get('total_count', len(artifacts)) > len(artifacts):
+        raise ValueError(f'the listing holds {len(artifacts)} of {listing["total_count"]} artifacts; page through all of them')
+    for artifact in sorted(artifacts, key=lambda a: a['name']):
+        match = ARTIFACT.fullmatch(artifact['name'])
+        if match and match['run'] == str(run_id) and not artifact.get('expired'):
+            print(f'{int(artifact["id"])} {artifact["name"]}')
+    return 0
+
+
 # --------------------------------------------------------------------------
 # Comparing two aggregates (serial against sharded)
 
@@ -585,6 +598,7 @@ def parser():
     plan = sub.add_parser('plan', help='write plan.json and print the shard list')
     add_plan_arguments(plan)
     plan.add_argument('--out', type=Path)
+    plan.add_argument('--github-output', action='store_true', help='also write plan-sha256 and shards to $GITHUB_OUTPUT')
     shard = sub.add_parser('run-shard', help='run one shard, appending one ledger row per case')
     add_plan_arguments(shard)
     shard.add_argument('--shard', type=int, required=True)
@@ -598,6 +612,9 @@ def parser():
     agg.add_argument('--shard-dir', type=Path, action='append')
     agg.add_argument('--zips', type=Path, help='directory of downloaded bounded-<run>-shard-<k>-<attempt>.zip files')
     agg.add_argument('--artifacts', type=Path, help='saved API response listing the run\'s artifacts')
+    listing = sub.add_parser('fetch-list', help='print "<id> <name>" for each shard artifact of this run in a saved API listing')
+    listing.add_argument('artifacts', type=Path)
+    listing.add_argument('--run-id', default=os.environ.get('GITHUB_RUN_ID'))
     cmp = sub.add_parser('compare', help='require two aggregates to agree case by case')
     cmp.add_argument('left', type=Path)
     cmp.add_argument('right', type=Path)
@@ -614,6 +631,9 @@ def main(argv=None):
             plan = build_plan(args)
             if args.out:
                 dump(args.out, plan)
+            if args.github_output:
+                with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                    output.write(f'plan-sha256={plan["plan_sha256"]}\nshards={json.dumps(list(range(plan["shards"])))}\n')
             print(json.dumps({'plan_sha256': plan['plan_sha256'], 'cases': len(plan['cases']),
                               'shards': list(range(plan['shards']))}))
             return 0
@@ -625,6 +645,8 @@ def main(argv=None):
             return aggregate(args)
         if args.mode == 'compare':
             return compare(args.left, args.right)
+        if args.mode == 'fetch-list':
+            return fetch_list(args.artifacts, args.run_id)
         return selftest_case(args)
     except ValueError as error:
         print(f'case_ledger: {error}', file=sys.stderr)
