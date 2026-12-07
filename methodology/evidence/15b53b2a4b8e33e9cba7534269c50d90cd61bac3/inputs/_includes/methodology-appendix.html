@@ -1,0 +1,118 @@
+{%- comment -%}
+  methodology-appendix.html — "Reproduce this" appendix for research
+  posts that ship a sibling `methodology/<slug>/` directory. The
+  rendering is data-driven: any file in that directory is listed with
+  its size and SHA-256, with a download link to the static asset.
+{%- endcomment -%}
+{%- assign post = include.post | default: page -%}
+{%- assign meth = site.data.methodology[post.slug] -%}
+{%- assign legacy_methodology = site.data.research_revisions[post.slug].legacy_methodology -%}
+{%- if meth and meth.files and meth.files.size > 0 -%}
+  <section class="methodology" aria-labelledby="methodology-heading">
+    <h2 class="methodology__heading" id="methodology-heading">{% if legacy_methodology %}Legacy benchmark artifacts{% else %}Reproduce this{% endif %}</h2>
+    {%- if legacy_methodology -%}
+    <p class="methodology__intro">These files are preserved from the earlier article for the record. Their measurements lack substantiated provenance and do not support a performance comparison. A matching file hash confirms the downloaded bytes, not the truth of the measurements. Read the limitations in the README before using them.</p>
+    {%- else -%}
+    <p class="methodology__intro">
+      The data, queries, and scripts behind this article are checked into
+      the repository and listed below with their SHA-256 hashes. Recompute
+      the hash of any file you download and confirm it matches before
+      relying on the contents.
+    </p>
+    {%- endif -%}
+    {%- comment -%}
+      Evidence (B13, #125). `research_edition_appendix` is written by
+      `scripts/edition_gate.py gate --mode enforce` in the deploy and preview
+      builds, only for a post whose current released edition the gate has just
+      verified. Without it (local and draft builds; the gate withholds such
+      posts from the site) the block shows the rolling, machine-checked
+      evidence and never calls it reviewed.
+    {%- endcomment -%}
+    {%- assign edition = site.data.research_edition_appendix[post.slug] -%}
+    {%- assign reviewed = site.data.experiment_evidence[post.slug] -%}
+    {%- if edition -%}
+      <div class="methodology__evidence">
+        <h3>Reviewed experimental evidence</h3>
+        <p>Research edition {{ edition.version }}, released <time datetime="{{ edition.published_at }}">{{ edition.published_at | date: "%-d %B %Y" }}</time>.</p>
+        {%- if edition.main_ahead %}
+        <p>A revision is in review. This page shows approved version {{ edition.version }}.</p>
+        {%- endif %}
+        <ul>
+          <li>Machine replay: <a href="{{ edition.machine_replay.run_url }}">run {{ edition.machine_replay.run_id }}</a> {% if edition.machine_replay.matched %}reproduced the result{% else %}did not reproduce the result{% endif %} on <time datetime="{{ edition.machine_replay.at }}">{{ edition.machine_replay.at | date: "%-d %B %Y" }}</time>.</li>
+          <li>Methods review: {% if edition.methods_review.reviewer %}{{ edition.methods_review.reviewer }}{% else %}the methods reviewer{% endif %} {% if edition.methods_review.decision == "accept" %}accepted the method{% else %}{{ edition.methods_review.decision }}{% endif %} on <time datetime="{{ edition.methods_review.at }}">{{ edition.methods_review.at | date: "%-d %B %Y" }}</time>.</li>
+          <li>Editorial approval: {{ edition.editorial_approval.approver }} approved the release on <time datetime="{{ edition.editorial_approval.at }}">{{ edition.editorial_approval.at | date: "%-d %B %Y" }}</time>{% if edition.editorial_approval.run_url %} (<a href="{{ edition.editorial_approval.run_url }}">approval run</a>){% endif %}.{% if edition.editorial_approval.disclosure %} <strong>{{ edition.editorial_approval.disclosure | capitalize }}.</strong>{% endif %}</li>
+        </ul>
+        <ul>
+          <li><a href="{{ edition.package_url }}">Pinned evidence package at <code>{{ edition.archive_commit | slice: 0, 12 }}</code></a></li>
+          <li><a href="{{ edition.release_url }}">Release <code>{{ edition.tag }}</code></a></li>
+          <li><a href="{{ edition.manifest_url | relative_url }}">Edition manifest for version {{ edition.version }}</a></li>
+        </ul>
+        <p>SHA-256 digests, the same as in the edition manifest:</p>
+        <ul>
+          <li>Article: <code>{{ edition.digests.article }}</code></li>
+          <li>Result: <code>{{ edition.digests.result }}</code></li>
+          <li>Package manifest: <code>{{ edition.digests.package_manifest }}</code></li>
+          <li>Release asset: <code>{{ edition.digests.release_asset }}</code></li>
+          <li>Edition: <code>{{ edition.digests.edition }}</code></li>
+        </ul>
+        <p>In a checkout containing this package, replay its preserved inputs without an Actions download:</p>
+        <pre><code>python3 scripts/replay_experiment_evidence.py {{ edition.package }} --study {{ edition.study }}</code></pre>
+        {%- if edition.versions.size > 1 %}
+        <p>Versions of this edition:</p>
+        <ul>
+          {%- for v in edition.versions %}
+          <li><a href="{{ v.manifest_url | relative_url }}">Version {{ v.version }}</a>{% if v.current %} (this page){% endif %}{% if v.supersedes %}, supersedes <a href="{{ edition.versions | where: 'version', v.supersedes | map: 'manifest_url' | first | relative_url }}">version {{ v.supersedes }}</a>{% endif %}{% if v.superseded_by %}, superseded by <a href="{{ edition.versions | where: 'version', v.superseded_by | map: 'manifest_url' | first | relative_url }}">version {{ v.superseded_by }}</a>{% endif %}</li>
+          {%- endfor %}
+        </ul>
+        {%- endif %}
+      </div>
+    {%- elsif reviewed -%}
+      {%- assign evidence_revision = site.github.build_revision -%}
+      {%- capture evidence_base -%}{% if evidence_revision %}https://github.com/onConsensus/website/blob/{{ evidence_revision }}{% endif %}{{ reviewed.package }}{%- endcapture -%}
+      <div class="methodology__evidence">
+        <h3>Machine-checked experimental evidence, not yet reviewed</h3>
+        <p>The run checked source <code>{{ reviewed.source_commit }}</code> and passed {{ reviewed.controls }} controls.{% if reviewed.bindings %} It checked {{ reviewed.bindings }} article {% if reviewed.bindings == 1 %}value{% else %}values{% endif %} against the result.{% endif %}
+          Its reproduced result has SHA-256 <code>{{ reviewed.result_sha256 }}</code>. No methods review or editorial approval has been recorded for this version.</p>
+        <ul>
+          <li><a href="{{ evidence_base }}/receipt.json">Run receipt and checked article values</a></li>
+          <li><a href="{{ evidence_base }}/manifest.json">Permanent input and dependency digest inventory</a></li>
+          <li><a href="{{ evidence_base }}/results/{{ post.slug }}.json">Reproduced result</a></li>
+          <li><a href="https://github.com/onConsensus/website/tree/{{ reviewed.source_commit }}/methodology/{{ post.slug }}">Method and public fixtures at the checked revision</a></li>
+        </ul>
+        <p>In a checkout containing this package, replay its preserved inputs without an Actions download:</p>
+        <pre><code>python3 scripts/replay_experiment_evidence.py methodology/evidence/{{ reviewed.source_commit }} --study {{ post.slug }}</code></pre>
+      </div>
+    {%- endif -%}
+    <div class="table-scroll" role="region" tabindex="0" aria-label="Methodology files, scrolls sideways">
+    <table class="methodology__files">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col" class="methodology__col-size">Size</th>
+          <th scope="col" class="methodology__col-hash">SHA-256</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for f in meth.files -%}
+          <tr>
+            <td>
+              <a href="{{ f.url | relative_url }}" download rel="external">
+                <code>{{ f.name }}</code>
+              </a>
+            </td>
+            <td class="methodology__col-size">{{ f.bytes }} B</td>
+            <td class="methodology__col-hash">
+              <code title="{{ f.sha256 }}">{{ f.sha256 | slice: 0, 16 }}…</code>
+            </td>
+          </tr>
+        {%- endfor -%}
+      </tbody>
+    </table>
+    </div>
+    <p class="methodology__verify">
+      Full reproducibility policy at
+      <a href="{{ '/standards/' | relative_url }}">standards</a>;
+      verification recipe at <a href="{{ '/verify/' | relative_url }}#methodology">verify · methodology</a>.
+    </p>
+  </section>
+{%- endif -%}
