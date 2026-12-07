@@ -139,6 +139,33 @@ status, output = run_validator(dir)
 status == 0 ? pass!('clean fixtures exit 0') : fail!(failures, 'clean fixtures exit 0', output)
 FileUtils.rm_rf dir
 
+puts "[test_validator] 1a. bibliographic records and desk annotations"
+dir = fixture_root
+paper_dir = File.join(dir, '_papers')
+FileUtils.mkdir_p paper_dir
+paper_path = File.join(paper_dir, 'sample.md')
+record = {
+  'title' => 'A Sample Paper', 'slug' => 'sample', 'paper_authors' => ['External Researcher'],
+  'venue' => 'Proceedings', 'year' => 1983, 'paper_url' => 'https://example.org/paper'
+}
+[
+  [{}, " \n", 0, 'record without a desk byline'],
+  [{ 'deck' => 'A guide.' }, 'Desk notes.', 1, 'unattributed notes'],
+  [{ 'deck' => 'A guide.', 'key_results' => ['A result.'] }, '', 1, 'unattributed key result'],
+  [{ 'deck' => 'A guide.', 'annotated' => '2026-12-07' }, '', 1, 'unattributed annotation date'],
+  [{ 'deck' => 'A guide.', 'annotator' => 'unknown' }, 'Notes.', 1, 'unknown annotator'],
+  [{ 'deck' => 'A guide.', 'annotator' => 'a-test' }, 'Notes.', 0, 'attributed guide']
+].each do |extra, body, expected, label|
+  File.write(paper_path, record.merge(extra).to_yaml + "---\n" + body)
+  status, output = run_validator(dir)
+  if status == expected && (status == 0 || output.include?('annotator'))
+    pass!(label)
+  else
+    fail!(failures, label, output)
+  end
+end
+FileUtils.rm_rf dir
+
 # Test 2: missing required field.
 puts "[test_validator] 2. missing required field"
 dir = fixture_root

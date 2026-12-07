@@ -70,8 +70,8 @@ Pitches go through `.github/ISSUE_TEMPLATE/pitch.md`; corrections through
 
 ## Adding an annotated paper
 
-A **paper** is a desk annotation of a work published elsewhere: a faithful
-bibliographic record of the original plus our notes on it. It is not a post —
+A **paper** is a bibliographic record of an externally published work, optionally
+accompanied by desk notes. It is not a post —
 nothing is filed to a desk, it takes no `section:`, and it gets no per-axis
 feed. Add one as `_papers/<slug>.md`:
 
@@ -90,6 +90,8 @@ deck: "One line of editorial framing."
 
 Desk notes in Markdown.
 ```
+
+For a bibliographic record without desk notes, omit the Markdown body, `annotator`, `annotated`, and `key_results`. The `deck` is optional on these records.
 
 Two traps the schema enforces:
 

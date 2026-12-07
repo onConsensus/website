@@ -174,7 +174,7 @@ def parse_frontmatter(path)
   fm_end = body.index("\n---", 3)
   return [nil, 'unterminated frontmatter (missing closing `---`)'] unless fm_end
   fm = YAML.safe_load(body[4..fm_end], permitted_classes: [Time, Date])
-  [fm.is_a?(Hash) ? fm : {}, nil]
+  [fm.is_a?(Hash) ? fm : {}, nil, body[(fm_end + 4)..]]
 rescue Psych::SyntaxError => e
   [nil, "YAML syntax error: #{e.message}"]
 end
@@ -370,17 +370,23 @@ end
 
 def validate_file(kind, path, errors)
   rel = relpath(path)
-  fm, e = parse_frontmatter(path)
+  fm, e, body = parse_frontmatter(path)
   if e
     errors << "[#{rel}] #{e}"
     return
   end
 
-  # 1. Schema-driven required-field presence.
-  required_keys(kind).each do |k|
+  # A citation can stand alone. A reading guide retains its desk byline and deck.
+  required = required_keys(kind)
+  if kind == 'paper' && (!body.strip.empty? || fm['key_results'] || fm['annotated'] || fm['annotator'])
+    required += %w[annotator deck]
+  end
+
+  # 1. Required-field presence.
+  required.each do |k|
     v = fm[k]
     if v.nil?
-      errors << "[#{rel}] required field `#{k}` is missing (per _data/schemas.yml :: #{kind}.required)"
+      errors << "[#{rel}] required field `#{k}` is missing for this #{kind}"
     elsif v.is_a?(String) && v.strip.empty?
       errors << "[#{rel}] required field `#{k}` is an empty string (per _data/schemas.yml)"
     elsif (v.is_a?(Array) || v.is_a?(Hash)) && v.empty?

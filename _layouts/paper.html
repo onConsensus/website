@@ -4,11 +4,8 @@ layout: default
 {%- comment -%}
   paper.html — annotated-paper page.
 
-  A "paper" is a desk annotation of a work published *elsewhere*. The page
-  is therefore two things stacked: a faithful bibliographic record of the
-  original, and our editorial notes on it. The record is rendered as a
-  definition list so it reads as reference material rather than prose; the
-  notes are the Markdown body and get the normal article shell.
+  A paper records a work published elsewhere. An annotated record also
+  carries desk notes in its Markdown body.
 
   Frontmatter on a `_papers/<slug>.md` file:
     title       — the paper's own title, verbatim
@@ -35,14 +32,14 @@ layout: default
   resolved against `_authors/` or linked as if they wrote for us.
 {%- endcomment -%}
 
-{%- assign annotator = site.authors | where: "slug", page.annotator | first -%}
+{%- assign notes = content | strip -%}
 {%- assign research_revision = site.data.research_revisions[page.slug] -%}
 
 <article class="paper container container--wide">
 
   <div class="paper-opening">
   <header class="paper__head">
-    <p class="paper__kicker"><a href="{{ '/papers/' | relative_url }}">Annotated papers</a> · Original-paper record</p>
+    <p class="paper__kicker"><a href="{{ '/papers/' | relative_url }}">Papers</a> · Original-paper record</p>
     <h1 class="paper__title article__title">{{ page.title }}</h1>
     {%- if page.paper_authors.size > 0 -%}
       <p class="paper__provenance">{{ page.paper_authors | join: ", " }}{% if page.year %} · {{ page.year }}{% endif %}</p>
@@ -145,6 +142,8 @@ layout: default
     Our annotation starts here, after the original's record: our framing,
     who wrote it, and the illustration all belong to the desk, not the paper.
   {%- endcomment -%}
+  {%- if page.annotator -%}
+  {%- assign annotator = site.authors | where: "slug", page.annotator | first -%}
   <header class="paper__annotation">
     <p class="paper__annotation-kicker">{% if research_revision %}Reading guide{% else %}Desk annotation{% endif %}</p>
 
@@ -165,8 +164,9 @@ layout: default
     </div>
   </header>
 
-  {%- comment -%} Our notes — the editorial payload. {%- endcomment -%}
-  {%- if content and content != "" -%}
+  {%- endif -%}
+
+  {%- if notes != "" -%}
     <section class="paper__notes" aria-labelledby="paper-notes-heading">
       <h2 class="paper__notes-heading" id="paper-notes-heading">{% if research_revision %}Reading guide{% else %}Desk notes{% endif %}</h2>
       {% include article-contents.html content=content %}
