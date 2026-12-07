@@ -22,6 +22,7 @@ require 'fileutils'
 require 'tmpdir'
 require 'open3'
 require 'yaml'
+require 'json'
 
 ROOT     = File.expand_path('..', __dir__)
 SCRIPT   = File.join(ROOT, 'scripts', 'validate_frontmatter.rb')
@@ -202,6 +203,21 @@ File.write(post, File.read(post).sub('excerpt: "A test post."', "excerpt: \"#{lo
 status, output = run_validator(dir)
 status == 1 && output.include?('301') && output.include?('300') ? pass!('overlong excerpt caught') : fail!(failures, 'overlong excerpt caught', output)
 FileUtils.rm_rf dir
+
+# Test 7g: result markers do not count toward the cap; other markup is rejected.
+puts "[test_validator] 7g. excerpt with result markers"
+marker = "<span data-result='ex:ready'>2 of 5 maintenance cases</span>"
+[[('y' * (290 - '2 of 5 maintenance cases'.length)) + marker, 0, 'raw 330, visible 290: passes'],
+ [('y' * (301 - '2 of 5 maintenance cases'.length)) + marker, 1, 'visible 301: caught'],
+ ['See <a href="/x">this</a>.', 1, 'link markup caught'],
+ ['Safe <script>alert(1)</script>.', 1, 'script markup caught']].each do |excerpt, expected, label|
+  dir = fixture_root
+  post = File.join(dir, '_posts', '2026-01-01-hello-world.md')
+  File.write(post, File.read(post).sub('excerpt: "A test post."', "excerpt: #{excerpt.to_json}"))
+  status, output = run_validator(dir)
+  status == expected ? pass!(label) : fail!(failures, label, output)
+  FileUtils.rm_rf dir
+end
 
 # Test 7b: featured_image referencing a missing file.
 puts "[test_validator] 7b. featured_image missing on disk"
