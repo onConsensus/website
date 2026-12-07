@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: clearing-price
+permalink: "/glossary/clearing-price/feed.xml"
+axis_archive_url: "/glossary/clearing-price/"
+---

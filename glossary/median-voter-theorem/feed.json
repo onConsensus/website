@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: median-voter-theorem
+permalink: "/glossary/median-voter-theorem/feed.json"
+axis_archive_url: "/glossary/median-voter-theorem/"
+---

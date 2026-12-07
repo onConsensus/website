@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: voter-turnout
+permalink: "/glossary/voter-turnout/feed.json"
+axis_archive_url: "/glossary/voter-turnout/"
+---

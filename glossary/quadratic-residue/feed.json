@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: quadratic-residue
+permalink: "/glossary/quadratic-residue/feed.json"
+axis_archive_url: "/glossary/quadratic-residue/"
+---

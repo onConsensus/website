@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: condorcet-winner
+permalink: "/glossary/condorcet-winner/feed.atom"
+axis_archive_url: "/glossary/condorcet-winner/"
+---

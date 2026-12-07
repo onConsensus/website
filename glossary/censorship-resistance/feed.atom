@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: censorship-resistance
+permalink: "/glossary/censorship-resistance/feed.atom"
+axis_archive_url: "/glossary/censorship-resistance/"
+---

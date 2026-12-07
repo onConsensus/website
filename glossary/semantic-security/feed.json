@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: semantic-security
+permalink: "/glossary/semantic-security/feed.json"
+axis_archive_url: "/glossary/semantic-security/"
+---

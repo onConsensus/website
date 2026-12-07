@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: first-price-auction
+permalink: "/glossary/first-price-auction/feed.atom"
+axis_archive_url: "/glossary/first-price-auction/"
+---

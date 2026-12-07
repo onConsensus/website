@@ -13,7 +13,7 @@ practical-byzantine-fault-tolerance:
 paxos-made-simple:
   label: Paxos
   keywords: state machine replication, acceptor, proposer
-  terms: [quorum, liveness, safety, quorum-intersection, state-machine-replication]
+  terms: [quorum, liveness, safety, quorum-intersection, state-machine-replication, deterministic-execution, paxos-ballot]
   next:
     - paper: in-search-of-an-understandable-consensus-algorithm
       reason: Follow agreement through a replicated log.
@@ -24,7 +24,7 @@ paxos-made-simple:
 in-search-of-an-understandable-consensus-algorithm:
   label: Raft
   keywords: state machine replication, leader election, linearizable reads
-  terms: [quorum, liveness, safety, joint-consensus, linearizability, read-index, network-partition, commit-index, leader-completeness, leader-lease, state-machine-replication]
+  terms: [quorum, liveness, safety, joint-consensus, linearizability, read-index, network-partition, commit-index, leader-completeness, leader-lease, state-machine-replication, deterministic-execution]
   next:
     - paper: paxos-made-simple
       reason: Trace a single decision through two phases.
@@ -35,7 +35,7 @@ in-search-of-an-understandable-consensus-algorithm:
 bitcoin-a-peer-to-peer-electronic-cash-system:
   label: Bitcoin
   keywords: Nakamoto consensus, confirmations, cumulative work
-  terms: [fork-choice, reorg, finality, light-client, sha-256, sybil-resistance, common-prefix, block-confirmation, chain-quality, digital-signature, double-spending, merkle-inclusion-proof, unspent-transaction-output]
+  terms: [fork-choice, reorg, finality, light-client, sha-256, sybil-resistance, common-prefix, block-confirmation, chain-quality, digital-signature, double-spending, merkle-inclusion-proof, unspent-transaction-output, merkle-root]
   next:
     - paper: practical-byzantine-fault-tolerance
       reason: Compare proof of work with an authenticated committee.
@@ -48,7 +48,7 @@ bitcoin-a-peer-to-peer-electronic-cash-system:
 a-difficulty-in-the-concept-of-social-welfare:
   label: Arrow’s impossibility theorem
   keywords: social choice, preference aggregation, majority cycle, voting
-  terms: [independence-of-irrelevant-alternatives, condorcet-cycle, pareto-unanimity, preference-profile]
+  terms: [independence-of-irrelevant-alternatives, condorcet-cycle, pareto-unanimity, preference-profile, condorcet-winner]
   next:
     - paper: a-flexible-design-for-funding-public-goods
       reason: See how the decision changes when people allocate contributions to projects.
@@ -66,7 +66,7 @@ time-clocks-and-the-ordering-of-events:
 new-directions-in-cryptography:
   label: Diffie–Hellman key exchange
   keywords: public-key cryptography, key agreement, discrete logarithm
-  terms: [diffie-hellman-key-agreement]
+  terms: [diffie-hellman-key-agreement, public-key-encryption]
   next:
     - paper: the-sybil-attack
       reason: Ask what a public key can tell you about who controls it.
@@ -100,7 +100,7 @@ consensus-in-the-presence-of-partial-synchrony:
 the-knowledge-complexity-of-interactive-proof-systems:
   label: Zero-knowledge proofs
   keywords: GMR, interactive proofs, simulator, verifier, quadratic residuosity
-  terms: [prover, completeness, interactive-proof, soundness, zero-knowledge-simulator]
+  terms: [prover, completeness, interactive-proof, soundness, zero-knowledge-simulator, quadratic-residue]
   next:
     - paper: new-directions-in-cryptography
       reason: Compare what a verifier can learn with what two parties can keep secret.
@@ -206,7 +206,7 @@ ouroboros:
 manipulation-of-voting-schemes:
   label: Gibbard’s voting theorem
   keywords: social choice, strategy-proofness, preference rankings, strategic voting
-  terms: [strategic-voting, strategy-proofness, borda-count, preference-profile]
+  terms: [strategic-voting, strategy-proofness, borda-count, preference-profile, weakly-dominant-strategy]
   next:
     - paper: a-difficulty-in-the-concept-of-social-welfare
       reason: Compare a rule that chooses a winner with one that produces a collective ranking.
@@ -222,6 +222,7 @@ end-to-end-arguments-in-system-design:
 communication-theory-of-secrecy-systems:
   label: Shannon’s perfect secrecy
   keywords: Claude Shannon, information-theoretic secrecy, one-time pad, posterior probability
+  terms: [one-time-pad, perfect-secrecy]
   next:
     - paper: probabilistic-encryption
       reason: Compare secrecy against an unbounded observer with secrecy defined for an efficient one.
@@ -230,6 +231,7 @@ communication-theory-of-secrecy-systems:
 rsa:
   label: RSA encryption and signatures
   keywords: Rivest Shamir Adleman, public-key cryptosystems, modular arithmetic, digital signatures
+  terms: [public-key-encryption, rsa]
   next:
     - paper: probabilistic-encryption
       reason: See why a public encryption algorithm can benefit from fresh randomness.
@@ -238,19 +240,21 @@ rsa:
 probabilistic-encryption:
   label: Goldwasser–Micali encryption
   keywords: semantic security, ciphertext indistinguishability, randomized encryption, quadratic residuosity
+  terms: [perfect-secrecy, public-key-encryption, quadratic-residue, randomized-encryption]
   next:
     - paper: communication-theory-of-secrecy-systems
       reason: Revisit the stronger guarantee that puts no computational limit on an observer.
 protocols-for-public-key-cryptosystems:
   label: Merkle tree authentication
   keywords: authentication path, authenticated directory, inclusion proof, root digest, public keys
-  terms: [merkle-tree]
+  terms: [merkle-tree, merkle-root]
   next:
     - paper: how-to-time-stamp-a-digital-document
       reason: Compare authentication against a directory root with evidence of an earlier submission.
 state-machine-approach:
   label: State machine replication
   keywords: Fred Schneider, deterministic replicas, command ordering, fault-tolerant services
+  terms: [deterministic-execution]
   next:
     - paper: paxos-made-simple
       reason: Examine how replicas agree on one command before executing it.
@@ -259,7 +263,7 @@ state-machine-approach:
 unreliable-failure-detectors:
   label: Unreliable failure detectors
   keywords: Chandra Toueg, crash suspicion, completeness, accuracy, asynchronous consensus
-  terms: [failure-detector, liveness]
+  terms: [failure-detector, liveness, eventual-weak-accuracy, strong-completeness]
   next:
     - paper: impossibility-of-distributed-consensus
       reason: Identify the extra failure information that the asynchronous impossibility result leaves out.
@@ -268,45 +272,46 @@ unreliable-failure-detectors:
 another-advantage-of-free-choice:
   label: Ben-Or’s randomized consensus
   keywords: probability-one termination, private coin, asynchronous agreement, random proposals
-  terms: [liveness, safety]
+  terms: [liveness, safety, almost-sure-termination]
   next:
     - paper: unreliable-failure-detectors
       reason: Compare random proposals with a different source of progress during uncertainty.
 dynamo:
   label: Dynamo replication
   keywords: Amazon Dynamo, vector clocks, eventual consistency, hinted handoff, reconciliation, shopping cart
-  terms: [network-partition]
+  terms: [network-partition, hinted-handoff, vector-clock]
   next:
     - paper: brewers-conjecture
       reason: Compare Dynamo’s handling of concurrent versions with the guarantees of an atomic register.
 on-the-rationale-of-group-decision-making:
   label: Black’s median voter theorem
   keywords: Duncan Black, single-peaked preferences, pairwise majority, Condorcet winner
+  terms: [condorcet-winner, median-voter-theorem, single-peaked-preferences]
   next:
     - paper: a-difficulty-in-the-concept-of-social-welfare
       reason: Compare majority outcomes when voters may rank the alternatives in any order.
 counterspeculation-auctions-and-competitive-sealed-tenders:
   label: Vickrey’s second-price auction
   keywords: William Vickrey, sealed bids, private values, dominant strategy, mechanism design
-  terms: [strategy-proofness]
+  terms: [strategy-proofness, first-price-auction, private-value, second-price-auction, weakly-dominant-strategy]
   next:
     - paper: manipulation-of-voting-schemes
       reason: Ask how incentives change when a rule chooses a winner without using payments.
 postmortem-shadow-fork-of-march-third:
-  terms: [fork-choice, finality, reorg, attestation, double-spending, epoch, happened-before, proof-of-stake]
+  terms: [fork-choice, finality, reorg, attestation, double-spending, epoch, happened-before, proof-of-stake, mempool, transaction-inclusion-delay]
 on-the-wire-april-twenty-ninth:
-  terms: [sequencer, quorum, multisig, timelock, voting-delegation, voting-snapshot, role-based-access-control, emergency-pause, sha-256, network-partition, digital-signature, reproducible-build]
+  terms: [sequencer, quorum, multisig, timelock, voting-delegation, voting-snapshot, role-based-access-control, emergency-pause, sha-256, network-partition, digital-signature, reproducible-build, service-level-indicator, service-level-objective, voter-turnout]
 folding-schemes-without-romance:
   terms: [folding-scheme, incremental-verifiable-computation, prover, zk-snark, pasta-cycle, bn254, witness, fiat-shamir-transform, trusted-setup, zero-knowledge, rank-one-constraint-system, soundness]
 prover-markets-against-themselves:
   terms: [prover, zk-snark, liveness, witness, validity-proof]
 quiet-violence-of-emergency-multisigs:
-  terms: [multisig, security-council, timelock, signing-threshold, emergency-pause]
+  terms: [multisig, security-council, timelock, signing-threshold, emergency-pause, safe-module, transaction-guard]
 against-the-protocol-as-literature:
   terms: [liveness, json-canonicalization-scheme, model-checking, normative-requirement, sha-256, sybil-resistance, network-partition]
 why-consensus-can-be-safe-yet-stop:
   keywords: FLP, partial synchrony, failure detectors, GST, termination, randomization
-  terms: [liveness, quorum, safety, partial-synchrony, failure-detector, bivalence, network-partition, crash-stop-failure, global-stabilization-time]
+  terms: [liveness, quorum, safety, partial-synchrony, failure-detector, bivalence, network-partition, crash-stop-failure, global-stabilization-time, almost-sure-termination, eventual-weak-accuracy, paxos-ballot, strong-completeness]
 making-reads-correct-in-a-replicated-system:
   keywords: linearizability, ReadIndex, leases, stale reads, fencing, retries, idempotency
   terms: [quorum, liveness, linearizability, fencing-token, read-index, idempotency, linearization-point, commit-index, leader-completeness, leader-lease, state-machine-replication]
@@ -318,7 +323,7 @@ what-a-quorum-certificate-proves:
   terms: [quorum, finality, attestation, quorum-certificate, quorum-intersection, threshold-signature, aggregate-signature, view-change, byzantine-fault, digital-signature, equivocation]
 data-availability-and-light-clients:
   keywords: DAS, data availability sampling, erasure coding, light clients, PeerDAS, retention
-  terms: [merkle-tree, finality, zk-snark, data-availability-sampling, erasure-coding, light-client, kzg-commitment, validity-proof, fraud-proof, data-withholding]
+  terms: [merkle-tree, finality, zk-snark, data-availability-sampling, erasure-coding, light-client, kzg-commitment, validity-proof, fraud-proof, data-withholding, merkle-root]
 transaction-ordering-mev-and-fairness:
   keywords: MEV, transaction inclusion, censorship, encrypted mempool, ordering fairness, builder
-  terms: [sequencer, liveness, finality, maximal-extractable-value, inclusion-list, order-fairness, threshold-encryption, proposer-builder-separation, batch-auction, encrypted-mempool, logical-clock, condorcet-cycle, happened-before]
+  terms: [sequencer, liveness, finality, maximal-extractable-value, inclusion-list, order-fairness, threshold-encryption, proposer-builder-separation, batch-auction, encrypted-mempool, logical-clock, condorcet-cycle, happened-before, block-builder, clearing-price, mempool, transaction-inclusion-delay]

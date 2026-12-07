@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: perfect-secrecy
+permalink: "/glossary/perfect-secrecy/feed.atom"
+axis_archive_url: "/glossary/perfect-secrecy/"
+---

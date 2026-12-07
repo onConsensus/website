@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: transaction-inclusion-delay
+permalink: "/glossary/transaction-inclusion-delay/feed.json"
+axis_archive_url: "/glossary/transaction-inclusion-delay/"
+---

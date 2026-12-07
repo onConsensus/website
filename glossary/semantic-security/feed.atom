@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: semantic-security
+permalink: "/glossary/semantic-security/feed.atom"
+axis_archive_url: "/glossary/semantic-security/"
+---

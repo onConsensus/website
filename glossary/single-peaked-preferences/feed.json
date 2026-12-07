@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: single-peaked-preferences
+permalink: "/glossary/single-peaked-preferences/feed.json"
+axis_archive_url: "/glossary/single-peaked-preferences/"
+---

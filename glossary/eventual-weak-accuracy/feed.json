@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: eventual-weak-accuracy
+permalink: "/glossary/eventual-weak-accuracy/feed.json"
+axis_archive_url: "/glossary/eventual-weak-accuracy/"
+---
