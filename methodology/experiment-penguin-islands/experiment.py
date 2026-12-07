@@ -101,17 +101,42 @@ def test_season(data, year):
             "train_counts_by_island": dict(zip(ISLANDS, map(len, clients))), "schedules": results}
 
 
+def article_counts(data, folds):
+    """Counts the article quotes, derived from the records and the 2009 fold."""
+    by_island = {island: {name: n for k, name in enumerate(SPECIES)
+                          if (n := sum(1 for _, i, label, _ in data if i == island and label == k))}
+                 for island in ISLANDS}
+    full, two = folds[1]["schedules"][0], folds[1]["schedules"][-1]
+    adelie, chinstrap = SPECIES.index("Adelie"), SPECIES.index("Chinstrap")
+    dream_full, dream_two = full["islands"]["Dream"], two["islands"]["Dream"]
+    return {
+        "complete_rows_by_island_and_species": by_island,
+        "two_round_extra_mistakes_2009": full["pooled"]["correct"] - two["pooled"]["correct"],
+        "two_round_extra_mistakes_2009_on_dream": dream_full["correct"] - dream_two["correct"],
+        "two_round_extra_chinstraps_called_adelie_2009": (two["pooled"]["confusion_actual_by_predicted"][chinstrap][adelie]
+                                                          - full["pooled"]["confusion_actual_by_predicted"][chinstrap][adelie]),
+        "dream_chinstraps_2009": sum(dream_full["confusion_actual_by_predicted"][chinstrap]),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     dest = parser.parse_args().output
     data, total = load_data()
+    folds = [test_season(data, year) for year in (2008, 2009)]
+    reported = article_counts(data, folds)
+    checks = {"verified_input_sha256": True, "pooled_and_federated_one_step_agree_within_1e-12": True,
+              "site_counts_reconcile": True,
+              "reported_counts_match_folds": reported == article_counts(data, json.loads(json.dumps(folds)))
+              and sum(n for row in reported["complete_rows_by_island_and_species"].values() for n in row.values())
+              == len(data)}
+    if not all(checks.values()):
+        raise ValueError(checks)
     report = {"dataset_sha256": DATA_SHA, "input_rows": total, "complete_rows": len(data),
               "features": FEATURES, "species_order": SPECIES, "learning_rate": RATE, "parameters": PARAMETERS,
               "steps_per_client": STEPS, "assumed_payload": "15 float64 parameters, both directions per client per round",
-              "folds": [test_season(data, year) for year in (2008, 2009)],
-              "checks": {"verified_input_sha256": True, "pooled_and_federated_one_step_agree_within_1e-12": True,
-                         "site_counts_reconcile": True}}
+              "folds": folds, "reported": reported, "checks": checks}
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 

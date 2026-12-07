@@ -291,8 +291,6 @@ def article_path(root, slug):
 # Studies allowed to stay unbound or partly bound while their batches land. Both
 # sets only shrink; A10 empties them. Neither status is allowed in _posts/.
 LEGACY_UNBOUND = frozenset({
-    "experiment-raft-prevote",
-    "experiment-penguin-islands",
 })
 PARTIAL = frozenset({
     "experiment-federated-sum-encoding",

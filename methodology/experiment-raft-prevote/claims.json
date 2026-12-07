@@ -3,7 +3,439 @@
   "study": "experiment-raft-prevote",
   "article_slug": "experiment-raft-prevote",
   "prefix": "raft-prevote",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "no-prevote-term",
+    "prevote-term"
+  ],
+  "claims": {
+    "subtitle-replays": {
+      "type": "count",
+      "field": "cases",
+      "unit": "replays",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "excerpt-attempts": {
+      "type": "count",
+      "field": "isolated_attempts",
+      "unit": "unanswered election attempts",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "group": {
+      "type": "count",
+      "field": "node_order",
+      "unit": "member",
+      "display": {
+        "style": "words",
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "no-prevote-term": {
+      "type": "count",
+      "field": "cases.0.after_first_election_exchange.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "go.etcd.io/raft/v3 v3.6.0, three in-memory nodes A, B and C, CheckQuorum off; C isolated for four election timeouts, then its fifth campaign delivered before any heartbeat; state read at the end of that exchange; one committed write during the partition, pre-vote off"
+    },
+    "prevote-term": {
+      "type": "count",
+      "field": "cases.1.after_first_election_exchange.0.term",
+      "unit": "term",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "go.etcd.io/raft/v3 v3.6.0, three in-memory nodes A, B and C, CheckQuorum off; C isolated for four election timeouts, then its fifth campaign delivered before any heartbeat; state read at the end of that exchange; one committed write during the partition, pre-vote on"
+    },
+    "preliminary": {
+      "type": "count",
+      "field": "isolated_attempts",
+      "unit": "unanswered preliminary campaigns",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "elected": {
+      "type": "count",
+      "field": "cases.0.before_healing.0.term",
+      "unit": "term",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "initial-index": {
+      "type": "count",
+      "field": "cases.2.before_healing.0.committed_index",
+      "unit": "index",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "write-index": {
+      "type": "count",
+      "field": "cases.0.before_healing.1.committed_index",
+      "unit": "index",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "quiet-index": {
+      "type": "count",
+      "field": "cases.2.before_healing.2.committed_index",
+      "unit": "index",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "timeouts": {
+      "type": "count",
+      "field": "isolated_attempts",
+      "unit": "election timeouts",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "retained-index": {
+      "type": "count",
+      "field": "cases.0.after_first_election_exchange.1.committed_index",
+      "unit": "index",
+      "display": {
+        "template": "{unit} {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "increases": {
+      "type": "count",
+      "field": "isolated_attempts",
+      "unit": "isolated term increases",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "case0-write": {
+      "type": "boolean",
+      "field": "cases.0.write_during_partition",
+      "labels": {
+        "true": "One committed write",
+        "false": "No new write"
+      },
+      "uses": {}
+    },
+    "case0-prevote": {
+      "type": "boolean",
+      "field": "cases.0.pre_vote",
+      "labels": {
+        "true": "On",
+        "false": "Off"
+      },
+      "uses": {}
+    },
+    "case0-c-term": {
+      "type": "count",
+      "field": "cases.0.before_healing.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case0-leader": {
+      "type": "label",
+      "field": "cases.0.after_first_election_exchange.0.role",
+      "labels": {
+        "StateFollower": "None"
+      },
+      "uses": {}
+    },
+    "case0-term": {
+      "type": "count",
+      "field": "cases.0.after_first_election_exchange.0.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case1-write": {
+      "type": "boolean",
+      "field": "cases.1.write_during_partition",
+      "labels": {
+        "true": "One committed write",
+        "false": "No new write"
+      },
+      "uses": {}
+    },
+    "case1-prevote": {
+      "type": "boolean",
+      "field": "cases.1.pre_vote",
+      "labels": {
+        "true": "On",
+        "false": "Off"
+      },
+      "uses": {}
+    },
+    "case1-c-term": {
+      "type": "count",
+      "field": "cases.1.before_healing.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case1-leader": {
+      "type": "label",
+      "field": "cases.1.after_first_election_exchange.0.role",
+      "labels": {
+        "StateLeader": "A"
+      },
+      "uses": {}
+    },
+    "case1-term": {
+      "type": "count",
+      "field": "cases.1.after_first_election_exchange.0.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case2-write": {
+      "type": "boolean",
+      "field": "cases.2.write_during_partition",
+      "labels": {
+        "true": "One committed write",
+        "false": "No new write"
+      },
+      "uses": {}
+    },
+    "case2-prevote": {
+      "type": "boolean",
+      "field": "cases.2.pre_vote",
+      "labels": {
+        "true": "On",
+        "false": "Off"
+      },
+      "uses": {}
+    },
+    "case2-c-term": {
+      "type": "count",
+      "field": "cases.2.before_healing.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case2-leader": {
+      "type": "label",
+      "field": "cases.2.after_first_election_exchange.2.role",
+      "labels": {
+        "StateLeader": "C"
+      },
+      "uses": {}
+    },
+    "case2-term": {
+      "type": "count",
+      "field": "cases.2.after_first_election_exchange.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case3-write": {
+      "type": "boolean",
+      "field": "cases.3.write_during_partition",
+      "labels": {
+        "true": "One committed write",
+        "false": "No new write"
+      },
+      "uses": {}
+    },
+    "case3-prevote": {
+      "type": "boolean",
+      "field": "cases.3.pre_vote",
+      "labels": {
+        "true": "On",
+        "false": "Off"
+      },
+      "uses": {}
+    },
+    "case3-c-term": {
+      "type": "count",
+      "field": "cases.3.before_healing.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case3-leader": {
+      "type": "label",
+      "field": "cases.3.after_first_election_exchange.2.role",
+      "labels": {
+        "StateLeader": "C"
+      },
+      "uses": {}
+    },
+    "case3-term": {
+      "type": "count",
+      "field": "cases.3.after_first_election_exchange.2.term",
+      "unit": "term",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "cases": {
+      "header": [
+        "Majority activity during isolation",
+        "Preliminary vote",
+        "C’s term before healing",
+        "Leader after the exchange"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "case0-write"
+          },
+          {
+            "claim": "case0-prevote"
+          },
+          {
+            "claim": "case0-c-term"
+          },
+          [
+            {
+              "claim": "case0-leader"
+            },
+            ", all in term ",
+            {
+              "claim": "case0-term"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "case1-write"
+          },
+          {
+            "claim": "case1-prevote"
+          },
+          {
+            "claim": "case1-c-term"
+          },
+          [
+            {
+              "claim": "case1-leader"
+            },
+            ", term ",
+            {
+              "claim": "case1-term"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "case2-write"
+          },
+          {
+            "claim": "case2-prevote"
+          },
+          {
+            "claim": "case2-c-term"
+          },
+          [
+            {
+              "claim": "case2-leader"
+            },
+            ", term ",
+            {
+              "claim": "case2-term"
+            }
+          ]
+        ],
+        [
+          {
+            "claim": "case3-write"
+          },
+          {
+            "claim": "case3-prevote"
+          },
+          {
+            "claim": "case3-c-term"
+          },
+          [
+            {
+              "claim": "case3-leader"
+            },
+            ", term ",
+            {
+              "claim": "case3-term"
+            }
+          ]
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": [
+      {
+        "text": "one",
+        "reason": "\"one additional committed write\" is the workload difference between the two case pairs, bound in the table as write_during_partition."
+      }
+    ]
+  }
 }

@@ -3,7 +3,667 @@
   "study": "experiment-penguin-islands",
   "article_slug": "experiment-penguin-islands",
   "prefix": "penguin-islands",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "extra-mistakes",
+    "first-season"
+  ],
+  "claims": {
+    "subtitle-errors": {
+      "type": "count",
+      "field": "reported.two_round_extra_mistakes_2009_on_dream",
+      "unit": "additional errors",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "excerpt-seasons": {
+      "type": "count",
+      "field": "folds",
+      "unit": "held-out seasons",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-eight": {
+      "type": "count",
+      "field": "folds.0.schedules.1.rounds",
+      "unit": "communication rounds",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-thirty-two": {
+      "type": "count",
+      "field": "folds.0.schedules.0.rounds",
+      "unit": "rounds",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-two": {
+      "type": "count",
+      "field": "folds.1.schedules.2.rounds",
+      "unit": "rounds",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "extra-mistakes": {
+      "type": "count",
+      "field": "reported.two_round_extra_mistakes_2009",
+      "unit": "additional mistakes",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      },
+      "domain": "Palmer Penguins records with all four measurements; three island clients, full participation, full-batch local steps, linear softmax, learning rate 0.3, 32 local passes per client; trained before the held-out season; 2009 held-out season, two rounds of sixteen local steps against thirty-two rounds of one"
+    },
+    "first-year": {
+      "type": "label",
+      "field": "folds.0.test_year",
+      "uses": {
+        "body": 1
+      }
+    },
+    "first-season": {
+      "type": "ratio",
+      "field": "folds.0.schedules.2.pooled.correct",
+      "denominator": "folds.0.schedules.2.pooled.n",
+      "unit": "penguins",
+      "display": {
+        "template": "{value} of {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "Palmer Penguins records with all four measurements; three island clients, full participation, full-batch local steps, linear softmax, learning rate 0.3, 32 local passes per client; trained before the held-out season; 2008 held-out season, each of the three schedules"
+    },
+    "cheapest-rounds": {
+      "type": "count",
+      "field": "folds.0.schedules.2.rounds",
+      "unit": "communication rounds",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "extra-body": {
+      "type": "count",
+      "field": "reported.two_round_extra_mistakes_2009",
+      "unit": "extra mistakes",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "input-rows": {
+      "type": "count",
+      "field": "input_rows",
+      "unit": "records",
+      "uses": {
+        "body": 1
+      }
+    },
+    "complete-rows": {
+      "type": "count",
+      "field": "complete_rows",
+      "unit": "records",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "torgersen-adelie": {
+      "type": "count",
+      "field": "reported.complete_rows_by_island_and_species.Torgersen.Adelie",
+      "unit": "Adélies",
+      "uses": {
+        "body": 1
+      }
+    },
+    "dream-adelie": {
+      "type": "count",
+      "field": "reported.complete_rows_by_island_and_species.Dream.Adelie",
+      "unit": "Adélies",
+      "uses": {
+        "body": 1
+      }
+    },
+    "dream-chinstrap": {
+      "type": "count",
+      "field": "reported.complete_rows_by_island_and_species.Dream.Chinstrap",
+      "unit": "Chinstraps",
+      "uses": {
+        "body": 1
+      }
+    },
+    "biscoe-adelie": {
+      "type": "count",
+      "field": "reported.complete_rows_by_island_and_species.Biscoe.Adelie",
+      "unit": "Adélies",
+      "uses": {
+        "body": 1
+      }
+    },
+    "biscoe-gentoo": {
+      "type": "count",
+      "field": "reported.complete_rows_by_island_and_species.Biscoe.Gentoo",
+      "unit": "Gentoos",
+      "uses": {
+        "body": 1
+      }
+    },
+    "train-2008": {
+      "type": "count",
+      "field": "folds.0.n_train",
+      "unit": "birds",
+      "uses": {
+        "body": 1
+      }
+    },
+    "test-2008": {
+      "type": "count",
+      "field": "folds.0.n_test",
+      "unit": "birds",
+      "display": {
+        "template": "the {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "train-2009": {
+      "type": "count",
+      "field": "folds.1.n_train",
+      "unit": "birds",
+      "uses": {
+        "body": 1
+      }
+    },
+    "test-2009": {
+      "type": "count",
+      "field": "folds.1.n_test",
+      "unit": "birds",
+      "display": {
+        "template": "the {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "features": {
+      "type": "count",
+      "field": "features",
+      "unit": "measurements",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "rate": {
+      "type": "number",
+      "field": "learning_rate",
+      "unit": "learning rate",
+      "rounding": {
+        "mode": "exact",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "passes": {
+      "type": "count",
+      "field": "steps_per_client",
+      "unit": "times",
+      "uses": {
+        "body": 1
+      }
+    },
+    "parameters": {
+      "type": "count",
+      "field": "parameters",
+      "unit": "parameters",
+      "uses": {
+        "body": 1
+      }
+    },
+    "loss-2008-full": {
+      "type": "number",
+      "field": "folds.0.schedules.0.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "loss-2008-eight": {
+      "type": "number",
+      "field": "folds.0.schedules.1.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "loss-2009-full": {
+      "type": "number",
+      "field": "folds.1.schedules.0.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "loss-2009-eight": {
+      "type": "number",
+      "field": "folds.1.schedules.1.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "biscoe-two": {
+      "type": "ratio",
+      "field": "folds.1.schedules.2.islands.Biscoe.correct",
+      "denominator": "folds.1.schedules.2.islands.Biscoe.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value} of {denominator}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "torgersen-two": {
+      "type": "ratio",
+      "field": "folds.1.schedules.2.islands.Torgersen.correct",
+      "denominator": "folds.1.schedules.2.islands.Torgersen.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value} of {denominator}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "dream-full": {
+      "type": "ratio",
+      "field": "folds.1.schedules.0.islands.Dream.correct",
+      "denominator": "folds.1.schedules.0.islands.Dream.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value} of {denominator}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "dream-two": {
+      "type": "ratio",
+      "field": "folds.1.schedules.2.islands.Dream.correct",
+      "denominator": "folds.1.schedules.2.islands.Dream.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value} of {denominator}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "dream-chinstraps": {
+      "type": "count",
+      "field": "reported.dream_chinstraps_2009",
+      "unit": "Chinstraps",
+      "uses": {
+        "body": 1
+      }
+    },
+    "chinstraps-full": {
+      "type": "count",
+      "field": "folds.1.schedules.0.islands.Dream.confusion_actual_by_predicted.1.1",
+      "unit": "Chinstraps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "chinstraps-two": {
+      "type": "count",
+      "field": "folds.1.schedules.2.islands.Dream.confusion_actual_by_predicted.1.1",
+      "unit": "Chinstraps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "schedule0-steps": {
+      "type": "count",
+      "field": "folds.0.schedules.0.local_steps",
+      "unit": "steps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule0-rounds": {
+      "type": "count",
+      "field": "folds.0.schedules.0.rounds",
+      "unit": "rounds",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule0-bytes": {
+      "type": "count",
+      "field": "folds.0.schedules.0.model_payload_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule0-0-correct": {
+      "type": "ratio",
+      "field": "folds.0.schedules.0.pooled.correct",
+      "denominator": "folds.0.schedules.0.pooled.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value}/{denominator}"
+      },
+      "uses": {}
+    },
+    "schedule0-1-correct": {
+      "type": "ratio",
+      "field": "folds.1.schedules.0.pooled.correct",
+      "denominator": "folds.1.schedules.0.pooled.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value}/{denominator}"
+      },
+      "uses": {}
+    },
+    "schedule0-loss": {
+      "type": "number",
+      "field": "folds.1.schedules.0.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule1-steps": {
+      "type": "count",
+      "field": "folds.0.schedules.1.local_steps",
+      "unit": "steps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule1-rounds": {
+      "type": "count",
+      "field": "folds.0.schedules.1.rounds",
+      "unit": "rounds",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule1-bytes": {
+      "type": "count",
+      "field": "folds.0.schedules.1.model_payload_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule1-0-correct": {
+      "type": "ratio",
+      "field": "folds.0.schedules.1.pooled.correct",
+      "denominator": "folds.0.schedules.1.pooled.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value}/{denominator}"
+      },
+      "uses": {}
+    },
+    "schedule1-1-correct": {
+      "type": "ratio",
+      "field": "folds.1.schedules.1.pooled.correct",
+      "denominator": "folds.1.schedules.1.pooled.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value}/{denominator}"
+      },
+      "uses": {}
+    },
+    "schedule1-loss": {
+      "type": "number",
+      "field": "folds.1.schedules.1.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule2-steps": {
+      "type": "count",
+      "field": "folds.0.schedules.2.local_steps",
+      "unit": "steps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule2-rounds": {
+      "type": "count",
+      "field": "folds.0.schedules.2.rounds",
+      "unit": "rounds",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule2-bytes": {
+      "type": "count",
+      "field": "folds.0.schedules.2.model_payload_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "schedule2-0-correct": {
+      "type": "ratio",
+      "field": "folds.0.schedules.2.pooled.correct",
+      "denominator": "folds.0.schedules.2.pooled.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value}/{denominator}"
+      },
+      "uses": {}
+    },
+    "schedule2-1-correct": {
+      "type": "ratio",
+      "field": "folds.1.schedules.2.pooled.correct",
+      "denominator": "folds.1.schedules.2.pooled.n",
+      "unit": "birds",
+      "display": {
+        "template": "{value}/{denominator}"
+      },
+      "uses": {}
+    },
+    "schedule2-loss": {
+      "type": "number",
+      "field": "folds.1.schedules.2.pooled.mean_log_loss",
+      "unit": "mean log loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "schedules": {
+      "header": [
+        "Local steps per round",
+        "Rounds",
+        "Model bytes",
+        "2008 correct",
+        "2009 correct",
+        "2009 mean log loss"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "schedule0-steps"
+          },
+          {
+            "claim": "schedule0-rounds"
+          },
+          {
+            "claim": "schedule0-bytes"
+          },
+          {
+            "claim": "schedule0-0-correct"
+          },
+          {
+            "claim": "schedule0-1-correct"
+          },
+          {
+            "claim": "schedule0-loss"
+          }
+        ],
+        [
+          {
+            "claim": "schedule1-steps"
+          },
+          {
+            "claim": "schedule1-rounds"
+          },
+          {
+            "claim": "schedule1-bytes"
+          },
+          {
+            "claim": "schedule1-0-correct"
+          },
+          {
+            "claim": "schedule1-1-correct"
+          },
+          {
+            "claim": "schedule1-loss"
+          }
+        ],
+        [
+          {
+            "claim": "schedule2-steps"
+          },
+          {
+            "claim": "schedule2-rounds"
+          },
+          {
+            "claim": "schedule2-bytes"
+          },
+          {
+            "claim": "schedule2-0-correct"
+          },
+          {
+            "claim": "schedule2-1-correct"
+          },
+          {
+            "claim": "schedule2-loss"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "one",
+        "reason": "\"on one island\" names Dream, whose two-round loss is bound in the body."
+      }
+    ],
+    "excerpt": []
+  }
 }

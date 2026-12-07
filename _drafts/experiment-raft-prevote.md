@@ -6,26 +6,26 @@ slug: experiment-raft-prevote
 date: 2026-12-06 00:00:00 +0000
 section: research
 tags: [raft, consensus, leader-election, experiments]
-excerpt: "A follower started four unanswered election attempts behind a partition. On its return, one additional committed write decided whether pre-voting let the incumbent leader stay in office."
+excerpt: "A follower started <span data-result='raft-prevote:excerpt-attempts'>four unanswered election attempts</span> behind a partition. On its return, one additional committed write decided whether pre-voting let the incumbent leader stay in office."
 ---
 
 > **Research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
 
-A and B are still talking. A leads their three-member Raft group, and B can acknowledge its writes. C has lost both links. After missing several election deadlines, C finally gets an election request through. There is a practical question for anyone testing this recovery path. Can C make the healthy leader step down even when neither of its peers would elect it?
+A and B are still talking. A leads their <span data-result="raft-prevote:group">three-member</span> Raft group, and B can acknowledge its writes. C has lost both links. After missing several election deadlines, C finally gets an election request through. There is a practical question for anyone testing this recovery path. Can C make the healthy leader step down even when neither of its peers would elect it?
 
-We ran the election code from `go.etcd.io/raft/v3` version 3.6.0. In one replay, C returned with an older log. With ordinary voting, its request left all three nodes followers in term 7. With preliminary voting enabled, A retained leadership in term 2. Removing a single application write from the workload changed the outcome. C then won the election in both configurations.
+We ran the election code from `go.etcd.io/raft/v3` version 3.6.0. In one replay, C returned with an older log. With ordinary voting, its request left all three nodes followers in <span data-result="raft-prevote:no-prevote-term">term 7</span>. With preliminary voting enabled, A retained leadership in <span data-result="raft-prevote:prevote-term">term 2</span>. Removing a single application write from the workload changed the outcome. C then won the election in both configurations.
 
 ## Two different decisions inside a vote
 
 A Raft term is an election epoch. In the ordinary election path, a timed-out follower advances its term, votes for itself and solicits its peers. A recipient that learns a higher term can step down before deciding whether the candidate's log qualifies. To assess that log, it compares the term of the final entry and uses the entry index to break a tie. A high election term therefore lets a candidate interrupt an incumbent even when its log is too old to win.[^raft]
 
-A pre-candidate first asks how peers would vote in a prospective term. Four unanswered preliminary campaigns leave the sender's current term intact. In the etcd implementation, a willing peer can answer such a request without adopting the proposed term. Only after the pre-candidate has preliminary majority support does it begin a real election. The distinction matters to A even if C never becomes its leader.[^code]
+A pre-candidate first asks how peers would vote in a prospective term. <span data-result="raft-prevote:preliminary">Four unanswered preliminary campaigns</span> leave the sender's current term intact. In the etcd implementation, a willing peer can answer such a request without adopting the proposed term. Only after the pre-candidate has preliminary majority support does it begin a real election. The distinction matters to A even if C never becomes its leader.[^code]
 
 ## What crossed the restored link
 
-The harness creates three real Raft state machines with in-memory storage. All begin from the same snapshot. A is elected in term 2, and all three commit its initial empty entry at index 2. We then drop every message to or from C. A continues sending heartbeats to B. In the write case, A proposes one application entry and commits it with B at index 3. In the quiet case, the logs stay at index 2.
+The harness creates three real Raft state machines with in-memory storage. All begin from the same snapshot. A is elected in <span data-result="raft-prevote:elected">term 2</span>, and all three commit its initial empty entry at <span data-result="raft-prevote:initial-index">index 2</span>. We then drop every message to or from C. A continues sending heartbeats to B. In the write case, A proposes one application entry and commits it with B at <span data-result="raft-prevote:write-index">index 3</span>. In the quiet case, the logs stay at <span data-result="raft-prevote:quiet-index">index 2</span>.
 
-C experiences four election timeouts in isolation. We restore communication as its fifth solicitation is about to leave, so this campaign reaches A and B before a restored heartbeat reaches C. We deliver all messages generated by that exchange and inspect the three states before the next clock tick. The implementation randomizes election deadlines. The harness counts campaigns, which keeps the observation point consistent as the tick count varies.
+C experiences <span data-result="raft-prevote:timeouts">four election timeouts</span> in isolation. We restore communication as its fifth solicitation is about to leave, so this campaign reaches A and B before a restored heartbeat reaches C. We deliver all messages generated by that exchange and inspect the three states before the next clock tick. The implementation randomizes election deadlines. The harness counts campaigns, which keeps the observation point consistent as the tick count varies.
 
 | Majority activity during isolation | Preliminary vote | C’s term before healing | Leader after the exchange |
 | --- | --- | ---: | --- |
@@ -33,10 +33,11 @@ C experiences four election timeouts in isolation. We restore communication as i
 | One committed write | On | 2 | A, term 2 |
 | No new write | Off | 6 | C, term 7 |
 | No new write | On | 2 | C, term 3 |
+{: data-result-table="raft-prevote:cases"}
 
-In the first row, A and B accepted the newer term and rejected the stale candidate. Both retained their commitment through index 3. The snapshot records a leaderless interval beginning there. Measuring its duration would require continuing the run through another election. In the second row, A and B could refuse C's preliminary request without giving up the existing term. A retained its role throughout the exchange.
+In the first row, A and B accepted the newer term and rejected the stale candidate. Both retained their commitment through <span data-result="raft-prevote:retained-index">index 3</span>. The snapshot records a leaderless interval beginning there. Measuring its duration would require continuing the run through another election. In the second row, A and B could refuse C's preliminary request without giving up the existing term. A retained its role throughout the exchange.
 
-The quiet rows explain why a test that always inserts a write gives an incomplete answer. C’s log was as current as either peer’s. We had deliberately disabled the separate `CheckQuorum` option in every run. That also disables the library's check that can ignore higher-term vote requests shortly after contact with a leader. With that condition held fixed, C could collect preliminary support and proceed to an ordinary election. The pre-vote still prevented four isolated term increases. It did not preserve A's leadership in this case.[^lease]
+The quiet rows explain why a test that always inserts a write gives an incomplete answer. C’s log was as current as either peer’s. We had deliberately disabled the separate `CheckQuorum` option in every run. That also disables the library's check that can ignore higher-term vote requests shortly after contact with a leader. With that condition held fixed, C could collect preliminary support and proceed to an ordinary election. The pre-vote still prevented <span data-result="raft-prevote:increases">four isolated term increases</span>. It did not preserve A's leadership in this case.[^lease]
 
 ## What to assert in a recovery test
 
