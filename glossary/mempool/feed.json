@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: mempool
+permalink: "/glossary/mempool/feed.json"
+axis_archive_url: "/glossary/mempool/"
+---

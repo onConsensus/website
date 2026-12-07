@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: public-key-encryption
+permalink: "/glossary/public-key-encryption/feed.json"
+axis_archive_url: "/glossary/public-key-encryption/"
+---

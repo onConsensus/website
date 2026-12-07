@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: safe-module
+permalink: "/glossary/safe-module/feed.json"
+axis_archive_url: "/glossary/safe-module/"
+---

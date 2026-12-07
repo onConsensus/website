@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: private-value
+permalink: "/glossary/private-value/feed.xml"
+axis_archive_url: "/glossary/private-value/"
+---

@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: eventual-weak-accuracy
+permalink: "/glossary/eventual-weak-accuracy/feed.atom"
+axis_archive_url: "/glossary/eventual-weak-accuracy/"
+---

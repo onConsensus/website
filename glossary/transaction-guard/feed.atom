@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: transaction-guard
+permalink: "/glossary/transaction-guard/feed.atom"
+axis_archive_url: "/glossary/transaction-guard/"
+---

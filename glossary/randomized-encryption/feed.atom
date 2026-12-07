@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: randomized-encryption
+permalink: "/glossary/randomized-encryption/feed.atom"
+axis_archive_url: "/glossary/randomized-encryption/"
+---

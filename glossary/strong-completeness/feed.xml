@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: strong-completeness
+permalink: "/glossary/strong-completeness/feed.xml"
+axis_archive_url: "/glossary/strong-completeness/"
+---

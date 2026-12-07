@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: block-builder
+permalink: "/glossary/block-builder/feed.atom"
+axis_archive_url: "/glossary/block-builder/"
+---

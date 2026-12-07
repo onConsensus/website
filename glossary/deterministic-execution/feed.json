@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: deterministic-execution
+permalink: "/glossary/deterministic-execution/feed.json"
+axis_archive_url: "/glossary/deterministic-execution/"
+---

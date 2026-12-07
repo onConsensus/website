@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: eventual-consistency
+permalink: "/glossary/eventual-consistency/feed.json"
+axis_archive_url: "/glossary/eventual-consistency/"
+---
