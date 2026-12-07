@@ -1,0 +1,134 @@
+# Research editions
+
+A research edition is one `(study, MAJOR.MINOR)` manifest. It pins a protocol
+version, the evidence package archived for one source commit, the article and
+`claims.json` bytes held in that package, and the runs that produced it
+(#126). Its schema is
+[`methodology/schemas/edition.schema.json`](../schemas/edition.schema.json).
+The field meanings and the canonical JSON behind `edition_digest` are in
+[`methodology/schemas/README.md`](../schemas/README.md).
+
+- An **edition candidate** has `release: null`.
+- A **rehearsal edition** has `edition.rehearsal: true`. It can never be
+  released, and the tool refuses to write a `release` section into it.
+- A **released edition** has `rehearsal: false` and a `release` section
+  whose `published_at` is set.
+
+## Layout
+
+```
+methodology/editions/<study>/v<MAJOR>.<MINOR>/
+  edition.json     written by scripts/experiment_edition.py (build, release)
+  provenance/      committed Actions API records the edition relies on
+    runs/<run_id>.json
+  review/          the reviewer's records (the owner; no second editor exists);
+                   the one hand-written folder
+  release/         approval.json, approval.sigstore.json and SHA256SUMS,
+                   copied by `release` from the promote job's record
+```
+
+`_data/research_editions.json` is the derived index that Liquid and
+`scripts/edition_gate.py` read. Only `experiment_edition.py` writes it, and a
+test fails if it differs from what the manifests give.
+
+## Commands
+
+Run from the repository root with Python 3.12 or later and no packages.
+
+```sh
+# Save the Actions record of the run that archived the package, then build.
+python3 scripts/collect_run_record.py RUN_ID --repository onConsensus/website \
+  --out methodology/editions/STUDY/vM.m/provenance
+python3 -I scripts/experiment_edition.py build --study STUDY --version M.m --source SHA [--rehearsal]
+
+python3 -I scripts/experiment_edition.py verify methodology/editions/STUDY/vM.m/edition.json
+python3 -I scripts/experiment_edition.py digest methodology/editions/STUDY/vM.m/edition.json --check
+python3 -I scripts/experiment_edition.py index --check
+
+# After the promote job of research-release.yml, with its release-record artifact unpacked:
+python3 -I scripts/experiment_edition.py release methodology/editions/STUDY/vM.m/edition.json --record DIR
+```
+
+`build` derives every field from the following sources. Nothing is typed by
+hand, and the same inputs give the same bytes.
+
+- **The repository:** the protocol and the commit that registered it, and the
+  commit that archived the package.
+- **The package and its receipt:** the result, the article and claims bytes,
+  the controls and the bound values.
+- **The committed Actions record of the run:** its times, actor and
+  conclusion, and any earlier attempts.
+
+## What `verify` rejects
+
+The numbers follow the #126 plan.
+
+1. **Manifest:**
+   - a schema error;
+   - an `edition_digest` that does not match the `edition` section;
+   - a study or version that differs from the path;
+   - an `edition` section changed after `release` was first set on main.
+2. **Protocol:**
+   - a protocol file that does not hash to `protocol.sha256`;
+   - a protocol that differs from its copy in the source or registration
+     package;
+   - a protocol that changed after registration;
+   - no registration package;
+   - a registration commit, time or run that does not match git and the
+     package.
+3. **Class:**
+   - an edition class that differs from the protocol class.
+   - **Retrospective:** no `prior_exploration`, or no output that already
+     existed at registration.
+   - **Confirmatory:**
+     - the registering commit changes other study files or the article;
+     - an output already existed at registration;
+     - the registration is not an earlier ancestor of the source;
+     - a run started before registration;
+     - the seeds depend on the registering commit.
+   - **Exploratory:** any `release` section.
+   - **Replication:** no original edition, or the same actor with no
+     deviation recorded.
+   - **Sampled study (K4):** `result.seed_commit` differs from the
+     registration commit.
+4. **Package:**
+   - the package fails `verify_package`;
+   - the manifest, receipt or result digest differs;
+   - a control is not `true`;
+   - the primary run is not the run that archived the package.
+5. **Article:**
+   - the package's article or claims copy differs from the recorded digests;
+   - a primary claim's expected text differs from the package receipt;
+   - for a candidate, the current article or `claims.json` no longer hashes
+     to the recorded digest. For a released edition this is only a warning:
+     it is held to its package, and the publication gate restores the
+     approved bytes.
+   - For a candidate, a difference in today's checker output is a warning.
+6. **Cases and denominator:**
+   - `planned` is not the sum of the outcomes, or differs from the protocol;
+   - missing cases;
+   - the case ledger file's rows, statuses or case IDs disagree;
+   - the result denominator differs from the planned one;
+   - a primary claim uses another denominator.
+7. **Exclusions:** an excluded case whose rule the protocol does not declare.
+8. **Runs:**
+   - an attempt listed without its predecessors;
+   - not exactly one primary run;
+   - a non-primary run with no note.
+9. **Release:**
+   - a decision citing another digest;
+   - an approver or reviewer who is an author;
+   - a replay that did not match;
+   - `published_at` that is null or earlier than the approval;
+   - a minor version without `supersedes`;
+   - a `supersedes` naming a digest no manifest has;
+   - a rehearsal with a `release` section (K9);
+   - a publication more than `SLIP_DAYS` (7) days after the article's
+     `date:`. That needs a new minor version with the corrected date (owner
+     decision 14; the owner set the number at seven).
+
+Checks that read git history pass trivially when the history does not reach
+the commits they need, as in a one-commit replay checkout.
+
+The check that `runs[]` omits no attempt needs the Actions API, so it is
+`edition_release.py check-runs` (B9), not `verify`.
