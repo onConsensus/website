@@ -1,0 +1,535 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://onconsensus.com/methodology/schemas/claims.schema.json",
+  "title": "Article claim bindings, version 2",
+  "description": "methodology/<study>/claims.json: which numbers in the article are bound to which result fields.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "study",
+    "article_slug",
+    "prefix",
+    "status",
+    "primary",
+    "claims"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "study": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "study directory name under methodology/"
+    },
+    "article_slug": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "study directory name under methodology/"
+        }
+      ]
+    },
+    "prefix": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "status": {
+      "enum": [
+        "bound",
+        "partial",
+        "legacy_unbound",
+        "no_article"
+      ]
+    },
+    "primary": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "count",
+              "ratio",
+              "percent",
+              "number",
+              "boolean",
+              "label"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "description": "dot path into result.json; a list or object counts as its length"
+          },
+          "denominator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rounding": {
+            "type": "object",
+            "required": [
+              "mode",
+              "places"
+            ],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "exact",
+                  "half_even",
+                  "half_up",
+                  "down"
+                ]
+              },
+              "places": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "display": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "style": {
+                "enum": [
+                  "digits",
+                  "words"
+                ]
+              },
+              "grouping": {
+                "type": "boolean"
+              },
+              "sign": {
+                "enum": [
+                  "negative",
+                  "always"
+                ]
+              },
+              "template": {
+                "type": "string",
+                "minLength": 1
+              },
+              "capitalize": {
+                "type": "boolean",
+                "description": "Upper-case the first letter of the displayed text, for a claim that opens a sentence or a title word."
+              }
+            },
+            "additionalProperties": false
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "result value (as JSON text, e.g. \"true\") to displayed text"
+          },
+          "uses": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "subtitle": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "excerpt": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "body": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "const": "count"
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "uses",
+              "unit"
+            ]
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "ratio"
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "uses",
+              "denominator",
+              "unit"
+            ]
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "percent"
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "uses",
+              "denominator",
+              "unit",
+              "rounding"
+            ]
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "number"
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "uses",
+              "unit",
+              "rounding"
+            ]
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "boolean"
+              },
+              "labels": {
+                "type": "object",
+                "required": [
+                  "false",
+                  "true"
+                ],
+                "properties": {
+                  "true": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "false": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "uses",
+              "labels"
+            ]
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "label"
+              }
+            },
+            "required": [
+              "type",
+              "field",
+              "uses"
+            ]
+          }
+        ]
+      }
+    },
+    "tables": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "header",
+          "rows"
+        ],
+        "properties": {
+          "header": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "claim"
+                  ],
+                  "properties": {
+                    "claim": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "claim"
+                        ],
+                        "properties": {
+                          "claim": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                }
+              ]
+            },
+            "minItems": 1
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "claim"
+                    ],
+                    "properties": {
+                      "claim": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "claim"
+                          ],
+                          "properties": {
+                            "claim": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "minItems": 1
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "context_tables": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "figures": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "data_table"
+        ],
+        "properties": {
+          "data_table": {
+            "type": "string",
+            "minLength": 1
+          },
+          "asset": {
+            "type": "string",
+            "pattern": "^(?![/.])(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./@+-]+$",
+            "description": "repository-relative path with no leading slash and no '..' segment"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "context_numerals": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "title": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reason",
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "subtitle": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reason",
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "excerpt": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reason",
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "const": "bound"
+        },
+        "article_slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "study directory name under methodology/"
+        },
+        "primary": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "enum": [
+            "partial",
+            "legacy_unbound"
+          ]
+        },
+        "article_slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "study directory name under methodology/"
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": "no_article"
+        },
+        "article_slug": {
+          "type": "null"
+        }
+      }
+    }
+  ]
+}

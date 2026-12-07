@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-federated-drift",
+  "article_slug": "experiment-federated-drift",
+  "prefix": "federated-drift",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}

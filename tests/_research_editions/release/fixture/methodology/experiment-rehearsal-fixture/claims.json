@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "study": "experiment-rehearsal-fixture",
+  "article_slug": "experiment-rehearsal-fixture",
+  "prefix": "fixture",
+  "status": "bound",
+  "primary": [
+    "ready"
+  ],
+  "claims": {
+    "ready": {
+      "type": "ratio",
+      "field": "reported.ready",
+      "denominator": "reported.cases",
+      "unit": "fixture cases",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "domain": "five synthetic fixture cases"
+    }
+  },
+  "tables": {},
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": []
+  }
+}
