@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "description": "Author slug (the article's author: front matter, a file in _authors/) to GitHub login. research-release.yml's promote job refuses a release whose author is missing here, and refuses an approval by any author of the article. Add the second editor when named.",
+  "authors": {
+    "guillaume-lauzier": "guillaumelauzier"
+  }
+}

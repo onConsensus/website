@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-checkpoint-consistency",
+  "article_slug": "experiment-checkpoint-consistency",
+  "prefix": "checkpoint-consistency",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-raft-prevote",
+  "article_slug": "experiment-raft-prevote",
+  "prefix": "raft-prevote",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}

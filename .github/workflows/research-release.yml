@@ -1,13 +1,21 @@
 name: Research release
 
-# #127, B9: dry run of a research edition release. `assemble` rebuilds the
-# release files from the candidate commit and checks them; `replay` replays
-# the edition's pinned package on a cold runner with no network and records
-# machine-replay.json. Nothing here can write to the repository or create a
-# release: every job is read-only. The gated `promote` job arrives in B12.
+# #127. B9: `assemble` rebuilds the release files from the candidate commit
+# and checks them; `replay` replays the edition's pinned package on a cold
+# runner with no network and records machine-replay.json. Both are read-only.
+#
+# B12: in `release` mode, `promote` waits for a required reviewer of the
+# research-editorial environment. It is the only job that can write, and its
+# write permissions are declared on the job. It applies the author rule (no
+# author of the article may be an approver, whoever dispatched) and the bot
+# rule, re-checks every byte from `assemble`, writes and attests
+# approval.json, then makes a draft release, reads every asset back, and
+# publishes only with publish: yes (otherwise the draft is deleted and no tag
+# ever exists).
 #
 # Dispatch from main only:
 #   gh workflow run research-release.yml -f edition=<study> -f version=<M.m> -f candidate=<40-hex sha>
+#     [-f mode=release -f publish=no|yes]
 on:
   workflow_dispatch:
     inputs:
@@ -25,6 +33,11 @@ on:
         type: choice
         options: [dry-run, release]
         default: dry-run
+      publish:
+        description: 'release mode only: yes publishes the release; no rehearses the draft round trip and deletes it'
+        type: choice
+        options: ['no', 'yes']
+        default: 'no'
   # Unit tests of the release tools until B5's publication-gate.yml exists to
   # hold them. Pull requests run only the `unit_tests` job.
   pull_request:
@@ -216,4 +229,159 @@ jobs:
             echo "### Machine replay"
             jq -r '"\(.outcome): \(.studies | length) studies, \(.controls) controls, isolation \(.isolation), \(.wall_seconds) s, package \(.package.source_commit)"' "$receipt"
             echo "sha256 \`$(sha256sum "$receipt" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: Promote behind research-editorial
+    needs: [assemble, replay]
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: research-editorial
+    concurrency:
+      group: research-release-promote-${{ inputs.edition }}-${{ inputs.version }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      actions: read
+      deployments: read
+    steps:
+      - name: Refuse a dispatch from another ref
+        env:
+          REF: ${{ github.ref }}
+        run: '[ "$REF" = refs/heads/main ] || { echo "::error::dispatch from main, not $REF"; exit 1; }'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.candidate }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Refuse a candidate that main no longer contains
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$CANDIDATE" origin/main \
+            || { echo "::error::$CANDIDATE is no longer an ancestor of origin/main"; exit 1; }
+      - name: Fetch the assembled and replayed files by ID and check their digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.assemble.outputs.artifact_id }}
+          RELEASE_DIGEST: ${{ needs.assemble.outputs.artifact_digest }}
+          REPLAY_ID: ${{ needs.replay.outputs.artifact_id }}
+          REPLAY_DIGEST: ${{ needs.replay.outputs.artifact_digest }}
+          REPLAY_SHA256: ${{ needs.replay.outputs.receipt_sha256 }}
+          EDITION_DIGEST: ${{ needs.assemble.outputs.edition_digest }}
+          SUMS_SHA256: ${{ needs.assemble.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          fetch() {
+            gh api "repos/$REPOSITORY/actions/artifacts/$1/zip" > "$RUNNER_TEMP/$1.zip"
+            python3 scripts/experiment_ci.py unpack "$RUNNER_TEMP/$1.zip" --digest "$2" --dest "$3"
+          }
+          fetch "$RELEASE_ID" "$RELEASE_DIGEST" "$RUNNER_TEMP/release"
+          fetch "$REPLAY_ID" "$REPLAY_DIGEST" "$RUNNER_TEMP/extras"
+          [ "$(sha256sum "$RUNNER_TEMP/extras/machine-replay.json" | cut -d' ' -f1)" = "$REPLAY_SHA256" ]
+          python3 scripts/edition_release.py verify-dir "$RUNNER_TEMP/release" \
+            --edition-digest "$EDITION_DIGEST" --sums-sha256 "$SUMS_SHA256"
+      - name: Apply the author and bot rules; write approval.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATE: ${{ inputs.candidate }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/approvals" > "$RUNNER_TEMP/approvals.json"
+          python3 scripts/edition_release.py approve "$RUNNER_TEMP/release" --candidate "$CANDIDATE" \
+            --approvals "$RUNNER_TEMP/approvals.json" --triggering-actor "$TRIGGERING_ACTOR" \
+            --run-id "$RUN_ID" --attempt "$ATTEMPT" --extra "$RUNNER_TEMP/extras/machine-replay.json" \
+            --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --out "$RUNNER_TEMP/extras/approval.json"
+      - name: Attest approval.json
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/extras/approval.json
+      - name: Draft, upload, read back, then publish or delete the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATE: ${{ inputs.candidate }}
+          PUBLISH: ${{ inputs.publish }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          EDITION_DIGEST: ${{ needs.assemble.outputs.edition_digest }}
+          SUMS_SHA256: ${{ needs.assemble.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          cp "$BUNDLE" "$RUNNER_TEMP/extras/approval.sigstore.json"
+          flag=()
+          [ "$PUBLISH" = yes ] && flag=(--publish)
+          python3 scripts/edition_release.py stage "$RUNNER_TEMP/release" --store "github:$REPOSITORY" \
+            --candidate "$CANDIDATE" --edition-digest "$EDITION_DIGEST" --sums-sha256 "$SUMS_SHA256" \
+            --extra "$RUNNER_TEMP/extras/approval.json" --extra "$RUNNER_TEMP/extras/approval.sigstore.json" \
+            --extra "$RUNNER_TEMP/extras/machine-replay.json" "${flag[@]}"
+          if [ "$PUBLISH" = yes ]; then
+            echo "published_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          fi
+      - name: Verify the published release and every asset
+        if: inputs.publish == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release verify "$TAG" --repo "$REPOSITORY"
+          for file in "$RUNNER_TEMP"/release/* "$RUNNER_TEMP"/extras/*; do
+            gh release verify-asset "$TAG" "$file" --repo "$REPOSITORY"
+          done
+      - name: Write release-section.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATE: ${{ inputs.candidate }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          WORKFLOW_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # This job's deployment: the research-editorial deployment whose status links to this run.
+          deployment=""
+          for id in $(gh api "repos/$REPOSITORY/deployments?environment=research-editorial&sha=$WORKFLOW_SHA&per_page=100" --jq '.[].id'); do
+            if gh api "repos/$REPOSITORY/deployments/$id/statuses" --jq '.[] | (.log_url // "") + " " + (.target_url // "")' \
+                 | grep -q "/actions/runs/$RUN_ID/"; then
+              deployment="$id"; break
+            fi
+          done
+          option=()
+          [ -n "$deployment" ] && option=(--deployment-id "$deployment")
+          [ -n "${published_at:-}" ] && option+=(--published-at "$published_at")
+          mkdir -p "$RUNNER_TEMP/record"
+          python3 scripts/edition_release.py release-section "$RUNNER_TEMP/release" --candidate "$CANDIDATE" \
+            --approval "$RUNNER_TEMP/extras/approval.json" --machine-replay "$RUNNER_TEMP/extras/machine-replay.json" \
+            --replay-run-id "$RUN_ID" --replay-attempt "$ATTEMPT" "${option[@]}" \
+            --out "$RUNNER_TEMP/record/release-section.json"
+          cp "$RUNNER_TEMP/extras/approval.json" "$RUNNER_TEMP/extras/approval.sigstore.json" \
+            "$RUNNER_TEMP/release/SHA256SUMS" "$RUNNER_TEMP/record/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/record/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Summary
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          {
+            echo "### Promote $TAG (publish: $PUBLISH)"
+            echo '```json'; cat "$RUNNER_TEMP/record/release-section.json"; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
