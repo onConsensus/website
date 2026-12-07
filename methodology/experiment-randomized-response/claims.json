@@ -3,7 +3,611 @@
   "study": "experiment-randomized-response",
   "article_slug": "experiment-randomized-response",
   "prefix": "randomized-response",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "small-misses"
+  ],
+  "claims": {
+    "subtitle-small": {
+      "type": "count",
+      "field": "cases.0.size",
+      "unit": "records",
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "subtitle-large": {
+      "type": "count",
+      "field": "cases.3.size",
+      "unit": "records",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "small-misses": {
+      "type": "ratio",
+      "field": "cases.0.trials_abs_error_over_two_percentage_points",
+      "denominator": "trials_per_case",
+      "unit": "small-cohort trials",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "excerpt": 1
+      },
+      "domain": "binary randomized response on a fixed synthetic cohort with exactly 1/32 positive records; each record flips independently each trial; 10,000 seeded trials per condition; a miss is an absolute error strictly above two percentage points; 256 devices, flip probability 1/4"
+    },
+    "positives": {
+      "type": "count",
+      "field": "cases.0.positive_records",
+      "unit": "devices",
+      "display": {
+        "style": "words",
+        "capitalize": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "small-devices": {
+      "type": "count",
+      "field": "cases.0.size",
+      "unit": "synthetic devices",
+      "uses": {
+        "body": 1
+      }
+    },
+    "true-fraction": {
+      "type": "percent",
+      "field": "cases.0.positive_records",
+      "denominator": "cases.0.size",
+      "unit": "of devices",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "large-positives": {
+      "type": "ratio",
+      "field": "cases.3.positive_records",
+      "denominator": "cases.3.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "likelihood": {
+      "type": "count",
+      "field": "cases.0.likelihood_ratio",
+      "unit": "times as likely",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "conditions": {
+      "type": "count",
+      "field": "cases",
+      "unit": "conditions",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "trials": {
+      "type": "count",
+      "field": "trials_per_case",
+      "unit": "trials",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "negatives": {
+      "type": "count",
+      "field": "cases.0.trials_negative_estimate",
+      "unit": "estimates",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "zero-misses": {
+      "type": "count",
+      "field": "cases.5.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "misses-before": {
+      "type": "count",
+      "field": "cases.0.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "misses-after": {
+      "type": "count",
+      "field": "cases.2.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "ratio-before": {
+      "type": "count",
+      "field": "cases.0.likelihood_ratio",
+      "unit": "likelihood ratio",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "ratio-after": {
+      "type": "count",
+      "field": "cases.2.likelihood_ratio",
+      "unit": "likelihood ratio",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "checks": {
+      "type": "count",
+      "field": "checks",
+      "unit": "checks",
+      "display": {
+        "template": "All {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "case0-size": {
+      "type": "count",
+      "field": "cases.0.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case0-exact": {
+      "type": "number",
+      "field": "cases.0.exact_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case0-simulated": {
+      "type": "number",
+      "field": "cases.0.simulated_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case0-misses": {
+      "type": "count",
+      "field": "cases.0.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case1-size": {
+      "type": "count",
+      "field": "cases.1.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case1-exact": {
+      "type": "number",
+      "field": "cases.1.exact_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case1-simulated": {
+      "type": "number",
+      "field": "cases.1.simulated_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case1-misses": {
+      "type": "count",
+      "field": "cases.1.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case2-size": {
+      "type": "count",
+      "field": "cases.2.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case2-exact": {
+      "type": "number",
+      "field": "cases.2.exact_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case2-simulated": {
+      "type": "number",
+      "field": "cases.2.simulated_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case2-misses": {
+      "type": "count",
+      "field": "cases.2.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case3-size": {
+      "type": "count",
+      "field": "cases.3.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case3-exact": {
+      "type": "number",
+      "field": "cases.3.exact_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case3-simulated": {
+      "type": "number",
+      "field": "cases.3.simulated_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case3-misses": {
+      "type": "count",
+      "field": "cases.3.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case4-size": {
+      "type": "count",
+      "field": "cases.4.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case4-exact": {
+      "type": "number",
+      "field": "cases.4.exact_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case4-simulated": {
+      "type": "number",
+      "field": "cases.4.simulated_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case4-misses": {
+      "type": "count",
+      "field": "cases.4.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case5-size": {
+      "type": "count",
+      "field": "cases.5.size",
+      "unit": "devices",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case5-exact": {
+      "type": "number",
+      "field": "cases.5.exact_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case5-simulated": {
+      "type": "number",
+      "field": "cases.5.simulated_rmse_percentage_points",
+      "unit": "points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "case5-misses": {
+      "type": "count",
+      "field": "cases.5.trials_abs_error_over_two_percentage_points",
+      "unit": "misses",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "conditions": {
+      "header": [
+        "Devices",
+        "Flip probability",
+        "Exact RMSE (points)",
+        "Simulated RMSE (points)",
+        "Misses in 10,000"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "case0-size"
+          },
+          "1/4",
+          {
+            "claim": "case0-exact"
+          },
+          {
+            "claim": "case0-simulated"
+          },
+          {
+            "claim": "case0-misses"
+          }
+        ],
+        [
+          {
+            "claim": "case1-size"
+          },
+          "1/8",
+          {
+            "claim": "case1-exact"
+          },
+          {
+            "claim": "case1-simulated"
+          },
+          {
+            "claim": "case1-misses"
+          }
+        ],
+        [
+          {
+            "claim": "case2-size"
+          },
+          "1/16",
+          {
+            "claim": "case2-exact"
+          },
+          {
+            "claim": "case2-simulated"
+          },
+          {
+            "claim": "case2-misses"
+          }
+        ],
+        [
+          {
+            "claim": "case3-size"
+          },
+          "1/4",
+          {
+            "claim": "case3-exact"
+          },
+          {
+            "claim": "case3-simulated"
+          },
+          {
+            "claim": "case3-misses"
+          }
+        ],
+        [
+          {
+            "claim": "case4-size"
+          },
+          "1/8",
+          {
+            "claim": "case4-exact"
+          },
+          {
+            "claim": "case4-simulated"
+          },
+          {
+            "claim": "case4-misses"
+          }
+        ],
+        [
+          {
+            "claim": "case5-size"
+          },
+          "1/16",
+          {
+            "claim": "case5-exact"
+          },
+          {
+            "claim": "case5-simulated"
+          },
+          {
+            "claim": "case5-misses"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [
+      {
+        "text": "two",
+        "reason": "The miss threshold, two percentage points, is a design choice stated in the result's design note."
+      }
+    ],
+    "subtitle": [],
+    "excerpt": [
+      {
+        "text": "one",
+        "reason": "\"one-in-four\" states the flip probability 1/4, shown as a fraction in the table."
+      },
+      {
+        "text": "four",
+        "reason": "\"one-in-four\" states the flip probability 1/4, shown as a fraction in the table."
+      },
+      {
+        "text": "two",
+        "reason": "The miss threshold, two percentage points, is a design choice."
+      }
+    ]
+  }
 }

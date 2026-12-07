@@ -619,6 +619,97 @@ def git(root, *args):
                            *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
 
+class BatchFourBindingTests(unittest.TestCase):
+    """A8 (#124): quorum-availability, randomized-response and federated-drift are bound."""
+    # (study, headline edit, expected failure, table cell edit)
+    CASES = {
+        'experiment-quorum-availability': (
+            ("quorum-availability:excerpt-independent'>8.1%", "quorum-availability:excerpt-independent'>8.2%"),
+            r"\[excerpt\] field rows\.1\.phase2_only",
+            ('| Three shared racks | 4 / 2 | 81.000% | 99.000% | 18.000% |',
+             '| Three shared racks | 4 / 2 | 81.000% | 99.000% | 18.100% |')),
+        'experiment-randomized-response': (
+            ('>7,135 of 10,000 small-cohort trials', '>7,136 of 10,000 small-cohort trials'),
+            r"\[excerpt\] field cases\.0\.trials_abs_error_over_two_percentage_points",
+            ('| 4,096 | 1/8 | 0.69 | 0.68 | 39 |', '| 4,096 | 1/8 | 0.69 | 0.68 | 40 |')),
+        'experiment-federated-drift': (
+            ('When Forty Rounds of Federated Training', 'When Fifty Rounds of Federated Training'),
+            r"\[title\] field parameters\.rounds",
+            ('| 16 | 0.397433 | 0.215001 | 0.157953 | 0.046226 |', '| 16 | 0.397433 | 0.215001 | 0.157953 | 0.046227 |')),
+    }
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+
+    def load(self, study):
+        (self.root / 'methodology' / study).mkdir()
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / study / name, self.root / 'methodology' / study)
+        source = (ROOT / '_drafts' / f'{study}.md').read_text(encoding='utf-8')
+        return source, self.root / '_drafts' / f'{study}.md'
+
+    def check(self, study):
+        result = json.loads((self.root / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
+        return evidence.verify_article(self.root, study, result)
+
+    def test_each_study_is_bound_and_mutations_fail(self):
+        for study, (headline, pattern, cell) in self.CASES.items():
+            with self.subTest(study=study):
+                source, article = self.load(study)
+                article.write_text(source, encoding='utf-8')
+                coverage = self.check(study)
+                self.assertEqual('bound', coverage['status'])
+                self.assertNotIn(study, evidence.LEGACY_UNBOUND | evidence.PARTIAL)
+                for old, new, expected in ((*headline, pattern), (*cell, 'differs from its binding')):
+                    self.assertEqual(1, source.count(old), old)
+                    article.write_text(source.replace(old, new), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, expected):
+                        self.check(study)
+
+    def test_wrong_rounding_fails(self):
+        """"8.1%" written as "8%" fails under exact rounding, in the article and in the claim."""
+        study = 'experiment-quorum-availability'
+        source, article = self.load(study)
+        old = "quorum-availability:excerpt-independent'>8.1%"
+        article.write_text(source.replace(old, "quorum-availability:excerpt-independent'>8%"), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, r"expected 1 × '8\.1%'; observed \['8%'\]"):
+            self.check(study)
+        article.write_text(source, encoding='utf-8')
+        claims_path = self.root / 'methodology' / study / 'claims.json'
+        spec = json.loads(claims_path.read_text())
+        spec['claims']['excerpt-independent']['rounding'] = {'mode': 'exact', 'places': 0}
+        claims_path.write_text(json.dumps(spec))
+        with self.assertRaisesRegex(ValueError, 'rounding mode exact would drop digits'):
+            self.check(study)
+
+    def test_percent_without_denominator_is_a_fraction_of_one(self):
+        claim = {'type': 'percent', 'field': 'p', 'unit': 'of snapshots', 'rounding': {'mode': 'exact', 'places': 1}}
+        self.assertEqual(('8.1% of snapshots', {'value': '81/1000', 'denominator': None}),
+                         evidence.render_claim(claim, {'p': '81/1000'}))
+        self.assertEqual('0.0% of snapshots', evidence.render_claim(claim, {'p': '0'})[0])
+        with self.assertRaisesRegex(ValueError, 'unknown token'):
+            evidence.render_claim({**claim, 'display': {'template': '{value}% of {denominator}'}}, {'p': '81/1000'})
+        with self.assertRaisesRegex(ValueError, 'expected a number'):
+            evidence.render_claim(claim, {'p': '0.081'})
+
+    def test_federated_reported_values_recount_from_rows(self):
+        result = json.loads((ROOT / 'methodology/experiment-federated-drift/result.json').read_text(), parse_float=Decimal)
+        rows = {(r['curvature_profile'], r['local_steps'], r['method']): r for r in result['rows']}
+        reported = result['reported']
+        reduction = reported['unequal_16_step_excess_loss_reduction']
+        avg, prox = rows['unequal', 16, 'FedAvg']['excess_pooled_loss'], rows['unequal', 16, 'FedProx']['excess_pooled_loss']
+        self.assertEqual(avg, reduction['denominator'])
+        self.assertLess(abs(reduction['numerator'] - (avg - prox)), Decimal('1e-15'))
+        sites, rounds = len(result['parameters']['sample_counts']), result['parameters']['rounds']
+        self.assertEqual({str(s): s * sites * rounds for s in (1, 4, 16)}, reported['local_gradient_evaluations'])
+        self.assertTrue(result['checks']['reported_values_match_rows'])
+
+
 class ProtocolTests(unittest.TestCase):
     STUDY = 'experiment-example'
     V1 = f'methodology/{STUDY}/protocol/v1.json'

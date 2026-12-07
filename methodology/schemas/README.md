@@ -105,7 +105,10 @@ Claims (#124):
    it is a `ratio`.
 4. Every `{"claim": …}` in a table, every `context_tables` entry and every
    figure's `data_table` names something that exists.
-5. `rounding.mode: "exact"` fails if any digit would be dropped. A `labels`
+5. A `percent` with a `denominator` shows field ÷ denominator × 100; without
+   one, its field is already a fraction of one (a probability such as
+   `81/1000`) and shows as field × 100. `rounding.mode: "exact"` fails if any
+   digit would be dropped. A `labels`
    map must cover every value the result holds.
 
 Protocols (#126). `verify_protocols()` in `scripts/experiment_evidence.py`
