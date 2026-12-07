@@ -268,7 +268,11 @@ def split_rules(cases):
             continue
         name = case.get("split", case["case_id"])
         where = f"$.inclusion.cases[{case['case_id']}]"
-        if predicates_overlap(params["train"], params["held_out"]):
+        malformed = [f"params.{side}.{column}" for side in ("train", "held_out")
+                     for column, values in params[side].items() if not isinstance(values, list)]
+        if malformed:
+            found.append(f"{where}: {', '.join(malformed)} must list the values the split keeps, as a JSON array")
+        elif predicates_overlap(params["train"], params["held_out"]):
             found.append(f"{where}: the train predicate {params['train']} and the held_out predicate "
                          f"{params['held_out']} can select the same rows")
         declared = {k: params.get(k) for k in ("train", "held_out", "expected")}

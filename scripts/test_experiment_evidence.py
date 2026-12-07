@@ -934,6 +934,14 @@ class ProtocolTests(unittest.TestCase):
                 else:
                     evidence.verify_protocols(self.root)
 
+    def test_split_predicate_values_must_be_arrays(self):
+        # params is free-form in the schema: a scalar would crash the overlap check, a string would be split into letters.
+        for train, held_out, bad in (({'years': 2007}, {'years': [2009]}, 'params.train.years'),
+                                     ({'years': [2007]}, {'islands': 'Biscoe'}, 'params.held_out.islands')):
+            with self.subTest(train=train, held_out=held_out):
+                self.split_protocol([self.split_case('S1-a', 'S1', train, held_out)])
+                self.fails(r'cases\[S1-a\]: ' + bad.replace('.', r'\.') + r' must list the values the split keeps')
+
     def test_split_cases_must_declare_the_same_counts(self):
         # #134 D10's negative test: an edited per-case expected count was accepted.
         expected = {'training_rows': 10, 'fit_rows': 8, 'validation_rows': 2, 'fit_by_species': {'A': 5, 'B': 3},
