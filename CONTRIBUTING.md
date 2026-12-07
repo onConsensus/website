@@ -267,9 +267,17 @@ unless a study input changed (`--skip-identical`).
 
 On a pull request the router is deliberately narrower than `relevant()`
 for one set of paths: plain drafts and posts (no research, date or feed
-reason), `.md.ots` proofs, `assets/` and `js/`. No evidence input and no
-rendered-claims check reads them, and `scripts/test_ci_lanes.py` keeps it
-that way.
+reason), `.md.ots` proofs, and static stylesheets, scripts, fonts and
+other files under `assets/` and `js/`. No evidence input is among them:
+`scripts/test_ci_lanes.py` checks that every evidence input gets a
+science reason. The rendered-claims check reads built article pages,
+`search.json`, every `.xml` feed and every `feed.json`, so rule C05 sends
+an `assets/` or `js/` path to science when it is `.xml` or `.json`, a
+symlink, or a file with front matter at the head or the base (except an
+empty block on a `.scss`, `.sass`, `.css` or `.js` file, as on
+`assets/css/main.scss`). Such a file could become a feed or be placed at
+an article URL. The tests also check that the rendered-claims check reads
+no file with any suffix now under `assets/` or `js/`.
 
 | Paths | Lanes |
 |---|---|
