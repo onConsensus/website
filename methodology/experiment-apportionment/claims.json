@@ -3,7 +3,230 @@
   "study": "experiment-apportionment",
   "article_slug": "experiment-apportionment",
   "prefix": "apportionment",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "hamilton",
+    "jefferson-quota"
+  ],
+  "claims": {
+    "hamilton": {
+      "type": "ratio",
+      "field": "hamilton_loss_count",
+      "denominator": "transitions",
+      "unit": "enlargements",
+      "display": {
+        "grouping": true,
+        "template": "{value} of the {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "406 ordered triples of positive integer weights summing to 30, council sizes 3 to 15 with no reserved seats, exact arithmetic, ties to the earlier group label; 4,872 comparisons between adjacent sizes"
+    },
+    "jefferson-quota": {
+      "type": "ratio",
+      "field": "jefferson_quota_violation_count",
+      "denominator": "allocations_per_rule",
+      "unit": "councils",
+      "display": {
+        "grouping": true,
+        "template": "{value} of the {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "406 ordered triples of positive integer weights summing to 30, council sizes 3 to 15 with no reserved seats, exact arithmetic, ties to the earlier group label; 5,278 allocations under Jefferson's method"
+    },
+    "enlargements": {
+      "type": "count",
+      "field": "transitions",
+      "unit": "modeled council enlargements",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "losses": {
+      "type": "count",
+      "field": "hamilton_loss_count",
+      "unit": "times",
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "strict-excerpt": {
+      "type": "count",
+      "field": "strict_hamilton_loss_count",
+      "unit": "losses",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "profiles": {
+      "type": "count",
+      "field": "profiles",
+      "unit": "ways",
+      "uses": {
+        "body": 1
+      }
+    },
+    "allocations": {
+      "type": "count",
+      "field": "allocations_per_rule",
+      "unit": "allocations per rule",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "comparisons": {
+      "type": "count",
+      "field": "transitions",
+      "unit": "comparisons",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "strict-transitions": {
+      "type": "count",
+      "field": "strict_hamilton_transitions",
+      "unit": "comparisons",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "strict": {
+      "type": "count",
+      "field": "strict_hamilton_loss_count",
+      "unit": "losses",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "jefferson-losses": {
+      "type": "count",
+      "field": "jefferson_loss_count",
+      "unit": "losses",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "example-size": {
+      "type": "label",
+      "field": "hamilton_losses.22.house_before",
+      "uses": {}
+    },
+    "example-before-0": {
+      "type": "label",
+      "field": "hamilton_losses.22.before.0",
+      "uses": {}
+    },
+    "example-before-1": {
+      "type": "label",
+      "field": "hamilton_losses.22.before.1",
+      "uses": {}
+    },
+    "example-before-2": {
+      "type": "label",
+      "field": "hamilton_losses.22.before.2",
+      "uses": {}
+    },
+    "example-after-0": {
+      "type": "label",
+      "field": "hamilton_losses.22.after.0",
+      "uses": {}
+    },
+    "example-after-1": {
+      "type": "label",
+      "field": "hamilton_losses.22.after.1",
+      "uses": {}
+    },
+    "example-after-2": {
+      "type": "label",
+      "field": "hamilton_losses.22.after.2",
+      "uses": {}
+    }
+  },
+  "tables": {
+    "example": {
+      "header": [
+        "Council size",
+        "Whole parts for A, B, C",
+        "Remainder numerators over 30",
+        "Final seats"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "example-size"
+          },
+          "0, 1, 5",
+          "14, 12, 4",
+          [
+            {
+              "claim": "example-before-0"
+            },
+            ", ",
+            {
+              "claim": "example-before-1"
+            },
+            ", ",
+            {
+              "claim": "example-before-2"
+            }
+          ]
+        ],
+        [
+          "8",
+          "0, 1, 5",
+          "16, 18, 26",
+          [
+            {
+              "claim": "example-after-0"
+            },
+            ", ",
+            {
+              "claim": "example-after-1"
+            },
+            ", ",
+            {
+              "claim": "example-after-2"
+            }
+          ]
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "one",
+        "reason": "\"one group\" names an unspecified group, not a count."
+      }
+    ],
+    "excerpt": []
+  }
 }

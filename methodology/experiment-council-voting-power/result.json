@@ -1365,6 +1365,15 @@
       "orders": 108
     }
   ],
+  "reported": {
+    "coalitions_with_changed_verdict": [
+      [
+        "DE",
+        "FR",
+        "IT"
+      ]
+    ]
+  },
   "checks": {
     "commission_proposal_subset_formula_matches_every_order_count": true,
     "commission_proposal_every_order_has_one_pivot": true,
@@ -1373,6 +1382,7 @@
     "commission_proposal_matches_both_published_index_columns": true,
     "other_qualified_majority_matches_both_published_index_columns": true,
     "only_the_three_four_vote_members_change_coalition_verdict": true,
-    "pivot_changes_exactly_when_three_heaviest_are_first": true
+    "pivot_changes_exactly_when_three_heaviest_are_first": true,
+    "reported_lists_match_case_list": true
   }
 }

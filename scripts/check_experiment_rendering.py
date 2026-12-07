@@ -52,7 +52,8 @@ def expectation(spec, coverage, title, subtitle):
     """What a rendered study page must show, from the source checker's coverage record."""
     regions = {region: Counter() for region in evidence.REGIONS}
     for record in coverage["records"]:
-        regions[record["region"]][(record["claim"], record["expected"])] += 1
+        # One record per claim and region; a claim used twice in the body has two observed copies.
+        regions[record["region"]][(record["claim"], record["expected"])] += max(1, len(record.get("observed") or []))
     return {
         "study": coverage["study"], "slug": spec["article_slug"], "status": coverage["status"],
         "prefix": spec["prefix"], "title": title, "subtitle": subtitle,
