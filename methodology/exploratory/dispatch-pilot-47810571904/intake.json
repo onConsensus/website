@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "D1": "run 47810571904: workflow_dispatch of .github/workflows/bounded-dispatch.yml by guillaumelauzier",
+    "D2": "5 bounded-47810571904 artifacts match their API digests and sizes",
+    "D3": "re-aggregation at e788053c6fc7 reproduces ledger, accounting, plan and summary: planned 33 = completed 24 + censored 9",
+    "D5": "head e788053c6fc7 is on the first-parent line of refs/remotes/origin/main",
+    "D9": "study checks true: ['authorized_completion_has_committed_and_applied_index_four', 'early_shared_voter_maintenance_cannot_commit_joint_entry', 'incomplete_cases_reach_declared_limit', 'invalid_authorization_never_reaches_raft_proposal', 'paired_starting_state_digests_match', 'retain_e_commits_and_applies_all_specified_cases', 'retire_both_waits_for_shared_voters_and_completes_other_cases', 'successful_nodes_apply_joint_then_final_configuration']"
+  },
+  "decision": "pending_review",
+  "note": "Reviewed by the owner; no second editor exists. decision stays pending_review until the owner approves the intake PR.",
+  "reviewer": null,
+  "run_id": 47810571904,
+  "schema_version": 1
+}

@@ -97,3 +97,29 @@ To repeat E7, check out the record's `run.head_sha` and run the `regeneration.co
 Cite the path at a specific commit of this repository and the ZIP's SHA-256, for example
 `methodology/exploratory/council-pilot-47663300311/artifact.zip` at commit `<sha>`, SHA-256
 `01c84f9a…f21a`. Do not cite the Actions run link alone: it expires.
+
+## Bounded-dispatch records (#129)
+
+Runs of `.github/workflows/bounded-dispatch.yml` are recorded with
+`scripts/intake_run_artifact.py dispatch-collect`, `dispatch-check` and `dispatch-record`.
+`dispatch-check` never trusts a run's own aggregate: it checks every ZIP against the API digest
+and size, re-runs `case_ledger.py aggregate` with the tool at the run's head commit, and requires
+the same ledger, accounting, plan and summary. Re-check a record offline with
+`python3 -I scripts/intake_run_artifact.py dispatch-verify <folder>`.
+
+```
+dispatch-pilot-47810571904/     C4: council pilot, explore, seeds 1-3, 16 ticks, 4 shards
+  artifact.zip                  the run's aggregate artifact as GitHub served it
+  ledger.jsonl, attempts.jsonl, accounting.json, outcomes.jsonl
+  receipt.json, intake.json     run identity and plan digest; check results (pending_review)
+  compare.txt                   serial against sharded, and both against council-pilot-47663300311
+  measurement.json              per-job seconds, compressed bytes, shard disk, re-runs
+  provenance/                   API records of the run, the workflow's run list,
+    serial-47810308924/         and the serial run (1 shard) with its aggregate artifact
+dispatch-rehearsal-47808933757/ C3: the fault rehearsal (two attempts) and the three
+                                concurrency dispatches: API records, and the rehearsal's two
+                                aggregate artifacts
+```
+
+The same caveats apply as above: these runs had no registered protocol, and timing is a single
+observation, not a throughput estimate.

@@ -964,7 +964,8 @@ def dispatch_verify(record_folder, repo=ROOT, ref=None):
     receipt = load_json(record_folder / 'receipt.json')
     run = load_json(record_folder / 'provenance' / 'run.json')
     require(run['id'] == receipt['run_id'] and run['head_sha'] == receipt['head_sha'], 'receipt and run record disagree')
-    require(record_folder.name == str(run['id']), 'the folder name is not the run ID')
+    require(record_folder.name == str(run['id']) or record_folder.name.endswith(f'-{run["id"]}'),
+            f'the folder name {record_folder.name!r} does not end in the run ID {run["id"]}')
     accounting = load_json(record_folder / 'accounting.json')
     require(accounting['complete'] is True and accounting['plan_sha256'] == receipt['plan_sha256'], 'accounting is incomplete or of another plan')
     ledger = {row['case_id']: row for row in map(json.loads, read_text(record_folder / 'ledger.jsonl').splitlines())}

@@ -1,0 +1,313 @@
+{
+  "jobs": [
+    {
+      "check_run_url": "https://api.github.com/repos/onConsensus/website/check-runs/146598702724",
+      "completed_at": "2026-12-07T11:27:58Z",
+      "conclusion": "success",
+      "created_at": "2026-12-07T11:27:41Z",
+      "head_branch": "main",
+      "head_sha": "e788053c6fc734de0c0d2df6a7ed9ca64ad4d7a2",
+      "html_url": "https://github.com/onConsensus/website/actions/runs/47810308924/job/146598702724",
+      "id": 146598702724,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "name": "plan",
+      "node_id": "CR_kwDOSAenns8AAAAiIfauhA",
+      "run_attempt": 1,
+      "run_id": 47810308924,
+      "run_url": "https://api.github.com/repos/onConsensus/website/actions/runs/47810308924",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions",
+      "runner_id": 1000005384,
+      "runner_name": "GitHub Actions 1000005384",
+      "started_at": "2026-12-07T11:27:43Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completed_at": "2026-12-07T11:27:44Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "started_at": "2026-12-07T11:27:44Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:27:49Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "number": 2,
+          "started_at": "2026-12-07T11:27:44Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:27:56Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "number": 3,
+          "started_at": "2026-12-07T11:27:49Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:27:56Z",
+          "conclusion": "success",
+          "name": "Run python -I scripts/case_ledger.py plan --study \"$STUDY\" --profile \"$PROFILE\" --shards \"$SHARDS\" --seed-start \"$SEED_START\" --seeds \"$SEEDS\" --ticks \"$TICKS\" --protocol-sha256 \"$PROTOCOL_SHA256\" --out \"$RUNNER_TEMP/plan.json\" --github-output",
+          "number": 4,
+          "started_at": "2026-12-07T11:27:56Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:27:56Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "number": 7,
+          "started_at": "2026-12-07T11:27:56Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:27:56Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "number": 8,
+          "started_at": "2026-12-07T11:27:56Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:27:56Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "started_at": "2026-12-07T11:27:56Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://api.github.com/repos/onConsensus/website/actions/jobs/146598702724",
+      "workflow_name": "bounded council-handover-pilot/explore shards=1 "
+    },
+    {
+      "check_run_url": "https://api.github.com/repos/onConsensus/website/check-runs/146598863917",
+      "completed_at": "2026-12-07T11:28:36Z",
+      "conclusion": "success",
+      "created_at": "2026-12-07T11:27:58Z",
+      "head_branch": "main",
+      "head_sha": "e788053c6fc734de0c0d2df6a7ed9ca64ad4d7a2",
+      "html_url": "https://github.com/onConsensus/website/actions/runs/47810308924/job/146598863917",
+      "id": 146598863917,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "name": "shard (0)",
+      "node_id": "CR_kwDOSAenns8AAAAiIfkkLQ",
+      "run_attempt": 1,
+      "run_id": 47810308924,
+      "run_url": "https://api.github.com/repos/onConsensus/website/actions/runs/47810308924",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions",
+      "runner_id": 1000005387,
+      "runner_name": "GitHub Actions 1000005387",
+      "started_at": "2026-12-07T11:28:01Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completed_at": "2026-12-07T11:28:04Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "started_at": "2026-12-07T11:28:01Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:10Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "number": 2,
+          "started_at": "2026-12-07T11:28:04Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:18Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "number": 3,
+          "started_at": "2026-12-07T11:28:10Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:20Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16",
+          "number": 4,
+          "started_at": "2026-12-07T11:28:18Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:30Z",
+          "conclusion": "success",
+          "name": "Run every planned case of this shard; never stop on a failed case",
+          "number": 5,
+          "started_at": "2026-12-07T11:28:20Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:30Z",
+          "conclusion": "success",
+          "name": "Record peak disk of the shard folder",
+          "number": 6,
+          "started_at": "2026-12-07T11:28:30Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:32Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+          "number": 7,
+          "started_at": "2026-12-07T11:28:30Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:32Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16",
+          "number": 12,
+          "started_at": "2026-12-07T11:28:32Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:32Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "number": 13,
+          "started_at": "2026-12-07T11:28:32Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:32Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "number": 14,
+          "started_at": "2026-12-07T11:28:32Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:33Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "started_at": "2026-12-07T11:28:32Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://api.github.com/repos/onConsensus/website/actions/jobs/146598863917",
+      "workflow_name": "bounded council-handover-pilot/explore shards=1 "
+    },
+    {
+      "check_run_url": "https://api.github.com/repos/onConsensus/website/check-runs/146599207046",
+      "completed_at": "2026-12-07T11:29:03Z",
+      "conclusion": "success",
+      "created_at": "2026-12-07T11:28:36Z",
+      "head_branch": "main",
+      "head_sha": "e788053c6fc734de0c0d2df6a7ed9ca64ad4d7a2",
+      "html_url": "https://github.com/onConsensus/website/actions/runs/47810308924/job/146599207046",
+      "id": 146599207046,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "name": "aggregate",
+      "node_id": "CR_kwDOSAenns8AAAAiIf5ghg",
+      "run_attempt": 1,
+      "run_id": 47810308924,
+      "run_url": "https://api.github.com/repos/onConsensus/website/actions/runs/47810308924",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions",
+      "runner_id": 1000005391,
+      "runner_name": "GitHub Actions 1000005391",
+      "started_at": "2026-12-07T11:28:38Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completed_at": "2026-12-07T11:28:41Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "started_at": "2026-12-07T11:28:39Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:48Z",
+          "conclusion": "success",
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "number": 2,
+          "started_at": "2026-12-07T11:28:41Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:55Z",
+          "conclusion": "success",
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "number": 3,
+          "started_at": "2026-12-07T11:28:48Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:58Z",
+          "conclusion": "success",
+          "name": "Fetch every shard artifact of every attempt by identity",
+          "number": 4,
+          "started_at": "2026-12-07T11:28:55Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:58Z",
+          "conclusion": "success",
+          "name": "Account for every planned case, or refuse",
+          "number": 5,
+          "started_at": "2026-12-07T11:28:58Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:28:58Z",
+          "conclusion": "success",
+          "name": "Show the accounting",
+          "number": 6,
+          "started_at": "2026-12-07T11:28:58Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:29:00Z",
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+          "number": 7,
+          "started_at": "2026-12-07T11:28:58Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:29:00Z",
+          "conclusion": "success",
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "number": 13,
+          "started_at": "2026-12-07T11:29:00Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:29:01Z",
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "number": 14,
+          "started_at": "2026-12-07T11:29:00Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-07T11:29:01Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "started_at": "2026-12-07T11:29:01Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://api.github.com/repos/onConsensus/website/actions/jobs/146599207046",
+      "workflow_name": "bounded council-handover-pilot/explore shards=1 "
+    }
+  ],
+  "total_count": 3
+}

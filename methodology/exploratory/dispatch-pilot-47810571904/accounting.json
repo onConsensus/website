@@ -1,0 +1,29 @@
+{
+  "aggregate_compressed_bytes": 14854,
+  "artifact_compressed_bytes": 204026,
+  "canonical_ledger_sha256": "796213f287fb179e0c1cfd0d50ed2d270b7d743751c4d5bec7d4decdf79abf86",
+  "censored": 9,
+  "censored_ids": [
+    "seed-1-A-retire_d_and_e_before_handoff",
+    "seed-1-B-retire_d_and_e_before_handoff",
+    "seed-1-C-retire_d_and_e_before_handoff",
+    "seed-2-A-retire_d_and_e_before_handoff",
+    "seed-2-B-retire_d_and_e_before_handoff",
+    "seed-2-C-retire_d_and_e_before_handoff",
+    "seed-3-A-retire_d_and_e_before_handoff",
+    "seed-3-B-retire_d_and_e_before_handoff",
+    "seed-3-C-retire_d_and_e_before_handoff"
+  ],
+  "complete": true,
+  "completed": 24,
+  "failed": 0,
+  "failed_ids": [],
+  "missing": 0,
+  "missing_ids": [],
+  "plan_sha256": "41281cd83297d421cf9f5eed83f389b20760a6183f08fa021dda19a0ce735ccf",
+  "planned": 33,
+  "problems": [],
+  "replaced_or_retried": [],
+  "run_id": "47810571904",
+  "within_ceiling": true
+}

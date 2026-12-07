@@ -326,6 +326,22 @@ class ShardAndAggregateTests(Workspace):
                 if expected:
                     self.assertIn(target['case_id'], accounting['failed_ids'])
 
+    def test_a_failure_repeated_in_a_later_attempt_is_not_reported_as_cleared(self):
+        first, _ = self.run_shard(0, name='first-repeat')
+        rows = self.rows(first)
+        failed = dict(rows[0], status='failed', output_sha256=None, failure={'kind': 'exit', 'exit_code': 3, 'detail': ''})
+        self.write_rows(first, [failed] + rows[1:])
+        second = self.tmp / 'second-repeat'
+        shutil.copytree(first, second)
+        header = json.loads((second / 'shard.json').read_text())
+        header['attempt'] = 2
+        (second / 'shard.json').write_text(json.dumps(header))
+        self.write_rows(second, [dict(failed, attempt=2)])
+        _, code, accounting = self.aggregate([first, second], name='agg-repeat')
+        self.assertEqual(code, 1)
+        self.assertIn(rows[0]['case_id'], accounting['failed_ids'])
+        self.assertFalse(any('cannot clear' in p for p in accounting['problems']), accounting['problems'])
+
     def test_variable_fields_do_not_enter_the_canonical_digest(self):
         out, _ = self.run_shard(0)
         rows = self.rows(out)

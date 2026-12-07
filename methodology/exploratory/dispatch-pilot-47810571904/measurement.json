@@ -1,0 +1,93 @@
+{
+  "note": "Exploratory timing and size from one run each (#129 C4); not a throughput estimate. Seconds come from the jobs API; disk from du -sb of each shard folder before upload.",
+  "runs": {
+    "47810308924": {
+      "billable_minutes_rounded_per_job": 3,
+      "compressed_bytes": {
+        "bounded-47810308924-aggregate-1": 15171,
+        "bounded-47810308924-shard-0-1": 194203
+      },
+      "compressed_bytes_total": 209374,
+      "job_seconds_total": 75,
+      "jobs": [
+        {
+          "job": "plan",
+          "runner_name": "GitHub Actions 1000005384",
+          "seconds": 15
+        },
+        {
+          "job": "shard (0)",
+          "runner_name": "GitHub Actions 1000005387",
+          "seconds": 35
+        },
+        {
+          "job": "aggregate",
+          "runner_name": "GitHub Actions 1000005391",
+          "seconds": 25
+        }
+      ],
+      "peak_disk_bytes_per_shard_folder": {
+        "bounded-47810308924-shard-0-1": 2334537
+      },
+      "reruns": 0,
+      "run_attempts": 1,
+      "shards": 1,
+      "wall_seconds_run": 84
+    },
+    "47810571904": {
+      "billable_minutes_rounded_per_job": 6,
+      "compressed_bytes": {
+        "bounded-47810571904-aggregate-1": 15625,
+        "bounded-47810571904-shard-0-1": 62199,
+        "bounded-47810571904-shard-1-1": 44880,
+        "bounded-47810571904-shard-2-1": 47879,
+        "bounded-47810571904-shard-3-1": 49068
+      },
+      "compressed_bytes_total": 219651,
+      "job_seconds_total": 183,
+      "jobs": [
+        {
+          "job": "plan",
+          "runner_name": "GitHub Actions 1000005394",
+          "seconds": 20
+        },
+        {
+          "job": "shard (1)",
+          "runner_name": "GitHub Actions 1000005395",
+          "seconds": 39
+        },
+        {
+          "job": "shard (0)",
+          "runner_name": "GitHub Actions 1000005396",
+          "seconds": 34
+        },
+        {
+          "job": "shard (3)",
+          "runner_name": "GitHub Actions 1000005398",
+          "seconds": 29
+        },
+        {
+          "job": "shard (2)",
+          "runner_name": "GitHub Actions 1000005397",
+          "seconds": 42
+        },
+        {
+          "job": "aggregate",
+          "runner_name": "GitHub Actions 1000005409",
+          "seconds": 19
+        }
+      ],
+      "peak_disk_bytes_per_shard_folder": {
+        "bounded-47810571904-shard-0-1": 746710,
+        "bounded-47810571904-shard-1-1": 695969,
+        "bounded-47810571904-shard-2-1": 431086,
+        "bounded-47810571904-shard-3-1": 508103
+      },
+      "reruns": 0,
+      "run_attempts": 1,
+      "shards": 4,
+      "wall_seconds_run": 126
+    }
+  },
+  "schema_version": 1
+}
