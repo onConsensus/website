@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-maine-ranked-choice",
+  "article_slug": "experiment-maine-ranked-choice",
+  "prefix": "maine-ranked-choice",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}
