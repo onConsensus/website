@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "description": "Rehearsal fixture: author slug to GitHub login. Not real people.",
+  "authors": {
+    "rehearsal-fixture": "rehearsal-author"
+  }
+}
