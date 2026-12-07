@@ -127,6 +127,9 @@ jobs:
     permissions:
       contents: read
       pages: read
+      # The edition gate (B10) reads releases, run approvals and attestations.
+      actions: read
+      attestations: read
     outputs:
       commit: ${{ steps.clock.outputs.commit }}
       attempt: ${{ steps.clock.outputs.attempt }}
@@ -145,6 +148,16 @@ jobs:
           # edits from `git log` and build_embargoes.rb can capture
           # the introducing commit for each sealed post.
           fetch-depth: 0
+
+      - name: Edition gate (report only; changes nothing)
+        # Classifies every post and checks every released research edition
+        # (design points 3 and 4 of #125), then writes what an enforcing gate
+        # would do to the step summary. It always exits 0; B11 enforces.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/edition_gate.py gate --mode report --repository "$GITHUB_REPOSITORY" \
+            --served-url auto --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Take the run's clock
         id: clock

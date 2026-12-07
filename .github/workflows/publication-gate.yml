@@ -4,7 +4,8 @@ name: publication-gate
 # the embargo assertion's clock and data overrides, the nested-posts fixture
 # built with the site's Jekyll, and the shape of deploy.yml (SHA pins, the
 # workflow_run condition on every job, and that only `publish` can write to
-# Pages). Read-only; it builds and publishes nothing.
+# Pages), and the report-only edition gate (B10) against its fixtures.
+# Read-only; it builds and publishes nothing.
 
 on:
   pull_request:
@@ -18,6 +19,9 @@ on:
       - scripts/edition_gate.py
       - scripts/test_publication_gate.py
       - tests/_research_editions/nested-posts/**
+      - tests/_research_editions/fixtures/**
+      - tests/_research_editions/release/**
+      - scripts/edition_release.py
   push:
     branches: [main]
     paths:
@@ -30,6 +34,9 @@ on:
       - scripts/edition_gate.py
       - scripts/test_publication_gate.py
       - tests/_research_editions/nested-posts/**
+      - tests/_research_editions/fixtures/**
+      - tests/_research_editions/release/**
+      - scripts/edition_release.py
   workflow_dispatch:
 
 permissions:
