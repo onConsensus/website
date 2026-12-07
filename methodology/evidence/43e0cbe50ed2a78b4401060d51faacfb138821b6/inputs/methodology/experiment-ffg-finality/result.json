@@ -1,0 +1,300 @@
+{
+  "both_threshold_finalized_epoch_counts": {
+    "3": 3,
+    "4": 4,
+    "5": 2,
+    "7": 18,
+    "8": 27
+  },
+  "both_threshold_scenarios": 54,
+  "checks": {
+    "all_early_finalizes_immediate_predecessor": true,
+    "all_short_keeps_baseline_finalized": true,
+    "changing_only_epoch_eight_arrival_changes_finalized_checkpoint": true,
+    "every_transition_matches_independent_checkpoint_link_model": true,
+    "initial_epochs_skip_ffg": true,
+    "matched_final_tallies_cover_all_expected_schedules": true,
+    "same_eventual_weight_population_complete": true,
+    "upstream_altair_entrypoint_matches_pinned_excerpt": true,
+    "upstream_phase0_weighting_matches_pinned_excerpt": true
+  },
+  "distinct_finalized_with_both_threshold": 5,
+  "effective_eth_per_validator": 32,
+  "example_traces": {
+    "delayed_recovery": [
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 5,
+        "finalized": 3,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 6,
+        "finalized": 3,
+        "justification_bits_newest_first": "0011",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 7,
+        "finalized": 3,
+        "justification_bits_newest_first": "0001",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 8,
+        "finalized": 3,
+        "justification_bits_newest_first": "0000",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 9,
+        "current_target_validators": 64,
+        "epoch": 9,
+        "finalized": 3,
+        "justification_bits_newest_first": "1100",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      }
+    ],
+    "early": [
+      {
+        "current_justified": 5,
+        "current_target_validators": 64,
+        "epoch": 5,
+        "finalized": 4,
+        "justification_bits_newest_first": "1111",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 6,
+        "current_target_validators": 64,
+        "epoch": 6,
+        "finalized": 5,
+        "justification_bits_newest_first": "1111",
+        "previous_justified": 5,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 7,
+        "current_target_validators": 64,
+        "epoch": 7,
+        "finalized": 6,
+        "justification_bits_newest_first": "1111",
+        "previous_justified": 6,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 8,
+        "current_target_validators": 64,
+        "epoch": 8,
+        "finalized": 7,
+        "justification_bits_newest_first": "1111",
+        "previous_justified": 7,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 9,
+        "current_target_validators": 64,
+        "epoch": 9,
+        "finalized": 8,
+        "justification_bits_newest_first": "1111",
+        "previous_justified": 8,
+        "previous_target_validators": 64
+      }
+    ],
+    "later": [
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 5,
+        "finalized": 3,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 5,
+        "current_target_validators": 63,
+        "epoch": 6,
+        "finalized": 4,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 6,
+        "current_target_validators": 63,
+        "epoch": 7,
+        "finalized": 4,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 5,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 7,
+        "current_target_validators": 63,
+        "epoch": 8,
+        "finalized": 5,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 6,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 8,
+        "current_target_validators": 63,
+        "epoch": 9,
+        "finalized": 6,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 7,
+        "previous_target_validators": 64
+      }
+    ],
+    "recovery": [
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 5,
+        "finalized": 3,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 6,
+        "finalized": 3,
+        "justification_bits_newest_first": "0011",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 7,
+        "finalized": 3,
+        "justification_bits_newest_first": "0001",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 8,
+        "current_target_validators": 64,
+        "epoch": 8,
+        "finalized": 3,
+        "justification_bits_newest_first": "1000",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 9,
+        "current_target_validators": 64,
+        "epoch": 9,
+        "finalized": 8,
+        "justification_bits_newest_first": "1100",
+        "previous_justified": 8,
+        "previous_target_validators": 64
+      }
+    ],
+    "short": [
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 5,
+        "finalized": 3,
+        "justification_bits_newest_first": "0111",
+        "previous_justified": 4,
+        "previous_target_validators": 64
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 6,
+        "finalized": 3,
+        "justification_bits_newest_first": "0011",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 7,
+        "finalized": 3,
+        "justification_bits_newest_first": "0001",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 8,
+        "finalized": 3,
+        "justification_bits_newest_first": "0000",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      },
+      {
+        "current_justified": 4,
+        "current_target_validators": 63,
+        "epoch": 9,
+        "finalized": 3,
+        "justification_bits_newest_first": "0000",
+        "previous_justified": 4,
+        "previous_target_validators": 63
+      }
+    ]
+  },
+  "finalized_epoch_counts": {
+    "3": 40,
+    "4": 52,
+    "5": 28,
+    "6": 42,
+    "7": 54,
+    "8": 27
+  },
+  "first_epoch": 5,
+  "initial_state": {
+    "bits_newest_first": "1111",
+    "current_justified": 4,
+    "finalized": 3,
+    "previous_epoch_mode": "early",
+    "previous_justified": 3
+  },
+  "last_epoch": 9,
+  "modes_by_target_counts_first_and_second_assessment": {
+    "early": [
+      64,
+      64
+    ],
+    "later": [
+      63,
+      64
+    ],
+    "short": [
+      63,
+      63
+    ]
+  },
+  "same_eventual_weight_finalized_epoch_counts": {
+    "6": 8,
+    "7": 16,
+    "8": 8
+  },
+  "same_eventual_weight_scenarios": 32,
+  "scenarios": 243,
+  "transitions": 1215,
+  "validator_count": 96
+}
