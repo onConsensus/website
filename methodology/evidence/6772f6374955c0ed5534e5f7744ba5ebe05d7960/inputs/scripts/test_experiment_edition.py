@@ -1,0 +1,454 @@
+"""Tests for scripts/experiment_edition.py (A11b, #126).
+
+Each test builds the toy rehearsal study of tests/_research_editions/release/ as a throwaway git repository
+(Session 03's B8 fixture, not research), archives its evidence package with the real archiver, saves a
+synthetic Actions record for its run, and builds the edition with `build`. Every rule of `verify` has a
+failing case here.
+"""
+import copy
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+
+import experiment_edition as tool  # noqa: E402
+import edition_gate  # noqa: E402
+
+spec = importlib.util.spec_from_file_location('build_fixture', ROOT / 'tests/_research_editions/release/build_fixture.py')
+fixture_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fixture_module)
+
+STUDY, VERSION = fixture_module.STUDY, fixture_module.VERSION
+FOLDER = fixture_module.FOLDER
+MANIFEST = f'{FOLDER}/edition.json'
+PROTOCOL = f'methodology/{STUDY}/protocol/v1.json'
+
+
+def sha256(raw):
+    return hashlib.sha256(raw if isinstance(raw, bytes) else raw.encode()).hexdigest()
+
+
+class EditionFixture(fixture_module.FixtureRepository):
+    """The B8 fixture with its result committed at registration and an optional protocol change."""
+
+    def __init__(self, directory, protocol_changes=None):
+        self.protocol_changes = protocol_changes or {}
+        self.first = True
+        super().__init__(directory)
+
+    def commit(self, message):
+        if self.first:
+            self.first = False
+            path = self.root / PROTOCOL
+            protocol = json.loads(path.read_text())
+            protocol.update(self.protocol_changes)
+            path.write_text(json.dumps(protocol, indent=2) + '\n')
+            output = subprocess.check_output([sys.executable, '-I', f'methodology/{STUDY}/experiment.py'], cwd=self.root)
+            self.write(f'methodology/{STUDY}/result.json', output)
+        return super().commit(message)
+
+    def provenance(self, attempts=1):
+        record = {'schema_version': 1, 'repository': 'fixture/repository', 'run_id': '1',
+                  'collected_at': '2026-12-01T00:05:00Z',
+                  'run': {'id': 1, 'run_attempt': attempts, 'head_sha': self.source, 'event': 'push',
+                          'conclusion': 'success'},
+                  'attempts': {str(n): {'id': 1, 'run_attempt': n, 'head_sha': self.source, 'event': 'push',
+                                        'conclusion': 'success' if n == attempts else 'failure',
+                                        'actor': {'login': 'rehearsal-fixture'},
+                                        'run_started_at': f'2026-12-01T00:00:1{n}Z',
+                                        'updated_at': f'2026-12-01T00:00:2{n}Z'} for n in range(1, attempts + 1)},
+                  'jobs': {str(n): [{'name': 'reproduce', 'labels': ['ubuntu-24.04']}] for n in range(1, attempts + 1)},
+                  'artifacts': [], 'approvals': []}
+        self.write(f'{FOLDER}/provenance/runs/1.json', fixture_module.release.pretty(record))
+
+
+class EditionTestCase(unittest.TestCase):
+    PROTOCOL_CHANGES = None
+    REHEARSAL = True
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.fixture = EditionFixture(Path(self.temporary.name) / 'repo', self.PROTOCOL_CHANGES)
+        self.root = self.fixture.root
+        self.fixture.provenance()
+        self.manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=self.REHEARSAL)
+        self.save(self.manifest)
+        self.fixture.commit('edition: built by experiment_edition.py')
+
+    def save(self, manifest, digest=True):
+        if digest:
+            manifest['edition_digest'] = tool.edition_digest(manifest)
+        (self.root / MANIFEST).write_bytes(tool.pretty(manifest))
+        tool.write_index(self.root)
+
+    def mutate(self, change, digest=True):
+        manifest = copy.deepcopy(self.manifest)
+        change(manifest)
+        self.save(manifest, digest)
+        return manifest
+
+    def problems(self):
+        return tool.verify(self.root, MANIFEST)
+
+    def fails(self, pattern):
+        problems, _ = self.problems()
+        self.assertTrue(problems, f'expected a problem matching {pattern!r}')
+        self.assertRegex('\n'.join(problems), pattern)
+
+    def passes(self):
+        problems, warnings = self.problems()
+        self.assertEqual([], problems)
+        return warnings
+
+    def section(self, digest=None, **changes):
+        digest = digest or self.manifest['edition_digest']
+        section = {
+            'tag': f'edition/{STUDY}/v{VERSION}',
+            'asset': {'name': f'{STUDY}-v{VERSION}-edition.tar', 'sha256': 'a' * 64, 'bytes': 10},
+            'machine_replay': {'run_id': '7', 'attempt': 1, 'matched': True, 'at': '2026-12-02T00:00:00Z'},
+            'methods_review': {'reviewer': 'second-editor', 'decision': 'accept', 'edition_digest': digest,
+                               'replay_evidence': 'replay-receipt.json', 'at': '2026-12-02T00:00:00Z',
+                               'consent_to_credit': False},
+            'editorial_approval': {'authors': ['rehearsal-fixture'], 'approver': 'editor', 'decision': 'approve',
+                                   'edition_digest': digest, 'deployment_id': None, 'at': '2026-12-03T00:00:00Z'},
+            'published_at': '2026-12-04T00:00:00Z', 'superseded_by': None}
+        for key, value in changes.items():
+            section[key] = value
+        return section
+
+    def record(self, section):
+        folder = Path(self.temporary.name) / 'record'
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        sums = f'{section["asset"]["sha256"]}  {section["asset"]["name"]}\n'
+        (folder / 'SHA256SUMS').write_text(sums)
+        (folder / 'approval.json').write_text(json.dumps(
+            {'schema_version': 1, 'tag': section['tag'], 'edition_digest': section['editorial_approval']['edition_digest'],
+             'sums_sha256': sha256(sums), 'approver': 'editor', 'authors': {'_drafts/x.md': 'rehearsal-fixture'}}))
+        (folder / 'approval.sigstore.json').write_text('{"bundle": "fixture"}')
+        (folder / 'release-section.json').write_text(json.dumps(section))
+        return folder
+
+
+class BuildAndDigestTests(EditionTestCase):
+    def test_built_edition_verifies_and_is_derived(self):
+        self.passes()
+        edition = self.manifest['edition']
+        self.assertEqual(self.fixture.source, edition['protocol']['registration']['commit'])
+        self.assertEqual(self.fixture.archive, edition['source']['archive_commit'])
+        self.assertEqual([('1', 1, 'primary', 'success', 'rehearsal-fixture')],
+                         [(r['run_id'], r['attempt'], r['role'], r['conclusion'], r['actor']) for r in edition['runs']])
+        self.assertEqual({'kind': 'github_hosted', 'runner': 'ubuntu-24.04'}, edition['runs'][0]['host'])
+        self.assertEqual(('2026-12-01T00:00:11Z', '2026-12-01T00:00:21Z'),
+                         (edition['dates']['run_started_at'], edition['dates']['run_completed_at']))
+        self.assertEqual([{'claim': 'ready', 'field': 'reported.ready', 'expected': '4 of 5 fixture cases'}],
+                         edition['article']['primary'])
+        self.assertEqual((5, 5, 5), (edition['case_ledger']['planned'], edition['case_ledger']['completed'],
+                                     edition['case_ledger']['result_denominator']))
+
+    def test_build_is_byte_identical(self):
+        again = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
+        self.assertEqual(tool.pretty(self.manifest), tool.pretty(again))
+
+    def test_build_needs_the_committed_run_record(self):
+        (self.root / FOLDER / 'provenance/runs/1.json').unlink()
+        with self.assertRaisesRegex(tool.EditionError, 'collect_run_record.py 1'):
+            tool.build(self.root, STUDY, VERSION, self.fixture.source)
+
+    def test_earlier_attempts_are_listed(self):
+        self.fixture.provenance(attempts=2)
+        receipt_path = self.root / self.manifest['edition']['source']['package'] / 'receipt.json'
+        receipt = json.loads(receipt_path.read_text())
+        receipt['attempt'] = '2'
+        with patch.object(tool, 'read_json', side_effect=lambda p: receipt if Path(p) == receipt_path
+                          else json.loads(Path(p).read_text())):
+            manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source)
+        self.assertEqual([(1, 'failed_attempt', 'failure'), (2, 'primary', 'success')],
+                         [(r['attempt'], r['role'], r['conclusion']) for r in manifest['edition']['runs']])
+        self.assertTrue(manifest['edition']['runs'][0]['note'])
+
+    def test_release_section_leaves_the_digest_unchanged(self):
+        released = {**self.manifest, 'release': self.section()}
+        self.assertEqual(self.manifest['edition_digest'], tool.edition_digest(released))
+
+    def test_canonical_vectors(self):
+        # Hand-written RFC 8785 forms: sorted keys, no whitespace, UTF-8 kept, integers only.
+        vectors = [
+            ({'b': 2, 'a': [True, None, 'x']}, '{"a":[true,null,"x"],"b":2}'),
+            ({'é': 'ö', 'z': {'y': -1, 'x': 0}}, '{"z":{"x":0,"y":-1},"é":"ö"}'),
+            ({'s': 'line\nbreak "quoted" \\ tab\t', 'n': 1234567890}, '{"n":1234567890,"s":"line\\nbreak \\"quoted\\" \\\\ tab\\t"}'),
+        ]
+        for value, text in vectors:
+            with self.subTest(text=text):
+                self.assertEqual(text, fixture_module.release.canonical(value))
+                self.assertEqual(sha256(text.encode('utf-8')), tool.edition_digest({'edition': value}))
+
+    def test_digest_command(self):
+        stored = self.manifest['edition_digest']
+        self.assertEqual(0, tool.main(['--root', str(self.root), 'digest', MANIFEST, '--check']))
+        self.mutate(lambda m: m.update(edition_digest='0' * 64), digest=False)
+        self.assertEqual(1, tool.main(['--root', str(self.root), 'digest', MANIFEST, '--check']))
+        self.assertNotEqual('0' * 64, stored)
+
+
+class IndexTests(EditionTestCase):
+    def test_index_is_derived_and_checked(self):
+        index = json.loads((self.root / tool.INDEX).read_text())
+        entry = index[STUDY]
+        self.assertEqual(('1.0', '1.0', 'rehearsal', self.manifest['edition_digest']),
+                         (entry['version'], entry['latest'], entry['status'], entry['edition_digest']))
+        self.assertEqual(f'/{MANIFEST}', entry['versions']['1.0']['path'])
+        self.assertEqual(0, tool.main(['--root', str(self.root), 'index', '--check']))
+        (self.root / tool.INDEX).write_text('{}\n')
+        self.assertEqual(1, tool.main(['--root', str(self.root), 'index', '--check']))
+
+    def test_the_gate_lists_no_rehearsal(self):
+        self.assertEqual([], edition_gate.released_editions(self.root / tool.INDEX))
+
+    def test_repository_index_matches_the_manifests(self):
+        self.assertEqual(tool.pretty(tool.build_index(ROOT)), (ROOT / tool.INDEX).read_bytes())
+
+
+class VerifyRuleTests(EditionTestCase):
+    def test_rule_1_digest_and_identity(self):
+        self.mutate(lambda m: m.update(edition_digest='0' * 64), digest=False)
+        self.fails('rule 1: edition_digest')
+        self.mutate(lambda m: m['edition'].update(version='2.0'))
+        self.fails('rule 1: names')
+
+    def test_rule_1_schema(self):
+        self.mutate(lambda m: m['edition'].update(runs=[{**m['edition']['runs'][0], 'attempt': 1.5}]))
+        self.fails('rule 1: .*attempt')
+
+    def test_rule_2_changed_or_deleted_protocol(self):
+        path = self.root / PROTOCOL
+        raw = path.read_bytes()
+        path.write_bytes(raw.replace(b'"version": 1', b'"version": 1 '))
+        self.fails('rule 2: protocol .* differs from protocol.sha256')
+        path.unlink()
+        self.fails('rule 2: protocol .* is absent')
+
+    def test_rule_2_registration(self):
+        self.mutate(lambda m: m['edition']['protocol']['registration'].update(committed_at='2026-11-30T00:00:00Z'))
+        self.fails('rule 2: registration.committed_at')
+        self.mutate(lambda m: m['edition']['protocol']['registration'].update(run_id='99'))
+        self.fails('rule 2: the registration package was archived by run 1')
+        self.mutate(lambda m: m['edition']['protocol']['registration'].update(commit=self.fixture.archive,
+                                                                              package=f'methodology/evidence/{self.fixture.archive}'))
+        self.fails('rule 2: no registration package')
+
+    def test_rule_3_class_must_match(self):
+        self.mutate(lambda m: m['edition'].update({'class': 'confirmatory'}))
+        self.fails('rule 3: edition class confirmatory differs')
+
+    def test_rule_4_package(self):
+        self.mutate(lambda m: m['edition']['source'].update(package_manifest_sha256='0' * 64))
+        self.fails('rule 4: .*package_manifest_sha256')
+        self.mutate(lambda m: m['edition']['analysis'].update(controls_passed=0))
+        self.fails('rule 4: analysis records')
+        self.mutate(lambda m: m['edition']['runs'][0].update(attempt=2, note='x'))
+        self.fails('rule 4: the package was archived by run 1 attempt 1')
+
+    def test_rule_4_red_control(self):
+        package = self.root / self.manifest['edition']['source']['package']
+        receipt = json.loads((package / 'receipt.json').read_text())
+        receipt['results'][0]['controls'][next(iter(receipt['results'][0]['controls']))] = False
+        (package / 'receipt.json').write_text(json.dumps(receipt))
+        self.fails('rule 4: ')
+
+    def test_rule_5_stale_candidate_article(self):
+        article = self.root / '_drafts' / f'{STUDY}.md'
+        article.write_bytes(article.read_bytes() + b'\n')
+        self.fails('rule 5: stale: the current article')
+        self.mutate(lambda m: m['edition']['article']['primary'][0].update(expected='5 of 5 fixture cases'))
+        self.fails('rule 5: primary claim ready')
+
+    def test_rule_6_cases_and_denominator(self):
+        self.mutate(lambda m: m['edition']['case_ledger'].update(completed=4, missing=1))
+        self.fails('rule 6: 1 planned case')
+        self.mutate(lambda m: m['edition']['case_ledger'].update(planned=6, completed=6))
+        self.fails('rule 6: planned 6 differs from the protocol')
+        self.mutate(lambda m: m['edition']['case_ledger'].update(result_denominator=4))
+        self.fails('rule 6: the result denominator is 5')
+
+    def test_rule_6_and_7_ledger_file(self):
+        rows = [{'case_id': c, 'status': 'completed', 'exclusion': None} for c in 'ABCDD']
+        (self.root / 'ledger.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))
+        ledger = {'kind': 'file', 'path': 'ledger.jsonl', 'sha256': sha256((self.root / 'ledger.jsonl').read_bytes())}
+        self.mutate(lambda m: m['edition']['case_ledger'].update(ledger))
+        self.fails("rule 6: duplicate case_id \\['D'\\]")
+        self.mutate(lambda m: m['edition']['case_ledger'].update(
+            excluded=[{'case_id': 'E', 'protocol_exclusion': 'unlisted'}]))
+        self.fails("rule 7: case E is excluded under 'unlisted'")
+
+    def test_rule_8_runs(self):
+        run = self.manifest['edition']['runs'][0]
+        self.mutate(lambda m: m['edition'].update(runs=[run, {**run, 'attempt': 3, 'role': 'replication', 'note': 'x'}]))
+        self.fails(r'rule 8: run 1 lists attempt\(s\) \[1, 3\]')
+        self.mutate(lambda m: m['edition'].update(runs=[run, {**run, 'run_id': '2'}]))
+        self.fails('rule 8: 2 primary runs')
+        self.mutate(lambda m: m['edition'].update(runs=[run, {**run, 'run_id': '2', 'role': 'replication', 'note': ' '}]))
+        self.fails('rule 8: run 2 attempt 1 .replication. needs a note')
+
+    def test_rule_9_minor_version_needs_supersedes(self):
+        target = self.root / f'methodology/editions/{STUDY}/v1.1/edition.json'
+        target.parent.mkdir(parents=True)
+        manifest = copy.deepcopy(self.manifest)
+        manifest['edition']['version'] = '1.1'
+        manifest['edition_digest'] = tool.edition_digest(manifest)
+        target.write_bytes(tool.pretty(manifest))
+        problems, _ = tool.verify(self.root, target.relative_to(self.root).as_posix())
+        self.assertIn('rule 9: minor version 1.1 needs supersedes', problems)
+        manifest['edition']['supersedes'] = {'version': '1.0', 'edition_digest': '0' * 64, 'kind': 'correction',
+                                             'notice': 'n'}
+        manifest['edition_digest'] = tool.edition_digest(manifest)
+        target.write_bytes(tool.pretty(manifest))
+        problems, _ = tool.verify(self.root, target.relative_to(self.root).as_posix())
+        self.assertTrue(any('supersedes names v1.0' in p for p in problems), problems)
+
+    def test_rule_9_k9_rehearsal_never_has_a_release(self):
+        self.mutate(lambda m: m.update(release=self.section()))
+        self.fails(r'rule 9 \(K9\): a rehearsal edition')
+
+
+class ConfirmatoryTests(EditionTestCase):
+    PROTOCOL_CHANGES = {'class': 'confirmatory'}
+
+    def setUp(self):
+        oracle = json.loads((ROOT / 'tests/_research_editions/release/fixture' / PROTOCOL).read_text())['oracle']
+        self.PROTOCOL_CHANGES = {**self.PROTOCOL_CHANGES,
+                                 'oracle': {**oracle, 'independent_because': 'a fixture; not research'}}
+        super().setUp()
+
+    def test_confirmatory_protocol_committed_with_its_result_fails(self):
+        problems, _ = self.problems()
+        self.assertEqual([], [p for p in problems if not p.startswith('rule 3')], problems)
+        joined = '\n'.join(problems)
+        self.assertIn('the confirmatory registering commit also changes', joined)
+        self.assertIn('confirmatory outputs already existed at registration', joined)
+        self.assertIn('the registering commit must be an earlier ancestor of source.commit', joined)
+
+    def test_confirmatory_run_before_registration_fails(self):
+        self.mutate(lambda m: m['edition']['runs'][0].update(started_at='2026-11-30T00:00:00Z'))
+        self.fails('rule 3: a run started before the confirmatory protocol was registered')
+
+
+class SampledTests(EditionTestCase):
+    PROTOCOL_CHANGES = {'seed_derivation': {'rule': 'seed = registration commit', 'depends_on': ['registration'],
+                                            'shared_within_pair': True}}
+
+    def setUp(self):
+        inclusion = json.loads((ROOT / 'tests/_research_editions/release/fixture' / PROTOCOL).read_text())['inclusion']
+        self.PROTOCOL_CHANGES = {**self.PROTOCOL_CHANGES, 'inclusion': {**inclusion, 'kind': 'sample'}}
+        super().setUp()
+
+    def test_k4_seed_commit_must_be_the_registration_commit(self):
+        self.fails(r'rule 3 \(K4\): result.seed_commit None is not the registration commit')
+
+
+class ReleasedTests(EditionTestCase):
+    REHEARSAL = False
+
+    def test_release_command_writes_the_section_and_copies_the_record(self):
+        record = self.record(self.section())
+        self.assertEqual(0, tool.main(['--root', str(self.root), 'release', MANIFEST, '--record', str(record)]))
+        manifest = json.loads((self.root / MANIFEST).read_text())
+        self.assertEqual(self.manifest['edition'], manifest['edition'])
+        self.assertEqual(self.manifest['edition_digest'], manifest['edition_digest'])
+        for name in tool.RECORD_FILES:
+            self.assertEqual((record / name).read_bytes(), (self.root / FOLDER / 'release' / name).read_bytes())
+        index = json.loads((self.root / tool.INDEX).read_text())
+        self.assertEqual('released', index[STUDY]['status'])
+        self.assertEqual([STUDY], [e['study'] for e in edition_gate.released_editions(self.root / tool.INDEX)])
+        self.manifest = manifest
+        self.passes()
+        other = self.section(published_at='2026-12-05T00:00:00Z')
+        code = tool.main(['--root', str(self.root), 'release', MANIFEST, '--record', str(self.record(other))])
+        self.assertEqual(1, code)
+
+    def test_release_refuses_another_digest_and_unpublished(self):
+        for section, pattern in ((self.section(digest='0' * 64), 'cites another edition_digest'),
+                                 (self.section(published_at=None), 'published_at is null')):
+            with self.subTest(pattern=pattern):
+                with self.assertRaisesRegex(tool.EditionError, pattern):
+                    tool.release(self.root, MANIFEST, self.record(section))
+        self.assertIsNone(json.loads((self.root / MANIFEST).read_text())['release'])
+
+    def test_release_refuses_a_rehearsal(self):
+        self.mutate(lambda m: m['edition'].update(rehearsal=True))
+        with self.assertRaisesRegex(tool.EditionError, 'rehearsal edition'):
+            tool.release(self.root, MANIFEST, self.record(self.section(digest=tool.edition_digest(
+                json.loads((self.root / MANIFEST).read_text())))))
+
+    def release_with(self, **changes):
+        self.mutate(lambda m: m.update(release=self.section(**changes)))
+
+    def test_rule_9_release_section(self):
+        approval = self.section()['editorial_approval']
+        review = self.section()['methods_review']
+        for changes, pattern in (
+                ({'editorial_approval': {**approval, 'approver': 'rehearsal-fixture'}}, 'approver rehearsal-fixture is an author'),
+                ({'methods_review': {**review, 'reviewer': 'rehearsal-fixture'}}, 'reviewer rehearsal-fixture is an author'),
+                ({'methods_review': {**review, 'edition_digest': '0' * 64}}, 'release.methods_review cites'),
+                ({'published_at': '2026-12-02T00:00:00Z'}, 'published_at precedes the editorial approval'),
+                ({'published_at': '2026-12-09T00:00:01Z'}, r'rule 9 \(slip\): .* more than 7 days')):
+            with self.subTest(pattern=pattern):
+                self.release_with(**changes)
+                self.fails(pattern)
+        self.release_with(published_at='2026-12-08T00:00:00Z')
+        self.passes()
+
+    def test_rule_1_edition_frozen_once_released(self):
+        self.release_with()
+        self.fixture.commit('release recorded')
+        self.manifest = json.loads((self.root / MANIFEST).read_text())
+        self.passes()
+        self.mutate(lambda m: m['edition'].update(deviations=[{'from_protocol': 'x', 'reason': 'late edit'}]))
+        self.fails('rule 1: edition or edition_digest changed after release')
+
+    def test_released_edition_is_held_to_its_package(self):
+        self.release_with()
+        self.manifest = json.loads((self.root / MANIFEST).read_text())
+        article = self.root / '_drafts' / f'{STUDY}.md'
+        article.write_bytes(article.read_bytes() + b'\nMain moved on.\n')
+        with patch.object(tool.evidence, 'verify_article', side_effect=ValueError('checker changed')):
+            warnings = self.passes()
+        self.assertTrue(any('stale' in w for w in warnings), warnings)
+
+    def test_candidate_reports_a_checker_change_as_a_warning(self):
+        with patch.object(tool.evidence, 'verify_article', side_effect=ValueError('checker changed')):
+            warnings = self.passes()
+        self.assertTrue(any('current checker rejects' in w for w in warnings), warnings)
+
+    def test_exploratory_edition_is_never_released(self):
+        self.mutate(lambda m: m['edition'].update({'class': 'exploratory'}))
+        with self.assertRaisesRegex(tool.EditionError, 'exploratory'):
+            tool.release(self.root, MANIFEST, self.record(self.section()))
+
+
+class ReplayCheckoutTests(EditionTestCase):
+    def test_one_commit_checkout_verifies(self):
+        copy_root = Path(self.temporary.name) / 'replay'
+        archive = subprocess.check_output(['git', 'archive', '--format=tar', 'HEAD'], cwd=self.root)
+        copy_root.mkdir()
+        subprocess.run(['tar', '-x', '-C', str(copy_root)], input=archive, check=True)
+        environment = fixture_module.ENVIRONMENT
+        for args in (['init', '-q', '-b', 'main'], ['add', '-A'], ['commit', '-qm', 'replay']):
+            subprocess.run(['git', '-c', 'commit.gpgsign=false', *args], cwd=copy_root, check=True,
+                           env={**__import__('os').environ, **environment})
+        problems, _ = tool.verify(copy_root, MANIFEST)
+        self.assertEqual([], problems)
+
+
+if __name__ == '__main__':
+    unittest.main()
