@@ -1,0 +1,362 @@
+"""Tests for scripts/case_ledger.py: planning, sharding, the shard loop, the six aggregation rules and compare."""
+import argparse
+import dataclasses
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import case_ledger  # noqa: E402
+import experiment_evidence  # noqa: E402
+
+COMMIT = 'a' * 40
+SCHEMA = json.loads((ROOT / 'methodology/schemas/case-ledger.schema.json').read_text())
+
+
+def plan_args(study='selftest', profile='clean', shards=1, **extra):
+    values = dict(study=study, profile=profile, shards=shards, seed_start=0, seeds=1, ticks=12, protocol_sha256='',
+                  source_commit=COMMIT, ref='refs/heads/topic', run_id='4242')
+    values.update(extra)
+    return argparse.Namespace(**values)
+
+
+def cli(*arguments):
+    return ['--source-commit', COMMIT, '--ref', 'refs/heads/topic', '--run-id', '4242', *arguments]
+
+
+def pilot_split_present():
+    import run_council_pilot
+    return hasattr(run_council_pilot, 'plan_cases')
+
+
+class Workspace(unittest.TestCase):
+    """Each distinct shard run happens once per test process; tests get private copies to tamper with."""
+    cache = None
+
+    @classmethod
+    def setUpClass(cls):
+        if Workspace.cache is None:
+            Workspace.cache = (Path(tempfile.mkdtemp()), {})
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def run_shard(self, shard, shards=1, profile='clean', attempt=1, name=None):
+        out = self.tmp / (name or f'a{attempt}-s{shard}-of{shards}-{profile}')
+        store, runs = Workspace.cache
+        key = (shard, shards, profile, attempt)
+        if key not in runs:
+            fresh = store / '-'.join(map(str, key))
+            command = [sys.executable, str(ROOT / 'scripts/case_ledger.py'), 'run-shard',
+                       *cli('--study', 'selftest', '--profile', profile, '--shards', str(shards),
+                            '--shard', str(shard), '--attempt', str(attempt), '--out', str(fresh))]
+            runs[key] = (fresh, subprocess.run(command, capture_output=True, text=True).returncode)
+        shutil.copytree(runs[key][0], out)
+        return out, runs[key][1]
+
+    def aggregate(self, dirs, shards=1, profile='clean', name='agg', extra=()):
+        out = self.tmp / name
+        arguments = cli('--study', 'selftest', '--profile', profile, '--shards', str(shards), '--out', str(out), *extra)
+        for item in dirs:
+            arguments += ['--shard-dir', str(item)]
+        with mock.patch('sys.stdout'), mock.patch('sys.stderr'):
+            code = case_ledger.main(['aggregate', *arguments])
+        accounting = json.loads((out / 'accounting.json').read_text())
+        return out, code, accounting
+
+    def rows(self, directory, shard=0):
+        return [json.loads(line) for line in (directory / f'ledger-shard-{shard}.jsonl').read_text().splitlines()]
+
+    def write_rows(self, directory, rows, shard=0):
+        (directory / f'ledger-shard-{shard}.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))
+
+
+class PlanTests(unittest.TestCase):
+    def test_shards_partition_the_plan_and_keep_pairs_together(self):
+        for shards in (1, 2, 4):
+            plan = case_ledger.build_plan(plan_args(profile='faults', shards=shards))
+            per_shard = [{c['case_id'] for c in case_ledger.execution_order(plan, k)} for k in range(shards)]
+            self.assertEqual(set().union(*per_shard), {c['case_id'] for c in plan['cases']})
+            self.assertEqual(sum(map(len, per_shard)), len(plan['cases']))
+            pairs = {}
+            for case in plan['cases']:
+                pairs.setdefault(case['pair_id'], set()).add(case['shard'])
+            self.assertTrue(all(len(s) == 1 for s in pairs.values()))
+            groups = [len({case_ledger.group_key(c) for c in plan['cases'] if c['shard'] == k}) for k in range(shards)]
+            self.assertLessEqual(max(groups) - min(groups), 1)
+
+    def test_shard_assignment_depends_only_on_the_plan(self):
+        one = case_ledger.build_plan(plan_args(profile='faults', shards=4))
+        two = case_ledger.build_plan(plan_args(profile='faults', shards=4))
+        self.assertEqual(one['plan_sha256'], two['plan_sha256'])
+        self.assertNotEqual(one['plan_sha256'], case_ledger.build_plan(plan_args(profile='faults', shards=2))['plan_sha256'])
+
+    def test_hash_ordering_spreads_a_regular_grid_over_shards(self):
+        cases = [{'case_id': f'g-{m}-d{d}-{arm}', 'pair_id': f'g-{m}-d{d}'} for m in 'ABCFG' for d in range(4) for arm in ('ret', 'keep')]
+        case_ledger.assign_shards(cases, 4)
+        delays_per_shard = [{c['case_id'].split('-')[2] for c in cases if c['shard'] == k} for k in range(4)]
+        self.assertTrue(any(len(s) > 1 for s in delays_per_shard), 'every shard holds one delay level')
+
+    def test_arm_order_alternates_from_pair_to_pair(self):
+        plan = case_ledger.build_plan(plan_args(profile='faults'))
+        order = [c['case_id'][-1] for c in case_ledger.execution_order(plan, 0)]
+        self.assertEqual(order[:4], ['a', 'b', 'b', 'a'])
+
+    def test_refusals_before_anything_runs(self):
+        refusals = {
+            'unknown study': plan_args(study='nope'),
+            'unknown profile': plan_args(profile='nope'),
+            '3 shards': plan_args(shards=3),
+            '5 shards': plan_args(shards=5),
+            'digest for a profile without protocol': plan_args(protocol_sha256='0' * 64),
+        }
+        for label, args in refusals.items():
+            with self.subTest(label), self.assertRaises(ValueError):
+                case_ledger.build_plan(args)
+
+    def test_profile_maximum_and_size_ceiling(self):
+        base = case_ledger.ALLOWLIST[('selftest', 'faults')]
+        for label, profile in (('max cases', dataclasses.replace(base, max_cases=11)),
+                               ('size estimate', dataclasses.replace(base, compressed_estimate=case_ledger.CEILING['compressed_bytes']))):
+            with self.subTest(label), mock.patch.dict(case_ledger.ALLOWLIST, {('selftest', 'faults'): profile}):
+                with self.assertRaises(ValueError):
+                    case_ledger.build_plan(plan_args(profile='faults'))
+
+    def test_protocol_binding_and_main_ref(self):
+        path = 'methodology/schemas/README.md'
+        digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+        registered = dataclasses.replace(case_ledger.ALLOWLIST[('selftest', 'clean')], protocol=path, main_only=True)
+        with mock.patch.dict(case_ledger.ALLOWLIST, {('selftest', 'clean'): registered}):
+            with self.assertRaisesRegex(ValueError, 'needs --protocol-sha256'):
+                case_ledger.build_plan(plan_args(ref='refs/heads/main'))
+            with self.assertRaisesRegex(ValueError, 'not the dispatched'):
+                case_ledger.build_plan(plan_args(ref='refs/heads/main', protocol_sha256='0' * 64))
+            with self.assertRaisesRegex(ValueError, 'only on refs/heads/main'):
+                case_ledger.build_plan(plan_args(ref='refs/heads/topic', protocol_sha256=digest))
+            plan = case_ledger.build_plan(plan_args(ref='refs/heads/main', protocol_sha256=digest))
+        self.assertEqual(plan['protocol'], {'path': path, 'sha256': digest})
+        unbound = case_ledger.build_plan(plan_args())
+        self.assertNotEqual(plan['cases'][0]['params_sha256'], unbound['cases'][0]['params_sha256'])
+
+    @unittest.skipUnless(pilot_split_present(), 'run_council_pilot.py split (plan_cases, summarize) not applied')
+    def test_pilot_plan_keeps_the_pilot_bounds(self):
+        plan = case_ledger.build_plan(plan_args(study='council-handover-pilot', profile='explore', seed_start=1, seeds=3, ticks=16, shards=4))
+        self.assertEqual(len(plan['cases']), 33)
+        self.assertEqual(sum(c['pair_id'] is None for c in plan['cases']), 3)
+        for args in (plan_args(study='council-handover-pilot', profile='explore', seeds=9),
+                     plan_args(study='council-handover-pilot', profile='explore', ticks=41),
+                     plan_args(study='council-handover-pilot', profile='reference', ticks=16)):
+            with self.subTest(args), self.assertRaises(ValueError):
+                case_ledger.build_plan(args)
+
+
+class ShardAndAggregateTests(Workspace):
+    def clean_run(self, shards):
+        dirs = [self.run_shard(k, shards)[0] for k in range(shards)]
+        return self.aggregate(dirs, shards, name=f'agg-{shards}')
+
+    def test_serial_and_sharded_runs_agree(self):
+        results = {shards: self.clean_run(shards) for shards in (1, 2, 4)}
+        for shards, (out, code, accounting) in results.items():
+            self.assertEqual(code, 0, accounting['problems'])
+            self.assertEqual((accounting['planned'], accounting['completed']), (8, 8))
+        serial = results[1][0]
+        for shards in (2, 4):
+            self.assertEqual((serial / 'summary.json').read_bytes(), (results[shards][0] / 'summary.json').read_bytes())
+            self.assertEqual(results[1][2]['canonical_ledger_sha256'], results[shards][2]['canonical_ledger_sha256'])
+            with mock.patch('sys.stdout'):
+                self.assertEqual(case_ledger.compare(serial, results[shards][0]), 0)
+
+    def test_every_ledger_row_matches_the_case_ledger_schema(self):
+        out, code, _ = self.clean_run(2)
+        for line in (out / 'ledger.jsonl').read_text().splitlines():
+            self.assertEqual(experiment_evidence.schema_errors(json.loads(line), SCHEMA), [])
+
+    def test_planted_faults_are_accounted_for_and_do_not_stop_the_shard(self):
+        out, code = self.run_shard(0, 1, 'faults')
+        self.assertNotEqual(code, 0)
+        agg, code, accounting = self.aggregate([out], 1, 'faults')
+        self.assertEqual(code, 1)
+        self.assertFalse((agg / 'summary.json').exists())
+        plan = case_ledger.build_plan(plan_args(profile='faults'))
+        kinds = {c['case_id']: c['params']['kind'] for c in plan['cases']}
+        order = [c['case_id'] for c in case_ledger.execution_order(plan, 0)]
+        lost = order.index(next(i for i in order if kinds[i] == 'lost_runner'))
+        self.assertEqual(sorted(accounting['missing_ids']), sorted(order[lost:]))
+        self.assertEqual(sorted(kinds[i] for i in accounting['failed_ids']), ['exit', 'invalid', 'timeout'])
+        self.assertEqual([kinds[i] for i in accounting['censored_ids']], ['censored'])
+        ran = [r['case_id'] for r in self.rows(out)]
+        after_timeout = order[order.index(next(i for i in order if kinds[i] == 'timeout')) + 1]
+        self.assertIn(after_timeout, ran, 'a timed-out case stopped the shard')
+        self.assertTrue(any('rule 1' in p for p in accounting['problems']))
+        self.assertEqual(accounting['planned'], sum(accounting[k] for k in ('completed', 'censored', 'failed', 'missing')))
+
+    def test_rule_2_duplicate_case_in_one_attempt(self):
+        out, _ = self.run_shard(0)
+        rows = self.rows(out)
+        self.write_rows(out, rows + rows[:1])
+        _, code, accounting = self.aggregate([out])
+        self.assertEqual(code, 1)
+        self.assertTrue(any('rule 2' in p for p in accounting['problems']))
+
+    def test_rule_2_same_case_in_two_shards_of_one_attempt(self):
+        a, _ = self.run_shard(0, 2)
+        b, _ = self.run_shard(1, 2)
+        stolen = self.rows(b, shard=1)[0]
+        self.write_rows(a, self.rows(a) + [stolen])
+        _, code, accounting = self.aggregate([a, b], 2)
+        self.assertEqual(code, 1)
+        self.assertTrue(any('rule 2' in p or 'rule 4' in p for p in accounting['problems']))
+
+    def second_attempt(self, first, mutate):
+        second = self.tmp / 'second'
+        shutil.copytree(first, second)
+        header = json.loads((second / 'shard.json').read_text())
+        header['attempt'] = 2
+        (second / 'shard.json').write_text(json.dumps(header))
+        rows = self.rows(second)
+        for row in rows:
+            row['attempt'] = 2
+        self.write_rows(second, mutate(second, rows))
+        return second
+
+    def test_rule_3_two_attempts_disagree(self):
+        first, _ = self.run_shard(0)
+
+        def change(directory, rows):
+            row = rows[0]
+            case = next(c for c in case_ledger.build_plan(plan_args())['cases'] if c['case_id'] == row['case_id'])
+            raw = b'{"censored": false, "value": %d, "x": 1}' % case['params']['value']
+            (directory / 'outputs' / case['output']).write_bytes(raw)
+            row['output_sha256'] = hashlib.sha256(raw).hexdigest()
+            return [row]
+        second = self.second_attempt(first, change)
+        _, code, accounting = self.aggregate([first, second])
+        self.assertEqual(code, 1)
+        self.assertTrue(any('rule 3' in p for p in accounting['problems']))
+
+    def test_rule_4_unplanned_wrong_shard_and_wrong_params(self):
+        for label, mutate in (('unplanned', lambda r: r.update(case_id='selftest-p99-a')),
+                              ('shard', lambda r: r.update(shard=3)),
+                              ('params', lambda r: r.update(params_sha256='0' * 64))):
+            with self.subTest(label):
+                out, _ = self.run_shard(0, name=f'r4-{label}')
+                rows = self.rows(out)
+                mutate(rows[0])
+                self.write_rows(out, rows)
+                _, code, accounting = self.aggregate([out], name=f'agg-r4-{label}')
+                self.assertEqual(code, 1)
+                self.assertTrue(any('rule 4' in p for p in accounting['problems']), accounting['problems'])
+
+    def test_rule_4_shard_from_another_plan_or_commit(self):
+        out, _ = self.run_shard(0)
+        header = json.loads((out / 'shard.json').read_text())
+        header['source_commit'] = 'b' * 40
+        (out / 'shard.json').write_text(json.dumps(header))
+        _, code, accounting = self.aggregate([out])
+        self.assertEqual(code, 1)
+        self.assertTrue(any('rule 4' in p for p in accounting['problems']))
+
+    def test_rule_5_output_bytes_do_not_match_the_row(self):
+        out, _ = self.run_shard(0)
+        victim = next((out / 'outputs').iterdir())
+        victim.write_bytes(victim.read_bytes() + b' ')
+        _, code, accounting = self.aggregate([out])
+        self.assertEqual(code, 1)
+        self.assertTrue(any('rule 5' in p for p in accounting['problems']))
+
+    def zip_shard(self, directory, name):
+        zips = self.tmp / 'zips'
+        zips.mkdir(exist_ok=True)
+        path = zips / f'{name}.zip'
+        with zipfile.ZipFile(path, 'w') as bundle:
+            for item in sorted(directory.rglob('*')):
+                if item.is_file():
+                    bundle.write(item, item.relative_to(directory).as_posix())
+        return path
+
+    def test_rule_5_and_6_api_digest_and_ceiling(self):
+        out, _ = self.run_shard(0)
+        path = self.zip_shard(out, 'bounded-4242-shard-0-1')
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        listing = self.tmp / 'artifacts.json'
+        cases = {'good': (f'sha256:{digest}', path.stat().st_size, 0),
+                 'rule 5': ('sha256:' + '0' * 64, path.stat().st_size, 1),
+                 'rule 6': (f'sha256:{digest}', case_ledger.CEILING['compressed_bytes'], 1)}
+        for label, (claimed, size, expected) in cases.items():
+            with self.subTest(label):
+                listing.write_text(json.dumps({'artifacts': [{'name': 'bounded-4242-shard-0-1', 'digest': claimed, 'size_in_bytes': size}]}))
+                _, code, accounting = self.aggregate([], extra=('--zips', str(self.tmp / 'zips'), '--artifacts', str(listing)), name=f'agg-{label}')
+                self.assertEqual(code, expected, accounting['problems'])
+                if expected:
+                    self.assertTrue(any(label in p for p in accounting['problems']), accounting['problems'])
+                else:
+                    self.assertTrue(accounting['within_ceiling'])
+
+    def test_a_timeout_may_be_replaced_but_a_deterministic_failure_may_not(self):
+        for kind, expected in (('timeout', 0), ('exit', 1)):
+            with self.subTest(kind):
+                first, _ = self.run_shard(0, name=f'first-{kind}')
+                rows = self.rows(first)
+                target = rows[0]
+                second = self.tmp / f'second-{kind}'
+                shutil.copytree(first, second)
+                header = json.loads((second / 'shard.json').read_text())
+                header['attempt'] = 2
+                (second / 'shard.json').write_text(json.dumps(header))
+                retry = dict(target, attempt=2)
+                self.write_rows(second, [retry])
+                failed = dict(target, status='failed', output_sha256=None,
+                              failure={'kind': kind, 'exit_code': None if kind == 'timeout' else 3, 'detail': ''})
+                self.write_rows(first, [failed] + rows[1:])
+                _, code, accounting = self.aggregate([first, second], name=f'agg-retry-{kind}')
+                self.assertEqual(code, expected, accounting['problems'])
+                self.assertEqual([r['case_id'] for r in accounting['replaced_or_retried']], [target['case_id']])
+                if expected:
+                    self.assertIn(target['case_id'], accounting['failed_ids'])
+
+    def test_variable_fields_do_not_enter_the_canonical_digest(self):
+        out, _ = self.run_shard(0)
+        rows = self.rows(out)
+        base = case_ledger.canonical_ledger_sha256(rows)
+        timing = [dict(r, variable={'elapsed_ms': 1, 'runner_name': 'elsewhere'}, shard=0, attempt=5) for r in rows]
+        self.assertEqual(case_ledger.canonical_ledger_sha256(timing), base)
+        changed = [dict(rows[0], output_sha256='0' * 64)] + rows[1:]
+        self.assertNotEqual(case_ledger.canonical_ledger_sha256(changed), base)
+
+    def test_compare_fails_on_one_differing_digest(self):
+        left, code, _ = self.clean_run(1)
+        right = self.tmp / 'right'
+        shutil.copytree(left, right)
+        rows = [json.loads(line) for line in (right / 'ledger.jsonl').read_text().splitlines()]
+        rows[3]['output_sha256'] = '0' * 64
+        case_ledger.write_jsonl(right / 'ledger.jsonl', rows)
+        with mock.patch('sys.stderr'):
+            self.assertEqual(case_ledger.compare(left, right), 1)
+
+    def test_shard_stops_starting_cases_after_its_deadline(self):
+        out = self.tmp / 'deadline'
+        command = [sys.executable, str(ROOT / 'scripts/case_ledger.py'), 'run-shard',
+                   *cli('--study', 'selftest', '--profile', 'clean', '--shard', '0', '--out', str(out), '--deadline-seconds', '0')]
+        subprocess.run(command, capture_output=True, check=True)
+        self.assertEqual(self.rows(out), [])
+        _, code, accounting = self.aggregate([out])
+        self.assertEqual((code, accounting['missing']), (1, 8))
+
+
+def tearDownModule():
+    if Workspace.cache is not None:
+        shutil.rmtree(Workspace.cache[0], ignore_errors=True)
+
+
+if __name__ == '__main__':
+    unittest.main()
