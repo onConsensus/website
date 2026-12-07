@@ -19,9 +19,9 @@ In one replay it could. The finalized checkpoint had reached epoch 8. In another
 
 An Ethereum attestation names a source checkpoint and a target checkpoint. A node following a single chain processes target participation at the epoch boundary. It weighs eligible, unslashed participants against total active effective balance and considers targets from both the previous and current epochs. The threshold includes equality. A checkpoint can be justified when its target reaches two thirds. Finalizing an earlier checkpoint also depends on its relationship to the justified checkpoints around it.[^altair][^phase0]
 
-We ran two functions from version 1.5.0 of the Ethereum consensus specification directly in Python. Their inputs came from a synthetic chain with 96 active, unslashed validators, each with an effective balance of 32 ETH. Sixty-four validators therefore supplied exactly 2,048 of 3,072 ETH. Holding the balances equal makes it possible to see the effect of moving a single vote. On a chain with varying balances, counting validators alone would give a different measure.
+We ran two functions from version 1.5.0 of the Ethereum consensus specification directly in Python. Their inputs came from a synthetic chain with <span data-result="ffg:validators">96 active, unslashed validators</span>, each with an effective balance of <span data-result="ffg:balance">32 ETH</span>. Sixty-four validators therefore supplied exactly 2,048 of 3,072 ETH. Holding the balances equal makes it possible to see the effect of moving a single vote. On a chain with varying balances, counting validators alone would give a different measure.
 
-Each target epoch had one of three schedules. In the **early** schedule, 64 validators already had qualifying target flags at the first assessment. In **later**, 63 had flags then and the 64th gained its flag by the following assessment. In **short**, the count stayed at 63 for both. An attestation can be included in the following epoch, and the Deneb rules allow a matching target vote to receive the target flag in the extended inclusion window. The fixture supplies the flag sets directly. Its clock measures epoch boundaries, independently of wall-clock time or any particular inclusion slot.[^inclusion]
+Each target epoch had one of three schedules. In the **early** schedule, <span data-result="ffg:early-count">64 validators</span> already had qualifying target flags at the first assessment. In **later**, <span data-result="ffg:later-count">63 had flags</span> then and the 64th gained its flag by the following assessment. In **short**, the count stayed at <span data-result="ffg:short-count">63 for both</span>. An attestation can be included in the following epoch, and the Deneb rules allow a matching target vote to receive the target flag in the extended inclusion window. The fixture supplies the flag sets directly. Its clock measures epoch boundaries, independently of wall-clock time or any particular inclusion slot.[^inclusion]
 
 ## Two histories behind the same numbers
 
@@ -32,6 +32,7 @@ All runs start after epoch 4 with checkpoint 4 justified and checkpoint 3 finali
 | End of epoch 7 | Justified 4, finalized 3 | Justified 4, finalized 3 |
 | End of epoch 8 | Justified 8, finalized 3 | Justified 4, finalized 3 |
 | End of epoch 9 | Justified 9, finalized 8 | Justified 9, finalized 3 |
+{: data-result-table="ffg:paths"}
 
 On the first path, validators casting votes in epoch 9 could use checkpoint 8 as their justified source. Their votes linked 8 to its immediate successor, 9. The finality rule promoted 8. On the second path, epoch 9 began with 4 as the justified source. Processing the outstanding epoch-8 vote together with the epoch-9 votes recorded justified targets for both 8 and 9. The epoch-9 votes still had 4 as their source. Processing them supplied no link from 8 to 9. An application reading the finalized checkpoint would still see 3, even though the two newest justification bits were both set.[^phase0]
 
@@ -46,6 +47,7 @@ We enumerated all <span data-result="ffg:schedules">243 schedules</span> across 
 | 5 | 2 |
 | 7 | 18 |
 | 8 | 27 |
+{: data-result-table="ffg:finalized"}
 
 A monitor that credited epoch 8 as finalized from those two tallies would have been correct in <span data-result="ffg:at-eight">27 of 54 schedules</span>. The denominator covers the chosen histories exactly once each. Estimating how often this happens on Ethereum would require observed inclusion timing and effective balances.
 
@@ -53,7 +55,7 @@ For a settlement integration, persist the finalized epoch **and root** reported 
 
 ## Replay a specific history
 
-The [executable study](../methodology/experiment-ffg-finality/experiment.py) contains the pinned functions and a second calculation that records justified epochs and source-to-target links. The two methods agreed on every checkpoint and all four justification bits after each of 1,215 transitions. The [result file](../methodology/experiment-ffg-finality/result.json) includes five complete traces. To replay the delayed case from the repository root, use:
+The [executable study](../methodology/experiment-ffg-finality/experiment.py) contains the pinned functions and a second calculation that records justified epochs and source-to-target links. The two methods agreed on every checkpoint and all four justification bits after each of <span data-result="ffg:transitions">1,215 transitions</span>. The [result file](../methodology/experiment-ffg-finality/result.json) includes <span data-result="ffg:traces">five complete traces</span>. To replay the delayed case from the repository root, use:
 
 ```sh
 python3 methodology/experiment-ffg-finality/experiment.py --schedule short short short later early --output /tmp/ffg-trace.json

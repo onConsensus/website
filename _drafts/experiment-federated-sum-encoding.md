@@ -6,7 +6,7 @@ slug: experiment-federated-sum-encoding
 date: 2026-12-06 00:00:00 +0000
 section: research
 tags: [federated-learning, privacy, experiments]
-excerpt: "A four-bit accumulator turned a total of +2.5 into −1.5. At four ticks per unit, modular wraparound affected <span data-result='encoding:four'>352 of 2401 cohorts</span> in an exhaustive four-client experiment."
+excerpt: "<span data-result='encoding:excerpt-bits'>A four-bit accumulator</span> turned a total of <span data-result='encoding:excerpt-total'>+2.5</span> into <span data-result='encoding:excerpt-decoded'>−1.5</span>. At <span data-result='encoding:excerpt-scale'>four ticks per unit</span>, modular wraparound affected <span data-result='encoding:four'>352 of 2401 cohorts</span> in an exhaustive <span data-result='encoding:excerpt-clients'>four-client experiment</span>."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
@@ -32,10 +32,11 @@ We gave each of four named depots seven possible readings, namely −1.5, −0.7
 | 2 | 16 | 0 | 0 | 0 | 1,792 |
 | 4 | 352 | 1 | 0 | 0 | 0 |
 | 8 | 1,147 | 352 | 1 | 0 | 0 |
+{: data-result-table="encoding:wraps"}
 
 At four ticks per minute, the four-bit field wrapped in <span data-result="encoding:four">352 of 2401 cohorts</span>. With five bits the count fell to <span data-result="encoding:five">1 of 2401 cohorts</span>. The remaining case was four reports of +1.5, each clipped to +1. The encoded total of +16 ticks exceeds the five-bit maximum of +15 by one. Four reports at the opposite extreme decoded correctly because −16 is representable. Six bits produced wraparound in <span data-result="encoding:six">0 of 2401 cohorts</span>.
 
-Reducing precision can hide that boundary while introducing a different error. At two ticks per minute, +0.75 rounds to +1 minute and +0.25 rounds to zero under the specified tie rule. Our opening cohort then produces +3 minutes. Across the grid, rounding changed 1,792 clipped totals at this scale, with a maximum absolute change of one minute. Increasing the scale to eight bought no extra precision for quarter-minute inputs and doubled the largest possible tick sum.
+Reducing precision can hide that boundary while introducing a different error. At two ticks per minute, +0.75 rounds to +1 minute and +0.25 rounds to zero under the specified tie rule. Our opening cohort then produces +3 minutes. Across the grid, rounding changed <span data-result="encoding:rounded">1,792 clipped totals</span> at this scale, with a maximum absolute change of one minute. Increasing the scale to eight bought no extra precision for quarter-minute inputs and doubled the largest possible tick sum.
 
 ## Size the sum for the busiest round
 
@@ -43,7 +44,7 @@ For at most *n* clients with encoded magnitudes bounded by *K* ticks each, the o
 
 A useful integration test starts with the arithmetic the service promises. Feed it the aligned positive extreme, the aligned negative extreme, the cancelling outliers and the four positive readings above. Record the cohort bound, clipping limit, scale, rounding rule and decoding convention with the test. TensorFlow Federated’s modular aggregator, for example, documents a symmetric-range option whose modulus convention differs from the power-of-two field used here. Its API choice belongs in that record as well.[^tff]
 
-The [Python method](../methodology/experiment-federated-sum-encoding/experiment.py) uses public integers throughout. It exercises the numerical layer of one unweighted coordinate. Masking, key exchange, privacy noise and dropouts would require separate experiments. The [result file](../methodology/experiment-federated-sum-encoding/result.json) contains all twelve profiles, eight worked traces and independent controls that recover the wrap counts from a histogram of possible integer totals. Run the study from the repository root with the following command.
+The [Python method](../methodology/experiment-federated-sum-encoding/experiment.py) uses public integers throughout. It exercises the numerical layer of one unweighted coordinate. Masking, key exchange, privacy noise and dropouts would require separate experiments. The [result file](../methodology/experiment-federated-sum-encoding/result.json) contains <span data-result="encoding:profiles">all twelve profiles</span>, <span data-result="encoding:traces">eight worked traces</span> and independent controls that recover the wrap counts from a histogram of possible integer totals. Run the study from the repository root with the following command.
 
 ```sh
 python3 scripts/run_experiments.py --study experiment-federated-sum-encoding

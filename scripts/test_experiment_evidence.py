@@ -1,6 +1,7 @@
 """Regression tests for article claims, input closure, durable replay and CI status."""
 import copy
 from decimal import Decimal
+from fractions import Fraction
 import hashlib
 import importlib.util
 import json
@@ -179,8 +180,11 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
                 continue  # bound after that receipt (raft-handover-trace in A3)
             result = json.loads((ROOT / 'methodology' / entry['study'] / 'result.json').read_text(), parse_float=Decimal)
             records = evidence.verify_article(ROOT, entry['study'], result)['records']
-            self.assertEqual([(b['region'], b['claim'], b['expected']) for b in entry['verified_article_values']],
-                             [(b['region'], b['claim'], b['expected']) for b in records], entry['study'])
+            # A later batch may bind more values (A10 completed the partial studies); every archived one still renders.
+            current = [(b['region'], b['claim'], b['expected']) for b in records]
+            for archived_record in [(b['region'], b['claim'], b['expected']) for b in entry['verified_article_values']]:
+                self.assertIn(archived_record, current, entry['study'])
+                current.remove(archived_record)
 
     def test_missing_claim_file_fails(self):
         (self.root / 'methodology' / self.EXAMPLE / 'claims.json').unlink()
@@ -190,7 +194,7 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
         for status, pattern in (('legacy_unbound', 'legacy_unbound is only allowed'), ('partial', 'partial is only allowed')):
             self.write(spec={**self.spec, 'status': status, 'primary': []})
             self.fails(pattern)
-        # A9 emptied the legacy set; the status rules stay until A10 removes them, so test them on a patched set.
+        # A10 emptied both sets. The rules stay, so the legacy path is tested on a patched set.
         legacy = 'experiment-penguin-islands'
         self.enterContext(patch.object(evidence, 'LEGACY_UNBOUND', frozenset({legacy})))
         stub = {'schema_version': 2, 'study': legacy, 'article_slug': legacy, 'prefix': 'penguin-islands',
@@ -942,6 +946,108 @@ class BatchFiveBindingTests(unittest.TestCase):
         by_island = reported['complete_rows_by_island_and_species']
         self.assertEqual(result['complete_rows'], sum(n for row in by_island.values() for n in row.values()))
         self.assertTrue(result['checks']['reported_counts_match_folds'])
+
+
+class CloseTheGapTests(unittest.TestCase):
+    """A10 (#124): the three partial studies are bound, both status sets are empty and every study is bound."""
+    # (study, headline edit, expected failure, table cell edit)
+    CASES = {
+        'experiment-federated-sum-encoding': (
+            ('How Four Positive Updates', 'How Five Positive Updates'),
+            r"\[title\] field model\.clients",
+            ('| 4 | 352 | 1 | 0 | 0 | 0 |', '| 4 | 352 | 2 | 0 | 0 | 0 |')),
+        'experiment-dnssec-rollover-cache': (
+            ("dns:early-long'>720 seconds", "dns:early-long'>730 seconds"),
+            r"\[excerpt\] field per_record_bounds\.1\.retention_seconds_for_listed_records",
+            ('| 420 s | 720 s | 0 | 90 query instants |', '| 420 s | 600 s | 0 | 90 query instants |')),
+        'experiment-ffg-finality': (
+            ('from eight to three', 'from eight to four'),
+            r"\[subtitle\] field example_traces\.delayed_recovery\.4\.finalized",
+            ('| 7 | 18 |', '| 7 | 19 |')),
+    }
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+
+    def load(self, study):
+        (self.root / 'methodology' / study).mkdir()
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / study / name, self.root / 'methodology' / study)
+        source = (ROOT / '_drafts' / f'{study}.md').read_text(encoding='utf-8')
+        return source, self.root / '_drafts' / f'{study}.md'
+
+    def check(self, study):
+        result = json.loads((self.root / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
+        return evidence.verify_article(self.root, study, result)
+
+    def registered(self):
+        spec = importlib.util.spec_from_file_location('run_experiments_registry', ROOT / 'scripts/run_experiments.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.STUDIES
+
+    def test_status_sets_are_empty(self):
+        self.assertEqual((frozenset(), frozenset()), (evidence.LEGACY_UNBOUND, evidence.PARTIAL))
+
+    def test_every_registered_study_is_bound(self):
+        studies = self.registered()
+        self.assertEqual(16, len(studies))
+        statuses = {}
+        for study in studies:
+            result = json.loads((ROOT / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
+            coverage = evidence.verify_article(ROOT, study, result)
+            statuses[study] = coverage['status']
+            self.assertTrue(coverage['primary'], study)
+        self.assertEqual({study: 'bound' for study in studies}, statuses)
+
+    def test_a_legacy_or_partial_study_fails(self):
+        study = 'experiment-ffg-finality'
+        source, article = self.load(study)
+        article.write_text(source, encoding='utf-8')
+        path = self.root / 'methodology' / study / 'claims.json'
+        spec = json.loads(path.read_text(encoding='utf-8'))
+        for status, claims, pattern in (('partial', spec['claims'], 'status partial is only allowed for \\[\\]'),
+                                        ('legacy_unbound', {}, 'status legacy_unbound is only allowed for \\[\\]')):
+            with self.subTest(status=status):
+                path.write_text(json.dumps({**spec, 'status': status, 'primary': [], 'claims': claims}), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, pattern):
+                    self.check(study)
+
+    def test_each_study_is_bound_and_mutations_fail(self):
+        for study, (headline, pattern, cell) in self.CASES.items():
+            with self.subTest(study=study):
+                source, article = self.load(study)
+                article.write_text(source, encoding='utf-8')
+                coverage = self.check(study)
+                self.assertEqual('bound', coverage['status'])
+                for old, new, expected in ((*headline, pattern), (*cell, 'differs from its binding')):
+                    self.assertEqual(1, source.count(old), old)
+                    article.write_text(source.replace(old, new), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, expected):
+                        self.check(study)
+
+    def test_dnssec_reported_retention_recounts_from_cases(self):
+        result = json.loads((ROOT / 'methodology/experiment-dnssec-rollover-cache/result.json').read_text())
+        retention = result['reported']['retention_after_activation_seconds']
+        self.assertEqual({c['plan'] for c in result['cases']}, set(retention))
+        for case in result['cases']:
+            self.assertEqual(retention[case['plan']], case['remove_second'] - case['activate_second'])
+        self.assertTrue(result['checks']['reported_values_match_rows'])
+
+    def test_encoding_reported_values_recount_from_the_opening_trace(self):
+        result = json.loads((ROOT / 'methodology/experiment-federated-sum-encoding/result.json').read_text())
+        trace = result['example_traces'][1]
+        self.assertEqual((4, 4), (trace['scale'], trace['bits']))
+        self.assertEqual({'opening_total_units': str(Fraction(sum(trace['readings_quarter_units']), 4)),
+                          'opening_four_bit_decoded_units': str(Fraction(trace['decoded_ticks'], trace['scale']))},
+                         result['reported'])
+        self.assertEqual({'opening_total_units': '5/2', 'opening_four_bit_decoded_units': '-3/2'}, result['reported'])
+        self.assertTrue(result['checks']['reported_values_match_traces'])
 
 
 class StatusTests(unittest.TestCase):

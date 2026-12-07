@@ -515,6 +515,7 @@
     "all_enumerated_intervals_match_independent_endpoint_formulas": true,
     "all_sixteen_plan_profile_record_combinations_present": true,
     "one_second_early_exposes_both_boundaries_in_long_late_profile": true,
+    "reported_values_match_rows": true,
     "safe_plan_has_no_mismatch_for_either_record_in_either_profile": true,
     "witness_fetches_precede_or_equal_query_and_query_precedes_expiry": true
   },
@@ -536,6 +537,14 @@
       "retention_seconds_for_listed_records": 720
     }
   ],
+  "reported": {
+    "retention_after_activation_seconds": {
+      "global_maxima": 810,
+      "one_second_early_at_both_ends": 809,
+      "propagation_at_both_ends": 720,
+      "ttls_only": 600
+    }
+  },
   "study": "experiment-dnssec-rollover-cache",
   "ticks_per_second": 2
 }

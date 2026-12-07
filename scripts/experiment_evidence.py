@@ -288,15 +288,11 @@ def article_path(root, slug):
 
 
 # ---------------------------------------------------------------- claim contract v2 (#124)
-# Studies allowed to stay unbound or partly bound while their batches land. Both
-# sets only shrink; A10 empties them. Neither status is allowed in _posts/.
-LEGACY_UNBOUND = frozenset({
-})
-PARTIAL = frozenset({
-    "experiment-federated-sum-encoding",
-    "experiment-dnssec-rollover-cache",
-    "experiment-ffg-finality",
-})
+# Studies allowed to stay unbound or partly bound. A10 emptied both sets: every
+# registered study with an article is bound, and a new study must arrive bound.
+# Neither status is allowed in _posts/.
+LEGACY_UNBOUND = frozenset()
+PARTIAL = frozenset()
 DRAFT_NOTICE = "Experimental research draft"
 REGIONS = ("title", "subtitle", "excerpt", "body")
 MINUS = "−"

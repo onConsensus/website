@@ -6,7 +6,7 @@ slug: experiment-dnssec-rollover-cache
 date: 2026-12-06 00:00:00 +0000
 section: cryptography
 tags: [dnssec, cryptography, experiments]
-excerpt: "Two signing schedules had the same longest cache lifetime and the same replication delay. Retaining the old public key for <span data-result='dns:early-long'>720 seconds</span> covered one schedule. The other needed <span data-result='dns:late-long'>810 seconds</span>."
+excerpt: "<span data-result='dns:schedules'>Two signing schedules</span> had the same longest cache lifetime and the same replication delay. Retaining the old public key for <span data-result='dns:early-long'>720 seconds</span> covered one schedule. The other needed <span data-result='dns:late-long'>810 seconds</span>."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
@@ -19,9 +19,9 @@ The last place to look is the secondary server just before it picked up a zone u
 
 A DNSSEC prepublication rollover introduces a new zone-signing key into the zone’s DNSKEY record set, then starts signing data with it. After the switch, the operator retains the old **public** key while old signatures can still be encountered. A separate key-signing key continues to authenticate the DNSKEY set in our model. The parent delegation stays fixed throughout.[^practice]
 
-We modeled two authoritative servers, two signed data record sets and two times to live (TTLs) for the data. The primary publishes the additional key at second zero. The secondary applies each update 120 seconds later. DNSKEY responses can be cached for 300 seconds. One data record set has an effective signed-answer TTL of 180 seconds, the other 600. One acquires its new signature as soon as signing switches, the other 90 seconds later. The old signatures remain within their cryptographic validity periods throughout the experiment. Real validators also cap cache lifetimes by the remaining signature validity and other TTL fields.[^ttl]
+We modeled two authoritative servers, two signed data record sets and two times to live (TTLs) for the data. The primary publishes the additional key at second zero. The secondary applies each update <span data-result="dns:lag">120 seconds later</span>. DNSKEY responses can be <span data-result="dns:key-ttl">cached for 300 seconds</span>. One data record set has an effective signed-answer TTL of 180 seconds, the other 600. One acquires its new signature as soon as signing switches, the other 90 seconds later. The old signatures remain within their cryptographic validity periods throughout the experiment. Real validators also cap cache lifetimes by the remaining signature validity and other TTL fields.[^ttl]
 
-The first schedule starts signing at second 300 and removes the old public key 600 seconds after that. A cache that fetched the old-only key set from the secondary at 119.5 can use it until 419.5. The primary can already serve the first new signature at 300. Reading the clock at each whole second gives <span data-result="dns:publish-gap">120 query instants</span> with a possible mismatch for that record set. Waiting 420 seconds from initial publication covers both the 120-second transfer and the 300-second DNSKEY cache lifetime.[^timing]
+The first schedule starts signing at second 300 and removes the old public key 600 seconds after that. A cache that fetched the old-only key set from the secondary at 119.5 can use it until 419.5. The primary can already serve the first new signature at 300. Reading the clock at each whole second gives <span data-result="dns:publish-gap">120 query instants</span> with a possible mismatch for that record set. <span data-result="dns:wait">Waiting 420 seconds</span> from initial publication covers both the 120-second transfer and the 300-second DNSKEY cache lifetime.[^timing]
 
 ## Why two zones with the same maximum TTL behave differently
 
@@ -32,6 +32,7 @@ For the second clock, the relevant event is the last time an authority could sup
 | 300 s | 600 s | 120 query instants | 210 query instants |
 | 420 s | 720 s | 0 | 90 query instants |
 | 420 s | 810 s | 0 | 0 |
+{: data-result-table="dns:plans"}
 
 The table counts whole-second instants when an old signature on the **long-lived record** can coexist with a new-only DNSKEY set. Each count requires at least one compatible pair of cache fill times. The count in the first row’s final column is the opening example. The initial publication gap is measured separately. These are possible cache states, with no assumption about how often clients query.
 
@@ -47,7 +48,7 @@ A production rehearsal needs an inventory of signed record sets, observed propag
 
 ## Reproduce the experiment
 
-From the repository root, run the standard-library Python study. Its output records all sixteen plan, signing-order and record combinations. Witness timestamps are stored in half-second ticks.
+From the repository root, run the standard-library Python study. Its output records <span data-result="dns:combinations">all sixteen plan, signing-order and record combinations</span>. Witness timestamps are stored in half-second ticks.
 
 ```sh
 python3 scripts/run_experiments.py --study experiment-dnssec-rollover-cache

@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from fractions import Fraction
 from itertools import product
 import json
 from pathlib import Path
@@ -112,9 +113,18 @@ def study():
         cases[4]["decoded_ticks"] == cases[4]["ordinary_tick_sum"] == -16
         and cases[6]["ordinary_tick_sum"] == 16 and cases[6]["decoded_ticks"] == -16
         and cases[7]["decoded_ticks"] == 16)
+    # Article figures with no field of their own: the opening cohort's total and its four-bit reading, in units.
+    opening = cases[1]
+    reported = {"opening_total_units": str(Fraction(opening["clipped_quarter_units"], 4)),
+                "opening_four_bit_decoded_units": str(Fraction(opening["decoded_ticks"], opening["scale"]))}
+    checks["reported_values_match_traces"] = (
+        Fraction(reported["opening_total_units"]) == Fraction(sum(opening["readings_quarter_units"]), 4)
+        and Fraction(reported["opening_four_bit_decoded_units"]) * opening["scale"] == opening["decoded_ticks"]
+        and opening["bits"] == 4)
     if not all(checks.values()):
         raise ValueError(checks)
     return {
+        "reported": reported,
         "model": {
             "clients": CLIENTS, "input_levels_quarter_units": LEVELS,
             "clip_limit_quarter_units": LIMIT, "ordered_cohorts": len(LEVELS)**CLIENTS,

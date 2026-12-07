@@ -3,9 +3,36 @@
   "study": "experiment-ffg-finality",
   "article_slug": "experiment-ffg-finality",
   "prefix": "ffg",
-  "status": "partial",
-  "primary": [],
+  "status": "bound",
+  "primary": [
+    "outcomes",
+    "at-eight"
+  ],
   "claims": {
+    "subtitle-early": {
+      "type": "count",
+      "field": "example_traces.recovery.4.finalized",
+      "unit": "epoch",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "subtitle-late": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.4.finalized",
+      "unit": "epoch",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
     "schedules": {
       "type": "count",
       "field": "scenarios",
@@ -30,7 +57,8 @@
       "uses": {
         "excerpt": 1,
         "body": 1
-      }
+      },
+      "domain": "Ethereum consensus specification v1.5.0, process_justification_and_finalization on one synthetic chain of 96 active validators at 32 ETH each; 243 target-flag schedules over epochs 5 to 9, starting from checkpoint 4 justified and 3 finalized; schedules with both target tallies at exactly two thirds after epoch 9"
     },
     "at-eight": {
       "type": "ratio",
@@ -39,7 +67,419 @@
       "unit": "schedules",
       "uses": {
         "body": 1
+      },
+      "domain": "Ethereum consensus specification v1.5.0, process_justification_and_finalization on one synthetic chain of 96 active validators at 32 ETH each; 243 target-flag schedules over epochs 5 to 9, starting from checkpoint 4 justified and 3 finalized; schedules with both target tallies at exactly two thirds after epoch 9; schedules whose finalized checkpoint is epoch 8"
+    },
+    "validators": {
+      "type": "count",
+      "field": "validator_count",
+      "unit": "active, unslashed validators",
+      "uses": {
+        "body": 1
       }
+    },
+    "balance": {
+      "type": "count",
+      "field": "effective_eth_per_validator",
+      "unit": "ETH",
+      "uses": {
+        "body": 1
+      }
+    },
+    "early-count": {
+      "type": "count",
+      "field": "modes_by_target_counts_first_and_second_assessment.early.0",
+      "unit": "validators",
+      "uses": {
+        "body": 1
+      }
+    },
+    "later-count": {
+      "type": "count",
+      "field": "modes_by_target_counts_first_and_second_assessment.later.0",
+      "unit": "validators",
+      "display": {
+        "template": "{value} had flags"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "short-count": {
+      "type": "count",
+      "field": "modes_by_target_counts_first_and_second_assessment.short.1",
+      "unit": "validators",
+      "display": {
+        "template": "{value} for both"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "transitions": {
+      "type": "count",
+      "field": "transitions",
+      "unit": "transitions",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "traces": {
+      "type": "count",
+      "field": "example_traces",
+      "unit": "complete traces",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "boundary-2": {
+      "type": "count",
+      "field": "example_traces.recovery.2.epoch",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "first-2-current_justified": {
+      "type": "count",
+      "field": "example_traces.recovery.2.current_justified",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "first-2-finalized": {
+      "type": "count",
+      "field": "example_traces.recovery.2.finalized",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "second-2-current_justified": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.2.current_justified",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "second-2-finalized": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.2.finalized",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "boundary-3": {
+      "type": "count",
+      "field": "example_traces.recovery.3.epoch",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "first-3-current_justified": {
+      "type": "count",
+      "field": "example_traces.recovery.3.current_justified",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "first-3-finalized": {
+      "type": "count",
+      "field": "example_traces.recovery.3.finalized",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "second-3-current_justified": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.3.current_justified",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "second-3-finalized": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.3.finalized",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "boundary-4": {
+      "type": "count",
+      "field": "example_traces.recovery.4.epoch",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "first-4-current_justified": {
+      "type": "count",
+      "field": "example_traces.recovery.4.current_justified",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "first-4-finalized": {
+      "type": "count",
+      "field": "example_traces.recovery.4.finalized",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "second-4-current_justified": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.4.current_justified",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "second-4-finalized": {
+      "type": "count",
+      "field": "example_traces.delayed_recovery.4.finalized",
+      "unit": "epoch",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "finalized-3": {
+      "type": "count",
+      "field": "both_threshold_finalized_epoch_counts.3",
+      "unit": "schedules",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "finalized-4": {
+      "type": "count",
+      "field": "both_threshold_finalized_epoch_counts.4",
+      "unit": "schedules",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "finalized-5": {
+      "type": "count",
+      "field": "both_threshold_finalized_epoch_counts.5",
+      "unit": "schedules",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "finalized-7": {
+      "type": "count",
+      "field": "both_threshold_finalized_epoch_counts.7",
+      "unit": "schedules",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "finalized-8": {
+      "type": "count",
+      "field": "both_threshold_finalized_epoch_counts.8",
+      "unit": "schedules",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
     }
+  },
+  "tables": {
+    "paths": {
+      "header": [
+        "Boundary just processed",
+        "Epoch-8 vote in first assessment",
+        "Epoch-8 vote in second assessment"
+      ],
+      "rows": [
+        [
+          [
+            "End of epoch ",
+            {
+              "claim": "boundary-2"
+            }
+          ],
+          [
+            "Justified ",
+            {
+              "claim": "first-2-current_justified"
+            },
+            ", finalized ",
+            {
+              "claim": "first-2-finalized"
+            }
+          ],
+          [
+            "Justified ",
+            {
+              "claim": "second-2-current_justified"
+            },
+            ", finalized ",
+            {
+              "claim": "second-2-finalized"
+            }
+          ]
+        ],
+        [
+          [
+            "End of epoch ",
+            {
+              "claim": "boundary-3"
+            }
+          ],
+          [
+            "Justified ",
+            {
+              "claim": "first-3-current_justified"
+            },
+            ", finalized ",
+            {
+              "claim": "first-3-finalized"
+            }
+          ],
+          [
+            "Justified ",
+            {
+              "claim": "second-3-current_justified"
+            },
+            ", finalized ",
+            {
+              "claim": "second-3-finalized"
+            }
+          ]
+        ],
+        [
+          [
+            "End of epoch ",
+            {
+              "claim": "boundary-4"
+            }
+          ],
+          [
+            "Justified ",
+            {
+              "claim": "first-4-current_justified"
+            },
+            ", finalized ",
+            {
+              "claim": "first-4-finalized"
+            }
+          ],
+          [
+            "Justified ",
+            {
+              "claim": "second-4-current_justified"
+            },
+            ", finalized ",
+            {
+              "claim": "second-4-finalized"
+            }
+          ]
+        ]
+      ]
+    },
+    "finalized": {
+      "header": [
+        "Finalized epoch after processing epoch 9",
+        "Schedules with both tallies at two thirds"
+      ],
+      "rows": [
+        [
+          "3",
+          {
+            "claim": "finalized-3"
+          }
+        ],
+        [
+          "4",
+          {
+            "claim": "finalized-4"
+          }
+        ],
+        [
+          "5",
+          {
+            "claim": "finalized-5"
+          }
+        ],
+        [
+          "7",
+          {
+            "claim": "finalized-7"
+          }
+        ],
+        [
+          "8",
+          {
+            "claim": "finalized-8"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [
+      {
+        "text": "Two",
+        "reason": "Two thirds of active stake is the justification threshold of the specification, a protocol constant rather than a result."
+      },
+      {
+        "text": "Thirds",
+        "reason": "Two thirds of active stake is the justification threshold of the specification, a protocol constant rather than a result."
+      }
+    ],
+    "subtitle": [
+      {
+        "text": "one",
+        "reason": "The fixture moves exactly one validator's epoch-8 flag by design (64 against 63 in the later and short schedules); the counts are bound in the body."
+      }
+    ],
+    "excerpt": [
+      {
+        "text": "two",
+        "reason": "Two thirds of active stake is the justification threshold of the specification, a protocol constant rather than a result."
+      },
+      {
+        "text": "thirds",
+        "reason": "Two thirds of active stake is the justification threshold of the specification, a protocol constant rather than a result."
+      }
+    ]
   }
 }
