@@ -1,0 +1,1388 @@
+{
+  "study": "experiment-council-voting-power",
+  "weights": {
+    "BE": 2,
+    "DE": 4,
+    "FR": 4,
+    "IT": 4,
+    "LU": 1,
+    "NL": 2
+  },
+  "quota": 12,
+  "total_coalitions": 64,
+  "total_orders": 720,
+  "other_member_configurations_per_member": 32,
+  "rules": {
+    "commission_proposal": {
+      "minimum_affirmative_members": 0,
+      "winning_coalitions": 14,
+      "minimal_winning_coalitions": [
+        [
+          "DE",
+          "FR",
+          "IT"
+        ],
+        [
+          "BE",
+          "DE",
+          "FR",
+          "NL"
+        ],
+        [
+          "BE",
+          "DE",
+          "IT",
+          "NL"
+        ],
+        [
+          "BE",
+          "FR",
+          "IT",
+          "NL"
+        ]
+      ],
+      "total_swings": 42,
+      "members": {
+        "BE": {
+          "swing_predecessors": [
+            [
+              "DE",
+              "FR",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "NL"
+            ],
+            [
+              "DE",
+              "FR",
+              "LU",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "LU",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 6,
+          "absolute_banzhaf": "3/16",
+          "normalized_banzhaf": "1/7",
+          "pivotal_orders": 108,
+          "shapley_shubik": "3/20"
+        },
+        "DE": {
+          "swing_predecessors": [
+            [
+              "FR",
+              "IT"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT"
+            ],
+            [
+              "BE",
+              "FR",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "LU"
+            ],
+            [
+              "FR",
+              "IT",
+              "NL"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT",
+              "LU"
+            ],
+            [
+              "BE",
+              "FR",
+              "LU",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "LU",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 10,
+          "absolute_banzhaf": "5/16",
+          "normalized_banzhaf": "5/21",
+          "pivotal_orders": 168,
+          "shapley_shubik": "7/30"
+        },
+        "FR": {
+          "swing_predecessors": [
+            [
+              "DE",
+              "IT"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT"
+            ],
+            [
+              "BE",
+              "DE",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "LU"
+            ],
+            [
+              "DE",
+              "IT",
+              "NL"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT",
+              "LU"
+            ],
+            [
+              "BE",
+              "DE",
+              "LU",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "LU",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 10,
+          "absolute_banzhaf": "5/16",
+          "normalized_banzhaf": "5/21",
+          "pivotal_orders": 168,
+          "shapley_shubik": "7/30"
+        },
+        "IT": {
+          "swing_predecessors": [
+            [
+              "DE",
+              "FR"
+            ],
+            [
+              "BE",
+              "DE",
+              "FR"
+            ],
+            [
+              "BE",
+              "DE",
+              "NL"
+            ],
+            [
+              "BE",
+              "FR",
+              "NL"
+            ],
+            [
+              "DE",
+              "FR",
+              "LU"
+            ],
+            [
+              "DE",
+              "FR",
+              "NL"
+            ],
+            [
+              "BE",
+              "DE",
+              "FR",
+              "LU"
+            ],
+            [
+              "BE",
+              "DE",
+              "LU",
+              "NL"
+            ],
+            [
+              "BE",
+              "FR",
+              "LU",
+              "NL"
+            ],
+            [
+              "DE",
+              "FR",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 10,
+          "absolute_banzhaf": "5/16",
+          "normalized_banzhaf": "5/21",
+          "pivotal_orders": 168,
+          "shapley_shubik": "7/30"
+        },
+        "LU": {
+          "swing_predecessors": [],
+          "swings": 0,
+          "absolute_banzhaf": "0",
+          "normalized_banzhaf": "0",
+          "pivotal_orders": 0,
+          "shapley_shubik": "0"
+        },
+        "NL": {
+          "swing_predecessors": [
+            [
+              "BE",
+              "DE",
+              "FR"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT"
+            ],
+            [
+              "BE",
+              "DE",
+              "FR",
+              "LU"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT",
+              "LU"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT",
+              "LU"
+            ]
+          ],
+          "swings": 6,
+          "absolute_banzhaf": "3/16",
+          "normalized_banzhaf": "1/7",
+          "pivotal_orders": 108,
+          "shapley_shubik": "3/20"
+        }
+      }
+    },
+    "other_qualified_majority": {
+      "minimum_affirmative_members": 4,
+      "winning_coalitions": 13,
+      "minimal_winning_coalitions": [
+        [
+          "BE",
+          "DE",
+          "FR",
+          "IT"
+        ],
+        [
+          "BE",
+          "DE",
+          "FR",
+          "NL"
+        ],
+        [
+          "BE",
+          "DE",
+          "IT",
+          "NL"
+        ],
+        [
+          "BE",
+          "FR",
+          "IT",
+          "NL"
+        ],
+        [
+          "DE",
+          "FR",
+          "IT",
+          "LU"
+        ],
+        [
+          "DE",
+          "FR",
+          "IT",
+          "NL"
+        ]
+      ],
+      "total_swings": 42,
+      "members": {
+        "BE": {
+          "swing_predecessors": [
+            [
+              "DE",
+              "FR",
+              "IT"
+            ],
+            [
+              "DE",
+              "FR",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "NL"
+            ],
+            [
+              "DE",
+              "FR",
+              "LU",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "LU",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 7,
+          "absolute_banzhaf": "7/32",
+          "normalized_banzhaf": "1/6",
+          "pivotal_orders": 120,
+          "shapley_shubik": "1/6"
+        },
+        "DE": {
+          "swing_predecessors": [
+            [
+              "BE",
+              "FR",
+              "IT"
+            ],
+            [
+              "BE",
+              "FR",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "LU"
+            ],
+            [
+              "FR",
+              "IT",
+              "NL"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT",
+              "LU"
+            ],
+            [
+              "BE",
+              "FR",
+              "LU",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "LU",
+              "NL"
+            ],
+            [
+              "FR",
+              "IT",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 9,
+          "absolute_banzhaf": "9/32",
+          "normalized_banzhaf": "3/14",
+          "pivotal_orders": 156,
+          "shapley_shubik": "13/60"
+        },
+        "FR": {
+          "swing_predecessors": [
+            [
+              "BE",
+              "DE",
+              "IT"
+            ],
+            [
+              "BE",
+              "DE",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "LU"
+            ],
+            [
+              "DE",
+              "IT",
+              "NL"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT",
+              "LU"
+            ],
+            [
+              "BE",
+              "DE",
+              "LU",
+              "NL"
+            ],
+            [
+              "BE",
+              "IT",
+              "LU",
+              "NL"
+            ],
+            [
+              "DE",
+              "IT",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 9,
+          "absolute_banzhaf": "9/32",
+          "normalized_banzhaf": "3/14",
+          "pivotal_orders": 156,
+          "shapley_shubik": "13/60"
+        },
+        "IT": {
+          "swing_predecessors": [
+            [
+              "BE",
+              "DE",
+              "FR"
+            ],
+            [
+              "BE",
+              "DE",
+              "NL"
+            ],
+            [
+              "BE",
+              "FR",
+              "NL"
+            ],
+            [
+              "DE",
+              "FR",
+              "LU"
+            ],
+            [
+              "DE",
+              "FR",
+              "NL"
+            ],
+            [
+              "BE",
+              "DE",
+              "FR",
+              "LU"
+            ],
+            [
+              "BE",
+              "DE",
+              "LU",
+              "NL"
+            ],
+            [
+              "BE",
+              "FR",
+              "LU",
+              "NL"
+            ],
+            [
+              "DE",
+              "FR",
+              "LU",
+              "NL"
+            ]
+          ],
+          "swings": 9,
+          "absolute_banzhaf": "9/32",
+          "normalized_banzhaf": "3/14",
+          "pivotal_orders": 156,
+          "shapley_shubik": "13/60"
+        },
+        "LU": {
+          "swing_predecessors": [
+            [
+              "DE",
+              "FR",
+              "IT"
+            ]
+          ],
+          "swings": 1,
+          "absolute_banzhaf": "1/32",
+          "normalized_banzhaf": "1/42",
+          "pivotal_orders": 12,
+          "shapley_shubik": "1/60"
+        },
+        "NL": {
+          "swing_predecessors": [
+            [
+              "BE",
+              "DE",
+              "FR"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT"
+            ],
+            [
+              "DE",
+              "FR",
+              "IT"
+            ],
+            [
+              "BE",
+              "DE",
+              "FR",
+              "LU"
+            ],
+            [
+              "BE",
+              "DE",
+              "IT",
+              "LU"
+            ],
+            [
+              "BE",
+              "FR",
+              "IT",
+              "LU"
+            ]
+          ],
+          "swings": 7,
+          "absolute_banzhaf": "7/32",
+          "normalized_banzhaf": "1/6",
+          "pivotal_orders": 120,
+          "shapley_shubik": "1/6"
+        }
+      }
+    }
+  },
+  "coalitions": [
+    {
+      "affirmative_members": [],
+      "weight": 0,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE"
+      ],
+      "weight": 2,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE"
+      ],
+      "weight": 4,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR"
+      ],
+      "weight": 4,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "IT"
+      ],
+      "weight": 4,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "LU"
+      ],
+      "weight": 1,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "NL"
+      ],
+      "weight": 2,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE"
+      ],
+      "weight": 6,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR"
+      ],
+      "weight": 6,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "IT"
+      ],
+      "weight": 6,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "LU"
+      ],
+      "weight": 3,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "NL"
+      ],
+      "weight": 4,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR"
+      ],
+      "weight": 8,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "IT"
+      ],
+      "weight": 8,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "LU"
+      ],
+      "weight": 5,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "NL"
+      ],
+      "weight": 6,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "IT"
+      ],
+      "weight": 8,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "LU"
+      ],
+      "weight": 5,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "NL"
+      ],
+      "weight": 6,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "IT",
+        "LU"
+      ],
+      "weight": 5,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "IT",
+        "NL"
+      ],
+      "weight": 6,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "LU",
+        "NL"
+      ],
+      "weight": 3,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR"
+      ],
+      "weight": 10,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "IT"
+      ],
+      "weight": 10,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "LU"
+      ],
+      "weight": 7,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "NL"
+      ],
+      "weight": 8,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "IT"
+      ],
+      "weight": 10,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "LU"
+      ],
+      "weight": 7,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "NL"
+      ],
+      "weight": 8,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "IT",
+        "LU"
+      ],
+      "weight": 7,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "IT",
+        "NL"
+      ],
+      "weight": 8,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "LU",
+        "NL"
+      ],
+      "weight": 5,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "IT"
+      ],
+      "weight": 12,
+      "commission_proposal": true,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "LU"
+      ],
+      "weight": 9,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "NL"
+      ],
+      "weight": 10,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "IT",
+        "LU"
+      ],
+      "weight": 9,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "IT",
+        "NL"
+      ],
+      "weight": 10,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "LU",
+        "NL"
+      ],
+      "weight": 7,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "IT",
+        "LU"
+      ],
+      "weight": 9,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "IT",
+        "NL"
+      ],
+      "weight": 10,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "LU",
+        "NL"
+      ],
+      "weight": 7,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 7,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "IT"
+      ],
+      "weight": 14,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "LU"
+      ],
+      "weight": 11,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "NL"
+      ],
+      "weight": 12,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "IT",
+        "LU"
+      ],
+      "weight": 11,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "IT",
+        "NL"
+      ],
+      "weight": 12,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "LU",
+        "NL"
+      ],
+      "weight": 9,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "IT",
+        "LU"
+      ],
+      "weight": 11,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "IT",
+        "NL"
+      ],
+      "weight": 12,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "LU",
+        "NL"
+      ],
+      "weight": 9,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 9,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "IT",
+        "LU"
+      ],
+      "weight": 13,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "IT",
+        "NL"
+      ],
+      "weight": 14,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "LU",
+        "NL"
+      ],
+      "weight": 11,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 11,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "FR",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 11,
+      "commission_proposal": false,
+      "other_qualified_majority": false
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "IT",
+        "LU"
+      ],
+      "weight": 15,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "IT",
+        "NL"
+      ],
+      "weight": 16,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "LU",
+        "NL"
+      ],
+      "weight": 13,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 13,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "FR",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 13,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "DE",
+        "FR",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 15,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    },
+    {
+      "affirmative_members": [
+        "BE",
+        "DE",
+        "FR",
+        "IT",
+        "LU",
+        "NL"
+      ],
+      "weight": 17,
+      "commission_proposal": true,
+      "other_qualified_majority": true
+    }
+  ],
+  "orders_with_changed_pivot": 36,
+  "paired_order_pivots": [
+    {
+      "commission_proposal_pivot": "BE",
+      "other_qualified_majority_pivot": "BE",
+      "orders": 108
+    },
+    {
+      "commission_proposal_pivot": "DE",
+      "other_qualified_majority_pivot": "BE",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "DE",
+      "other_qualified_majority_pivot": "DE",
+      "orders": 156
+    },
+    {
+      "commission_proposal_pivot": "DE",
+      "other_qualified_majority_pivot": "LU",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "DE",
+      "other_qualified_majority_pivot": "NL",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "FR",
+      "other_qualified_majority_pivot": "BE",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "FR",
+      "other_qualified_majority_pivot": "FR",
+      "orders": 156
+    },
+    {
+      "commission_proposal_pivot": "FR",
+      "other_qualified_majority_pivot": "LU",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "FR",
+      "other_qualified_majority_pivot": "NL",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "IT",
+      "other_qualified_majority_pivot": "BE",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "IT",
+      "other_qualified_majority_pivot": "IT",
+      "orders": 156
+    },
+    {
+      "commission_proposal_pivot": "IT",
+      "other_qualified_majority_pivot": "LU",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "IT",
+      "other_qualified_majority_pivot": "NL",
+      "orders": 4
+    },
+    {
+      "commission_proposal_pivot": "NL",
+      "other_qualified_majority_pivot": "NL",
+      "orders": 108
+    }
+  ],
+  "reported": {
+    "coalitions_with_changed_verdict": [
+      [
+        "DE",
+        "FR",
+        "IT"
+      ]
+    ]
+  },
+  "checks": {
+    "commission_proposal_subset_formula_matches_every_order_count": true,
+    "commission_proposal_every_order_has_one_pivot": true,
+    "other_qualified_majority_subset_formula_matches_every_order_count": true,
+    "other_qualified_majority_every_order_has_one_pivot": true,
+    "commission_proposal_matches_both_published_index_columns": true,
+    "other_qualified_majority_matches_both_published_index_columns": true,
+    "only_the_three_four_vote_members_change_coalition_verdict": true,
+    "pivot_changes_exactly_when_three_heaviest_are_first": true,
+    "reported_lists_match_case_list": true
+  }
+}
