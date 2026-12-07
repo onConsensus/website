@@ -268,6 +268,24 @@ status, output = run_validator(dir)
 status == 1 && output.include?('featured_caption') ? pass!('missing featured_caption caught') : fail!(failures, 'missing featured_caption caught', output)
 FileUtils.rm_rf dir
 
+# Test 7c2: an embargoed post without excerpt: leaks its first paragraph into
+# the seal page's meta, Open Graph and JSON-LD descriptions.
+puts "[test_validator] 7c2. embargoed post without excerpt"
+dir = fixture_root
+post = File.join(dir, '_posts', '2026-01-01-hello-world.md')
+File.write(post, File.read(post).sub("excerpt: \"A test post.\"\n", "embargo_until: 2026-12-15T14:00:00Z\n"))
+status, output = run_validator(dir)
+status == 1 && output.include?('embargoed post') ? pass!('embargoed post without excerpt caught') : fail!(failures, 'embargoed post without excerpt caught', output)
+FileUtils.rm_rf dir
+
+puts "[test_validator] 7c3. embargoed post with excerpt"
+dir = fixture_root
+post = File.join(dir, '_posts', '2026-01-01-hello-world.md')
+File.write(post, File.read(post).sub("excerpt: \"A test post.\"\n", "excerpt: \"A test post.\"\nembargo_until: 2026-12-15T14:00:00Z\n"))
+status, output = run_validator(dir)
+status == 0 ? pass!('embargoed post with excerpt passes') : fail!(failures, 'embargoed post with excerpt passes', output)
+FileUtils.rm_rf dir
+
 # Test 7d: malformed pgp_fingerprint.
 puts "[test_validator] 7d. malformed pgp_fingerprint"
 dir = fixture_root

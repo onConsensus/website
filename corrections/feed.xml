@@ -11,7 +11,13 @@ version: 1
   follow this stream without polling the main feed for invisible edits.
 {%- endcomment -%}
 {%- assign corrected_posts = "" | split: "" -%}
-{%- assign documents = site.posts | concat: site.papers -%}
+{%- comment -%}
+  Public record only, as on /corrections/: correction notes of a sealed
+  (embargoed) post are held until it lifts (_layouts/post.html), so it
+  stays out of this feed. scripts/assert_embargo.rb checks this file.
+{%- endcomment -%}
+{%- include visible-posts.html -%}
+{%- assign documents = visible_posts | concat: site.papers -%}
 {%- for post in documents -%}
   {%- if post.corrections and post.corrections.size > 0 -%}
     {%- assign corrected_posts = corrected_posts | push: post -%}

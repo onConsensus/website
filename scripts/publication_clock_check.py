@@ -71,7 +71,8 @@ def build(label, base, unapproved=False):
     applied = fixture.apply(ws, source, EMBARGO, unapproved)
     study = applied['study']
     (ws / ESSAY).write_text(f"---\ntitle: Fixture embargoed essay\nauthor: guillaume-lauzier\n"
-                            f"embargo_until: '{EMBARGO}'\nsitemap: false\nnoindex: true\n---\n\n"
+                            f"embargo_until: '{EMBARGO}'\nexcerpt: Fixture essay under embargo.\n"
+                            "sitemap: false\nnoindex: true\n---\n\n"
                             "Fixture essay body. Not research.\n")
     if unapproved:
         (ws / 'feed').mkdir(exist_ok=True)

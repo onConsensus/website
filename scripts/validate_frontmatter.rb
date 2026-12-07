@@ -410,6 +410,20 @@ def validate_file(kind, path, errors)
     end
   end
 
+  # 3b. An embargoed post sets its own summary. jekyll-seo-tag and
+  #     _includes/jsonld.html run outside the embargo gate; without an
+  #     explicit `excerpt:` (or `description:`) they take Jekyll's automatic
+  #     excerpt, the first body paragraph, and publish it in the sealed page's
+  #     meta, Open Graph and JSON-LD descriptions. scripts/assert_embargo.rb
+  #     checks the built page as well.
+  if kind == 'post' && (fm.key?('embargo_until') || fm.key?('embargo_block'))
+    summary = %w[excerpt description].any? { |k| fm[k].is_a?(String) && !fm[k].strip.empty? }
+    unless summary
+      errors << "[#{rel}] an embargoed post (embargo_until/embargo_block) needs `excerpt:` or `description:`, " \
+                'or its first paragraph leaks into the seal page metadata'
+    end
+  end
+
   # 4. Slug ↔ filename coupling for non-post collections.
   if %w[author series list].include?(kind) && fm['slug'].is_a?(String) && fm['slug'] != File.basename(path, '.md')
     errors << "[#{rel}] field `slug` (`#{fm['slug']}`) must equal the filename (`#{File.basename(path, '.md')}`)"
