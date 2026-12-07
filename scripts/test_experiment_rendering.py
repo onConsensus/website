@@ -245,6 +245,41 @@ class StageAndPublishedTests(unittest.TestCase):
         self.assertEqual(6, len(failures), failures)
         self.assertTrue(all(f.split(" ")[0] in ("feed.xml", "atom.xml", "feed.json") for f in failures), failures)
 
+    def published_site_without_the_page(self, status):
+        """A production site where the edition's article page was never built (it is still a draft)."""
+        package = self.root / "methodology/evidence/abc"
+        (package / "inputs/methodology" / SLUG).mkdir(parents=True)
+        (package / "inputs/methodology" / SLUG / "claims.json").write_text(json.dumps(self.claims))
+        record = {"region": "body", "claim": "ready", "expected": "2 of 5 maintenance cases"}
+        (package / "receipt.json").write_text(json.dumps({"results": [{
+            "study": SLUG, "verified_article_values": [record],
+            "claims": {"status": "bound", "primary": ["ready"], "tables": {}, "context_tables": []}}]}))
+        (self.root / "_data").mkdir()
+        entry = {"package": "/methodology/evidence/abc", "version": "1.0", "status": status}
+        (self.root / "_data/research_editions.json").write_text(json.dumps({SLUG: entry}))
+        (self.root / "_config.yml").write_text(f'url: "{URL}"\n')
+        site = self.root / "_site"
+        (site / "feed").mkdir(parents=True)
+        for name in ("feed.xml", "atom.xml"):
+            (site / name).write_text(atom([]))
+        (site / "feed.json").write_text(json_feed([]))
+        (site / "search.json").write_text("[]")
+        return site
+
+    def test_published_mode_skips_a_rehearsal_edition_whose_page_is_absent(self):
+        # A rehearsal (or candidate) edition is never released, so its draft article has no page to check.
+        for status in ("rehearsal", "candidate"):
+            with self.subTest(status):
+                self.setUp()  # a fresh temporary root for each status
+                site = self.published_site_without_the_page(status)
+                self.assertEqual([], rendering.published_expectations(self.root))
+                report = rendering.published_report(self.root, site)
+                self.assertEqual(([], []), (report.failures, report.notes))
+
+    def test_published_mode_still_fails_a_released_edition_whose_page_is_absent(self):
+        site = self.published_site_without_the_page("released")
+        self.assertEqual([f"/feed/{SLUG}: page was not built"], rendering.published_report(self.root, site).failures)
+
     def test_published_mode_without_editions_reports_no_released_edition(self):
         (self.root / "_config.yml").write_text(f'url: "{URL}"\n')
         site = self.root / "_site"

@@ -109,12 +109,16 @@ def published_expectations(root):
 
     _data/research_editions.json maps a study to {"package": "methodology/evidence/<commit>"}. The package's
     receipt gives the verified records and tables, and its archived inputs give the claims.json they used.
-    The release tools of #125 and #127 write this file; until then no edition is released.
+    The release tools of #125 and #127 write this file; until then no edition is released. An entry whose
+    status is not "released" (a rehearsal, a candidate) expects nothing, as in edition_gate.released_editions;
+    an entry without a status counts as released.
     """
     index_path = root / "_data/research_editions.json"
     editions = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
     expected = []
     for study, edition in sorted(editions.items()):
+        if edition.get("status", "released") != "released":
+            continue
         package = root / edition["package"].lstrip("/")
         receipt = json.loads((package / "receipt.json").read_text(encoding="utf-8"))
         entry = next(item for item in receipt["results"] if item["study"] == study)
