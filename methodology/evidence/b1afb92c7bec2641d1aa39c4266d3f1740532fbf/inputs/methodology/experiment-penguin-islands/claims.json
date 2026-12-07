@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-penguin-islands",
+  "article_slug": "experiment-penguin-islands",
+  "prefix": "penguin-islands",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}

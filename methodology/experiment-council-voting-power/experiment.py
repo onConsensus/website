@@ -120,6 +120,13 @@ def study():
         == (set(order[:3]) == {"DE", "FR", "IT"})
         for order in permutations(MEMBERS)
     )
+    serialized = json.loads(json.dumps([
+        {"affirmative_members": joined(group), **{name: approved[group] for name, approved in results.items()}}
+        for group in coalitions]))
+    reported = {"coalitions_with_changed_verdict": [joined(group) for group in changed]}
+    # Recount from the serialized coalition list, the form a reader sees in result.json.
+    checks["reported_lists_match_case_list"] = reported["coalitions_with_changed_verdict"] == [
+        row["affirmative_members"] for row in serialized if row["commission_proposal"] != row["other_qualified_majority"]]
     if not all(checks.values()):
         raise ValueError(checks)
 
@@ -142,6 +149,7 @@ def study():
              "orders": count}
             for (first, second), count in sorted(transitions.items())
         ],
+        "reported": reported,
         "checks": checks,
     }
 

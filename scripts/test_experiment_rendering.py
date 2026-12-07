@@ -204,6 +204,14 @@ class StageAndPublishedTests(unittest.TestCase):
         self.assertEqual(articles, expected)
         self.assertEqual([["ready", "2 of 5 maintenance cases", 1]], expected[0]["records"]["body"])
 
+    def test_a_claim_used_twice_expects_two_markers(self):
+        self.claims["claims"]["ready"]["uses"] = {"excerpt": 1, "body": 2}
+        (self.root / "methodology" / SLUG / "claims.json").write_text(json.dumps(self.claims))
+        draft = self.root / "_drafts" / f"{SLUG}.md"
+        draft.write_text(draft.read_text() + 'Again: <span data-result="ex:ready">2 of 5 maintenance cases</span>.\n')
+        articles = rendering.stage(self.root, self.root / "stage")
+        self.assertEqual([["ready", "2 of 5 maintenance cases", 2]], articles[0]["records"]["body"])
+
     def test_stage_refuses_an_article_that_fails_the_source_check(self):
         draft = self.root / "_drafts" / f"{SLUG}.md"
         draft.write_text(draft.read_text().replace(">2 of 5", ">3 of 5"))

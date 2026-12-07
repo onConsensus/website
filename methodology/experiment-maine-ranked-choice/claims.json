@@ -3,7 +3,413 @@
   "study": "experiment-maine-ranked-choice",
   "article_slug": "experiment-maine-ranked-choice",
   "prefix": "maine-ranked-choice",
-  "status": "legacy_unbound",
-  "primary": [],
-  "claims": {}
+  "status": "bound",
+  "primary": [
+    "final-share"
+  ],
+  "claims": {
+    "final-share": {
+      "type": "percent",
+      "field": "denominator_comparison.final_round_continuing.numerator",
+      "denominator": "denominator_comparison.final_round_continuing.denominator",
+      "unit": "final continuing ballots",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "grouping": true,
+        "template": "{value}% of {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "Maine 2018 Second Congressional District, certified ranked-choice tabulation, final round"
+    },
+    "first-share": {
+      "type": "percent",
+      "field": "denominator_comparison.first_round_continuing.numerator",
+      "denominator": "denominator_comparison.first_round_continuing.denominator",
+      "unit": "first-round continuing ballots",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "grouping": true,
+        "template": "{value}% of {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "all-share": {
+      "type": "percent",
+      "field": "denominator_comparison.all_reported_ballots.numerator",
+      "denominator": "denominator_comparison.all_reported_ballots.denominator",
+      "unit": "ballots in the report",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "grouping": true,
+        "template": "{value}% of all {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "all-share-short": {
+      "type": "percent",
+      "field": "denominator_comparison.all_reported_ballots.numerator",
+      "denominator": "denominator_comparison.all_reported_ballots.denominator",
+      "unit": "ballots",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "grouping": true,
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "final-share-short": {
+      "type": "percent",
+      "field": "denominator_comparison.final_round_continuing.numerator",
+      "denominator": "denominator_comparison.final_round_continuing.denominator",
+      "unit": "ballots",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "grouping": true,
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 2
+      }
+    },
+    "numerator-subtitle": {
+      "type": "count",
+      "field": "denominator_comparison.final_round_continuing.numerator",
+      "unit": "votes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "percentages": {
+      "type": "count",
+      "field": "denominator_comparison",
+      "unit": "percentages",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "all-ballots-excerpt": {
+      "type": "count",
+      "field": "denominator_comparison.all_reported_ballots.denominator",
+      "unit": "ballots",
+      "display": {
+        "grouping": true,
+        "template": "all {value} {unit}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "rounds": {
+      "type": "count",
+      "field": "continuing",
+      "unit": "rounds",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "newly-inactive-excerpt": {
+      "type": "count",
+      "field": "newly_inactive",
+      "unit": "ballots",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "golden-final": {
+      "type": "count",
+      "field": "denominator_comparison.final_round_continuing.numerator",
+      "unit": "votes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "all-ballots": {
+      "type": "count",
+      "field": "denominator_comparison.all_reported_ballots.denominator",
+      "unit": "ballots",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "released": {
+      "type": "count",
+      "field": "released_votes",
+      "unit": "votes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "margin": {
+      "type": "count",
+      "field": "final_margin",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "newly-inactive": {
+      "type": "count",
+      "field": "newly_inactive",
+      "unit": "ballots",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "golden-gain": {
+      "type": "count",
+      "field": "gained_votes.Golden",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "poliquin-gain": {
+      "type": "count",
+      "field": "gained_votes.Poliquin",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "newly-inactive-sum": {
+      "type": "count",
+      "field": "newly_inactive",
+      "unit": "ballots",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "released-pool": {
+      "type": "count",
+      "field": "released_votes",
+      "unit": "ballots",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "inactive-final": {
+      "type": "count",
+      "field": "inactive.round_2",
+      "unit": "final inactive ballots",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "continuing-final": {
+      "type": "count",
+      "field": "continuing.round_2",
+      "unit": "continuing ballots",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "all-ballots-restored": {
+      "type": "count",
+      "field": "denominator_comparison.all_reported_ballots.denominator",
+      "unit": "ballots",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "numerator": {
+      "type": "count",
+      "field": "denominator_comparison.final_round_continuing.numerator",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "checks": {
+      "type": "count",
+      "field": "checks",
+      "unit": "checks",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "golden-change": {
+      "type": "count",
+      "field": "gained_votes.Golden",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "sign": "always",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "golden-final-cell": {
+      "type": "count",
+      "field": "denominator_comparison.final_round_continuing.numerator",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "poliquin-change": {
+      "type": "count",
+      "field": "gained_votes.Poliquin",
+      "unit": "votes",
+      "display": {
+        "grouping": true,
+        "sign": "always",
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "rounds": {
+      "header": [
+        "Candidate",
+        "First round",
+        "Change",
+        "Final round"
+      ],
+      "rows": [
+        [
+          "Tiffany Bond",
+          "16,552",
+          "−16,552",
+          "0"
+        ],
+        [
+          "Jared Golden",
+          "132,013",
+          {
+            "claim": "golden-change"
+          },
+          {
+            "claim": "golden-final-cell"
+          }
+        ],
+        [
+          "William Hoar",
+          "6,875",
+          "−6,875",
+          "0"
+        ],
+        [
+          "Bruce Poliquin",
+          "134,184",
+          {
+            "claim": "poliquin-change"
+          },
+          "138,931"
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "2018",
+        "reason": "Year of the election, an input."
+      },
+      {
+        "text": "one",
+        "reason": "\"one candidate's votes\" refers to the winner, not a count."
+      },
+      {
+        "text": "one",
+        "reason": "\"which one\" refers to one of the three percentages, not a count."
+      }
+    ],
+    "excerpt": [
+      {
+        "text": "2018",
+        "reason": "Year of the election, an input."
+      }
+    ]
+  }
 }

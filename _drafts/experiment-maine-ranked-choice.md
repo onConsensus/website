@@ -5,19 +5,19 @@ author: guillaume-lauzier
 slug: experiment-maine-ranked-choice
 date: 2026-12-06 00:00:00 +0000
 section: governance
-tags: [ranked-choice-voting, election-audits, governance]
-excerpt: "Maine’s 2018 count retained all 296,077 ballots in its accounts across two rounds. The pool still expressing a candidate preference fell by 8,253. A small audit fixture reconciles the difference."
+tags: [ranked-choice-voting, election-audits, governance, experiments]
+excerpt: "Maine’s 2018 count retained <span data-result='maine-ranked-choice:all-ballots-excerpt'>all 296,077 ballots</span> in its accounts across <span data-result='maine-ranked-choice:rounds'>two rounds</span>. The pool still expressing a candidate preference fell by <span data-result='maine-ranked-choice:newly-inactive-excerpt'>8,253</span>. A small audit fixture reconciles the difference."
 ---
 
 > **Research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
 
-Jared Golden won Maine’s second congressional district in 2018 with 142,440 votes in the final round. Put that count into a dashboard alongside the 296,077 ballots recorded for the contest and it displays 48.11%. Maine’s certified result gives him 50.62%. Both divisions are arithmetically correct. Only the second uses the ballots that still expressed a countable preference between the finalists. A reader who sees the percentage without its denominator has to guess which question the software answered.[^certified]
+Jared Golden won Maine’s second congressional district in 2018 with <span data-result="maine-ranked-choice:golden-final">142,440 votes</span> in the final round. Put that count into a dashboard alongside the <span data-result="maine-ranked-choice:all-ballots">296,077 ballots</span> recorded for the contest and it displays <span data-result="maine-ranked-choice:all-share-short">48.11%</span>. Maine’s certified result gives him <span data-result="maine-ranked-choice:final-share-short">50.62%</span>. Both divisions are arithmetically correct. Only the second uses the ballots that still expressed a countable preference between the finalists. A reader who sees the percentage without its denominator has to guess which question the software answered.[^certified]
 
 The official summary fits on one worksheet. It gives the counts before and after elimination, the changes between rounds, three categories of inactive ballots and the number of ballots still counting for candidates. That is enough information to account for every ballot, calculate the victory margin and test the percentage shown to a reader. It also puts a limit on what a developer can reconstruct from aggregate data.[^report]
 
 ## Follow the 23,427 votes
 
-Bruce Poliquin led Golden by 2,171 votes in the first round. The two remaining candidates, Tiffany Bond and William Hoar, had 23,427 votes between them. Even if either had received every one of those votes, that candidate would still have trailed both leaders. The Secretary of State eliminated Bond and Hoar together and examined the ballots counting for them to determine which could continue.[^decision]
+Bruce Poliquin led Golden by 2,171 votes in the first round. The two remaining candidates, Tiffany Bond and William Hoar, had <span data-result="maine-ranked-choice:released">23,427 votes</span> between them. Even if either had received every one of those votes, that candidate would still have trailed both leaders. The Secretary of State eliminated Bond and Hoar together and examined the ballots counting for them to determine which could continue.[^decision]
 
 | Candidate | First round | Change | Final round |
 | --- | ---: | ---: | ---: |
@@ -25,22 +25,23 @@ Bruce Poliquin led Golden by 2,171 votes in the first round. The two remaining c
 | Jared Golden | 132,013 | +10,427 | 142,440 |
 | William Hoar | 6,875 | −6,875 | 0 |
 | Bruce Poliquin | 134,184 | +4,747 | 138,931 |
+{: data-result-table="maine-ranked-choice:rounds"}
 
-The two finalists gained 15,174 votes between them. Golden’s gain exceeded Poliquin’s by 5,680, enough to erase the opening deficit and give him a final lead of 3,509. Another 8,253 ballots ceased to count for a candidate. Adding 10,427, 4,747 and 8,253 accounts for all 23,427 ballots in the transfer pool.[^report]
+The two finalists gained 15,174 votes between them. Golden’s gain exceeded Poliquin’s by 5,680, enough to erase the opening deficit and give him a final lead of <span data-result="maine-ranked-choice:margin">3,509</span>. Another <span data-result="maine-ranked-choice:newly-inactive">8,253 ballots</span> ceased to count for a candidate. Adding <span data-result="maine-ranked-choice:golden-gain">10,427</span>, <span data-result="maine-ranked-choice:poliquin-gain">4,747</span> and <span data-result="maine-ranked-choice:newly-inactive-sum">8,253</span> accounts for all <span data-result="maine-ranked-choice:released-pool">23,427 ballots</span> in the transfer pool.[^report]
 
 One tempting chart would draw separate arrows from Bond and Hoar to each finalist. The summary supplies the total leaving each eliminated candidate and the total arriving at each destination. It leaves open how those two sets of totals connect. A chart based on this worksheet can honestly show a pooled transfer. A claim about how many Bond voters ranked Golden next needs additional evidence from the rankings.[^certified]
 
 ## Account for inactive ballots in each round
 
-The worksheet already placed 6,453 ballots in inactive categories in the first round, comprising 435 overvotes and 6,018 undervotes. By the final round those categories stood at 533 and 13,838. A third category, exhausted choices, grew from zero to 335. The changes were therefore 98, 7,820 and 335. They sum to exactly the 8,253 missing from the candidate totals. Adding all 14,706 final inactive ballots to the 281,371 continuing ballots restores the original 296,077.[^report]
+The worksheet already placed 6,453 ballots in inactive categories in the first round, comprising 435 overvotes and 6,018 undervotes. By the final round those categories stood at 533 and 13,838. A third category, exhausted choices, grew from zero to 335. The changes were therefore 98, 7,820 and 335. They sum to exactly the 8,253 missing from the candidate totals. Adding all <span data-result="maine-ranked-choice:inactive-final">14,706 final inactive ballots</span> to the <span data-result="maine-ranked-choice:continuing-final">281,371 continuing ballots</span> restores the original <span data-result="maine-ranked-choice:all-ballots-restored">296,077</span>.[^report]
 
 These categories describe how the tabulator treated a ranking. They establish little about why someone marked the ballot that way. The court’s account gives a concrete 2018 example. Two successive blank rankings before the next finalist could exhaust a ballot. A parser that simply deletes all blanks before interpreting the rankings can change the result. Anyone adapting this fixture to another jurisdiction or election year must supply the rules in force there for skipped ranks, tied ranks and elimination.[^decision]
 
 ## Put the denominator in the data
 
-The final numerator stays at 142,440 throughout. It is **50.62% of 281,371 final continuing ballots**, **49.18% of 289,624 first-round continuing ballots**, and **48.11% of all 296,077 ballots in the report**. The printed final-round majority threshold was 140,686. A results screen can show any of the three shares if the label identifies its population. The certified final candidate share uses the first.[^report]
+The final numerator stays at <span data-result="maine-ranked-choice:numerator">142,440</span> throughout. It is **<span data-result="maine-ranked-choice:final-share">50.62% of 281,371 final continuing ballots</span>**, **<span data-result="maine-ranked-choice:first-share">49.18% of 289,624 first-round continuing ballots</span>**, and **<span data-result="maine-ranked-choice:all-share">48.11% of all 296,077 ballots in the report</span>**. The printed final-round majority threshold was 140,686. A results screen can show any of the three shares if the label identifies its population. The certified final candidate share uses the first.[^report]
 
-The accompanying Python replay reads an aggregate fixture extracted from the certified workbook. Six checks compare the reported candidate sums, category changes, total population, newly inactive ballots, outgoing transfers and thresholds. A developer can use the result as a fixture for an election dashboard. A developer testing the display can deliberately swap the two rounds’ denominator fields. The final share should fail its 50.62% expectation even though the winner and every candidate’s vote count still look right.
+The accompanying Python replay reads an aggregate fixture extracted from the certified workbook. <span data-result="maine-ranked-choice:checks">Six checks</span> compare the reported candidate sums, category changes, total population, newly inactive ballots, outgoing transfers and thresholds. A developer can use the result as a fixture for an election dashboard. A developer testing the display can deliberately swap the two rounds’ denominator fields. The final share should fail its <span data-result="maine-ranked-choice:final-share-short">50.62%</span> expectation even though the winner and every candidate’s vote count still look right.
 
 The source revision matters here. Maine’s archive distinguishes the November 15 uncertified output from the result certified November 26. It also identifies an updated file covering six towns whose cast-vote records had initially failed to upload. The fixture records the certified workbook’s checksum, worksheet and row numbers. That makes a discrepancy traceable to a particular input. Establishing that the paper ballots were interpreted correctly would require separate evidence. The calculation here checks the public arithmetic, the part a results publisher can repeat before displaying a single percentage.[^certified]
 
