@@ -321,10 +321,11 @@ if (require.main === module) (async () => {
     check(await page.evaluate(() => document.activeElement.matches('[data-menu-close]')), 'focus moves to Close');
     check(await page.$eval('main', (el) => el.hasAttribute('inert')), 'page behind is inert');
     const labels = await page.$$eval('[data-site-menu] a, [data-site-menu] button, [data-site-menu] input', (els) => els.map((e) => e.textContent.trim() || e.value));
-    for (const dest of ['Governance', 'Research', 'Development', 'Cryptography', 'Culture', 'Dispatches', 'Papers', 'Glossary']) {
+    for (const dest of ['Governance', 'Research', 'Development', 'Cryptography', 'Culture', 'Dispatches', 'Papers', 'Glossary', 'Discussions']) {
       check(labels.some((t) => t.startsWith(dest)), `menu links to ${dest}`);
     }
     check(await page.$eval('[data-site-menu] .site-menu__link[aria-current="page"]', (el) => /Dispatches/.test(el.textContent)), 'current desk marked');
+    check(await page.$$eval('[data-site-menu] a', (els) => els.filter((a) => a.href === 'https://github.com/onConsensus/website/discussions').length) === 1, 'menu links to GitHub Discussions');
     check(await page.$eval('[data-theme-control]', (el) => !el.closest('[hidden]')), 'appearance controls shown with JS');
     // Tab containment: 60 presses never leave the sheet.
     let escaped = false;
@@ -359,6 +360,28 @@ if (require.main === module) (async () => {
     await nojs.click('[data-menu-close]');
     check(await nojs.$eval('[data-site-menu]', (el) => getComputedStyle(el).display === 'none'), 'menu closes without JS');
     await ctx.close();
+  }
+
+  // Discussions in the desktop Library menu: one link named exactly
+  // "Discussions", reached from the keyboard, on the front page and an
+  // article. Adding it must not wrap the one-line section bar at 1280px+.
+  for (const w of [768, 1024, 1280, 1440]) {
+    const page = await browser.newPage({ viewport: { width: w, height: 800 } });
+    for (const route of ['/', '/feed/what-a-quorum-certificate-proves']) {
+      await page.goto(BASE + route, { waitUntil: 'networkidle' });
+      const summary = page.locator('.masthead__library-summary');
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      const link = page.locator('.masthead__nav').getByRole('link', { name: 'Discussions', exact: true });
+      const visible = (await link.count()) === 1 && (await link.isVisible());
+      check(visible && (await link.getAttribute('href')) === 'https://github.com/onConsensus/website/discussions',
+        `${w}px ${route}: Library menu opens from the keyboard with a Discussions link to GitHub Discussions`);
+      if (w >= 1280) {
+        const rows = await page.$$eval('.masthead__nav-list > li', (els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+        check(rows === 1, `${w}px ${route}: section bar stays on one line (${rows})`);
+      }
+    }
+    await page.close();
   }
 
   // 4. Search ---------------------------------------------------------------
