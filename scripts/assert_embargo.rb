@@ -10,6 +10,7 @@ require 'date'
 require 'json'
 require 'uri'
 require 'rexml/document'
+require 'cgi'
 
 module EmbargoEntries
   module_function
@@ -86,6 +87,70 @@ module EmbargoEntries
     name.end_with?('.xml') ? xml_identities(body) : json_identities(body, search: name == 'search.json')
   end
 
+  # Descriptions a page hands to search engines and social cards: the meta
+  # description, og:description, twitter:description and every JSON-LD
+  # `description`. jekyll-seo-tag and _includes/jsonld.html emit these
+  # outside the embargo gate, so a sealed page must not take them from the body.
+  def page_descriptions(html)
+    found = []
+    html.scan(/<meta\s[^>]*>/i) do |tag|
+      key = tag[/\b(?:name|property)\s*=\s*["']([^"']+)["']/i, 1].to_s.downcase
+      next unless %w[description og:description twitter:description].include?(key)
+      found << CGI.unescapeHTML(tag[/\bcontent\s*=\s*"([^"]*)"/i, 1] || tag[/\bcontent\s*=\s*'([^']*)'/i, 1] || '')
+    end
+    html.scan(%r{<script[^>]*type=["']application/ld\+json["'][^>]*>(.*?)</script>}im) do |(body)|
+      begin
+        collect_descriptions(JSON.parse(body), found)
+      rescue JSON::ParserError
+        found << body
+      end
+    end
+    found
+  end
+
+  def collect_descriptions(value, found)
+    case value
+    when Hash
+      value.each { |key, item| key == 'description' && item.is_a?(String) ? found << item : collect_descriptions(item, found) }
+    when Array
+      value.each { |item| collect_descriptions(item, found) }
+    end
+  end
+
+  def words(text)
+    text.to_s.downcase.gsub(/<[^>]*>/, ' ').gsub(/[^a-z0-9]+/, ' ').split
+  end
+
+  # The first prose paragraph of a post's body (front matter removed), as
+  # words. Headings, HTML, Liquid, quotes, lists, tables and reference
+  # definitions are skipped; Markdown links keep their text.
+  def first_paragraph_words(source)
+    body = source.sub(/\A---\s*\n.*?\n---\s*\n/m, '')
+    body.split(/\n\s*\n/).each do |chunk|
+      text = chunk.strip
+      next if text.empty? || text.start_with?('{%', '{{', '<', '#', '>', '!', '|', '-', '*', '[^', '```')
+      next if text.match?(/\A\[[^\]]+\]:/)
+      text = text.gsub(/!?\[([^\]]*)\]\([^)]*\)/, '\1')
+      list = words(text)
+      return list if list.size >= 6
+    end
+    []
+  end
+
+  # Returns the first description that repeats the opening of the body
+  # (its first six words in order), or nil.
+  def leaked_description(html, source)
+    opening = first_paragraph_words(source).first(6)
+    return nil if opening.size < 6
+    page_descriptions(html).find { |text| words(text).each_cons(opening.size).include?(opening) }
+  end
+
+  def explicit_summary?(source)
+    front = source[/\A---\s*\n(.*?)\n---\s*\n/m, 1]
+    data = front ? YAML.safe_load(front, permitted_classes: [Time, Date, Symbol]) : nil
+    data.is_a?(Hash) && %w[excerpt description].any? { |key| data[key].is_a?(String) && !data[key].strip.empty? }
+  end
+
   def self_test!
     slug = 'sealed-example'
     safe_atom = <<~XML
@@ -108,7 +173,21 @@ module EmbargoEntries
       'JSON item URL' => json_identities(leaked_json).any? { |id| post_identity?(id, slug) },
       'safe search excerpt' => !json_identities(safe_search, search: true).any? { |id| post_identity?(id, slug) },
       'similarly named post' => !post_identity?('/feed/sealed-example-follow-up', slug),
-      'base path and escaped identity' => post_identity?('/website/feed/sealed%2Dexample/', slug)
+      'base path and escaped identity' => post_identity?('/website/feed/sealed%2Dexample/', slug),
+      'meta description from the body' => !leaked_description(
+        '<meta name="description" content="The four operators agreed to hold the disclosure until the window closed.">',
+        "---\ntitle: x\n---\nThe four operators agreed to hold the disclosure until the window closed.\n"
+      ).nil?,
+      'JSON-LD description from the body' => !leaked_description(
+        '<script type="application/ld+json">{"@type":"Article","description":"The four operators agreed to hold it"}</script>',
+        "---\ntitle: x\n---\n## Heading\n\nThe four operators agreed to hold it back.\n"
+      ).nil?,
+      'explicit excerpt is not a leak' => leaked_description(
+        '<meta property="og:description" content="An embargoed editorial commitment.">',
+        "---\nexcerpt: An embargoed editorial commitment.\n---\nThe four operators agreed to hold the disclosure.\n"
+      ).nil?,
+      'explicit summary detected' => explicit_summary?("---\ndescription: Sealed.\n---\nBody\n") &&
+        !explicit_summary?("---\ntitle: x\n---\nBody\n")
     }
     checks.each { |label, passed| raise "regression failed: #{label}" unless passed }
     puts "[assert_embargo] #{checks.size} entry-identity regression checks passed"
@@ -143,7 +222,9 @@ failures = []
 # Parse required root surfaces once. Missing or malformed feeds must fail;
 # treating them as empty would make an embargo check pass for a broken build.
 surfaces = {}
-%w[atom.xml feed.xml feed.json search.json].each do |name|
+# corrections/feed.xml lists correction notes, which are held while a post is
+# sealed (_layouts/post.html), so a sealed post must have no item there.
+%w[atom.xml feed.xml feed.json search.json corrections/feed.xml].each do |name|
   begin
     surfaces[name] = EmbargoEntries.read_surface(site, name)
   rescue REXML::ParseException, JSON::ParserError, ArgumentError, SystemCallError => error
@@ -173,6 +254,22 @@ embargoes.each do |slug, rec|
       if identities.any? { |identity| EmbargoEntries.post_identity?(identity, slug) }
         failures << "[#{slug}] embargoed entry appears in #{name}"
       end
+    end
+    # The seal page's descriptions must not come from the sealed body. The
+    # source is found at its sealed path, or by slug under _posts/.
+    source_root = ENV['EMBARGO_SOURCE_ROOT'].to_s.empty? ? root : ENV['EMBARGO_SOURCE_ROOT']
+    sources = [rec['sealed_path'] && File.join(source_root, rec['sealed_path'].to_s)].compact
+    sources += Dir.glob(File.join(source_root, '_posts', '**', "*-#{slug}.md")).sort
+    source_path = sources.find { |path| File.file?(path) }
+    if source_path
+      source = File.read(source_path)
+      unless EmbargoEntries.explicit_summary?(source)
+        failures << "[#{slug}] sealed post sets no excerpt: or description:, so its page metadata comes from the body"
+      end
+      leaked = EmbargoEntries.leaked_description(html, source)
+      failures << "[#{slug}] page metadata repeats the sealed body: #{leaked[0, 80].inspect}" if leaked
+    elsif rec['sealed_path']
+      failures << "[#{slug}] source not found (#{rec['sealed_path']}); cannot check the seal page's metadata"
     end
   else
     failures << "[#{slug}] body div absent though embargo lifted" unless html.include?('class="article__body"')

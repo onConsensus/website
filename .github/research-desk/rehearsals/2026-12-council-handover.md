@@ -57,7 +57,8 @@ API returned them. It never overwrites an existing record.
 | Enforced gate, `deploy` fixture dispatches (`fixture`, `publish: false`) | B11 (#181) | merged 7 December (`017e3c8`) |
 | Pinned links and review lines in the appendix | B13 (#187) | merged 7 December (`1f4d034`) |
 | Exact-artifact rollback (S6) | B14 (#193) | merged 7 December (`fb13727`) |
-| Pages source set to GitHub Actions | administrator | still `legacy`; to switch before 13 December (owner decision 5) |
+| Pages source set to GitHub Actions | administrator | reported switched on 7 December at about 11:48Z: `deploy` no longer logs the `legacy` annotation and pushes start no branch build (Session 01; the Pages API is not readable from this environment) |
+| 15 December 14:00Z embargo lift: a manual `deploy` dispatch by the owner, not the cron | owner | runbook: `.github/research-desk/embargo-lift.md`; the cron fires only a few times a day |
 | Council-handover edition manifest, `rehearsal: true` | A14 (#126) | merged 7 December (#197, `e788053`) |
 | `experiment_edition.py` (`verify`, `release`) | A11b (#126) | merged 7 December (#191, `239134e`) |
 | Pinned research image and Codespace | B3, B4 | merged; the image package is still private |
