@@ -31,6 +31,11 @@
     "7": 98854,
     "8": 49974
   },
+  "reported": {
+    "three_size_itineraries": 341376,
+    "itineraries_costing_the_same": 10026,
+    "itineraries_costing_more": 331350
+  },
   "routes": [
     {
       "checkpoints": [
@@ -346,6 +351,7 @@
     "direct_doubling_at_powers_of_two_costs_one_hash": true,
     "all_three_size_itineraries_counted": true,
     "selected_routes_reproduce_article_payloads": true,
-    "equal_and_more_expensive_routes_match_totals": true
+    "equal_and_more_expensive_routes_match_totals": true,
+    "reported_totals_match_histogram": true
   }
 }
