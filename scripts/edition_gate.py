@@ -618,13 +618,36 @@ def check_release(root, study, version, manifest, source, allow_mutable, tools):
         if basis != (granted.get('independent', True), granted.get('disclosure')):
             problems.append('approval.json and release.editorial_approval disagree on whether the approval is '
                             'independent')
-        roster_path = Path(root) / tools.PEOPLE
-        roster = json.loads(roster_path.read_text(encoding='utf-8')) if roster_path.is_file() else {}
-        # The owner exception (#127) holds only while people.json names the owner and no second editor.
+        roster = roster_at_release(root, folder.parent / 'edition.json', tools.PEOPLE)
+        # The owner exception (#127) holds only while people.json names the owner and no second editor, judged
+        # as people.json stood when the release was recorded, so naming a second editor later voids nothing.
         problems += tools.approval_problems(approval.get('approver'), set(authors) | set(granted.get('authors') or []),
                                             *basis, owner=roster.get('owner') or '',
                                             second_editors=roster.get('second_editors') or [])
     return problems
+
+
+def roster_at_release(root, manifest_path, people):
+    """people.json as it stood at the first commit whose copy of manifest_path has a release section; the working
+    tree's copy when there is no such history (a shallow or non-git checkout). The same point in time as
+    experiment_edition.py rule 9."""
+    root = Path(root)
+
+    def git(*args):
+        found = subprocess.run(['git', *args], cwd=root, capture_output=True, text=True)
+        return found.stdout if found.returncode == 0 else None
+
+    relative = Path(manifest_path).relative_to(root).as_posix()
+    for commit in (git('log', '--reverse', '--format=%H', '--', relative) or '').split():
+        try:
+            recorded = json.loads(git('show', f'{commit}:{relative}') or 'null')
+        except ValueError:
+            continue
+        if isinstance(recorded, dict) and recorded.get('release') is not None:
+            text = git('show', f'{commit}:{people}')
+            return json.loads(text) if text else {}
+    path = root / people
+    return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
 
 
 def check_new(root, study, version, manifest, source, tools):

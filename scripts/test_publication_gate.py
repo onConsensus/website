@@ -837,6 +837,10 @@ class GateTests(Folder):
             self.edit_json(record, lambda run: [a['user'].update(login=approver) for a in run.get('approvals', [])])
 
     def name_owner(self, owner, second_editors=()):
+        # The fixture's history recorded its release before people.json named an owner. These tests start a
+        # history of their own (commit_root) or none: without history the gate reads the working tree.
+        if not getattr(self, 'own_history', False):
+            shutil.rmtree(self.root / '.git', ignore_errors=True)
         people = self.root / '.github/research-desk/people.json'
         people.parent.mkdir(parents=True, exist_ok=True)
         people.write_text(json.dumps({'schema_version': 1, 'owner': owner, 'second_editors': list(second_editors),
@@ -869,6 +873,28 @@ class GateTests(Folder):
     def test_the_owner_exception_needs_people_json(self):
         self.approve_as('rehearsal-author', **self.OWNER)
         self.assert_fails('not the owner')
+
+    def commit_root(self, message):
+        environment = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.invalid',
+                       'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.invalid'}
+        for args in (['init', '-q', '-b', 'main'], ['add', '-A'], ['-c', 'commit.gpgsign=false', 'commit', '-qm', message]):
+            subprocess.run(['git', *args], cwd=self.root, check=True, env=environment, capture_output=True)
+        self.own_history = True
+
+    def test_a_second_editor_named_after_the_release_voids_nothing(self):
+        self.name_owner('rehearsal-author')
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.commit_root('release recorded while no second editor exists')
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.commit_root('name the second editor')
+        self.assertEqual('pass', self.verdict()[0], self.verdict()[1])
+
+    def test_people_json_is_read_as_it_stood_at_the_release(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.approve_as('rehearsal-author', **self.OWNER)
+        self.commit_root('release recorded although a second editor exists')
+        self.name_owner('rehearsal-author')
+        self.assert_fails('a second editor exists')
 
     def test_approval_and_release_section_disagree_on_independence(self):
         manifest = self.manifest()
