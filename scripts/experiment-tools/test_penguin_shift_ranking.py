@@ -47,6 +47,22 @@ class CommittedResultTests(unittest.TestCase):
         self.assertFalse(experiment.recompute_reported(result, self.labels))
 
 
+class SelectionTests(unittest.TestCase):
+    @staticmethod
+    def ev(recall, loss):
+        from fractions import Fraction
+        return {"validation_macro": Fraction(recall), "validation": {"mean_log_loss": loss}}
+
+    def test_each_key_decides_and_reports_the_set_it_was_applied_to(self):
+        select = experiment.select
+        self.assertEqual(("fedavg-4", "validation_macro_recall", ["pooled", "fedavg-4"]),
+                         select({"pooled": self.ev("9/10", 0.1), "fedavg-4": self.ev(1, 0.2)}))
+        self.assertEqual(("fedavg-16", "validation_log_loss", ["pooled", "fedavg-16"]),
+                         select({"pooled": self.ev(1, 0.2), "fedavg-16": self.ev(1, 0.1), "fedavg-4": self.ev("1/2", 0.0)}))
+        self.assertEqual(("fedavg-32", "fixed_order", ["fedavg-4", "fedavg-32"]),
+                         select({"fedavg-4": self.ev(1, 0.1), "fedavg-32": self.ev(1, 0.1), "pooled": self.ev(1, 0.3)}))
+
+
 class FaultTests(unittest.TestCase):
     def faulted(self, name, replacement):
         with unittest.mock.patch.object(experiment, name, replacement):

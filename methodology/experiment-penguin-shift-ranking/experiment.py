@@ -209,16 +209,19 @@ def encode(predictions):
 
 
 def select(evaluations):
-    """Highest validation macro recall; then lowest validation log loss (8 places); then TIE_ORDER."""
+    """Highest validation macro recall; then lowest validation log loss (8 places); then TIE_ORDER.
+
+    Returns the selected candidate, the key that decided, and the candidates still tied when that key was applied.
+    """
     best = max(e["validation_macro"] for e in evaluations.values())
     tied = [n for n, e in evaluations.items() if e["validation_macro"] == best]
     if len(tied) == 1:
-        return tied[0], "validation_macro_recall", tied
+        return tied[0], "validation_macro_recall", list(evaluations)
     low = min(evaluations[n]["validation"]["mean_log_loss"] for n in tied)
-    tied = [n for n in tied if evaluations[n]["validation"]["mean_log_loss"] == low]
-    if len(tied) == 1:
-        return tied[0], "validation_log_loss", tied
-    return min(tied, key=TIE_ORDER.index), "fixed_order", tied
+    lowest = [n for n in tied if evaluations[n]["validation"]["mean_log_loss"] == low]
+    if len(lowest) == 1:
+        return lowest[0], "validation_log_loss", tied
+    return min(lowest, key=TIE_ORDER.index), "fixed_order", lowest
 
 
 def pair(split, a, b, ev):
@@ -291,7 +294,7 @@ def run_split(split):
     one_step_gap = max(abs(w - c) for w, c in zip(weights_by["fedavg-1"], weights_by["pooled"]))
     finite = all(math.isfinite(w) for weights in weights_by.values() for w in weights)
     return {"finite": finite, "split": split, "means": means, "scales": scales, "fit": fit, "evaluations": evaluations,
-            "selected": selected, "deciding_key": key, "tied_after_key": tied, "pairs": pairs,
+            "selected": selected, "deciding_key": key, "tied_before_key": tied, "pairs": pairs,
             "d_vs_selected": d_vs_selected, "baseline": base, "baseline_correct": base_correct,
             "scored": scored, "absent": absent, "one_step_gap": one_step_gap}
 
@@ -480,7 +483,7 @@ def split_record(r):
         "held_out_rows": [x["id"] for x in s["held"]],
         "scored_rows": len(r["scored"]), "absent_class_rows": len(r["absent"]),
         "majority_baseline": {"predicts": SPECIES[r["baseline"]], "correct_on_scored": r["baseline_correct"]},
-        "selection": {"selected": r["selected"], "deciding_key": r["deciding_key"], "tied_before_key": r["tied_after_key"]},
+        "selection": {"selected": r["selected"], "deciding_key": r["deciding_key"], "tied_before_key": r["tied_before_key"]},
         "candidates": {n: {k: v for k, v in e.items() if k not in ("validation_macro", "held_macro", "scored_predictions")}
                        for n, e in r["evaluations"].items()},
         "pairs": r["pairs"],

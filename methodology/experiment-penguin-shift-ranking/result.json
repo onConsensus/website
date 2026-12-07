@@ -46,7 +46,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16"]
       },
       "candidates": {
         "pooled": {
@@ -549,7 +549,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16", "fedavg-32"]
       },
       "candidates": {
         "pooled": {
@@ -1052,7 +1052,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4"]
       },
       "candidates": {
         "pooled": {
@@ -1555,7 +1555,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16", "fedavg-32"]
       },
       "candidates": {
         "pooled": {
@@ -1906,7 +1906,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16", "fedavg-32"]
       },
       "candidates": {
         "pooled": {
@@ -2257,7 +2257,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16"]
       },
       "candidates": {
         "pooled": {
@@ -2626,7 +2626,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16", "fedavg-32"]
       },
       "candidates": {
         "pooled": {
@@ -2979,7 +2979,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16", "fedavg-32"]
       },
       "candidates": {
         "pooled": {
@@ -3332,7 +3332,7 @@
       "selection": {
         "selected": "pooled",
         "deciding_key": "validation_log_loss",
-        "tied_before_key": ["pooled"]
+        "tied_before_key": ["pooled", "fedavg-4", "fedavg-16"]
       },
       "candidates": {
         "pooled": {
