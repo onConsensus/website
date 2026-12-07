@@ -163,6 +163,22 @@ def git(root, *args, binary=False):
     return output.stdout if binary else output.stdout.decode().strip()
 
 
+def run_verifier(root, candidate, manifest):
+    """experiment_edition.py verify (A11b) at the candidate. It reads the repository's history (the protocol's
+    commits, people.json at the release), so it runs in a detached git worktree of the candidate, not in the
+    exported Tree, which has no .git."""
+    with tempfile.TemporaryDirectory(prefix='edition-verify-') as temporary:
+        work = Path(temporary) / 'candidate'
+        git(root, 'worktree', 'add', '--detach', '--quiet', str(work), candidate)
+        try:
+            checked = subprocess.run([sys.executable, '-I', 'scripts/experiment_edition.py', 'verify', manifest],
+                                     cwd=work, capture_output=True, text=True)
+        finally:
+            subprocess.run(['git', 'worktree', 'remove', '--force', str(work)], cwd=root, capture_output=True)
+    if checked.returncode:
+        raise ManifestError(f'experiment_edition.py verify: {checked.stderr.strip() or checked.stdout.strip()}')
+
+
 def check_ref(root, candidate, main_ref):
     """Wrong-ref test: the candidate must be the checkout and an ancestor of main."""
     if not HEX40.fullmatch(candidate or ''):
@@ -405,10 +421,7 @@ def assemble(root, study, version, candidate, out, mode='dry-run', main_ref='ori
         edition = manifest['edition']
         verifier = tree.path / 'scripts/experiment_edition.py'
         if verifier.is_file():  # A11b, once merged: its rules apply as well as these
-            checked = subprocess.run([sys.executable, '-I', 'scripts/experiment_edition.py', 'verify',
-                                      f'{folder}/edition.json'], cwd=tree.path, capture_output=True, text=True)
-            if checked.returncode:
-                raise ManifestError(f'experiment_edition.py verify: {checked.stderr.strip() or checked.stdout.strip()}')
+            run_verifier(root, candidate, f'{folder}/edition.json')
             log('experiment_edition.py verify: passed')
         else:
             log('experiment_edition.py is not in the candidate (A11b); applied this tool\'s checks only')
