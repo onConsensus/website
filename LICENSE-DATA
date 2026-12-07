@@ -1,0 +1,64 @@
+Generated evidence data in this repository is dedicated to the public
+domain under the Creative Commons CC0 1.0 Universal Public Domain
+Dedication (CC0 1.0).
+
+The person who associated a work with this deed has dedicated the work
+to the public domain by waiving all of his or her rights to the work
+worldwide under copyright law, including all related and neighboring
+rights, to the extent allowed by law.
+
+You can copy, modify, distribute and perform the work, even for
+commercial purposes, all without asking permission.
+
+What counts as generated evidence data:
+
+  The bytes that the study harnesses, the evidence archiver and the run
+  intake tools write as results, traces, ledgers and run records:
+
+  - methodology/<study>/result.json
+  - methodology/evidence/<commit>/, except its inputs/ folder:
+    receipt.json, manifest.json, results/ and pilot/
+  - the run records under methodology/exploratory/<record>/ (intake
+    and run JSON, job logs, ledger and attempt .jsonl files, accounting
+    JSON and the archived artifact .zip), but not its README.md files
+  - run provenance records: methodology/run-*.json and every
+    provenance/ folder under methodology/editions/ and
+    .github/research-desk/rehearsals/
+
+What it does not cover:
+
+  - methodology/evidence/<commit>/inputs/, which holds byte-for-byte
+    copies of repository files; each copy keeps the licence of the file
+    it copies
+  - protocols, claims specifications, schemas and fixtures
+    (methodology/<study>/protocol/, claims.json, fixture/, pilot
+    references, methodology/schemas/), edition records
+    (methodology/editions/<study>/<version>/edition.json) and prose
+    (README.md, DATA-SOURCE.md and other Markdown), which stay under
+    LICENSE-CONTENT or LICENSE-CODE as described in LICENSE
+  - code, configuration and workflows, which stay under LICENSE-CODE
+  - third-party material: _third_party/ keeps the licences listed in
+    _third_party/licenses.json, and an input dataset keeps its own
+    terms as its protocol's inputs[].license and the study's
+    DATA-SOURCE.md record them (for example the Palmer penguins CSV in
+    methodology/experiment-penguin-islands/)
+  - methodology/folding-schemes-without-romance/, a withdrawn legacy
+    record whose provenance is not established
+
+Notices:
+
+  CC0 does not waive patent or trademark rights, and it does not grant
+  rights in third-party material that a dedicated file happens to
+  quote or describe. The On Consensus name, masthead and logo are not
+  licensed for reuse.
+
+  Citation is not a condition of CC0, but the publication asks that
+  reuse cite the evidence package or edition the data came from.
+
+The full legal text of CC0 1.0 is available at:
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+A human-readable summary is available at:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Dedicated by On Consensus and contributors, 2026.

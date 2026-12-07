@@ -63,6 +63,7 @@ exclude:
   - LICENSE
   - LICENSE-CODE
   - LICENSE-CONTENT
+  - LICENSE-DATA
   - CODE_OF_CONDUCT.md
   - node_modules
   - vendor

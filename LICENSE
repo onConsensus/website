@@ -1,9 +1,10 @@
-On Consensus — Dual License
-===========================
+On Consensus — License
+======================
 
-This repository is dual-licensed. The split mirrors the editorial decision
-that the prose is a creative-commons publication and the build chassis
-underneath it is free software.
+This repository is licensed in three parts. The split mirrors the editorial
+decision that the prose is a creative-commons publication, the build chassis
+underneath it is free software, and the data its studies generate belongs
+to the public domain.
 
 1.  **Editorial content** — every Markdown / HTML article, the prose inside
     layouts and includes, all author bios, series notes, editorial pages,
@@ -17,6 +18,16 @@ underneath it is free software.
     configuration under `admin/`, and the Jekyll build chassis itself — is
     licensed under the **MIT License**. See `LICENSE-CODE` for the full
     text.
+
+3.  **Generated evidence data** — the results, traces, ledgers and run
+    records that the study harnesses and evidence tools write: each
+    `methodology/<study>/result.json`, every archived package under
+    `methodology/evidence/` except its `inputs/` copies, the run records
+    under `methodology/exploratory/`, and the run provenance records — is
+    dedicated to the public domain under **CC0 1.0 Universal**. See
+    `LICENSE-DATA` for the exact paths, what is excluded (protocols,
+    prose, code, `_third_party/` and third-party input datasets, which
+    keep their own terms) and the full text.
 
 When a single file mixes prose and code (a layout that contains structural
 HTML and editorial copy, for example), the prose portion is CC BY-SA 4.0
