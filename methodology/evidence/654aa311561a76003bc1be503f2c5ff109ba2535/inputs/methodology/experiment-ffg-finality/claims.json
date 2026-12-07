@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "study": "experiment-ffg-finality",
+  "article_slug": "experiment-ffg-finality",
+  "prefix": "ffg",
+  "status": "partial",
+  "primary": [],
+  "claims": {
+    "schedules": {
+      "type": "count",
+      "field": "scenarios",
+      "unit": "schedules",
+      "uses": {
+        "body": 1
+      }
+    },
+    "matched": {
+      "type": "count",
+      "field": "both_threshold_scenarios",
+      "unit": "schedules",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      }
+    },
+    "outcomes": {
+      "type": "count",
+      "field": "distinct_finalized_with_both_threshold",
+      "unit": "different finalized epochs",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      }
+    },
+    "at-eight": {
+      "type": "ratio",
+      "field": "both_threshold_finalized_epoch_counts.8",
+      "denominator": "both_threshold_scenarios",
+      "unit": "schedules",
+      "uses": {
+        "body": 1
+      }
+    }
+  }
+}
