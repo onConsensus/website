@@ -907,6 +907,33 @@ class GateTests(Folder):
     # record says so.
     OWNER = {'independent': False, 'disclosure': 'approved by the author as owner; no independent approver'}
 
+    REVIEW = {'independent': False, 'disclosure': 'reviewed by the author as owner; no independent reviewer'}
+
+    def review_as(self, reviewer, **basis):
+        manifest = self.manifest()
+        manifest['release']['methods_review'].update(reviewer=reviewer, **basis)
+        self.write_manifest(manifest)
+
+    def test_the_owner_as_methods_reviewer_passes_when_recorded(self):
+        self.name_owner('rehearsal-author')
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assertEqual('pass', self.verdict()[0], self.verdict()[1])
+
+    def test_the_owner_as_methods_reviewer_without_the_disclosure_fails(self):
+        self.name_owner('rehearsal-author')
+        self.review_as('rehearsal-author')
+        self.assert_fails('reviewer rehearsal-author is an author of the article')
+
+    def test_an_author_reviewer_who_is_not_the_owner_fails(self):
+        self.name_owner('someone-else')
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assert_fails('reviewer rehearsal-author is an author and not the owner someone-else')
+
+    def test_the_owner_as_reviewer_with_a_second_editor_listed_fails(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assert_fails('reviewer rehearsal-author is an author, and a second editor exists')
+
     def test_the_owner_approving_their_own_article_passes_when_recorded(self):
         self.name_owner('rehearsal-author')
         self.approve_as('rehearsal-author', **self.OWNER)
@@ -1195,6 +1222,12 @@ class AppendixTests(EnforceTests):
     def appendix(self):
         return json.loads((self.root / gate.APPENDIX_DATA).read_text())
 
+    def test_an_owner_review_carries_its_disclosure_into_the_appendix(self):
+        self.name_owner('rehearsal-author')
+        self.review_as('rehearsal-author', **self.REVIEW)
+        self.assertEqual(0, self.enforce())
+        self.assertEqual(self.REVIEW['disclosure'], self.appendix()[self.study]['methods_review']['disclosure'])
+
     def test_an_owner_approval_carries_its_disclosure_into_the_appendix(self):
         self.name_owner('rehearsal-author')
         self.approve_as('rehearsal-author', **self.OWNER)
@@ -1370,6 +1403,14 @@ class AppendixRenderTests(Folder):
         self.assertNotIn('A revision is in review', html)
         self.assertNotIn('Versions of this edition', html)
         self.assertNotIn('independent approver', html)
+
+    def test_an_owner_review_is_disclosed_on_the_page(self):
+        entry = self.entry(['1.0'])
+        entry['methods_review'].update(reviewer=None,
+                                       disclosure='reviewed by the author as owner; no independent reviewer')
+        html = self.render(appendix=entry)
+        self.assertIn('Methods review: the methods reviewer accepted the method on', html)
+        self.assertIn('<strong>Reviewed by the author as owner; no independent reviewer.</strong>', html)
 
     def test_an_owner_approval_is_disclosed_on_the_page(self):
         entry = self.entry(['1.0'])

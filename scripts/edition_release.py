@@ -75,6 +75,10 @@ METHODS_REVIEW_SCHEMA = {
         'replay_evidence': {'type': 'string', 'minLength': 1},
         'at': {'type': 'string', 'pattern': TIME},
         'consent_to_credit': {'type': 'boolean'},
+        # Owner decision on #127: while no second editor exists, the owner may review their own study, recorded
+        # with independent false and the disclosure. Absent means independent.
+        'independent': {'type': 'boolean'},
+        'disclosure': {'const': 'reviewed by the author as owner; no independent reviewer'},
     },
 }
 
@@ -437,6 +441,7 @@ def assemble(root, study, version, candidate, out, mode='dry-run', main_ref='ori
         review_folder = tree.path / folder / 'review'
         if mode == 'release' or review_folder.is_dir():
             files.update(check_review(review_folder, study, version, manifest['edition_digest'], bundle_digest))
+            check_reviewer(tree, edition, json.loads(files['methods-review.json']))
         if machine_replay is not None:
             files['machine-replay.json'] = Path(machine_replay).read_bytes()
     finally:
@@ -769,6 +774,7 @@ def article_authors(raw):
 # Owner decision on #127 (7 December 2026): while no second editor exists, the owner may approve an article they
 # wrote. The approval then says so in approval.json, in release.editorial_approval and in the appendix.
 OWNER_DISCLOSURE = 'approved by the author as owner; no independent approver'
+REVIEW_DISCLOSURE = 'reviewed by the author as owner; no independent reviewer'
 
 
 def authorize(approvals, slugs, people, triggering_actor, owner=None, second_editors=()):
@@ -810,27 +816,48 @@ def owner_may_approve(approvers, owner, second_editors):
     return bool(owner) and not is_bot(owner) and list(approvers) == [owner] and not list(second_editors or [])
 
 
-def approval_problems(approver, authors, independent, disclosure, owner=None, second_editors=None):
-    """The recorded approval obeys the author rule. owner and second_editors are None where people.json is not
-    at hand; the record alone is then checked."""
+def approval_problems(approver, authors, independent, disclosure, owner=None, second_editors=None,
+                      role='approver', expected=OWNER_DISCLOSURE):
+    """The recorded approval (or, with role='reviewer' and expected=REVIEW_DISCLOSURE, the methods review) obeys
+    the author rule. owner and second_editors are None where people.json is not at hand; the record alone is then
+    checked."""
     problems = []
     if independent is None:
         independent = True
     if approver not in set(authors):
         if not independent or disclosure is not None:
-            problems.append(f'approver {approver} is not an author, so the approval is independent and carries no '
+            problems.append(f'{role} {approver} is not an author, so the record is independent and carries no '
                             'disclosure')
         return problems
     if independent:
-        problems.append(f'approver {approver} is an author of the article')
+        problems.append(f'{role} {approver} is an author of the article')
         return problems
-    if disclosure != OWNER_DISCLOSURE:
-        problems.append(f'approver {approver} is an author; the record must say {OWNER_DISCLOSURE!r}')
+    if disclosure != expected:
+        problems.append(f'{role} {approver} is an author; the record must say {expected!r}')
     if owner is not None and approver != owner:
-        problems.append(f'approver {approver} is an author and not the owner {owner}')
+        problems.append(f'{role} {approver} is an author and not the owner {owner}')
     if second_editors:
-        problems.append(f'approver {approver} is an author, and a second editor exists: {sorted(second_editors)}')
+        problems.append(f'{role} {approver} is an author, and a second editor exists: {sorted(second_editors)}')
     return problems
+
+
+def check_reviewer(tree, edition, review):
+    """The methods reviewer is not an author of the article, except the owner while no second editor exists
+    (owner decision on #127), and then the review says so."""
+    source = (edition.get('article') or {}).get('source_path')
+    if not source:
+        return
+    slugs = article_authors(tree.file(source, ArticleError, 'article'))
+    roster = json.loads(tree.file(PEOPLE, ReviewError, 'people file'))
+    unmapped = [slug for slug in slugs if slug not in roster['authors']]
+    if unmapped:
+        raise ReviewError(f'author(s) {unmapped} are not in {PEOPLE}; an unmapped author is a refusal')
+    authors = {roster['authors'][slug] for slug in slugs}
+    problems = approval_problems(review['reviewer'], authors, review.get('independent'), review.get('disclosure'),
+                                 roster.get('owner') or '', roster.get('second_editors') or [],
+                                 role='reviewer', expected=REVIEW_DISCLOSURE)
+    if problems:
+        raise ReviewError('methods-review.json: ' + '; '.join(problems))
 
 
 def approval_record(directory, candidate, authors, approver, approvals, triggering_actor, run_id, attempt,
@@ -846,6 +873,11 @@ def approval_record(directory, candidate, authors, approver, approvals, triggeri
             'authors': authors, 'approver': approver, 'comment': comments[0] if comments else '',
             'approvals': approvals, 'triggering_actor': triggering_actor, 'run_id': str(run_id),
             'attempt': int(attempt), 'at': at, **approval_basis(independent)}
+
+
+def review_basis(independent):
+    """The methods review's two fields, as approval_basis gives the approval's."""
+    return {'independent': True} if independent else {'independent': False, 'disclosure': REVIEW_DISCLOSURE}
 
 
 def approval_basis(independent):
@@ -866,8 +898,9 @@ def release_section(directory, approval, machine_replay, run_id, attempt, deploy
         'asset': {'name': bundle, 'sha256': sha256(raw), 'bytes': len(raw)},
         'machine_replay': {'run_id': str(run_id), 'attempt': int(attempt), 'matched': replay.get('outcome') == 'match',
                            'at': replay['replayed_at']},
-        'methods_review': {key: review[key] for key in ('reviewer', 'decision', 'edition_digest', 'replay_evidence',
-                                                        'at', 'consent_to_credit')},
+        'methods_review': {**{key: review[key] for key in ('reviewer', 'decision', 'edition_digest',
+                                                           'replay_evidence', 'at', 'consent_to_credit')},
+                           **review_basis(review.get('independent', True))},
         'editorial_approval': {'authors': sorted(set(approval['authors'].values())), 'approver': approval['approver'],
                                'decision': 'approve', 'edition_digest': approval['edition_digest'],
                                'deployment_id': deployment_id, 'at': approval['at'],

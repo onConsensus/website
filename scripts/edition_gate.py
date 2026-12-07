@@ -621,9 +621,15 @@ def check_release(root, study, version, manifest, source, allow_mutable, tools):
         roster = roster_at_release(root, folder.parent / 'edition.json', tools.PEOPLE)
         # The owner exception (#127) holds only while people.json names the owner and no second editor, judged
         # as people.json stood when the release was recorded, so naming a second editor later voids nothing.
-        problems += tools.approval_problems(approval.get('approver'), set(authors) | set(granted.get('authors') or []),
+        everyone = set(authors) | set(granted.get('authors') or [])
+        problems += tools.approval_problems(approval.get('approver'), everyone,
                                             *basis, owner=roster.get('owner') or '',
                                             second_editors=roster.get('second_editors') or [])
+        # The same exception for the methods reviewer (owner decision on #127).
+        problems += tools.approval_problems(review.get('reviewer'), everyone, review.get('independent', True),
+                                            review.get('disclosure'), owner=roster.get('owner') or '',
+                                            second_editors=roster.get('second_editors') or [],
+                                            role='reviewer', expected=tools.REVIEW_DISCLOSURE)
     return problems
 
 
@@ -971,7 +977,8 @@ def appendix_entries(root, report, state):
                                'run_url': f'https://github.com/{REPOSITORY}/actions/runs/{replay["run_id"]}'},
             # The reviewer is named only with their consent (#125 plan, K4c and G8).
             'methods_review': {'reviewer': review['reviewer'] if review.get('consent_to_credit') else None,
-                               'decision': review['decision'], 'at': review['at']},
+                               'decision': review['decision'], 'at': review['at'],
+                               'disclosure': None if review.get('independent', True) else review.get('disclosure')},
             'editorial_approval': {'approver': granted['approver'], 'at': granted['at'],
                                    'disclosure': None if granted.get('independent', True) else granted.get('disclosure'),
                                    'run_url': f'https://github.com/{REPOSITORY}/actions/runs/{approval["run_id"]}'
