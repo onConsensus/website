@@ -700,6 +700,23 @@ if (require.main === module) (async () => {
       await more.click();
       check(await more.getAttribute('aria-expanded') === 'true' && await page.locator('#search-more').isVisible(), 'search: further matches expand');
     }
+    {
+      // Every result must contain a word starting with the query. "draft"
+      // in the AI-assistance notice is not a match for "raft".
+      const stray = await page.evaluate(async () => {
+        const docs = await (await fetch('/search.json')).json();
+        const list = Array.isArray(docs) ? docs : (docs.docs || Object.values(docs));
+        const byUrl = new Map(list.map((d) => [d.url, d]));
+        const word = /(^|[^0-9a-zÀ-ɏ])raft/i;
+        const urls = [...document.querySelectorAll('#search-results li a[href]')]
+          .map((a) => new URL(a.href).pathname);
+        return [...new Set(urls)].filter((u) => {
+          const d = byUrl.get(u);
+          return d && !word.test(JSON.stringify(d));
+        });
+      });
+      check(stray.length === 0, `search: no "raft" result matches only inside another word (${stray.length}: ${stray.slice(0, 3).join(', ')})`);
+    }
 
     await page.goto(BASE + '/feed/what-a-quorum-certificate-proves', { waitUntil: 'networkidle' });
     await page.evaluate(() => window.scrollTo(0, 3000));

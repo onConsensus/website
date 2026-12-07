@@ -1,0 +1,24 @@
+{
+  "experiment-council-handover": {
+    "edition_digest": "80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f",
+    "latest": "1.0",
+    "package": "/methodology/evidence/f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+    "status": "rehearsal",
+    "version": "1.0",
+    "versions": {
+      "1.0": {
+        "article_sha256": "d4f5cc4ee2680e12943e96b045f236a0cb3afedacd823e1626406dd5cdfb022e",
+        "class": "retrospective",
+        "edition_digest": "80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f",
+        "package": "/methodology/evidence/f3d0b3bdebd8ef80d7bc8368b5698cbc591f1f2d",
+        "path": "/methodology/editions/experiment-council-handover/v1.0/edition.json",
+        "published_at": null,
+        "release_tag": null,
+        "result_sha256": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8",
+        "status": "rehearsal",
+        "superseded_by": null,
+        "supersedes": null
+      }
+    }
+  }
+}

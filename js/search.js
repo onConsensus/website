@@ -207,6 +207,13 @@
     return new RegExp('(^|[^0-9A-Za-z\u00C0-\u024F])(' + esc + ')(?![0-9A-Za-z\u00C0-\u024F])', 'gi');
   }
 
+  // The query at the start of a word: "raft" matches "Raft" and "rafts"
+  // but not "draft"; "Pax" still finds "Paxos" while the reader is typing.
+  function wordStart(query) {
+    var esc = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp('(^|[^0-9A-Za-z\u00C0-\u024F])' + esc, 'i');
+  }
+
   function mentions(text, query) {
     if (!query || !text) return 0;
     var m = String(text).match(wordPattern(query));
@@ -364,16 +371,18 @@
         hits = [];
       }
     }
-    // Exact matches first: a record whose title, tags or text contains the
-    // query verbatim (case-insensitive) outranks a stemmed Lunr hit, so
-    // "BN254" or "Paxos" lands on the term and the papers that name it.
-    var needle = query.toLowerCase();
+    // Exact matches first: a record whose title, tags or text has a word
+    // starting with the query (case-insensitive) outranks a stemmed Lunr
+    // hit, so "BN254" or "Paxos" lands on the term and the papers that name
+    // it. Matching at a word start keeps "raft" from matching "draft" in
+    // the AI-assistance notice that many records carry.
+    var needle = wordStart(query);
     var titled = [], exactMatches = [], seen = Object.create(null);
     for (var k = 0; k < order.length; k++) {
       var d = order[k];
-      if (String(d.title || '').toLowerCase().indexOf(needle) !== -1) {
+      if (needle.test(String(d.title || ''))) {
         titled.push(d);
-      } else if (haystack(d).indexOf(needle) !== -1) {
+      } else if (needle.test(haystack(d))) {
         exactMatches.push(d);
       }
     }
