@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-quorum-availability",
+  "article_slug": "experiment-quorum-availability",
+  "prefix": "quorum-availability",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}

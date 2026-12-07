@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "study": "experiment-dnssec-rollover-cache",
+  "article_slug": "experiment-dnssec-rollover-cache",
+  "prefix": "dns",
+  "status": "partial",
+  "primary": [],
+  "claims": {
+    "early-long": {
+      "type": "count",
+      "field": "per_record_bounds.1.retention_seconds_for_listed_records",
+      "unit": "seconds",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      }
+    },
+    "late-long": {
+      "type": "count",
+      "field": "per_record_bounds.0.retention_seconds_for_listed_records",
+      "unit": "seconds",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      }
+    },
+    "publish-gap": {
+      "type": "count",
+      "field": "cases.0.mismatches.old_only_new.query_seconds",
+      "unit": "query instants",
+      "uses": {
+        "body": 1
+      }
+    }
+  }
+}
