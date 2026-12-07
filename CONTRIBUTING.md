@@ -251,6 +251,46 @@ A few rules apply to every research pull request:
 
 Every other pull request uses the default template.
 
+## CI lanes
+
+On a pull request, `scripts/ci_lanes.py` sorts each changed path into
+lanes, so an article, an experiment, a UI change and an editorial change
+each run their own checks. Pushes to `main` and manual runs still run
+every lane.
+
+| Paths | Lanes |
+|---|---|
+| Workflows, `_config.yml`, `Gemfile*`, the router itself, any unmatched path | every lane |
+| Markdown, `_drafts/`, `_posts/`, `_pages/`, `_papers/`, `_lists/`, generated pages, Vale and validator files | editorial (posts and pages also ui) |
+| `methodology/`, experiment scripts, `_third_party/` | science |
+| `_layouts/`, `_includes/`, `_data/`, `_authors/`, `_series/` | ui or editorial, and science |
+| `_sass/`, `assets/`, `js/`, site build scripts | ui |
+| Embargo, edition and release tooling | release |
+
+A draft or post goes to science only if it is a research article (an
+`experiment-` slug, an `experiments` tag, a `data-result` marker, a
+registered study or a methodology folder, at the head or the base), or a
+post that can change the staged feeds: dated yesterday or later, an
+unreadable date, a changed slug or permalink, or a new or re-dated post
+while the feeds are full. A deleted, renamed or nested article always does.
+
+| Lane | Runs |
+|---|---|
+| editorial | Vale prose linter and Frontmatter validator; `Editorial lane` always reports |
+| science | reproduce, rendered claims, developer scenarios and the Raft trace; `Scientific evidence` always reports |
+| ui | label only: the site build and publication layout checks run on every pull request |
+| release | label only: publication-gate and research-release use their own path filters |
+| infra | the workflow-name checks of `test_publication_gate.WorkflowTests` |
+
+To see how a change is routed, run:
+
+```bash
+python3 scripts/ci_lanes.py explain PATH... [--base main]
+```
+
+The mobile check (`node tests/mobile/check_mobile.js`) is still a local
+step for layout work.
+
 ## Audio editions: the pronunciation lexicon
 
 Posts are narrated in CI by [Piper](https://github.com/rhasspy/piper)

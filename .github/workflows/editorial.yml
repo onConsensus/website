@@ -11,10 +11,11 @@ name: editorial
 # for posts, authors, series, and reading lists.
 
 on:
-  # No path filter: editorial linting runs on every PR so prose
-  # changes anywhere in the repo (READMEs, /standards, /ethos, ad-hoc
-  # markdown notes) are subject to house style. The Vale config
-  # itself decides which files to lint via `[*.{md,markdown}]`.
+  # No path filter. On pull requests, scripts/ci_lanes.py decides
+  # whether Vale and Frontmatter run (the editorial lane); on push and
+  # dispatch they always run. The 'Editorial lane' job always reports.
+  # The Vale config itself decides which files to lint via
+  # `[*.{md,markdown}]`.
   pull_request:
     branches: [main]
   push:
@@ -30,8 +31,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lanes:
+    name: Route pull request lanes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      editorial: ${{ steps.route.outputs.editorial }}
+      science: ${{ steps.route.outputs.science }}
+      ui: ${{ steps.route.outputs.ui }}
+      release: ${{ steps.route.outputs.release }}
+      infra: ${{ steps.route.outputs.infra }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test the lane router
+        run: python3 -m unittest discover -s scripts -p 'test_ci_lanes.py' -v
+
+      - id: route
+        name: Route changed paths to lanes
+        # Pull requests only; any other event turns every lane on. The
+        # science output is informational: 'Scientific experiments ›
+        # relevance' makes the binding decision with the same code.
+        run: python3 scripts/ci_lanes.py route
+
+      - name: Check workflow names and deploy triggers
+        if: steps.route.outputs.infra == 'true'
+        working-directory: scripts
+        run: python3 -m unittest -v test_publication_gate.WorkflowTests
+
   vale:
     name: Vale prose linter
+    needs: lanes
+    if: needs.lanes.outputs.editorial == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -71,6 +108,8 @@ jobs:
 
   frontmatter:
     name: Frontmatter validator
+    needs: lanes
+    if: needs.lanes.outputs.editorial == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -99,3 +138,24 @@ jobs:
 
       - name: Test narration matches the current article
         run: ruby scripts/test_audio.rb
+
+  report:
+    name: Editorial lane
+    needs: [lanes, vale, frontmatter]
+    # Always reports, so a skipped lane is an explicit success and a
+    # failed router or check is red. A superseded run is not reported.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Report the editorial lane
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/ci_lanes.py status --lane editorial
