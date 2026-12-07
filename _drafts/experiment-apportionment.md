@@ -6,7 +6,7 @@ slug: experiment-apportionment
 date: 2026-12-06 00:00:00 +0000
 section: governance
 tags: [apportionment, representation, experiments]
-excerpt: "In 4,872 modeled council enlargements, Hamilton’s rule took a seat from a group 153 times. Fifty-four losses survived the exclusion of every transition with a tie at the deciding cutoff."
+excerpt: "In <span data-result='apportionment:enlargements'>4,872 modeled council enlargements</span>, Hamilton’s rule took a seat from a group <span data-result='apportionment:losses'>153 times</span>. <span data-result='apportionment:strict-excerpt'>Fifty-four losses</span> survived the exclusion of every transition with a tie at the deciding cutoff."
 ---
 
 > **Research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
@@ -23,20 +23,21 @@ Hamilton’s method gives each group the whole part of its exact share. It award
 | --- | --- | --- | --- |
 | 7 | 0, 1, 5 | 14, 12, 4 | 1, 1, 5 |
 | 8 | 0, 1, 5 | 16, 18, 26 | 0, 2, 6 |
+{: data-result-table="apportionment:example"}
 
 At eight seats, two places remain after the first allocation. Both larger groups have overtaken A in the order of the remainders. A’s exact entitlement has increased from 14/30 to 16/30, yet it has lost its representative. Every remainder in both rows is distinct, so the choice of tie-breaking convention cannot change this example.
 
 ## How often the rule changed a seat
 
-We enumerated every ordered triple of positive integer weights adding to thirty. There are 406 ways to place two dividers in the twenty-nine gaps between thirty units. The group labels stay fixed. For each triple, we allocated every council size from three through fifteen without reserving a mandatory seat for any group. That gives 5,278 allocations per rule and 4,872 comparisons between adjacent sizes. We used exact arithmetic and awarded ties to the earlier group label.
+We enumerated every ordered triple of positive integer weights adding to thirty. There are <span data-result="apportionment:profiles">406 ways</span> to place two dividers in the twenty-nine gaps between thirty units. The group labels stay fixed. For each triple, we allocated every council size from three through fifteen without reserving a mandatory seat for any group. That gives <span data-result="apportionment:allocations">5,278 allocations per rule</span> and <span data-result="apportionment:comparisons">4,872 comparisons</span> between adjacent sizes. We used exact arithmetic and awarded ties to the earlier group label.
 
-Hamilton produced a loss in **153 of the 4,872 enlargements**. Its allocation stayed within quota in all 5,278 cases. A tie at the boundary between winners and losers can affect the count for a particular triple. With weights one, four and twenty-five, all three groups have the same remainder at ten seats. Giving the last seat to A yields a loss for A at eleven. Giving it to C instead leaves A on zero in both councils.
+Hamilton produced a loss in **<span data-result="apportionment:hamilton">153 of the 4,872 enlargements</span>**. Its allocation stayed within quota in all 5,278 cases. A tie at the boundary between winners and losers can affect the count for a particular triple. With weights one, four and twenty-five, all three groups have the same remainder at ten seats. Giving the last seat to A yields a loss for A at eleven. Giving it to C instead leaves A on zero in both councils.
 
-We therefore also counted only transitions in which neither endpoint had a tie across the last awarded remainder. Among those 3,570 comparisons, **54 still produced a loss**. Each count describes the stated finite collection of cases. To estimate how often a particular federation might see a loss, we would need to know its likely membership patterns, council sizes and tie policy.
+We therefore also counted only transitions in which neither endpoint had a tie across the last awarded remainder. Among those <span data-result="apportionment:strict-transitions">3,570 comparisons</span>, **<span data-result="apportionment:strict">54</span> still produced a loss**. Each count describes the stated finite collection of cases. To estimate how often a particular federation might see a loss, we would need to know its likely membership patterns, council sizes and tie policy.
 
 ## The cost of keeping every seat
 
-The Jefferson comparison started every group at zero and awarded one seat at a time. The next priority is group weight divided by one more than its present number of seats. With the same weights and tie policy, enlarging the council extends the same sequence of awards. Consistent with that construction, Jefferson produced zero losses across the 4,872 enlargements. Its allocations fell outside quota in **416 of the 5,278 councils**.[^methods]
+The Jefferson comparison started every group at zero and awarded one seat at a time. The next priority is group weight divided by one more than its present number of seats. With the same weights and tie policy, enlarging the council extends the same sequence of awards. Consistent with that construction, Jefferson produced <span data-result="apportionment:jefferson-losses">zero losses</span> across the 4,872 enlargements. Its allocations fell outside quota in **<span data-result="apportionment:jefferson-quota">416 of the 5,278 councils</span>**.[^methods]
 
 Weights of one, one and twenty-eight show how. In a fifteen-seat council the exact entitlements are one half, one half and fourteen. Even for its fifteenth seat, the largest group’s priority of 28/15 exceeds either smaller group’s initial priority of one. It takes all fifteen. That last seat exceeds an entitlement that was already a whole number.
 

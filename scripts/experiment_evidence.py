@@ -294,14 +294,11 @@ LEGACY_UNBOUND = frozenset({
     "experiment-quorum-availability",
     "experiment-federated-drift",
     "experiment-randomized-response",
-    "experiment-apportionment",
-    "experiment-council-voting-power",
     "experiment-merkle-inclusion",
     "experiment-wrapped-key-lengths",
     "experiment-checkpoint-consistency",
     "experiment-raft-prevote",
     "experiment-penguin-islands",
-    "experiment-maine-ranked-choice",
 })
 PARTIAL = frozenset({
     "experiment-federated-sum-encoding",
@@ -498,7 +495,7 @@ def render_claim(claim, result):
         key = json.dumps(value) if kind == "boolean" else str(value)
         labels = claim.get("labels")
         if labels is None:
-            text = value
+            text = key  # an integer label renders as its digits
         elif key not in labels:
             raise ValueError(f"no label for value {key}")
         else:
@@ -513,7 +510,8 @@ def render_claim(claim, result):
         whole(number, "a count")
     shown = number / denominator * 100 if kind == "percent" else number
     tokens = {"value": format_number(shown, claim), "unit": claim.get("unit", "")}
-    if kind == "ratio":
+    if kind == "ratio" or (kind == "percent" and denominator.denominator == 1):
+        # A percent may name its population ("50.62% of 281,371 ballots"); the count is shown whole.
         tokens["denominator"] = format_number(Fraction(whole(denominator, "a denominator")), {**claim, "rounding": {"mode": "exact", "places": 0}})
     template = claim.get("display", {}).get("template", DEFAULT_TEMPLATES[kind])
     unknown = set(re.findall(r"\{([^}]*)\}", template)) - set(tokens)
