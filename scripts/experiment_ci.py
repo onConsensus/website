@@ -14,7 +14,10 @@ PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', 
 FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scripts/run_council_pilot.py',
          'scripts/experiment_evidence.py', 'scripts/experiment_ci.py', 'scripts/archive_experiment_evidence.py',
          'scripts/replay_experiment_evidence.py', 'scripts/test_experiment_evidence.py',
-         '_config.yml', 'Gemfile', 'Gemfile.lock', 'scripts/build_methodology.rb'}
+         '_config.yml', 'Gemfile', 'Gemfile.lock', 'scripts/build_methodology.rb',
+         # Bounded dispatch and run intake (#129): their tests run in reproduce.
+         'scripts/case_ledger.py', 'scripts/test_case_ledger.py', 'scripts/intake_run_artifact.py',
+         'scripts/test_intake_run_artifact.py', '.github/workflows/bounded-dispatch.yml'}
 
 
 # What the archive job itself writes. A push of only these paths must not

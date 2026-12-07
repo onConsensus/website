@@ -53,6 +53,11 @@ jobs:
     if: needs.relevance.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # Go modules come from the staged, licence-listed bytes in the repository (#128).
+    env:
+      GOPROXY: file://${{ github.workspace }}/_third_party/go-modules
+      GOSUMDB: 'off'
+      GOTOOLCHAIN: local
     # The archive job fetches this exact artifact by ID and digest, so an
     # archive-only re-run in a later attempt still finds attempt 1's results.
     outputs:
@@ -80,6 +85,10 @@ jobs:
         run: python -I scripts/run_experiments.py
       - name: Verify stale figures, provenance and status decisions
         run: python -m unittest discover -s scripts -p 'test_experiment_evidence.py' -v
+      - name: Test case accounting, sharding and run intake
+        run: |
+          python -m unittest discover -s scripts -p 'test_case_ledger.py' -v
+          python -m unittest discover -s scripts -p 'test_intake_run_artifact.py' -v
       - name: Test replay without temporary Actions artifacts
         run: |
           python scripts/archive_experiment_evidence.py _experiment-results
@@ -142,6 +151,11 @@ jobs:
     if: needs.relevance.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # Go modules come from the staged, licence-listed bytes in the repository (#128).
+    env:
+      GOPROXY: file://${{ github.workspace }}/_third_party/go-modules
+      GOSUMDB: 'off'
+      GOTOOLCHAIN: local
     outputs:
       pilot-id: ${{ steps.pilot.outputs.artifact-id }}
       pilot-digest: ${{ steps.pilot.outputs.artifact-digest }}
