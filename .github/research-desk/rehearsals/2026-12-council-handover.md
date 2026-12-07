@@ -58,7 +58,7 @@ API returned them. It never overwrites an existing record.
 | Pinned links and review lines in the appendix | B13 (#187) | merged 7 December (`1f4d034`) |
 | Exact-artifact rollback (S6) | B14 (#193) | merged 7 December (`fb13727`) |
 | Pages source set to GitHub Actions | administrator | still `legacy`; to switch before 13 December (owner decision 5) |
-| Council-handover edition manifest, `rehearsal: true` | A14 (#126) | absent |
+| Council-handover edition manifest, `rehearsal: true` | A14 (#126) | merged 7 December (#197, `e788053`) |
 | `experiment_edition.py` (`verify`, `release`) | A11b (#126) | merged 7 December (#191, `239134e`) |
 | Pinned research image and Codespace | B3, B4 | merged; the image package is still private |
 | `research-editorial` environment, immutable releases | administrator (B6 audit) | not confirmed |
