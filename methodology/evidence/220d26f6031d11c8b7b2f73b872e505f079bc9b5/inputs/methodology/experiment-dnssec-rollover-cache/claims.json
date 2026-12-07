@@ -1,0 +1,254 @@
+{
+  "schema_version": 2,
+  "study": "experiment-dnssec-rollover-cache",
+  "article_slug": "experiment-dnssec-rollover-cache",
+  "prefix": "dns",
+  "status": "bound",
+  "primary": [
+    "early-long",
+    "late-long"
+  ],
+  "claims": {
+    "servers": {
+      "type": "count",
+      "field": "authority_delays_seconds",
+      "unit": "server",
+      "display": {
+        "style": "words",
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "schedules": {
+      "type": "count",
+      "field": "per_record_bounds",
+      "unit": "signing schedules",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "early-long": {
+      "type": "count",
+      "field": "per_record_bounds.1.retention_seconds_for_listed_records",
+      "unit": "seconds",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "domain": "Discrete replay of a pre-publish zone-signing-key rollover: two authoritative servers (secondary 120 s behind), DNSKEY TTL 300 s, two signed record sets with TTLs 180 s and 600 s and re-signing delays 0 and 90 s; the bound is the latest expiry of an old signature after activation; long-lived record signed first"
+    },
+    "late-long": {
+      "type": "count",
+      "field": "per_record_bounds.0.retention_seconds_for_listed_records",
+      "unit": "seconds",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "domain": "Discrete replay of a pre-publish zone-signing-key rollover: two authoritative servers (secondary 120 s behind), DNSKEY TTL 300 s, two signed record sets with TTLs 180 s and 600 s and re-signing delays 0 and 90 s; the bound is the latest expiry of an old signature after activation; long-lived record signed last"
+    },
+    "publish-gap": {
+      "type": "count",
+      "field": "cases.0.mismatches.old_only_new.query_seconds",
+      "unit": "query instants",
+      "uses": {
+        "body": 1
+      }
+    },
+    "lag": {
+      "type": "count",
+      "field": "authority_delays_seconds.secondary",
+      "unit": "seconds later",
+      "uses": {
+        "body": 1
+      }
+    },
+    "key-ttl": {
+      "type": "count",
+      "field": "key_ttl_seconds",
+      "unit": "seconds",
+      "display": {
+        "template": "cached for {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "wait": {
+      "type": "count",
+      "field": "per_record_bounds.0.publication_wait_seconds",
+      "unit": "seconds",
+      "display": {
+        "template": "Waiting {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "combinations": {
+      "type": "count",
+      "field": "cases",
+      "unit": "plan, signing-order and record combinations",
+      "display": {
+        "style": "words",
+        "template": "all {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "ttls_only-activate": {
+      "type": "count",
+      "field": "cases.9.activate_second",
+      "unit": "s",
+      "uses": {}
+    },
+    "ttls_only-retain": {
+      "type": "count",
+      "field": "reported.retention_after_activation_seconds.ttls_only",
+      "unit": "s",
+      "uses": {}
+    },
+    "ttls_only-first": {
+      "type": "count",
+      "field": "cases.9.mismatches.new_only_old.query_seconds",
+      "unit": "query instants",
+      "uses": {}
+    },
+    "ttls_only-last": {
+      "type": "count",
+      "field": "cases.1.mismatches.new_only_old.query_seconds",
+      "unit": "query instants",
+      "uses": {}
+    },
+    "propagation_at_both_ends-activate": {
+      "type": "count",
+      "field": "cases.11.activate_second",
+      "unit": "s",
+      "uses": {}
+    },
+    "propagation_at_both_ends-retain": {
+      "type": "count",
+      "field": "reported.retention_after_activation_seconds.propagation_at_both_ends",
+      "unit": "s",
+      "uses": {}
+    },
+    "propagation_at_both_ends-first": {
+      "type": "count",
+      "field": "cases.11.mismatches.new_only_old.query_seconds",
+      "unit": "query instants",
+      "uses": {},
+      "display": {
+        "template": "{value}"
+      }
+    },
+    "propagation_at_both_ends-last": {
+      "type": "count",
+      "field": "cases.3.mismatches.new_only_old.query_seconds",
+      "unit": "query instants",
+      "uses": {}
+    },
+    "global_maxima-activate": {
+      "type": "count",
+      "field": "cases.13.activate_second",
+      "unit": "s",
+      "uses": {}
+    },
+    "global_maxima-retain": {
+      "type": "count",
+      "field": "reported.retention_after_activation_seconds.global_maxima",
+      "unit": "s",
+      "uses": {}
+    },
+    "global_maxima-first": {
+      "type": "count",
+      "field": "cases.13.mismatches.new_only_old.query_seconds",
+      "unit": "query instants",
+      "uses": {},
+      "display": {
+        "template": "{value}"
+      }
+    },
+    "global_maxima-last": {
+      "type": "count",
+      "field": "cases.5.mismatches.new_only_old.query_seconds",
+      "unit": "query instants",
+      "uses": {},
+      "display": {
+        "template": "{value}"
+      }
+    }
+  },
+  "tables": {
+    "plans": {
+      "header": [
+        "Time from publication to signing",
+        "Time from signing to key removal",
+        "Long-lived record signed first",
+        "Long-lived record signed last"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "ttls_only-activate"
+          },
+          {
+            "claim": "ttls_only-retain"
+          },
+          {
+            "claim": "ttls_only-first"
+          },
+          {
+            "claim": "ttls_only-last"
+          }
+        ],
+        [
+          {
+            "claim": "propagation_at_both_ends-activate"
+          },
+          {
+            "claim": "propagation_at_both_ends-retain"
+          },
+          {
+            "claim": "propagation_at_both_ends-first"
+          },
+          {
+            "claim": "propagation_at_both_ends-last"
+          }
+        ],
+        [
+          {
+            "claim": "global_maxima-activate"
+          },
+          {
+            "claim": "global_maxima-retain"
+          },
+          {
+            "claim": "global_maxima-first"
+          },
+          {
+            "claim": "global_maxima-last"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": [
+      {
+        "text": "one",
+        "reason": "\"one schedule\" names the first of the two signing schedules, whose bound is the 720 seconds beside it."
+      }
+    ]
+  }
+}
