@@ -686,6 +686,302 @@ def record(package, decision, superseded_by, regeneration, digests, rights, limi
 
 # ---------------------------------------------------------------- command line
 
+# ---------------------------------------------------------------------------
+# Intake of a bounded-dispatch run (#129 C4, #130 C9)
+#
+# A run of .github/workflows/bounded-dispatch.yml leaves shard ZIPs and an aggregate
+# ZIP for each attempt. Intake never trusts the aggregate: it re-runs
+# `case_ledger.py aggregate` with the tool as it was at the run's head commit, over the
+# downloaded ZIPs checked against the API digests, and requires the same ledger,
+# accounting and summary. A confirm run of validator-return also needs its freeze
+# commit to be a verified web-flow merge, an owner's go-ahead comment that quotes the
+# protocol digest and the freeze commit and predates the run, and no earlier confirm
+# run under the same protocol in which a shard started.
+#
+#   collect  RUN_ID --out DIR [--go-ahead COMMENT_ID]   read-only gh api calls
+#   check    DIR                                         every check, nothing written
+#   record   DIR [--out FOLDER]                          write the durable record
+#   verify   FOLDER                                      re-check a committed record offline
+
+DISPATCH_WORKFLOW = '.github/workflows/bounded-dispatch.yml'
+DISPATCH_ARTIFACT = re.compile(r'^bounded-(?P<run>[0-9]+)-(?P<kind>shard-(?P<shard>[0-9]+)|aggregate)-(?P<attempt>[0-9]+)$')
+CONFIRM_TITLE = 'bounded validator-return/confirm '
+STUDY_FOLDER = 'methodology/experiment-validator-return'
+DISPATCH_PROVENANCE = ('run.json', 'jobs.json', 'artifacts.json', 'runs.json')
+
+
+def gh_json(path):
+    try:
+        done = subprocess.run(['gh', 'api', path], capture_output=True)
+    except FileNotFoundError:
+        raise IntakeError('gh is not installed') from None
+    require(done.returncode == 0, f'gh api {path} failed: {done.stderr.decode(errors="replace")[:300]}')
+    return done.stdout
+
+
+def paged(path, key):
+    """Every item of a paginated list endpoint, page by page (100 per page)."""
+    items, page = [], 1
+    while True:
+        data = parse_json(gh_json(f'{path}{"&" if "?" in path else "?"}per_page=100&page={page}'), path)
+        batch = data[key]
+        items += batch
+        if len(items) >= data.get('total_count', len(items)) or not batch:
+            return {'total_count': len(items), key: items}
+        page += 1
+
+
+def dump_json(path, value):
+    Path(path).write_text(json.dumps(value, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+
+
+def collect(run_id, out, go_ahead=None, repository=REPOSITORY):
+    """Save the run's API records and download every bounded-<run>-* ZIP. Read-only."""
+    out = Path(out)
+    (out / 'zips').mkdir(parents=True, exist_ok=False)
+    base = f'repos/{repository}/actions'
+    run = parse_json(gh_json(f'{base}/runs/{run_id}'), 'run')
+    (out / 'run.json').write_bytes(json.dumps(run, indent=2, sort_keys=True).encode() + b'\n')
+    jobs = []
+    for attempt in range(1, int(run['run_attempt']) + 1):
+        jobs += paged(f'{base}/runs/{run_id}/attempts/{attempt}/jobs', 'jobs')['jobs']
+    dump_json(out / 'jobs.json', {'total_count': len(jobs), 'jobs': jobs})
+    artifacts = paged(f'{base}/runs/{run_id}/artifacts', 'artifacts')
+    dump_json(out / 'artifacts.json', artifacts)
+    runs = paged(f'{base}/workflows/bounded-dispatch.yml/runs', 'workflow_runs')
+    dump_json(out / 'runs.json', runs)
+    for artifact in artifacts['artifacts']:
+        if DISPATCH_ARTIFACT.fullmatch(artifact['name']) and not artifact.get('expired'):
+            (out / 'zips' / f'{artifact["name"]}.zip').write_bytes(gh_json(f'{base}/artifacts/{int(artifact["id"])}/zip'))
+    earlier = [r for r in runs['workflow_runs'] if r['id'] != run['id'] and r['display_title'].startswith(CONFIRM_TITLE)]
+    if earlier:
+        (out / 'earlier').mkdir()
+        for other in earlier:
+            dump_json(out / 'earlier' / f'{other["id"]}.jobs.json',
+                      paged(f'{base}/runs/{other["id"]}/jobs?filter=all', 'jobs'))
+    if run['display_title'].startswith(CONFIRM_TITLE):
+        head = run['head_sha']
+        freeze = git('show', f'{head}:{STUDY_FOLDER}/protocol/v1.json', repo=ROOT)
+        require(freeze.returncode == 0, f'commit {head} is not in this clone; fetch main first')
+        plan_header = None
+        for artifact in sorted(artifacts['artifacts'], key=lambda a: a['name']):
+            match = DISPATCH_ARTIFACT.fullmatch(artifact['name'])
+            if match and match['kind'] == 'aggregate':
+                with zipfile.ZipFile(out / 'zips' / f'{artifact["name"]}.zip') as bundle:
+                    plan_header = json.loads(bundle.read('plan.json'))['study_header']
+        require(plan_header, 'the run has no aggregate artifact with a plan')
+        commit = parse_json(gh_json(f'repos/{repository}/commits/{plan_header["freeze_commit"]}'), 'freeze commit')
+        dump_json(out / 'freeze-commit.json', commit)
+        require(go_ahead, 'a confirm run needs --go-ahead COMMENT_ID (the owner\'s go-ahead comment on #130)')
+        dump_json(out / 'go-ahead.json', parse_json(gh_json(f'repos/{repository}/issues/comments/{int(go_ahead)}'), 'go-ahead'))
+    return out
+
+
+def dispatch_artifacts(folder, run):
+    listing = load_json(Path(folder) / 'artifacts.json')
+    require(listing.get('total_count') == len(listing['artifacts']), 'D2: artifacts.json is a partial listing')
+    found = {}
+    for artifact in listing['artifacts']:
+        match = DISPATCH_ARTIFACT.fullmatch(artifact['name'])
+        if not match:
+            continue
+        require(int(match['run']) == run['id'], f'D2: artifact {artifact["name"]} names another run')
+        path = Path(folder) / 'zips' / f'{artifact["name"]}.zip'
+        raw = read_bytes(path)
+        expected = (artifact.get('digest') or '').removeprefix('sha256:')
+        require(sha256(raw) == expected, f'D2: {path.name} has SHA-256 {sha256(raw)}, the API reports {expected or "none"}')
+        require(len(raw) == artifact['size_in_bytes'], f'D2: {path.name} is {len(raw)} bytes, the API reports {artifact["size_in_bytes"]}')
+        found[artifact['name']] = (match, raw)
+    aggregates = sorted((int(m['attempt']), name) for name, (m, _) in found.items() if m['kind'] == 'aggregate')
+    require(aggregates, 'D2: the run has no aggregate artifact')
+    return listing, found, aggregates[-1][1]
+
+
+def zip_member(raw, name):
+    with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+        return bundle.read(name)
+
+
+_TREES = {}
+
+
+def tree_at(head, repo):
+    """A read-only checkout of the run's head commit, made once per process and removed at exit."""
+    import atexit
+    import tempfile
+    key = (str(Path(repo).resolve()), head)
+    if key not in _TREES:
+        tree = Path(tempfile.mkdtemp()) / 'tree'
+        added = git('worktree', 'add', '--detach', str(tree), head, repo=repo)
+        require(added.returncode == 0, f'D3: cannot check out {head}: {added.stderr.decode(errors="replace")[:300]}')
+        _TREES[key] = tree
+        atexit.register(lambda: git('worktree', 'remove', '--force', str(tree), repo=repo))
+    return _TREES[key]
+
+
+def reaggregate(folder, run, plan, repo):
+    """Re-run the aggregation with the tool at the run's head commit over the checked ZIPs."""
+    import tempfile
+    head = run['head_sha']
+    tree = tree_at(head, repo)
+    with tempfile.TemporaryDirectory() as work:
+        arguments = plan['arguments']
+        command = [sys.executable, '-I', str(tree / 'scripts/case_ledger.py'), 'aggregate',
+                   '--study', plan['study'], '--profile', plan['profile'], '--shards', str(plan['shards']),
+                   '--seed-start', str(arguments.get('seed_start', 0)), '--seeds', str(arguments.get('seeds', 1)),
+                   '--ticks', str(arguments.get('ticks', 12)),
+                   '--protocol-sha256', (plan['protocol'] or {}).get('sha256', ''),
+                   '--source-commit', head, '--ref', plan['ref'], '--run-id', str(run['id']),
+                   '--zips', str(Path(folder) / 'zips'), '--artifacts', str(Path(folder) / 'artifacts.json'),
+                   '--out', str(Path(work) / 'out')]
+        done = subprocess.run(command, capture_output=True, cwd=tree)
+        out = Path(work) / 'out'
+        files = {name: (out / name).read_bytes() for name in ('ledger.jsonl', 'attempts.jsonl', 'accounting.json',
+                                                                'plan.json', 'summary.json') if (out / name).is_file()}
+        return done.returncode, done.stderr.decode(errors='replace'), files
+
+
+def first_parent_of_main(head, repo, ref):
+    listed = git('rev-list', '--first-parent', ref, repo=repo)
+    require(listed.returncode == 0, f'D5: cannot list the first-parent line of {ref}')
+    return head in listed.stdout.decode().split()
+
+
+def confirm_checks(folder, run, plan, approver):
+    """D6 to D8: freeze commit, go-ahead comment, one-shot rule."""
+    header = plan['study_header'] or {}
+    freeze = load_json(Path(folder) / 'freeze-commit.json')
+    require(freeze['sha'] == header.get('freeze_commit'), 'D6: freeze-commit.json is not the plan\'s freeze commit')
+    require((freeze.get('committer') or {}).get('login') == 'web-flow', 'D6: the freeze commit was not committed by web-flow')
+    require(freeze['commit']['verification']['verified'] is True, 'D6: the freeze commit has no verified signature')
+    comment = load_json(Path(folder) / 'go-ahead.json')
+    body = comment['body']
+    require(plan['protocol']['sha256'] in body, 'D7: the go-ahead comment does not quote the protocol digest')
+    require(header['freeze_commit'] in body, 'D7: the go-ahead comment does not quote the freeze commit')
+    require(comment['user']['login'] == approver, f'D7: the go-ahead comment is by {comment["user"]["login"]}, not {approver}')
+    require(utc(comment['created_at'], 'go-ahead') < utc(run['created_at'], 'run'), 'D7: the go-ahead comment does not predate the run')
+    require(comment['issue_url'].endswith('/issues/130'), 'D7: the go-ahead comment is not on #130')
+    runs = load_json(Path(folder) / 'runs.json')
+    require(runs.get('total_count') == len(runs['workflow_runs']), 'D8: runs.json is a partial listing')
+    earlier = [r for r in runs['workflow_runs'] if r['display_title'].startswith(CONFIRM_TITLE)
+               and plan['protocol']['sha256'] in r['display_title'] and r['id'] != run['id']
+               and utc(r['created_at'], 'run') < utc(run['created_at'], 'run')]
+    for other in earlier:
+        jobs = load_json(Path(folder) / 'earlier' / f'{other["id"]}.jobs.json')['jobs']
+        started = [job['name'] for job in jobs if job['name'].startswith('shard') and job.get('started_at')]
+        require(not started, f'D8: earlier confirm run {other["id"]} started a shard ({", ".join(started)}); this run is a replication')
+    return {'D6': f'freeze commit {header["freeze_commit"]} is a web-flow commit with a verified signature',
+            'D7': f'go-ahead comment {comment["id"]} by {approver} on #130 quotes the protocol digest and the freeze commit and predates the run',
+            'D8': f'{len(earlier)} earlier confirm run(s) under this protocol, none with a started shard'}
+
+
+@guarded
+def dispatch_check(folder, repo=ROOT, ref=None, approver=None):
+    folder = Path(folder)
+    run = load_json(folder / 'run.json')
+    require(run['event'] == 'workflow_dispatch', f'D1: the run was triggered by {run["event"]}, not workflow_dispatch')
+    require(run['path'] == DISPATCH_WORKFLOW, f'D1: the run is of {run["path"]}, not {DISPATCH_WORKFLOW}')
+    require(run['triggering_actor']['type'] == 'User', 'D1: the run was not triggered by a person')
+    require(run['repository']['full_name'] == REPOSITORY, f'D1: the run belongs to {run["repository"]["full_name"]}')
+    checks = {'D1': f'run {run["id"]}: workflow_dispatch of {DISPATCH_WORKFLOW} by {run["triggering_actor"]["login"]}'}
+    listing, found, aggregate_name = dispatch_artifacts(folder, run)
+    checks['D2'] = f'{len(found)} bounded-{run["id"]} artifacts match their API digests and sizes'
+    aggregate = found[aggregate_name][1]
+    plan = json.loads(zip_member(aggregate, 'plan.json'))
+    accounting = json.loads(zip_member(aggregate, 'accounting.json'))
+    require(accounting['complete'] is True and accounting['failed'] == 0 and accounting['missing'] == 0,
+            f'D3: the run\'s accounting is not complete: {accounting.get("problems")}')
+    require(plan['source_commit'] == run['head_sha'], 'D3: the plan was made at another commit than the run\'s head')
+    code, errors, files = reaggregate(folder, run, plan, repo)
+    require(code == 0, f'D3: re-aggregation refused: {errors.strip()[-500:]}')
+    for name in ('ledger.jsonl', 'accounting.json', 'plan.json', 'summary.json'):
+        ours = files.get(name)
+        theirs = zip_member(aggregate, name)
+        if name == 'accounting.json':
+            # The size of the aggregate's own ZIP depends on the runner's zip tool, not on the cases.
+            ours, theirs = ({k: v for k, v in json.loads(x).items() if k != 'aggregate_compressed_bytes'} for x in (ours, theirs))
+        require(ours == theirs, f'D3: re-aggregation gives a different {name} than artifact {aggregate_name}')
+    checks['D3'] = (f're-aggregation at {run["head_sha"][:12]} reproduces ledger, accounting, plan and summary: '
+                    f'planned {accounting["planned"]} = completed {accounting["completed"]} + censored {accounting["censored"]}')
+    ref = main_ref(repo, ref)
+    on_main = first_parent_of_main(run['head_sha'], repo, ref)
+    if plan['ref'] == 'refs/heads/main' or plan['class'] == 'confirmatory':
+        require(plan['ref'] == 'refs/heads/main' and on_main, f'D5: {run["head_sha"]} is not on the first-parent line of {ref}')
+    checks['D5'] = f'head {run["head_sha"][:12]} {"is" if on_main else "is not"} on the first-parent line of {ref}'
+    summary = json.loads(files['summary.json'])
+    require(all(summary.get('checks', {}).values()), f'D9: a study check failed: {summary.get("checks")}')
+    checks['D9'] = f'study checks true: {sorted(summary.get("checks", {}))}'
+    if plan['class'] == 'confirmatory':
+        checks.update(confirm_checks(folder, run, plan, approver or run['repository']['owner']['login']))
+    return {'run': run, 'plan': plan, 'accounting': accounting, 'files': files, 'summary': summary,
+            'aggregate': aggregate_name, 'checks': dict(sorted(checks.items()))}
+
+
+def dispatch_record(folder, out=None, repo=ROOT, ref=None, approver=None):
+    result = dispatch_check(folder, repo, ref, approver)
+    run, plan, summary = result['run'], result['plan'], result['summary']
+    if out is None:
+        require(plan['class'] == 'confirmatory' and plan['study'] == 'validator-return',
+                'record needs --out except for a validator-return confirm run')
+        out = Path(repo) / STUDY_FOLDER / 'confirmation' / str(run['id'])
+    out = Path(out)
+    require(not out.exists(), f'{out} already exists')
+    (out / 'provenance').mkdir(parents=True)
+    files = result['files']
+    for name in ('ledger.jsonl', 'attempts.jsonl', 'accounting.json'):
+        (out / name).write_bytes(files[name])
+    ledger = {row['case_id']: row for row in map(json.loads, files['ledger.jsonl'].decode().splitlines())}
+    # A study summary may list per-case outcomes (validator-return does); otherwise the ledger is the outcome list.
+    outcomes = summary.get('outcomes') or [{'case_id': row['case_id'], 'status': row['status'], 'trace_sha256': row['output_sha256']}
+                                           for row in ledger.values()]
+    require(all(ledger[row['case_id']]['output_sha256'] == row['trace_sha256'] for row in outcomes),
+            'an outcome digest differs from its ledger row')
+    (out / 'outcomes.jsonl').write_text(''.join(json.dumps(row, sort_keys=True) + '\n' for row in outcomes), encoding='utf-8')
+    header = plan.get('study_header') or {}
+    dump_json(out / 'receipt.json', {
+        'run_id': run['id'], 'run_attempt': run['run_attempt'], 'head_sha': run['head_sha'], 'study': plan['study'],
+        'profile': plan['profile'], 'class': plan['class'], 'plan_sha256': plan['plan_sha256'], 'protocol': plan['protocol'],
+        'freeze_commit': header.get('freeze_commit'), 'block_seeds': header.get('block_seeds'), 'h4': summary.get('h4'),
+        'aggregate_artifact': result['aggregate']})
+    for name in DISPATCH_PROVENANCE + ('freeze-commit.json', 'go-ahead.json'):
+        if (Path(folder) / name).is_file():
+            (out / 'provenance' / name).write_bytes(read_bytes(Path(folder) / name))
+    if (Path(folder) / 'earlier').is_dir():
+        (out / 'provenance' / 'earlier').mkdir()
+        for path in sorted((Path(folder) / 'earlier').glob('*.jobs.json')):
+            (out / 'provenance' / 'earlier' / path.name).write_bytes(read_bytes(path))
+    dump_json(out / 'intake.json', {'schema_version': SCHEMA_VERSION, 'run_id': run['id'], 'checks': result['checks'],
+                                    'decision': 'pending_review', 'reviewer': None,
+                                    'note': 'Reviewed by the owner; no second editor exists. decision stays pending_review '
+                                            'until the owner approves the intake PR.'})
+    return out, result['checks']
+
+
+@guarded
+def dispatch_verify(record_folder, repo=ROOT, ref=None):
+    """Offline re-check of a committed record: provenance, ledger, outcomes and the confirm rules."""
+    record_folder = Path(record_folder)
+    receipt = load_json(record_folder / 'receipt.json')
+    run = load_json(record_folder / 'provenance' / 'run.json')
+    require(run['id'] == receipt['run_id'] and run['head_sha'] == receipt['head_sha'], 'receipt and run record disagree')
+    require(record_folder.name == str(run['id']), 'the folder name is not the run ID')
+    accounting = load_json(record_folder / 'accounting.json')
+    require(accounting['complete'] is True and accounting['plan_sha256'] == receipt['plan_sha256'], 'accounting is incomplete or of another plan')
+    ledger = {row['case_id']: row for row in map(json.loads, read_text(record_folder / 'ledger.jsonl').splitlines())}
+    require(len(ledger) == accounting['planned'], 'the ledger does not hold every planned case')
+    outcomes = [json.loads(line) for line in read_text(record_folder / 'outcomes.jsonl').splitlines()]
+    require(len(outcomes) == len(ledger) and all(ledger[o['case_id']]['output_sha256'] == o['trace_sha256'] for o in outcomes),
+            'outcomes and ledger disagree')
+    lines = [f'{record_folder}: run {run["id"]}, {len(ledger)} cases, accounting complete']
+    if receipt['class'] == 'confirmatory':
+        ref = main_ref(repo, ref)
+        require(first_parent_of_main(run['head_sha'], repo, ref), f'D5: {run["head_sha"]} is not on the first-parent line of {ref}')
+        plan = {'study_header': {'freeze_commit': receipt['freeze_commit']}, 'protocol': receipt['protocol']}
+        lines += [f'{key}: {value}' for key, value in confirm_checks(record_folder / 'provenance', run, plan,
+                                                                      run['repository']['owner']['login']).items()]
+    return lines
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
@@ -696,12 +992,42 @@ def main(argv=None):
     r.add_argument('--decision', choices=WITH_ZIP, required=True)
     r.add_argument('--context', type=Path, required=True,
                    help='JSON with superseded_by, regeneration, digest_computed_by, rights, limits and optional notes')
-    for p in (v, r):
+    dc = sub.add_parser('dispatch-collect', help='save a bounded-dispatch run\'s API records and ZIPs (read-only)')
+    dc.add_argument('run_id', type=int)
+    dc.add_argument('--out', type=Path, required=True)
+    dc.add_argument('--go-ahead', type=int, help='confirm runs: ID of the owner\'s go-ahead comment on #130')
+    dk = sub.add_parser('dispatch-check', help='check a collected bounded-dispatch run; writes nothing')
+    dr = sub.add_parser('dispatch-record', help='check, then write the durable record')
+    dr.add_argument('--out', type=Path, help='record folder (default for a validator-return confirm run: its confirmation/<run_id>/)')
+    for p in (dk, dr):
+        p.add_argument('folder', type=Path)
+        p.add_argument('--approver', help='login of the go-ahead author (default: the repository owner)')
+    dv = sub.add_parser('dispatch-verify', help='re-check committed dispatch records offline')
+    dv.add_argument('records', nargs='+', type=Path)
+    for p in (v, r, dk, dr, dv):
         p.add_argument('--repo', type=Path, default=ROOT, help='git checkout that holds the run head commits')
         p.add_argument('--main-ref', default=None,
                        help='ref that stands for main in E3 (default: origin/main, else main)')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'dispatch-collect':
+            print(collect(args.run_id, args.out, args.go_ahead))
+            return 0
+        if args.command == 'dispatch-check':
+            for key, value in dispatch_check(args.folder, args.repo, args.main_ref, args.approver)['checks'].items():
+                print(f'{key}: {value}')
+            return 0
+        if args.command == 'dispatch-record':
+            out, checks = dispatch_record(args.folder, args.out, args.repo, args.main_ref, args.approver)
+            for key, value in checks.items():
+                print(f'{key}: {value}')
+            print(f'recorded in {out}')
+            return 0
+        if args.command == 'dispatch-verify':
+            for folder in args.records:
+                for line in dispatch_verify(folder, args.repo, args.main_ref):
+                    print(line)
+            return 0
         if args.command == 'verify':
             for package in args.packages:
                 for line in verify(package, args.repo, args.main_ref):
