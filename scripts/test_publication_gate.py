@@ -271,8 +271,9 @@ def evaluate(expression, context):
     python = re.sub(r"'[^']*'", lambda match: '\0' + match.group(0) + '\0', expression)
     pieces = python.split('\0')
     for index in range(0, len(pieces), 2):
-        piece = re.sub(r'\b(?:github|needs)(?:\.[A-Za-z_]+)+', lookup, pieces[index])
-        pieces[index] = piece.replace('||', ' or ').replace('&&', ' and ')
+        piece = re.sub(r'\b(?:github|needs|inputs)(?:\.[A-Za-z_]+)+', lookup, pieces[index])
+        piece = piece.replace('||', ' or ').replace('&&', ' and ')
+        pieces[index] = re.sub(r'!(?!=)', ' not ', piece)
     return bool(eval(''.join(pieces), {'__builtins__': {}}))  # noqa: S307 - test-only, fixed expressions
 
 
@@ -280,11 +281,11 @@ class WorkflowTests(unittest.TestCase):
     source = WORKFLOW.read_text()
 
     def context(self, event='workflow_run', run_event='push', repository='onConsensus/website',
-                conclusion='success', build='true'):
+                conclusion='success', build='true', inputs=None):
         return {'github': {'event_name': event, 'repository': 'onConsensus/website',
                            'event': {'workflow_run': {'event': run_event, 'conclusion': conclusion,
                                                       'head_repository': {'full_name': repository}}}},
-                'needs': {'decide': {'outputs': {'build': build}}}}
+                'needs': {'decide': {'outputs': {'build': build}}}, 'inputs': inputs or {}}
 
     def test_every_action_is_pinned_by_sha(self):
         actions = re.findall(r'uses: ([^\s]+)', self.source)
@@ -348,8 +349,10 @@ class WorkflowTests(unittest.TestCase):
     def test_condition_allows_own_successful_runs_and_other_events(self):
         for name, block in jobs(self.source).items():
             expression = condition(block)
-            for event in ('push', 'schedule', 'workflow_dispatch'):
+            for event in ('push', 'schedule'):
                 self.assertTrue(evaluate(expression, self.context(event=event)), (name, event))
+            dispatch = self.context(event='workflow_dispatch', inputs={'publish': True, 'fixture': ''})
+            self.assertTrue(evaluate(expression, dispatch), (name, 'workflow_dispatch'))
             self.assertTrue(evaluate(expression, self.context()), name)
             self.assertTrue(evaluate(expression, self.context(run_event='schedule')), name)
 
@@ -750,13 +753,278 @@ class GitHubSourceTests(unittest.TestCase):
 
 
 class GateWorkflowTests(unittest.TestCase):
-    def test_build_runs_the_gate_in_report_mode_after_checkout(self):
+    def test_build_enforces_the_gate_before_any_generator_or_jekyll_step(self):
         build = jobs(WORKFLOW.read_text())['build']
         steps = build.split('\n      - name: ')
         self.assertTrue(steps[1].startswith('Checkout the tip of main'), steps[1][:40])
-        self.assertTrue(steps[2].startswith('Edition gate (report only'), steps[2][:40])
-        self.assertIn('edition_gate.py gate --mode report', steps[2])
-        self.assertNotIn('--mode enforce', build)
+        self.assertTrue(steps[2].startswith('Check the dispatch inputs and apply a rehearsal fixture'), steps[2][:60])
+        self.assertTrue(steps[3].startswith('Edition gate (enforced)'), steps[3][:40])
+        self.assertIn('edition_gate.py gate --mode enforce --source "$EDITION_SOURCE"', steps[3])
+        self.assertIn('--state "$RUNNER_TEMP/edition-gate.json"', steps[3])
+        self.assertNotIn('--mode report', build)
+        later = '\n'.join(steps[4:])
+        self.assertIn('--state "$RUNNER_TEMP/edition-gate.json" --out _site/research-editions.json', later)
+        self.assertIn('--gate-state "$RUNNER_TEMP/edition-gate.json"', later)
+
+
+class EnforceTests(GateTests):
+    """B11: enforce mode restores approved bytes, withholds unreleased posts and fails closed."""
+
+    def enforce(self, *extra):
+        return gate.main(['gate', '--mode', 'enforce', '--root', str(self.root), '--source', str(self.source),
+                          '--served-url', 'none', '--state', str(self.tmp / 'state.json'), *extra])
+
+    def state(self):
+        return json.loads((self.tmp / 'state.json').read_text())
+
+    def approved_article(self):
+        manifest = self.manifest()
+        article = manifest['edition']['article']
+        return (self.root / manifest['edition']['source']['package'] / 'inputs' / article['source_path']).read_bytes()
+
+    def test_verified_edition_changes_nothing(self):
+        before = gate.site_files(self.root)
+        self.assertEqual(0, self.enforce())
+        self.assertEqual(before, gate.site_files(self.root))
+        state = self.state()
+        self.assertEqual(([self.study], [], [False]), ([e['study'] for e in state['editions']], state['withheld'],
+                                                       [e['main_ahead'] for e in state['editions']]))
+
+    def test_main_ahead_is_restored_with_its_proof_and_study_files(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nA correction under review.\n')
+        (self.root / f'{self.module.POST}.ots').write_bytes(b'proof of the newer text')
+        approved_sha = self.manifest()['edition']['article']['sha256']
+        history = self.root / 'timestamps/history' / self.study
+        history.mkdir(parents=True)
+        (history / f'{approved_sha}.ots').write_bytes(b'proof of the approved text')
+        claims = self.root / f'methodology/{self.study}/claims.json'
+        approved_claims = claims.read_bytes()
+        claims.write_text('{"edited": true}\n')
+        (self.root / f'methodology/{self.study}/notes-only-on-main.md').write_text('kept\n')
+        self.assertEqual(0, self.enforce())
+        self.assertEqual(self.approved_article(), post.read_bytes())
+        self.assertEqual(b'proof of the approved text', (self.root / f'{self.module.POST}.ots').read_bytes())
+        self.assertEqual(approved_claims, claims.read_bytes())
+        self.assertTrue((self.root / f'methodology/{self.study}/notes-only-on-main.md').is_file())
+        self.assertTrue(self.state()['editions'][0]['main_ahead'])
+        document = gate.editions_document(COMMIT, CLOCK, self.tmp / 'absent.json', self.tmp / 'state.json')
+        self.assertEqual([{'study': self.study, 'version': '1.0', 'main_ahead': True,
+                           'edition_digest': self.manifest()['edition_digest']}], document['editions'])
+
+    def test_restored_article_without_an_archived_proof_drops_the_newer_proof(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nEdited.\n')
+        (self.root / f'{self.module.POST}.ots').write_bytes(b'proof of the newer text')
+        self.assertEqual(0, self.enforce())
+        self.assertFalse((self.root / f'{self.module.POST}.ots').exists())
+
+    def test_unverifiable_edition_fails_and_changes_nothing(self):
+        (self.package() / 'receipt.json').unlink()
+        (self.root / 'feed').mkdir()
+        (self.root / f'feed/{self.study}.bib').write_text('@misc{}\n')
+        before = gate.site_files(self.root)
+        self.assertEqual(1, self.enforce())
+        self.assertEqual(before, gate.site_files(self.root))
+        self.assertFalse((self.tmp / 'state.json').exists())
+
+    def test_gate_error_fails_closed(self):
+        self.assertEqual(1, gate.main(['gate', '--mode', 'enforce', '--root', str(self.root),
+                                       '--repository', 'not a repository', '--served-url', 'none']))
+
+    def test_unreleased_post_and_derived_files_are_removed(self):
+        manifest = self.manifest()
+        manifest['release'] = None
+        self.write_manifest(manifest)
+        (self.root / f'{self.module.POST}.ots').write_bytes(b'proof')
+        for path, raw in ((f'feed/{self.study}.bib', '@misc{}'), (f'feed/{self.study}.ris', 'TY'),
+                          (f'feed/{self.study}.hayagriva.yaml', 'x: 1'), (f'signatures/{self.study}.sig', 's'),
+                          (f'audio/{self.study}.mp3', 'ID3'), ('audio/other-essay.mp3', 'ID3'),
+                          (f'feed/{self.study}-follow-up.bib', 'kept')):
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / path).write_text(raw)
+        (self.root / '_data/audio.yml').write_text(
+            f'# narration\nother-essay:\n  url: "/audio/other-essay.mp3"\n{self.study}:\n'
+            f'  url: "/audio/{self.study}.mp3"\n  bytes: 3\nlast-essay:\n  url: "/audio/last-essay.mp3"\n')
+        self.assertEqual(0, self.enforce())
+        self.assertEqual([self.study], self.state()['withheld'])
+        for path in (self.module.POST, f'{self.module.POST}.ots', f'feed/{self.study}.bib',
+                     f'feed/{self.study}.ris', f'feed/{self.study}.hayagriva.yaml', f'signatures/{self.study}.sig',
+                     f'audio/{self.study}.mp3'):
+            self.assertFalse((self.root / path).exists(), path)
+        for path in ('audio/other-essay.mp3', f'feed/{self.study}-follow-up.bib',
+                     f'methodology/{self.study}/claims.json', f'_drafts/{self.study}.md'):
+            self.assertTrue((self.root / path).exists(), path)
+        self.assertEqual('# narration\nother-essay:\n  url: "/audio/other-essay.mp3"\n'
+                         'last-essay:\n  url: "/audio/last-essay.mp3"\n',
+                         (self.root / '_data/audio.yml').read_text())
+
+
+class AssertSiteTests(Folder):
+    STUDY = 'experiment-x'
+
+    def state(self, withheld=(), editions=None):
+        editions = [{'study': self.STUDY, 'version': '1.0', 'current': True, 'edition_digest': 'd' * 64,
+                     'result_sha256': gate.sha256(b'{"result": 1}'), 'main_ahead': False}] \
+            if editions is None else editions
+        return {'schema_version': 1, 'mode': 'enforce', 'editions': editions, 'withheld': list(withheld)}
+
+    def good_site(self, extra=None):
+        editions = {'schema_version': 1, 'editions': [{'study': self.STUDY, 'edition_digest': 'd' * 64}]}
+        return self.site({'index.html': '<a href="/feed/experiment-withheld-follow-up">other</a>',
+                          f'feed/{self.STUDY}.html': 'edition', f'methodology/{self.STUDY}/result.json':
+                          '{"result": 1}', 'research-editions.json': json.dumps(editions),
+                          'methodology/experiment-withheld/claims.json': '{}',
+                          'timestamps/experiment-withheld.ots': 'proof', **(extra or {})})
+
+    def test_good_site_passes(self):
+        self.assertEqual((1, 1), gate.assert_site(self.good_site(), self.state(['experiment-withheld'])))
+
+    def test_withheld_slug_in_a_path_fails(self):
+        for path in ('feed/experiment-withheld.html', 'audio/experiment-withheld.mp3',
+                     'feed/experiment-withheld.bib', 'tags/experiment-withheld/index.html'):
+            with self.subTest(path):
+                shutil.rmtree(self.tmp / 'site', ignore_errors=True)
+                site = self.good_site({path: 'x'})
+                with self.assertRaisesRegex(gate.GateError, 'withheld experiment-withheld'):
+                    gate.assert_site(site, self.state(['experiment-withheld']))
+
+    def test_reference_to_a_withheld_feed_page_fails(self):
+        for path in ('search.json', 'atom.xml', 'archive/index.html'):
+            with self.subTest(path):
+                shutil.rmtree(self.tmp / 'site', ignore_errors=True)
+                site = self.good_site({path: '{"url": "/feed/experiment-withheld"}'})
+                with self.assertRaisesRegex(gate.GateError, 'refers to feed/experiment-withheld'):
+                    gate.assert_site(site, self.state(['experiment-withheld']))
+
+    def test_approved_edition_must_be_present_and_exact(self):
+        cases = {'page': lambda site: (site / f'feed/{self.STUDY}.html').unlink(),
+                 'result': lambda site: (site / f'methodology/{self.STUDY}/result.json').write_text('{}'),
+                 'listing': lambda site: (site / 'research-editions.json').write_text('{"editions": []}')}
+        for name, change in cases.items():
+            with self.subTest(name):
+                shutil.rmtree(self.tmp / 'site', ignore_errors=True)
+                site = self.good_site()
+                change(site)
+                with self.assertRaises(gate.GateError):
+                    gate.assert_site(site, self.state())
+
+    def test_superseded_version_need_not_be_listed(self):
+        state = self.state(editions=[{'study': self.STUDY, 'version': '0.9', 'current': False,
+                                      'edition_digest': 'e' * 64, 'result_sha256': '0' * 64, 'main_ahead': False}])
+        self.assertEqual((0, 1), gate.assert_site(self.site({'index.html': ''}), state))
+
+    def test_state_is_recorded_and_checked_in_the_deploy_record(self):
+        site = self.site()
+        gate.write_editions(COMMIT, CLOCK, self.tmp / 'absent.json', site / 'research-editions.json')
+        state = self.tmp / 'state.json'
+        state.write_text(gate.pretty(self.state()))
+        record = self.tmp / 'record'
+        gate.build_record(site, COMMIT, 1, CLOCK, self.tmp, record, state)
+        self.assertEqual(state.read_bytes(), (record / gate.GATE_STATE).read_bytes())
+        gate.read_record(record)
+        (record / gate.GATE_STATE).write_text('{}')
+        with self.assertRaisesRegex(gate.GateError, 'edition-gate.json'):
+            gate.read_record(record)
+
+
+class DispatchTests(unittest.TestCase):
+    def test_ordinary_build(self):
+        self.assertIsNone(gate.check_dispatch('', 'true', ROOT))
+        self.assertIsNone(gate.check_dispatch('', 'false', ROOT))
+
+    def test_fixture_with_publish_fails_at_once(self):
+        with self.assertRaisesRegex(gate.GateError, 'publish: false'):
+            gate.check_dispatch('gate-edition', 'true', ROOT)
+
+    def test_fixture_name_rules(self):
+        for name in ('../release', 'gate-edition/x', 'gate.edition', 'Gate', 'missing-fixture'):
+            with self.subTest(name), self.assertRaises(gate.GateError):
+                gate.check_dispatch(name, 'false', ROOT)
+        self.assertEqual(ROOT / 'tests/_research_editions/gate-edition/apply.py',
+                         gate.check_dispatch('gate-edition', 'false', ROOT))
+
+
+class ReleaseGuardTests(Folder):
+    def repository(self, base_release, head_release):
+        root = self.tmp / 'repo'
+        manifest = root / 'methodology/editions/experiment-x/v1.0/edition.json'
+        manifest.parent.mkdir(parents=True)
+        environment = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.invalid',
+                       'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@example.invalid',
+                       'GIT_CONFIG_GLOBAL': os.devnull}
+        git = lambda *args: subprocess.run(['git', '-c', 'commit.gpgsign=false', *args], cwd=root, env=environment,
+                                           check=True, capture_output=True)
+        git('init', '-q', '-b', 'main')
+        refs = []
+        for release_section in (base_release, head_release):
+            manifest.write_text(json.dumps({'edition': {}, 'release': release_section}))
+            git('add', '-A')
+            git('commit', '-qm', 'x', '--allow-empty')
+            refs.append(subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=root, capture_output=True, text=True,
+                                       check=True).stdout.strip())
+        return root, refs
+
+    def test_new_release_section_needs_the_actions_source(self):
+        root, (base, head) = self.repository(None, {'tag': 'edition/experiment-x/v1.0'})
+        for build_type in ('legacy', 'unknown'):
+            with self.assertRaisesRegex(gate.GateError, 'Pages build_type'):
+                gate.release_guard(root, base, head, build_type)
+        self.assertEqual(['methodology/editions/experiment-x/v1.0/edition.json'],
+                         gate.release_guard(root, base, head, 'workflow'))
+
+    def test_other_changes_pass_while_legacy(self):
+        root, (base, head) = self.repository(None, None)
+        self.assertEqual([], gate.release_guard(root, base, head, 'legacy'))
+        root2 = self.tmp / 'repo'
+        shutil.rmtree(root2)
+        root, (base, head) = self.repository({'tag': 'a'}, {'tag': 'a', 'superseded_by': None})
+        self.assertEqual([], gate.release_guard(root, base, head, 'legacy'))
+
+
+class FixtureModeWorkflowTests(unittest.TestCase):
+    source = WORKFLOW.read_text()
+
+    def context(self, event='workflow_dispatch', **inputs):
+        return WorkflowTests.context(WorkflowTests(), event=event, inputs=inputs)
+
+    def test_dispatch_inputs(self):
+        head = self.source.split('\npermissions:', 1)[0]
+        self.assertIn('      publish:\n        description:', head)
+        self.assertIn('        type: boolean\n        default: true', head)
+        self.assertIn("      fixture:\n        description:", head)
+
+    def test_fixture_site_is_never_the_pages_artifact(self):
+        build = jobs(self.source)['build']
+        pages = build.split('- name: Upload Pages artifact\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn('if: ${{ !inputs.fixture }}', pages)
+        rehearsal = build.split('- name: Upload a rehearsal site (never deployed)\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn('if: ${{ inputs.fixture }}', rehearsal)
+        self.assertIn('name: rehearsal-site', rehearsal)
+
+    def test_verify_publish_and_postverify_skip_a_fixture_or_publish_false(self):
+        found = jobs(self.source)
+        for name in ('verify', 'publish', 'postverify'):
+            expression = condition(found[name])
+            self.assertFalse(evaluate(expression, self.context(fixture='gate-edition', publish=False)), name)
+            self.assertTrue(evaluate(expression, self.context(event='push')), name)
+            self.assertTrue(evaluate(expression, self.context(event='schedule')), name)
+            self.assertTrue(evaluate(expression, self.context(fixture='', publish=True)), name)
+        for name in ('publish', 'postverify'):
+            self.assertFalse(evaluate(condition(found[name]), self.context(fixture='', publish=False)), name)
+        self.assertTrue(evaluate(condition(found['verify']), self.context(fixture='', publish=False)))
+
+    def test_verify_asserts_the_gate_and_the_rendered_values(self):
+        verify = jobs(self.source)['verify']
+        self.assertIn('edition_gate.py assert-site --site "$RUNNER_TEMP/site"', verify)
+        self.assertIn('--state "$RUNNER_TEMP/deploy-record/edition-gate.json"', verify)
+        self.assertIn('check_experiment_rendering.py check "$RUNNER_TEMP/site" --published', verify)
+
+    def test_preview_enforces_the_gate_before_generating_or_building(self):
+        preview = (ROOT / '.github/workflows/preview.yml').read_text()
+        gate_at = preview.index('edition_gate.py gate --mode enforce')
+        self.assertLess(gate_at, preview.index('ruby scripts/build_changelog.rb'))
+        self.assertLess(gate_at, preview.index('bundle exec jekyll build'))
 
 
 if __name__ == '__main__':
