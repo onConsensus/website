@@ -1,0 +1,5 @@
+---
+---
+{{ site.time | date_to_xmlschema }}
+{% for post in site.posts %}{{ post.url }}
+{% endfor %}

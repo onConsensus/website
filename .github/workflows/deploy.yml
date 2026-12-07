@@ -2,7 +2,7 @@ name: deploy
 
 # Deploy On Consensus to GitHub Pages.
 #
-# This workflow is the deterministic embargo-lift trigger: a daily cron
+# This workflow is the deterministic embargo-lift trigger: an hourly cron
 # runs the same Jekyll build that any push would, but **publishes** the
 # resulting `_site/` to Pages. Because the layout decides "is this post
 # currently embargoed?" against `site.time` and the build-time Bitcoin
@@ -10,6 +10,32 @@ name: deploy
 # moment. As soon as a deadline passes, the next cron-driven deploy
 # replaces the seal page with the full body — without anyone needing
 # to push a commit.
+#
+# Job graph (B5, #125): decide → build → verify → publish → postverify.
+# - `build` checks out the tip of main, takes the time once and uses that
+#   one clock for Jekyll (`time:` in an overlay config sets `site.time`) and
+#   for the embargo assertion. It writes `research-editions.json` into the
+#   site and uploads a `deploy-record-<attempt>` artifact: the clock, the
+#   commit, the generated embargo and Bitcoin data, and a sorted SHA-256
+#   list of every file in the site.
+# - `verify` (contents: read only) unpacks the exact Pages artifact,
+#   compares it with that list and runs the embargo assertion on those bytes.
+# - `publish` is the only job that can write to Pages, and it refuses an
+#   artifact built in another run attempt, so re-running it alone on an old
+#   run cannot put an old site back. If `build` or `verify` fails, the
+#   previous deployment keeps serving.
+# - `postverify` fetches the served `research-editions.json` and compares it
+#   with the bytes the build wrote. It cannot undo a deployment; it is the
+#   alarm that another publisher overwrote the site or the deploy did not land.
+#
+# Bot workflows commit to main with the Actions token, which starts no push
+# run, so `workflow_run` deploys after them. A `workflow_run` run holds write
+# tokens even when the triggering run did not, and a fork's branch named
+# `main` can match the branch filter, so every job carries the same
+# condition: the triggering run was not a pull request, came from this
+# repository and succeeded. No job checks out or runs the triggering run's
+# code; `build` always checks out main. scripts/test_publication_gate.py
+# checks this condition, the SHA pins and the permissions.
 #
 # The legacy "build-check.yml" job continues to run the htmlproofer
 # linter on every PR/push but does not deploy. Keeping the two
@@ -21,47 +47,125 @@ on:
   push:
     branches: [main]
   schedule:
-    # Hourly. Embargoes are timestamped to the minute, but Pages is
+    # Twice an hour. Embargoes are timestamped to the minute, but Pages is
     # rate-limited to ~10 deploys per hour and we don't need finer
-    # granularity than this for editorial use. Hourly cron means a
-    # 14:00 UTC lift goes live no later than 14:59 UTC.
+    # granularity than this for editorial use. A 14:00 UTC lift goes live
+    # no later than about 14:37 UTC.
     - cron: "7 * * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
+  workflow_run:
+    workflows: [Scientific experiments, timestamps, list-bundles, audio, broadsheet]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Only one deploy at a time so the cron and a push don't race.
+# Only one deploy at a time so the cron and a push don't race. A newer
+# waiting run replaces an older waiting one; each run builds the tip of
+# main when it starts, so the replacement loses nothing.
 concurrency:
   group: pages-deploy
   cancel-in-progress: false
 
 jobs:
+  decide:
+    name: Decide whether to build
+    if: >-
+      github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      build: ${{ steps.tip.outputs.build }}
+    steps:
+      - name: Check the Pages source and the served commit
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          build=true
+          build_type=$(gh api "repos/$REPOSITORY/pages" --jq .build_type 2>/dev/null || echo unknown)
+          if [ "$build_type" != workflow ]; then
+            # Not a failure: failing would leave the branch build as the only publisher.
+            echo "::error title=Pages source::Pages build_type is '$build_type', not 'workflow'. The branch build is still a second publisher until an administrator sets the source to GitHub Actions."
+          fi
+          if [ "$EVENT" = workflow_run ]; then
+            tip=$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)
+            site=$(gh api "repos/$REPOSITORY/pages" --jq .html_url 2>/dev/null || true)
+            served=""
+            if [ -n "$site" ]; then
+              served=$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "${site%/}/research-editions.json?tip=$tip" \
+                | python3 -c 'import json, sys; print(json.load(sys.stdin).get("site_commit", ""))' 2>/dev/null || true)
+            fi
+            if [ "$served" = "$tip" ]; then
+              build=false
+              echo "main ($tip) is already served; nothing to deploy."
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build _site/ for Pages
+    needs: decide
+    if: >-
+      needs.decide.outputs.build == 'true' && (
+      github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      commit: ${{ steps.clock.outputs.commit }}
+      attempt: ${{ steps.clock.outputs.attempt }}
+      clock: ${{ steps.clock.outputs.clock }}
+      editions_sha256: ${{ steps.editions.outputs.sha256 }}
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Checkout the tip of main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: main
+          persist-credentials: false
           # Full history so build_changelog.rb can derive post-publish
           # edits from `git log` and build_embargoes.rb can capture
           # the introducing commit for each sealed post.
           fetch-depth: 0
 
+      - name: Take the run's clock
+        id: clock
+        run: |
+          clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf 'time: %s\n' "$clock" > "$RUNNER_TEMP/clock.yml"
+          {
+            echo "clock=$clock"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "attempt=$GITHUB_RUN_ATTEMPT"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building $(git rev-parse HEAD) at $clock (attempt $GITHUB_RUN_ATTEMPT)"
+
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "3.2"
           bundler-cache: true
 
       - name: Set up Node (for list-bundle PDF rendering)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "20"
 
@@ -74,12 +178,12 @@ jobs:
         # cron republishes PDFs in lockstep with the on-page list.
         run: |
           npm init -y >/dev/null
-          npm i --no-save playwright
+          npm i --no-save --no-package-lock playwright@1.65.2
           npx playwright install --with-deps chromium
 
       - name: Install OpenTimestamps client (for verify pass)
         run: |
-          python3 -m pip install --quiet --user opentimestamps-client
+          python3 -m pip install --quiet --user opentimestamps-client==0.8.0
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Refresh Bitcoin tip from mempool.space
@@ -116,14 +220,16 @@ jobs:
           bundle exec ruby scripts/build_list_bundles.rb
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
-      - name: Build with Jekyll
-        run: bundle exec jekyll build --trace
+      - name: Build with Jekyll at the run's clock
+        run: bundle exec jekyll build --trace --config "_config.yml,$RUNNER_TEMP/clock.yml"
         env:
           JEKYLL_ENV: production
 
       - name: Assert embargo gating (no body leak in _site/)
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: ruby scripts/assert_embargo.rb _site
 
       - name: Render reading-list PDF bundles
@@ -139,19 +245,150 @@ jobs:
           node scripts/render_print.js
           bundle exec ruby scripts/check_editions.rb _site
 
+      - name: Write research-editions.json
+        id: editions
+        env:
+          CLOCK: ${{ steps.clock.outputs.clock }}
+          COMMIT: ${{ steps.clock.outputs.commit }}
+        run: |
+          digest=$(python3 scripts/edition_gate.py editions --commit "$COMMIT" --clock "$CLOCK" \
+            --out _site/research-editions.json)
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          cat _site/research-editions.json
+
+      - name: Record the built tree
+        env:
+          CLOCK: ${{ steps.clock.outputs.clock }}
+          COMMIT: ${{ steps.clock.outputs.commit }}
+        run: |
+          python3 scripts/edition_gate.py build-record --site _site --commit "$COMMIT" \
+            --attempt "$GITHUB_RUN_ATTEMPT" --clock "$CLOCK" --data _data --out "$RUNNER_TEMP/deploy-record"
+
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: _site
 
+      - name: Upload the deploy record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: deploy-record-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/deploy-record
+          if-no-files-found: error
+          retention-days: 90
+
+  verify:
+    name: Verify the exact Pages artifact
+    needs: build
+    if: >-
+      github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse an artifact built in another run attempt
+        env:
+          BUILT: ${{ needs.build.outputs.attempt }}
+        run: |
+          if [ "$BUILT" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::The site was built in attempt '$BUILT', not in this attempt ($GITHUB_RUN_ATTEMPT). Re-run all jobs so that build checks out the tip of main again."
+            exit 1
+          fi
+
+      - name: Check out the commit build reported
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: "3.2"
+
+      - name: Download the Pages artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+
+      - name: Download the deploy record
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deploy-record-${{ needs.build.outputs.attempt }}
+          path: ${{ runner.temp }}/deploy-record
+
+      - name: Unpack the artifact and compare it with the build record
+        # download-artifact only warns on a digest mismatch, so the comparison
+        # uses the build's own file list.
+        run: |
+          python3 scripts/edition_gate.py unpack --tar "$RUNNER_TEMP/pages/artifact.tar" --out "$RUNNER_TEMP/site"
+          python3 scripts/edition_gate.py site-digest --site "$RUNNER_TEMP/site" --record "$RUNNER_TEMP/deploy-record"
+
+      - name: Assert embargo gating on the artifact, at the build's clock
+        env:
+          EMBARGO_NOW: ${{ needs.build.outputs.clock }}
+        run: EMBARGO_DATA_DIR="$RUNNER_TEMP/deploy-record" ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
+
   publish:
     name: Publish to GitHub Pages
-    needs: build
+    needs: [build, verify]
+    if: >-
+      github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Refuse an artifact built in another run attempt
+        env:
+          BUILT: ${{ needs.build.outputs.attempt }}
+        run: |
+          if [ "$BUILT" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::The site was built in attempt '$BUILT', not in this attempt ($GITHUB_RUN_ATTEMPT). Re-run all jobs so that build checks out the tip of main again."
+            exit 1
+          fi
+
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
+  postverify:
+    name: Check the served site
+    needs: [build, publish]
+    if: >-
+      github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the commit build reported
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+
+      - name: Compare the served research-editions.json with the artifact
+        env:
+          PAGE_URL: ${{ needs.publish.outputs.page_url }}
+          EXPECTED: ${{ needs.build.outputs.editions_sha256 }}
+        run: |
+          python3 scripts/edition_gate.py postverify --url "${PAGE_URL%/}/research-editions.json" \
+            --sha256 "$EXPECTED" --timeout 300 --interval 15
