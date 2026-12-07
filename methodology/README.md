@@ -15,6 +15,7 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 - **[Raft preliminary elections](experiment-raft-prevote/main.go)**. Replay a partitioned follower rejoining a three-member etcd Raft group with a stale or current log.
 - **[Ethereum checkpoint finality](experiment-ffg-finality/experiment.py)**. Replay weighted target participation and inspect justified and finalized epochs at each transition.
 - **[Raft membership transitions](experiment-raft-handover-trace/experiment.py)**. Follow a proposed validator retirement through committed entries and locally applied membership changes.
+- **[Delayed validator return](experiment-validator-return/experiment.py)**. For each uniform message delay, find the latest return tick at which a retired outgoing validator still lets the exit from joint consensus apply by a fixed logical deadline. Registered before any code ([protocol v1](experiment-validator-return/protocol/v1.json)).
 - **[Federated training on Palmer Penguins](experiment-penguin-islands/experiment.py)**. Compare six training runs on two later-season holdouts and inspect per-island confusion matrices. [Data credit](experiment-penguin-islands/DATA-SOURCE.md)
 - **[Maine ranked-choice tally](experiment-maine-ranked-choice/experiment.py)**. Reconcile all 296,077 reported ballots in two rounds using aggregate counts from the certified 2018 district workbook.
 
