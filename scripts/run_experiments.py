@@ -19,6 +19,7 @@ STUDIES = (
     "experiment-quorum-availability",
     "experiment-federated-drift",
     "experiment-raft-handover-trace",
+    "experiment-validator-return",
     "experiment-federated-sum-encoding",
     "experiment-randomized-response",
     "experiment-apportionment",
