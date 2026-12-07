@@ -396,6 +396,112 @@ class StageTests(Case):
         self.assertEqual([], list((self.work / 'store/releases').iterdir()))
 
 
+def attempt(number, sha, **changes):
+    record = {'run_attempt': number, 'head_sha': sha, 'event': 'push', 'conclusion': 'success',
+              'actor': {'login': 'rehearsal-fixture'}, 'run_started_at': '2026-12-01T00:00:10Z'}
+    record.update(changes)
+    return record
+
+
+class RunRecordTests(unittest.TestCase):
+    """check-runs against a fake Actions API and a committed provenance folder."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.provenance = Path(temporary.name) / 'provenance'
+        self.source, self.registration = 'a' * 40, 'b' * 40
+        self.manifest = {'edition': {
+            'protocol': {'registration': {'commit': self.registration, 'run_id': '10'}},
+            'runs': [{'run_id': '20', 'attempt': 1, 'source_commit': self.source, 'event': 'push',
+                      'conclusion': 'success', 'actor': 'rehearsal-fixture', 'started_at': '2026-12-01T00:00:10Z'},
+                     {'run_id': None, 'attempt': 1}]}}
+        self.api = {'repos/o/r/actions/runs/10': {'run_attempt': 1, 'head_sha': self.registration},
+                    'repos/o/r/actions/runs/10/attempts/1': attempt(1, self.registration),
+                    'repos/o/r/actions/runs/20': {'run_attempt': 1, 'head_sha': self.source},
+                    'repos/o/r/actions/runs/20/attempts/1': attempt(1, self.source)}
+        self.log = []
+
+    def check(self):
+        release.check_runs(self.manifest, 'o/r', self.api.get, self.provenance, log=self.log.append)
+
+    def test_matching_live_records_pass_and_name_their_source(self):
+        self.check()
+        self.assertEqual(['run 10: live Actions API', 'run 20: live Actions API'], self.log)
+
+    def test_an_omitted_attempt_is_refused(self):
+        self.api['repos/o/r/actions/runs/20']['run_attempt'] = 2
+        self.api['repos/o/r/actions/runs/20/attempts/2'] = attempt(2, self.source, conclusion='failure')
+        with self.assertRaisesRegex(release.RunRecordError, r'attempt\(s\) \[1, 2\]; runs\[\] lists \[1\]'):
+            self.check()
+
+    def test_a_different_attempt_is_refused(self):
+        self.api['repos/o/r/actions/runs/20/attempts/1'] = attempt(1, self.registration)
+        with self.assertRaisesRegex(release.RunRecordError, 'source_commit'):
+            self.check()
+
+    def test_registration_run_at_another_commit_is_refused(self):
+        self.api['repos/o/r/actions/runs/10']['head_sha'] = self.source
+        with self.assertRaisesRegex(release.RunRecordError, 'registration run 10'):
+            self.check()
+
+    def test_expired_run_uses_the_committed_record(self):
+        run = self.api.pop('repos/o/r/actions/runs/20')
+        record = {'run': run, 'attempts': {'1': self.api.pop('repos/o/r/actions/runs/20/attempts/1')}}
+        (self.provenance / 'runs').mkdir(parents=True)
+        (self.provenance / 'runs/20.json').write_text(json.dumps(record))
+        self.check()
+        self.assertEqual('run 20: committed record provenance/runs/20.json', self.log[-1])
+
+    def test_expired_run_without_a_record_is_refused(self):
+        del self.api['repos/o/r/actions/runs/10']
+        with self.assertRaisesRegex(release.RunRecordError, 'run 10 is no longer served'):
+            self.check()
+
+
+class CheckRunsCommandTests(Case):
+    """The command reads the manifest and provenance folder from the candidate commit."""
+
+    def run_command(self):
+        candidate = self.fixture.git('rev-parse', 'HEAD')
+        expired = lambda path: None  # the API no longer serves any run
+        return release.main(['check-runs', '--root', str(self.fixture.root), '--study', STUDY, '--version', VERSION,
+                             '--candidate', candidate, '--repository', 'o/r'], fetch=expired)
+
+    def test_expired_runs_without_records_fail(self):
+        self.assertEqual(1, self.run_command())
+
+    def test_committed_records_pass(self):
+        run = {'run_attempt': 1, 'head_sha': self.fixture.source}
+        record = {'run': run, 'attempts': {'1': attempt(1, self.fixture.source)}}
+        self.fixture.write(f'{FOLDER}/provenance/runs/1.json', json.dumps(record))
+        self.fixture.commit('provenance')
+        self.assertEqual(0, self.run_command())
+
+
+class WorkflowTests(unittest.TestCase):
+    """research-release.yml holds no write permission and refuses a non-main dispatch first."""
+
+    text = (ROOT / '.github/workflows/research-release.yml').read_text()
+
+    def test_no_job_can_write(self):
+        self.assertNotRegex(self.text, r':\s*write\b')
+        self.assertNotIn('promote', self.text.split('jobs:', 1)[1].split('#')[0])
+        self.assertNotIn('gh release', self.text)
+
+    def test_the_first_assemble_step_refuses_another_ref(self):
+        assemble = self.text.split('\n  assemble:', 1)[1]
+        first = assemble.split('steps:', 1)[1].split('\n      - ', 2)[1]
+        self.assertIn('[ "$REF" = refs/heads/main ]', first)
+        self.assertIn('ref: ${{ inputs.candidate }}', assemble)
+        self.assertIn('--main-ref origin/main', assemble)
+
+    def test_actions_are_pinned_by_commit(self):
+        for line in self.text.splitlines():
+            if 'uses:' in line:
+                self.assertRegex(line, r'@[0-9a-f]{40} ')
+
+
 class GitHubStoreTests(unittest.TestCase):
     """The gh commands, recorded by a fake runner. No network."""
 
