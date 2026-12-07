@@ -1,0 +1,132 @@
+{
+  "edition": {
+    "analysis": {
+      "command": "python3 scripts/run_experiments.py --study experiment-penguin-shift-ranking",
+      "controls": 11,
+      "controls_passed": 11,
+      "result": {
+        "path": "results/experiment-penguin-shift-ranking.json",
+        "sha256": "1b97aae7313339b3c9fb34080580e19c8aad4e86537403190b48203d873453f3"
+      },
+      "scripts": [
+        {
+          "path": "methodology/experiment-penguin-shift-ranking/experiment.py",
+          "sha256": "0871282458479bf325df49a8bc7e7b8230dcd72c73f3c38507adf2f573fd6d3d"
+        }
+      ]
+    },
+    "article": {
+      "bindings": 11,
+      "claims_sha256": "69226ea33de8b14fa3889e03f819f6c65c942f3cce72bb91fff9babd2713baab",
+      "primary": [
+        {
+          "claim": "selection-holds-splits",
+          "expected": "9 of 9 splits",
+          "field": "reported.h1.splits_holding"
+        }
+      ],
+      "sha256": "ae3cdb70e5b80e8265adb71b9da41d36b88c445ebe7e2846ee0943c29572f50c",
+      "slug": "experiment-penguin-shift-ranking",
+      "source_path": "_drafts/experiment-penguin-shift-ranking.md",
+      "status": "bound",
+      "unmarked_body_numerals": 61
+    },
+    "case_ledger": {
+      "censored": 0,
+      "completed": 36,
+      "excluded": [],
+      "failed": 0,
+      "kind": "enumerated",
+      "missing": 0,
+      "path": null,
+      "planned": 36,
+      "result_denominator": 9,
+      "result_denominator_field": "reported.h1.splits",
+      "sha256": null
+    },
+    "class": "confirmatory",
+    "dates": {
+      "run_completed_at": "2026-12-07T15:33:40Z",
+      "run_started_at": "2026-12-07T15:30:38Z",
+      "subject": "2007 to 2009 nesting seasons (field measurements)"
+    },
+    "deviations": [],
+    "figures": [],
+    "protocol": {
+      "path": "methodology/experiment-penguin-shift-ranking/protocol/v1.json",
+      "registration": {
+        "commit": "d8f5e7e74864c5eaf22fd5bd06d42ecedb879ca6",
+        "committed_at": "2026-12-07T13:59:36Z",
+        "package": "methodology/evidence/d8f5e7e74864c5eaf22fd5bd06d42ecedb879ca6",
+        "run_id": "47836640733"
+      },
+      "sha256": "f267c9ea24943cd2815c31edb6995257eb56b3ca9d4c54f6bdb059fc6e637535",
+      "version": 1
+    },
+    "raw_data": [],
+    "rehearsal": false,
+    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/53bd5b72648e5d9c1d18c60ad9775f6170e0ed31 --study experiment-penguin-shift-ranking",
+    "runs": [
+      {
+        "actor": "guillaumelauzier",
+        "artifacts": [
+          {
+            "bytes": 11749,
+            "expires_at": "2026-12-21T15:33:04Z",
+            "id": 16076346766,
+            "name": "rendered-claims-47854932199-1",
+            "zip_sha256": "e73adc5f67ea9d400ac267bb4ac61410687c5de6bc5059a4bca58b3465f5d21c"
+          },
+          {
+            "bytes": 5547,
+            "expires_at": "2026-12-21T15:31:41Z",
+            "id": 16076180999,
+            "name": "developer-scenarios-47854932199-1",
+            "zip_sha256": "43450da92363f2721a17db950c633c558c506d9f613338832bda42fac7110748"
+          },
+          {
+            "bytes": 19253,
+            "expires_at": "2026-12-21T15:31:23Z",
+            "id": 16075937675,
+            "name": "pilot-regression-47854932199-1",
+            "zip_sha256": "bf796df83df95a9ee5d48c6da2224b000b4c0a103105e29f36daaaf470f2577b"
+          },
+          {
+            "bytes": 111056,
+            "expires_at": "2026-12-21T15:31:59Z",
+            "id": 16073974519,
+            "name": "experiment-results-47854932199-1",
+            "zip_sha256": "7f0b2b7ad4a61c938c01e7ec7c0b455fd09832450808406b1ebfe968432e5092"
+          }
+        ],
+        "attempt": 1,
+        "completed_at": "2026-12-07T15:33:40Z",
+        "conclusion": "success",
+        "event": "push",
+        "host": {
+          "kind": "github_hosted",
+          "runner": "ubuntu-24.04"
+        },
+        "note": "",
+        "receipt_sha256": "17c31594f0a10cc97e0e437adae7d986226bbe64f9b073ae353ab3d472c91a8d",
+        "role": "primary",
+        "run_id": "47854932199",
+        "source_commit": "53bd5b72648e5d9c1d18c60ad9775f6170e0ed31",
+        "started_at": "2026-12-07T15:30:38Z",
+        "workflow_sha": "53bd5b72648e5d9c1d18c60ad9775f6170e0ed31"
+      }
+    ],
+    "source": {
+      "archive_commit": "88ba9a1a5f997e7ebdd38850c4eaa3a508064157",
+      "commit": "53bd5b72648e5d9c1d18c60ad9775f6170e0ed31",
+      "package": "methodology/evidence/53bd5b72648e5d9c1d18c60ad9775f6170e0ed31",
+      "package_manifest_sha256": "66c2b7539ef2821ce2ec92f948ec3a3c1da97949066adcea9eab815a7feeb9b2"
+    },
+    "study": "experiment-penguin-shift-ranking",
+    "supersedes": null,
+    "version": "1.0"
+  },
+  "edition_digest": "43fdeba00a70e37976d26638f717eb4e41f43a8cb7d4a389921cf651210820ae",
+  "release": null,
+  "schema_version": 1
+}
