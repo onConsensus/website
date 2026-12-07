@@ -705,7 +705,7 @@ class ProtocolTests(unittest.TestCase):
 class StatusTests(unittest.TestCase):
     def needs(self, relevant=True, main=False, pilot=False):
         values = {'relevance': {'result': 'success', 'outputs': {'run': str(relevant).lower(), 'archive': str(main).lower(), 'pilot': str(pilot).lower()}}}
-        for job in ['reproduce', 'developer_scenarios', 'pilot_regression']:
+        for job in ['reproduce', 'rendered_claims', 'developer_scenarios', 'pilot_regression']:
             values[job] = {'result': 'success' if relevant else 'skipped'}
         values['archive'] = {'result': 'success' if main else 'skipped'}
         values['broader_pilot'] = {'result': 'success' if pilot else 'skipped'}
@@ -720,7 +720,7 @@ class StatusTests(unittest.TestCase):
         self.assertIn('completed successfully', ci.final_status(self.needs(False)))
 
     def test_failed_or_cancelled_prerequisite_propagates(self):
-        for job in ['relevance', 'reproduce', 'developer_scenarios', 'pilot_regression']:
+        for job in ['relevance', 'reproduce', 'rendered_claims', 'developer_scenarios', 'pilot_regression']:
             for result in ['failure', 'cancelled', 'skipped']:
                 needs = self.needs()
                 needs[job]['result'] = result
@@ -734,6 +734,38 @@ class StatusTests(unittest.TestCase):
             needs[job]['result'] = 'failure'
             with self.assertRaises(ValueError):
                 ci.final_status(needs)
+
+    def test_rendered_claims_is_required_when_relevant_and_skipped_otherwise(self):
+        needs = self.needs()
+        del needs['rendered_claims']
+        with self.assertRaisesRegex(ValueError, 'rendered_claims: expected success, observed None'):
+            ci.final_status(needs)
+        needs = self.needs(False)
+        needs['rendered_claims'] = {'result': 'success'}
+        with self.assertRaisesRegex(ValueError, 'rendered_claims: expected skipped'):
+            ci.final_status(needs)
+
+    def test_every_experiment_script_is_relevant(self):
+        for path in ['scripts/check_experiment_rendering.py', 'scripts/test_experiment_rendering.py',
+                     'scripts/experiment_evidence.py', 'scripts/new_experiment_tool.py']:
+            self.assertTrue(ci.relevant([path]), path)
+        for path in ['scripts/experiments/x.py', 'scripts/build_feeds.rb', 'scripts/experiment_notes.md']:
+            self.assertFalse(ci.relevant([path]), path)
+
+    def test_only_the_archive_job_can_write_and_no_job_runs_on_pull_request_target(self):
+        source = (ROOT / '.github/workflows/experiments.yml').read_text()
+        self.assertNotIn('pull_request_target', source)
+        import re
+        jobs = re.split(r'\n  (?=[a-z_]+:\n)', source.split('\njobs:\n', 1)[1])
+        writers = [job.split(':', 1)[0] for job in jobs if 'contents: write' in job]
+        self.assertEqual(['archive'], writers)
+        rendered = next(job for job in jobs if job.startswith('rendered_claims:'))
+        for command in ('check_experiment_rendering.py stage', 'validate_frontmatter.rb', 'jekyll build',
+                        'check_experiment_rendering.py check'):
+            self.assertIn(command, rendered)
+        for job in ('archive', 'evidence'):
+            block = next(j for j in jobs if j.startswith(job + ':'))
+            self.assertIn('rendered_claims', block.split('steps:')[0], job)
 
     def test_malformed_relevance_output_does_not_pass(self):
         needs = self.needs(False)

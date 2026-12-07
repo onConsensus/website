@@ -1,0 +1,127 @@
+"""Relevance and final-status decisions for the always-present scientific check."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import subprocess
+import zipfile
+
+PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', '_includes/', '_layouts/', '_data/', 'assets/', 'js/')
+FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scripts/run_council_pilot.py',
+         'scripts/experiment_evidence.py', 'scripts/experiment_ci.py', 'scripts/archive_experiment_evidence.py',
+         'scripts/replay_experiment_evidence.py', 'scripts/test_experiment_evidence.py',
+         '_config.yml', 'Gemfile', 'Gemfile.lock', 'scripts/build_methodology.rb'}
+
+
+# What the archive job itself writes. A push of only these paths must not
+# start another archive job (cycle guard).
+ARCHIVE_WRITES = ('methodology/evidence/',)
+ARCHIVE_INDEX = '_data/experiment_evidence.json'
+
+
+def relevant(paths):
+    return any(p.startswith(PREFIXES) or p in FILES for p in paths)
+
+
+def archive_output_only(paths):
+    return bool(paths) and all(p.startswith(ARCHIVE_WRITES) or p == ARCHIVE_INDEX for p in paths)
+
+
+def decide(event_name, paths, run, study=None):
+    return {'run': str(run).lower(),
+            'pilot': str(event_name == 'workflow_dispatch' and study == 'council-handover-pilot').lower(),
+            'archive': str(event_name == 'push' and run and not archive_output_only(paths)).lower()}
+
+
+def unpack(archive, digest, destination):
+    """Unpack a producer's artifact ZIP only if its SHA-256 equals the producer's digest."""
+    raw = Path(archive).read_bytes()
+    expected = digest.strip().lower().removeprefix('sha256:')
+    if not re.fullmatch('[0-9a-f]{64}', expected):
+        raise ValueError(f'producer digest is not a SHA-256: {digest!r}')
+    actual = hashlib.sha256(raw).hexdigest()
+    if actual != expected:
+        raise ValueError(f'artifact SHA-256 {actual} differs from the producer output {expected}; nothing unpacked')
+    destination = Path(destination)
+    with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+        members, seen = [], set()
+        for info in bundle.infolist():
+            name = info.filename
+            path = PurePosixPath(name)
+            if (not name or name.startswith('/') or '\\' in name or ':' in path.parts[0]
+                    or '..' in path.parts or name in seen):
+                raise ValueError(f'unsafe artifact member: {name!r}')
+            if stat.S_ISLNK(info.external_attr >> 16):
+                raise ValueError(f'artifact member is a symlink: {name!r}')
+            seen.add(name)
+            members.append(info)
+        for info in members:
+            target = destination / info.filename
+            if info.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            if target.exists() or target.is_symlink():
+                raise ValueError(f'artifact member would overwrite {target}')
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(bundle.read(info))
+    return len(members)
+
+
+def final_status(needs):
+    classification = needs.get('relevance', {})
+    if classification.get('result') != 'success' or classification.get('outputs', {}).get('run') not in ('true', 'false'):
+        raise ValueError('relevance prerequisite failed or produced no valid decision')
+    outputs = classification['outputs']
+    run = outputs['run'] == 'true'
+    required = {'reproduce': run, 'developer_scenarios': run, 'pilot_regression': run,
+                'broader_pilot': outputs.get('pilot') == 'true', 'archive': outputs.get('archive') == 'true'}
+    for job, enabled in required.items():
+        expected = 'success' if enabled else 'skipped'
+        actual = needs.get(job, {}).get('result')
+        if actual != expected:
+            raise ValueError(f'{job}: expected {expected}, observed {actual}; prerequisite failure propagates')
+    return 'Scientific evidence verified.' if run else 'Unrelated edit: scientific prerequisites explicitly skipped; completed successfully.'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode', choices=('relevance', 'status', 'unpack'))
+    parser.add_argument('archive', nargs='?', type=Path, help='unpack: the downloaded artifact ZIP')
+    parser.add_argument('--digest', help='unpack: the producer job\'s artifact-digest output')
+    parser.add_argument('--dest', type=Path, help='unpack: destination directory')
+    args = parser.parse_args()
+    if args.mode == 'unpack':
+        if not (args.archive and args.digest and args.dest):
+            parser.error('unpack needs ARCHIVE, --digest and --dest')
+        try:
+            count = unpack(args.archive, args.digest, args.dest)
+        except (ValueError, zipfile.BadZipFile) as error:
+            parser.error(str(error))
+        print(f'Unpacked {count} members of {args.archive} into {args.dest} after checking its SHA-256')
+        return
+    if args.mode == 'status':
+        print(final_status(json.loads(os.environ['NEEDS_JSON'])))
+        return
+    event_name = os.environ['GITHUB_EVENT_NAME']
+    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+    if event_name == 'workflow_dispatch':
+        paths, run = [], True
+    else:
+        base = event['pull_request']['base']['sha'] if event_name == 'pull_request' else event['before']
+        head = event['pull_request']['head']['sha'] if event_name == 'pull_request' else event['after']
+        if base == '0' * 40:
+            paths, run = [], True
+        else:
+            paths = subprocess.check_output(['git', 'diff', '--name-only', base, head, '--'], text=True).splitlines()
+            run = relevant(paths)
+    outputs = decide(event_name, paths, run, os.environ.get('STUDY'))
+    with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+        output.write(''.join(f'{key}={value}\n' for key, value in outputs.items()))
+    print(json.dumps({'changed_files': paths, **outputs}, indent=2))
+
+if __name__ == '__main__':
+    main()

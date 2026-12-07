@@ -26,8 +26,12 @@ ARCHIVE_WRITES = ('methodology/evidence/',)
 ARCHIVE_INDEX = '_data/experiment_evidence.json'
 
 
+# Every experiment script is an evidence input (the input_files glob), so any edit to one is relevant.
+EXPERIMENT_SCRIPT = re.compile(r'scripts/[^/]*experiment[^/]*\.py')
+
+
 def relevant(paths):
-    return any(p.startswith(PREFIXES) or p in FILES for p in paths)
+    return any(p.startswith(PREFIXES) or p in FILES or EXPERIMENT_SCRIPT.fullmatch(p) for p in paths)
 
 
 def archive_output_only(paths):
@@ -80,7 +84,7 @@ def final_status(needs):
         raise ValueError('relevance prerequisite failed or produced no valid decision')
     outputs = classification['outputs']
     run = outputs['run'] == 'true'
-    required = {'reproduce': run, 'developer_scenarios': run, 'pilot_regression': run,
+    required = {'reproduce': run, 'rendered_claims': run, 'developer_scenarios': run, 'pilot_regression': run,
                 'broader_pilot': outputs.get('pilot') == 'true', 'archive': outputs.get('archive') == 'true'}
     for job, enabled in required.items():
         expected = 'success' if enabled else 'skipped'
