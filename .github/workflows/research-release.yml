@@ -1,0 +1,219 @@
+name: Research release
+
+# #127, B9: dry run of a research edition release. `assemble` rebuilds the
+# release files from the candidate commit and checks them; `replay` replays
+# the edition's pinned package on a cold runner with no network and records
+# machine-replay.json. Nothing here can write to the repository or create a
+# release: every job is read-only. The gated `promote` job arrives in B12.
+#
+# Dispatch from main only:
+#   gh workflow run research-release.yml -f edition=<study> -f version=<M.m> -f candidate=<40-hex sha>
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Study slug, e.g. experiment-council-handover'
+        required: true
+      version:
+        description: 'Edition version M.m, e.g. 1.0'
+        required: true
+      candidate:
+        description: 'Full 40-character commit on main to release'
+        required: true
+      mode:
+        description: 'dry-run, or release (also requires the review records under review/)'
+        type: choice
+        options: [dry-run, release]
+        default: dry-run
+  # Unit tests of the release tools until B5's publication-gate.yml exists to
+  # hold them. Pull requests run only the `unit_tests` job.
+  pull_request:
+    paths:
+      - 'scripts/edition_release.py'
+      - 'scripts/test_publication_release.py'
+      - 'tests/_research_editions/release/**'
+      - '.github/workflows/research-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-release-${{ inputs.edition || github.ref }}-${{ inputs.version || 'tests' }}
+  cancel-in-progress: false
+
+jobs:
+  unit_tests:
+    name: Release tool unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Unit tests
+        run: python -m unittest discover -s scripts -p 'test_publication_release.py' -v
+
+  assemble:
+    name: Assemble and verify the release files
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      edition_digest: ${{ steps.assemble.outputs.edition_digest }}
+      bundle_manifest_sha256: ${{ steps.assemble.outputs.bundle_manifest_sha256 }}
+      sums_sha256: ${{ steps.assemble.outputs.sums_sha256 }}
+      tag: ${{ steps.assemble.outputs.tag }}
+      package: ${{ steps.assemble.outputs.package }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      # First step: refuse any dispatch that is not from main, and malformed
+      # inputs, before anything is checked out.
+      - name: Refuse a dispatch from another ref or malformed inputs
+        env:
+          REF: ${{ github.ref }}
+          EDITION: ${{ inputs.edition }}
+          VERSION: ${{ inputs.version }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          [ "$REF" = refs/heads/main ] || { echo "::error::dispatch research-release.yml from main, not $REF"; exit 1; }
+          [[ "$EDITION" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::edition must be a study slug"; exit 1; }
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::version must be M.m"; exit 1; }
+          [[ "$CANDIDATE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::candidate must be a full 40-character commit"; exit 1; }
+      # Full history so that the candidate can be checked against origin/main.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.candidate }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - name: Compare runs[] with the Actions record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION: ${{ inputs.edition }}
+          VERSION: ${{ inputs.version }}
+          CANDIDATE: ${{ inputs.candidate }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 scripts/edition_release.py check-runs --study "$EDITION" --version "$VERSION" \
+            --candidate "$CANDIDATE" --repository "$REPOSITORY"
+      - name: Assemble
+        id: assemble
+        env:
+          EDITION: ${{ inputs.edition }}
+          VERSION: ${{ inputs.version }}
+          CANDIDATE: ${{ inputs.candidate }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          python3 scripts/edition_release.py assemble --study "$EDITION" --version "$VERSION" \
+            --candidate "$CANDIDATE" --mode "$MODE" --main-ref origin/main \
+            --out "$RUNNER_TEMP/release" --outputs "$GITHUB_OUTPUT" | tee "$RUNNER_TEMP/assemble.log"
+          package="$(jq -r '.edition.source.commit' "$RUNNER_TEMP/release/edition.json")"
+          [[ "$package" =~ ^[0-9a-f]{40}$ ]]
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+      - name: Verify the release directory on its own
+        env:
+          EDITION_DIGEST: ${{ steps.assemble.outputs.edition_digest }}
+          SUMS_SHA256: ${{ steps.assemble.outputs.sums_sha256 }}
+        run: |
+          python3 scripts/edition_release.py verify-dir "$RUNNER_TEMP/release" \
+            --edition-digest "$EDITION_DIGEST" --sums-sha256 "$SUMS_SHA256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload
+        with:
+          name: research-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Summary
+        env:
+          EDITION: ${{ inputs.edition }}
+          VERSION: ${{ inputs.version }}
+          CANDIDATE: ${{ inputs.candidate }}
+          MODE: ${{ inputs.mode }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          {
+            echo "### $EDITION v$VERSION ($MODE) at \`$CANDIDATE\`"
+            echo
+            echo "Artifact \`$ARTIFACT_ID\`, zip sha256 \`$ARTIFACT_DIGEST\`"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/assemble.log"
+            echo
+            cat "$RUNNER_TEMP/release/SHA256SUMS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  replay:
+    name: Machine replay with no network
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      receipt_sha256: ${{ steps.replay.outputs.receipt_sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.candidate }}
+          persist-credentials: false
+      # Bootstrap: the only steps that use the network. Same pinned versions
+      # as the reproduce and cold-replay jobs, with every cache off.
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Replay the pinned package for this study, offline, in a network namespace
+        id: replay
+        env:
+          EDITION: ${{ inputs.edition }}
+          PACKAGE: ${{ needs.assemble.outputs.package }}
+        run: |
+          set -euo pipefail
+          [[ "$PACKAGE" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p "$RUNNER_TEMP/replay"
+          export GOMODCACHE="$RUNNER_TEMP/gomodcache" GOCACHE="$RUNNER_TEMP/gocache"
+          mkdir -p "$GOMODCACHE" "$GOCACHE"
+          python3 scripts/cold_replay.py "methodology/evidence/$PACKAGE" --study "$EDITION" --offline \
+            --netns auto --require-netns --receipt-out "$RUNNER_TEMP/replay/machine-replay.json"
+          receipt="$RUNNER_TEMP/replay/machine-replay.json"
+          jq -e '.outcome == "match" and .isolation == "netns"' "$receipt" > /dev/null
+          echo "receipt_sha256=$(sha256sum "$receipt" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload
+        if: always()
+        with:
+          name: machine-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/replay/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Summary
+        if: always()
+        run: |
+          receipt="$RUNNER_TEMP/replay/machine-replay.json"
+          [ -f "$receipt" ] || exit 0
+          {
+            echo "### Machine replay"
+            jq -r '"\(.outcome): \(.studies | length) studies, \(.controls) controls, isolation \(.isolation), \(.wall_seconds) s, package \(.package.source_commit)"' "$receipt"
+            echo "sha256 \`$(sha256sum "$receipt" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"

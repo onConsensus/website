@@ -3,6 +3,7 @@
 
     edition_release.py assemble --study S --version M.m --candidate SHA --out DIR [--mode dry-run|release]
     edition_release.py verify-dir DIR [--edition-digest HEX] [--sums-sha256 HEX]
+    edition_release.py check-runs --study S --version M.m --candidate SHA --repository OWNER/REPO
     edition_release.py stage DIR --store local:PATH|github:OWNER/REPO --candidate SHA [--publish]
 
 `assemble` reads every file from the candidate commit (never from the working
@@ -12,9 +13,13 @@ candidate gives byte-identical files. `verify-dir` re-checks such a directory
 on its own. `stage` takes a verified directory to a release store as a draft,
 reads every asset back, and then publishes it or deletes the draft.
 
-Nothing here runs in a workflow yet; B9 adds the dry run and B12 the gated
-`promote` job that calls `stage`. The GitHub store only acts when `stage` is
-called with it, and creates releases only as drafts unless --publish is given.
+`check-runs` compares runs[] with the live Actions API, or with the committed
+record under provenance/runs/ once a run has expired, and says which it used.
+
+research-release.yml (B9) runs check-runs, assemble and verify-dir with
+read-only permissions; B12 adds the gated `promote` job that calls `stage`.
+The GitHub store only acts when `stage` is called with it, and creates
+releases only as drafts unless --publish is given.
 """
 import argparse
 import csv
@@ -108,6 +113,10 @@ class DuplicateReleaseError(ReleaseError):
 
 class RehearsalError(ReleaseError):
     """A manifest marked rehearsal: true may never be published."""
+
+
+class RunRecordError(ReleaseError):
+    """runs[] or the protocol registration disagrees with the Actions record, or no record exists."""
 
 
 def sha256(raw):
@@ -713,7 +722,73 @@ def stage(store, directory, candidate, publish=False, expected_edition_digest=No
     return {**checked, 'published': bool(publish)}
 
 
-def main(argv=None):
+def gh_fetch(path):
+    """GET an API path with gh; None when GitHub answers 404 or 410 (the run is gone)."""
+    result = subprocess.run(['gh', 'api', '-X', 'GET', '-H', 'X-GitHub-Api-Version: 2022-11-28', path],
+                            capture_output=True, text=True)
+    if result.returncode == 0:
+        return json.loads(result.stdout)
+    if re.search(r'HTTP 404|HTTP 410|Not Found', result.stderr):
+        return None
+    raise RunRecordError(f'GET {path} failed: {result.stderr.strip()}')
+
+
+def run_record(repository, run_id, attempts, fetch, provenance):
+    """The run and the wanted attempts, from the live API or else from the committed provenance record.
+
+    A committed record is provenance/runs/<run_id>.json holding {"run": <GET runs/{id}>,
+    "attempts": {"<n>": <GET runs/{id}/attempts/{n}>}}, as the API returned them.
+    """
+    run = fetch(f'repos/{repository}/actions/runs/{run_id}')
+    if run is not None:
+        count = run.get('run_attempt', 1)
+        found = {}
+        for number in sorted(set(range(1, count + 1)) | set(attempts)):
+            found[number] = fetch(f'repos/{repository}/actions/runs/{run_id}/attempts/{number}')
+        return run, found, 'live Actions API'
+    path = Path(provenance) / 'runs' / f'{run_id}.json'
+    if not path.is_file():
+        raise RunRecordError(f'run {run_id} is no longer served by the API and {path.name} is not committed '
+                             f'under provenance/runs/')
+    record = json.loads(path.read_text())
+    return record['run'], {int(n): a for n, a in record['attempts'].items()}, f'committed record provenance/runs/{path.name}'
+
+
+def check_runs(manifest, repository, fetch, provenance, log=print):
+    """runs[] omits no attempt of a listed run and matches each attempt; the registration run exists."""
+    edition = manifest['edition']
+    listed = {}
+    for run in edition['runs']:
+        if run['run_id'] is not None:
+            listed.setdefault(run['run_id'], {})[run['attempt']] = run
+    registration = edition['protocol']['registration']
+    for run_id in sorted(set(listed) | {registration['run_id']}, key=int):
+        wanted = listed.get(run_id, {})
+        run, attempts, source = run_record(repository, run_id, wanted, fetch, provenance)
+        log(f'run {run_id}: {source}')
+        if run_id == registration['run_id'] and run.get('head_sha') != registration['commit']:
+            raise RunRecordError(f'registration run {run_id} ran at {run.get("head_sha")}, the protocol was '
+                                 f'registered at {registration["commit"]}')
+        if not wanted:
+            continue
+        expected = set(range(1, run.get('run_attempt', 1) + 1))
+        if set(wanted) != expected:
+            raise RunRecordError(f'run {run_id} has attempt(s) {sorted(expected)}; runs[] lists {sorted(wanted)}')
+        for number, entry in sorted(wanted.items()):
+            attempt = attempts.get(number)
+            if attempt is None:
+                raise RunRecordError(f'run {run_id} attempt {number}: no record')
+            observed = {'source_commit': attempt.get('head_sha'), 'event': attempt.get('event'),
+                        'conclusion': attempt.get('conclusion'),
+                        'actor': (attempt.get('actor') or {}).get('login'),
+                        'started_at': attempt.get('run_started_at')}
+            for key, value in observed.items():
+                if entry[key] != value:
+                    raise RunRecordError(f'run {run_id} attempt {number}: {key} is {value!r} in the Actions record, '
+                                         f'{entry[key]!r} in runs[]')
+
+
+def main(argv=None, fetch=gh_fetch):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
     build = commands.add_parser('assemble', help='write the release directory for one candidate')
@@ -730,6 +805,12 @@ def main(argv=None):
     check.add_argument('directory', type=Path)
     check.add_argument('--edition-digest')
     check.add_argument('--sums-sha256')
+    runs = commands.add_parser('check-runs', help='compare runs[] with the Actions API or committed records')
+    runs.add_argument('--root', type=Path, default=Path.cwd())
+    runs.add_argument('--study', required=True)
+    runs.add_argument('--version', required=True)
+    runs.add_argument('--candidate', required=True)
+    runs.add_argument('--repository', required=True)
     push = commands.add_parser('stage', help='draft, upload, read back, then publish or delete the draft')
     push.add_argument('directory', type=Path)
     push.add_argument('--store', required=True)
@@ -750,6 +831,17 @@ def main(argv=None):
             outcome = verify_dir(args.directory, args.edition_digest, args.sums_sha256)
             print(f'verified {len(outcome["files"])} files; edition_digest {outcome["edition_digest"]}; '
                   f'SHA256SUMS {outcome["sums_sha256"]}')
+        elif args.command == 'check-runs':
+            if not STUDY.fullmatch(args.study) or not VERSION.fullmatch(args.version):
+                raise ManifestError(f'bad study or version: {args.study!r} {args.version!r}')
+            folder = edition_folder(args.study, args.version)
+            tree = Tree(args.root, args.candidate)
+            try:
+                manifest = load_manifest(tree.file(f'{folder}/edition.json'), args.study, args.version,
+                                         f'{folder}/edition.json')
+                check_runs(manifest, args.repository, fetch, tree.path / folder / 'provenance')
+            finally:
+                tree.close()
         else:
             stage(open_store(args.store), args.directory, args.candidate, args.publish,
                   args.edition_digest, args.sums_sha256)
