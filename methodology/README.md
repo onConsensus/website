@@ -29,7 +29,7 @@ A study can register a protocol at `methodology/<study>/protocol/v<N>.json`, val
 - **confirmatory**: registered before the code and the result. The registering pull request adds the protocol and nothing else, and the outputs must not exist yet.
 - **independent_replication**: re-runs a released edition, naming that edition's digest. A run under the original actor must record why in the edition's deviations.
 
-A research edition pins one protocol version, one archived evidence package and the article bytes in it, as `editions/<study>/v<MAJOR>.<MINOR>/edition.json`. See [`editions/README.md`](editions/README.md) for the layout, the commands and what `verify` rejects. Pull requests that add or change a study use the [research template](../CONTRIBUTING.md#research-pull-requests).
+A research edition pins one protocol version, one archived evidence package and the article bytes in it, as `editions/<study>/v<MAJOR>.<MINOR>/edition.json`. See [`editions/README.md`](editions/README.md) for the layout, the commands and what `verify` rejects. Pull requests that add or change a study use the research template described under "Research pull requests" in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## Use the experiments in development
 
