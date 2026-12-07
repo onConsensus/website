@@ -40,7 +40,7 @@
         <ul>
           <li>Machine replay: <a href="{{ edition.machine_replay.run_url }}">run {{ edition.machine_replay.run_id }}</a> {% if edition.machine_replay.matched %}reproduced the result{% else %}did not reproduce the result{% endif %} on <time datetime="{{ edition.machine_replay.at }}">{{ edition.machine_replay.at | date: "%-d %B %Y" }}</time>.</li>
           <li>Methods review: {% if edition.methods_review.reviewer %}{{ edition.methods_review.reviewer }}{% else %}the methods reviewer{% endif %} {% if edition.methods_review.decision == "accept" %}accepted the method{% else %}{{ edition.methods_review.decision }}{% endif %} on <time datetime="{{ edition.methods_review.at }}">{{ edition.methods_review.at | date: "%-d %B %Y" }}</time>.</li>
-          <li>Editorial approval: {{ edition.editorial_approval.approver }} approved the release on <time datetime="{{ edition.editorial_approval.at }}">{{ edition.editorial_approval.at | date: "%-d %B %Y" }}</time>{% if edition.editorial_approval.run_url %} (<a href="{{ edition.editorial_approval.run_url }}">approval run</a>){% endif %}.</li>
+          <li>Editorial approval: {{ edition.editorial_approval.approver }} approved the release on <time datetime="{{ edition.editorial_approval.at }}">{{ edition.editorial_approval.at | date: "%-d %B %Y" }}</time>{% if edition.editorial_approval.run_url %} (<a href="{{ edition.editorial_approval.run_url }}">approval run</a>){% endif %}.{% if edition.editorial_approval.disclosure %} <strong>{{ edition.editorial_approval.disclosure | capitalize }}.</strong>{% endif %}</li>
         </ul>
         <ul>
           <li><a href="{{ edition.package_url }}">Pinned evidence package at <code>{{ edition.archive_commit | slice: 0, 12 }}</code></a></li>

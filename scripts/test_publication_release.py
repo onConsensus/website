@@ -536,12 +536,53 @@ class AuthorRuleTests(unittest.TestCase):
 
     people = {'guillaume-lauzier': 'guillaumelauzier', 'second-editor': 'second-editor-login'}
 
-    def authorize(self, approvals, actor, slugs=('guillaume-lauzier',)):
-        return release.authorize(approvals, list(slugs), self.people, actor)
+    def authorize(self, approvals, actor, slugs=('guillaume-lauzier',), owner=None, second_editors=()):
+        return release.authorize(approvals, list(slugs), self.people, actor, owner, second_editors)
 
     def test_author_dispatches_and_the_other_person_approves(self):
-        authors, approver = self.authorize([approval('second-editor-login', comment='ok')], 'guillaumelauzier')
-        self.assertEqual(({'guillaume-lauzier': 'guillaumelauzier'}, 'second-editor-login'), (authors, approver))
+        authors, approver, independent = self.authorize([approval('second-editor-login', comment='ok')],
+                                                        'guillaumelauzier')
+        self.assertEqual(({'guillaume-lauzier': 'guillaumelauzier'}, 'second-editor-login', True),
+                         (authors, approver, independent))
+
+    # Owner decision on #127: the owner may approve their own article while no second editor exists.
+
+    def test_the_owner_as_only_approver_passes_and_is_not_independent(self):
+        authors, approver, independent = self.authorize([approval('guillaumelauzier')], 'guillaumelauzier',
+                                                        owner='guillaumelauzier')
+        self.assertEqual(('guillaumelauzier', False), (approver, independent))
+
+    def test_the_owner_exception_ends_when_a_second_editor_exists(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
+            self.authorize([approval('guillaumelauzier')], 'guillaumelauzier', owner='guillaumelauzier',
+                           second_editors=['second-editor-login'])
+
+    def test_an_author_who_is_not_the_owner_is_still_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, r"\['second-editor-login'\] approved but wrote"):
+            self.authorize([approval('second-editor-login')], 'guillaumelauzier', slugs=('second-editor',),
+                           owner='guillaumelauzier')
+
+    def test_the_owner_among_several_approvers_is_refused(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
+            self.authorize([approval('second-editor-login'), approval('guillaumelauzier')], 'someone',
+                           owner='guillaumelauzier')
+
+    def test_without_a_named_owner_no_author_may_approve(self):
+        with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
+            self.authorize([approval('guillaumelauzier')], 'guillaumelauzier', owner=None)
+
+    def test_a_recorded_approval_is_checked_against_the_rule(self):
+        problems = release.approval_problems
+        self.assertEqual([], problems('o', {'o'}, False, release.OWNER_DISCLOSURE, owner='o', second_editors=[]))
+        self.assertEqual([], problems('e', {'o'}, None, None, owner='o', second_editors=['e']))
+        self.assertRegex(' '.join(problems('o', {'o'}, True, None)), 'is an author')
+        self.assertRegex(' '.join(problems('o', {'o'}, None, None)), 'is an author')
+        self.assertRegex(' '.join(problems('o', {'o'}, False, 'approved')), 'must say')
+        self.assertRegex(' '.join(problems('a', {'a', 'o'}, False, release.OWNER_DISCLOSURE, owner='o')),
+                         'not the owner')
+        self.assertRegex(' '.join(problems('o', {'o'}, False, release.OWNER_DISCLOSURE, owner='o',
+                                           second_editors=['e'])), 'second editor exists')
+        self.assertRegex(' '.join(problems('e', {'o'}, False, release.OWNER_DISCLOSURE)), 'is not an author')
 
     def test_the_author_as_only_approver_is_refused(self):
         with self.assertRaisesRegex(release.ApprovalError, 'wrote the article'):
@@ -616,6 +657,40 @@ class PromoteTests(Case):
 
     def test_the_author_approving_writes_nothing(self):
         self.assertEqual(1, self.approve(actor='second-editor', approvals=[approval('rehearsal-author')]))
+        self.assertFalse((self.extras / 'approval.json').exists())
+
+    def test_an_independent_approval_says_so(self):
+        self.assertEqual(0, self.approve())
+        record = json.loads((self.extras / 'approval.json').read_text())
+        self.assertEqual((True, None), (record['independent'], record.get('disclosure')))
+
+    def name_owner(self, owner, second_editors=()):
+        path = '.github/research-desk/people.json'
+        people = json.loads((self.fixture.root / path).read_text())
+        people.update(owner=owner, second_editors=list(second_editors))
+        self.fixture.write(path, json.dumps(people, indent=2) + '\n')
+        self.fixture.commit('name the owner')
+        self.candidate = self.fixture.git('rev-parse', 'HEAD')
+
+    def test_the_owner_approving_their_own_article_is_recorded_plainly(self):
+        self.name_owner('rehearsal-author')
+        self.assertEqual(0, self.approve(approvals=[approval('rehearsal-author')]))
+        record = json.loads((self.extras / 'approval.json').read_text())
+        self.assertEqual(('rehearsal-author', False, 'approved by the author as owner; no independent approver'),
+                         (record['approver'], record['independent'], record['disclosure']))
+        out = self.work / 'release-section.json'
+        self.assertEqual(0, release.main(['release-section', str(self.directory), '--root', str(self.fixture.root),
+                                          '--candidate', self.candidate, '--approval',
+                                          str(self.extras / 'approval.json'),
+                                          '--machine-replay', str(self.extras / 'machine-replay.json'),
+                                          '--replay-run-id', '77', '--replay-attempt', '1', '--deployment-id', '5',
+                                          '--published-at', '2026-12-01T03:05:00Z', '--out', str(out)]))
+        granted = json.loads(out.read_text())['editorial_approval']
+        self.assertEqual((False, record['disclosure']), (granted['independent'], granted['disclosure']))
+
+    def test_the_owner_may_not_approve_once_a_second_editor_exists(self):
+        self.name_owner('rehearsal-author', ['second-editor'])
+        self.assertEqual(1, self.approve(approvals=[approval('rehearsal-author')]))
         self.assertFalse((self.extras / 'approval.json').exists())
 
     def test_publish_with_extras_and_write_the_release_section(self):

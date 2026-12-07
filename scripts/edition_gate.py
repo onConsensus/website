@@ -614,8 +614,16 @@ def check_release(root, study, version, manifest, source, allow_mutable, tools):
             problems.append(f'approval.json names tag {approval.get("tag")}')
         if (approval.get('approver'), authors) != (granted.get('approver'), sorted(granted.get('authors') or [])):
             problems.append('approval.json and release.editorial_approval disagree on approver or authors')
-        if approval.get('approver') in set(authors) | set(granted.get('authors') or []):
-            problems.append(f'approver {approval.get("approver")} is an author of the article')
+        basis = (approval.get('independent', True), approval.get('disclosure'))
+        if basis != (granted.get('independent', True), granted.get('disclosure')):
+            problems.append('approval.json and release.editorial_approval disagree on whether the approval is '
+                            'independent')
+        roster_path = Path(root) / tools.PEOPLE
+        roster = json.loads(roster_path.read_text(encoding='utf-8')) if roster_path.is_file() else {}
+        # The owner exception (#127) holds only while people.json names the owner and no second editor.
+        problems += tools.approval_problems(approval.get('approver'), set(authors) | set(granted.get('authors') or []),
+                                            *basis, owner=roster.get('owner') or '',
+                                            second_editors=roster.get('second_editors') or [])
     return problems
 
 
@@ -942,6 +950,7 @@ def appendix_entries(root, report, state):
             'methods_review': {'reviewer': review['reviewer'] if review.get('consent_to_credit') else None,
                                'decision': review['decision'], 'at': review['at']},
             'editorial_approval': {'approver': granted['approver'], 'at': granted['at'],
+                                   'disclosure': None if granted.get('independent', True) else granted.get('disclosure'),
                                    'run_url': f'https://github.com/{REPOSITORY}/actions/runs/{approval["run_id"]}'
                                    if approval.get('run_id') else None},
             'main_ahead': bool(ahead.get(study)),
