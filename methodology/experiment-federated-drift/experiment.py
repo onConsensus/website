@@ -50,6 +50,7 @@ def affine_map(curvatures, steps, mu):
 
 def run():
     rows = []
+    exact_loss = {}
     checks = {
         "same_pooled_minimizer_and_curvature": True,
         "all_round_maps_are_contractions": True,
@@ -76,6 +77,7 @@ def run():
                     checks["one_step_matches_pooled_gradient_descent"] &= x == central
                 if profile == "shared":
                     checks["shared_curvature_has_zero_fixed_point_error"] &= fixed_point == optimum
+                exact_loss[profile, steps, mu] = pooled_loss(x, curvatures) - pooled_loss(optimum, curvatures)
                 rows.append({
                     "curvature_profile": profile,
                     "method": "FedAvg" if mu == 0 else "FedProx",
@@ -86,6 +88,20 @@ def run():
                     "round_contraction": float(slope),
                     "excess_pooled_loss": float(pooled_loss(x, curvatures) - pooled_loss(optimum, curvatures)),
                 })
+    # Numbers the article quotes, stored so its claims can bind them.
+    avg, prox = exact_loss["unequal", 16, 0], exact_loss["unequal", 16, 2]
+    reported = {
+        "unequal_16_step_excess_loss_reduction": {"numerator": float(avg - prox), "denominator": float(avg)},
+        "local_gradient_evaluations": {str(steps): steps * len(COUNTS) * ROUNDS for steps in (1, 4, 16)},
+    }
+    by_key = {(r["curvature_profile"], r["local_steps"], r["mu"]): r["excess_pooled_loss"] for r in rows}
+    checks["reported_values_match_rows"] = (
+        reported["unequal_16_step_excess_loss_reduction"]["denominator"] == by_key["unequal", 16, 0]
+        and 0 < avg - prox < avg
+        and abs(reported["unequal_16_step_excess_loss_reduction"]["numerator"]
+                - (by_key["unequal", 16, 0] - by_key["unequal", 16, 2])) < 1e-15
+        and all(reported["local_gradient_evaluations"][str(steps)] == steps * len(CURVATURES["unequal"]) * ROUNDS
+                for steps in (1, 4, 16)))
     if not all(checks.values()):
         raise ValueError(f"Failed mathematical checks: {checks}")
     return {
@@ -100,6 +116,7 @@ def run():
             "arithmetic": "exact fractions during simulation and validation; JSON metrics as binary64",
         },
         "checks": checks,
+        "reported": reported,
         "rows": rows,
     }
 

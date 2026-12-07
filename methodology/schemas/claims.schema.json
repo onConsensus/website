@@ -75,7 +75,8 @@
           },
           "denominator": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "dot path to the whole; required for a ratio; a percent without one shows its field, a fraction of one, times 100"
           },
           "unit": {
             "type": "string",
@@ -207,7 +208,6 @@
               "type",
               "field",
               "uses",
-              "denominator",
               "unit",
               "rounding"
             ]

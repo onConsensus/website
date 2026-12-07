@@ -6,14 +6,14 @@ slug: experiment-randomized-response
 date: 2026-12-06 00:00:00 +0000
 section: research
 tags: [local-differential-privacy, randomized-response, experiments]
-excerpt: "At a one-in-four chance of flipping each report, an estimate missed its target by more than two percentage points in 7,135 of 10,000 small-cohort trials. A larger cohort changed the odds."
+excerpt: "At a one-in-four chance of flipping each report, an estimate missed its target by more than two percentage points in <span data-result='randomized-response:small-misses'>7,135 of 10,000 small-cohort trials</span>. A larger cohort changed the odds."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared on 6 December 2026 with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
 
-Eight of 256 synthetic devices recorded a particular event. A direct count gives the operator 3.125%. Suppose each device privately flips its answer one time in four before sending it. An operator who knows the rule can correct the average. How often will the corrected result land within two percentage points of the original count? In this experiment the answer was 2,865 times in 10,000 trials. When 128 of 4,096 devices had the event, exactly the same underlying fraction, it was 8,558 times.
+<span data-result="randomized-response:positives">Eight</span> of <span data-result="randomized-response:small-devices">256 synthetic devices</span> recorded a particular event. A direct count gives the operator <span data-result="randomized-response:true-fraction">3.125%</span>. Suppose each device privately flips its answer one time in four before sending it. An operator who knows the rule can correct the average. How often will the corrected result land within two percentage points of the original count? In this experiment the answer was 2,865 times in 10,000 trials. When <span data-result="randomized-response:large-positives">128 of 4,096 devices</span> had the event, exactly the same underlying fraction, it was 8,558 times.
 
-Stanley Warner proposed randomized response in 1965 to study sensitive questions under conditions where people might withhold an answer. His survey design let the respondent use a random choice unseen by the interviewer. Modern local differential privacy gives the binary version a precise interpretation. If a device flips with probability one quarter, a given output is at most three times as likely under one possible input as under the other. The natural logarithm of three is the per-report privacy parameter, commonly written epsilon. A prior belief about the respondent still matters when interpreting the answer.[^warner][^local]
+Stanley Warner proposed randomized response in 1965 to study sensitive questions under conditions where people might withhold an answer. His survey design let the respondent use a random choice unseen by the interviewer. Modern local differential privacy gives the binary version a precise interpretation. If a device flips with probability one quarter, a given output is at most <span data-result="randomized-response:likelihood">three times as likely</span> under one possible input as under the other. The natural logarithm of three is the per-report privacy parameter, commonly written epsilon. A prior belief about the respondent still matters when interpreting the answer.[^warner][^local]
 
 ## A count with a known answer
 
@@ -23,9 +23,9 @@ The calculation gives the experiment a prediction. Write *q* for the flip probab
 
 Each randomized bit has variance *q*(1 − *q*), whichever value it started with. Independence divides the variance of the average by the cohort size *n*. Dividing by the slope to correct the average also scales its error. The resulting root mean squared error (RMSE) is √[*q*(1 − *q*)/*n*]/(1 − 2*q*), expressed as a fraction. Multiplying by 100 gives percentage points. Increasing the cohort sixteenfold should therefore divide RMSE by four at each privacy setting.
 
-## Six conditions and 60,000 trials
+## <span data-result="randomized-response:conditions">Six conditions</span> and 60,000 trials
 
-Each row uses 10,000 trials and its own recorded simulation seed. The result file gives the frequency of every observed yes count, so readers can recompute the metrics or choose a different error threshold. The last column counts trials with absolute error strictly larger than two percentage points.
+Each row uses <span data-result="randomized-response:trials">10,000 trials</span> and its own recorded simulation seed. The result file gives the frequency of every observed yes count, so readers can recompute the metrics or choose a different error threshold. The last column counts trials with absolute error strictly larger than two percentage points.
 
 | Devices | Flip probability | Exact RMSE (points) | Simulated RMSE (points) | Misses in 10,000 |
 | ---: | ---: | ---: | ---: | ---: |
@@ -35,16 +35,17 @@ Each row uses 10,000 trials and its own recorded simulation seed. The result fil
 | 4,096 | 1/4 | 1.35 | 1.35 | 1,442 |
 | 4,096 | 1/8 | 0.69 | 0.68 | 39 |
 | 4,096 | 1/16 | 0.43 | 0.44 | 0 |
+{: data-result-table="randomized-response:conditions"}
 
-In the smallest cohort at the strongest privacy setting tested, 2,584 estimates fell below zero. At that setting, any reported yes count below 64 yields a negative corrected estimate. A dashboard could display zero in those cases, but doing so would change its average and its measured error. The table describes the original estimator. At the other extreme, zero misses in the last row records the outcome of a finite run. The mechanism still permits report combinations far outside the target band.
+In the smallest cohort at the strongest privacy setting tested, <span data-result="randomized-response:negatives">2,584 estimates</span> fell below zero. At that setting, any reported yes count below 64 yields a negative corrected estimate. A dashboard could display zero in those cases, but doing so would change its average and its measured error. The table describes the original estimator. At the other extreme, <span data-result="randomized-response:zero-misses">zero misses</span> in the last row records the outcome of a finite run. The mechanism still permits report combinations far outside the target band.
 
-For the same small fleet, reducing the flip probability from one quarter to one sixteenth lowered observed misses from 7,135 to 2,586. It also changed the maximum single-report likelihood ratio from three to fifteen. Enlarging the fleet gives the operator another option. It can reduce aggregate error while keeping the randomization rule for each participant.
+For the same small fleet, reducing the flip probability from one quarter to one sixteenth lowered observed misses from <span data-result="randomized-response:misses-before">7,135</span> to <span data-result="randomized-response:misses-after">2,586</span>. It also changed the maximum single-report likelihood ratio from <span data-result="randomized-response:ratio-before">three</span> to <span data-result="randomized-response:ratio-after">fifteen</span>. Enlarging the fleet gives the operator another option. It can reduce aggregate error while keeping the randomization rule for each participant.
 
 The simulation uses seeded pseudorandom bits so another reader can reproduce every table entry. A separate check enumerates all sixteen possible reports for a four-device cohort and verifies total probability, mean and mean squared error with exact fractions. These checks address the arithmetic. A real service would also need private randomness at each device, an account of repeated reports from the same person and evidence that participants represent the population named on the dashboard.[^local]
 
 ## Reproduce the result
 
-[GitHub Actions run 47640405048](https://github.com/onConsensus/website/actions/runs/47640405048/job/146053246375) ran the study with Python 3.12.12 on Ubuntu 24.04. All 4 checks passed. The output matched the committed result byte for byte. To repeat it from revision `307b147bc20e`, run the following command from the repository root.
+[GitHub Actions run 47640405048](https://github.com/onConsensus/website/actions/runs/47640405048/job/146053246375) ran the study with Python 3.12.12 on Ubuntu 24.04. <span data-result="randomized-response:checks">All 4 checks</span> passed. The output matched the committed result byte for byte. To repeat it from revision `307b147bc20e`, run the following command from the repository root.
 
 ```sh
 python3 scripts/run_experiments.py --study experiment-randomized-response

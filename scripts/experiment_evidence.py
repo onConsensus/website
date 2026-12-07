@@ -291,9 +291,6 @@ def article_path(root, slug):
 # Studies allowed to stay unbound or partly bound while their batches land. Both
 # sets only shrink; A10 empties them. Neither status is allowed in _posts/.
 LEGACY_UNBOUND = frozenset({
-    "experiment-quorum-availability",
-    "experiment-federated-drift",
-    "experiment-randomized-response",
     "experiment-merkle-inclusion",
     "experiment-wrapped-key-lengths",
     "experiment-checkpoint-consistency",
@@ -422,7 +419,7 @@ def load_claims(root, study):
 
 
 def exact_number(value):
-    """A result value as an exact Fraction: integers, Decimals, 'a/b' strings, or a collection's length."""
+    """A result value as an exact Fraction: integers, Decimals, 'a/b' or 'n' strings, or a collection's length."""
     if isinstance(value, bool):
         raise ValueError("expected a number, found a boolean")
     if isinstance(value, (list, dict)):
@@ -431,7 +428,7 @@ def exact_number(value):
         return Fraction(value)
     if isinstance(value, Decimal):
         return Fraction(value)
-    if isinstance(value, str) and re.fullmatch(r"-?[0-9]+/[1-9][0-9]*", value):
+    if isinstance(value, str) and re.fullmatch(r"-?[0-9]+(/[1-9][0-9]*)?", value):  # exact rational string, "0" included
         return Fraction(value)
     if isinstance(value, float):
         raise ValueError("read result.json with parse_float=decimal.Decimal so digits are exact")
@@ -502,15 +499,16 @@ def render_claim(claim, result):
             text = labels[key]
         return text, {"value": value, "denominator": None}
     number = exact_number(value)
-    if kind in ("ratio", "percent"):
+    # A percent with no denominator field shows a fraction of one, such as a probability.
+    if kind == "ratio" or (kind == "percent" and "denominator" in claim):
         denominator = exact_number(lookup(result, claim["denominator"]))
         if denominator == 0:
             raise ValueError("denominator is zero")
     if kind in ("count", "ratio"):
         whole(number, "a count")
-    shown = number / denominator * 100 if kind == "percent" else number
+    shown = number / (denominator or 1) * 100 if kind == "percent" else number
     tokens = {"value": format_number(shown, claim), "unit": claim.get("unit", "")}
-    if kind == "ratio" or (kind == "percent" and denominator.denominator == 1):
+    if kind == "ratio" or (kind == "percent" and denominator is not None and denominator.denominator == 1):
         # A percent may name its population ("50.62% of 281,371 ballots"); the count is shown whole.
         tokens["denominator"] = format_number(Fraction(whole(denominator, "a denominator")), {**claim, "rounding": {"mode": "exact", "places": 0}})
     template = claim.get("display", {}).get("template", DEFAULT_TEMPLATES[kind])
