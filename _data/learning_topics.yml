@@ -1,7 +1,10 @@
 # Editorial associations shared by the glossary, search and onward reading.
 # Keys are document slugs. Presentation associations do not alter source receipts.
+# start_here: true puts a paper in the home page's Learning library starter list;
+# the rest of the guides sit behind its "All N guides, by decade" disclosure.
 practical-byzantine-fault-tolerance:
   label: PBFT
+  start_here: true
   terms: [quorum, liveness, safety, quorum-intersection, partial-synchrony, view-change, byzantine-fault, equivocation, state-machine-replication]
   next:
     - paper: paxos-made-simple
@@ -12,6 +15,7 @@ practical-byzantine-fault-tolerance:
       reason: Trace the fault model back to the conflicting orders that gave it its name.
 paxos-made-simple:
   label: Paxos
+  start_here: true
   keywords: state machine replication, acceptor, proposer
   terms: [quorum, liveness, safety, quorum-intersection, state-machine-replication]
   next:
@@ -23,6 +27,7 @@ paxos-made-simple:
       reason: See why a safe protocol can wait forever for a decision.
 in-search-of-an-understandable-consensus-algorithm:
   label: Raft
+  start_here: true
   keywords: state machine replication, leader election, linearizable reads
   terms: [quorum, liveness, safety, joint-consensus, linearizability, read-index, network-partition, commit-index, leader-completeness, leader-lease, state-machine-replication]
   next:
@@ -34,6 +39,7 @@ in-search-of-an-understandable-consensus-algorithm:
       reason: Examine the timing assumption behind progress after an election.
 bitcoin-a-peer-to-peer-electronic-cash-system:
   label: Bitcoin
+  start_here: true
   keywords: Nakamoto consensus, confirmations, cumulative work
   terms: [fork-choice, reorg, finality, light-client, sha-256, sybil-resistance, common-prefix, block-confirmation, chain-quality, digital-signature, double-spending, merkle-inclusion-proof, unspent-transaction-output]
   next:
@@ -76,6 +82,7 @@ new-directions-in-cryptography:
       reason: See a public-key construction that also supports digital signatures.
 the-byzantine-generals-problem:
   label: The Byzantine generals
+  start_here: true
   keywords: Byzantine agreement, equivocation, oral messages, signed messages
   terms: [byzantine-fault, digital-signature, equivocation]
   next:
@@ -83,6 +90,7 @@ the-byzantine-generals-problem:
       reason: Follow the agreement problem into a replicated service.
 impossibility-of-distributed-consensus:
   label: FLP impossibility
+  start_here: true
   keywords: Fischer Lynch Paterson, asynchronous consensus, crash failure, bivalence
   terms: [liveness, bivalence, crash-stop-failure]
   next:
