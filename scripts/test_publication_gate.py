@@ -785,7 +785,11 @@ class EnforceTests(GateTests):
     def test_verified_edition_changes_nothing(self):
         before = gate.site_files(self.root)
         self.assertEqual(0, self.enforce())
-        self.assertEqual(before, gate.site_files(self.root))
+        after = gate.site_files(self.root)
+        # The only new file is the appendix data for Jekyll (B13), which .gitignore keeps out of commits.
+        self.assertIn(gate.APPENDIX_DATA, after)
+        del after[gate.APPENDIX_DATA]
+        self.assertEqual(before, after)
         state = self.state()
         self.assertEqual(([self.study], [], [False]), ([e['study'] for e in state['editions']], state['withheld'],
                                                        [e['main_ahead'] for e in state['editions']]))
@@ -858,6 +862,199 @@ class EnforceTests(GateTests):
         self.assertEqual('# narration\nother-essay:\n  url: "/audio/other-essay.mp3"\n'
                          'last-essay:\n  url: "/audio/last-essay.mp3"\n',
                          (self.root / '_data/audio.yml').read_text())
+
+
+class AppendixTests(EnforceTests):
+    """B13: the appendix data comes only from verified manifests, and a manifest it cannot print fails the gate."""
+
+    def appendix(self):
+        return json.loads((self.root / gate.APPENDIX_DATA).read_text())
+
+    def test_appendix_entry_matches_the_manifest(self):
+        self.assertEqual(0, self.enforce())
+        manifest = self.manifest()
+        entry = self.appendix()[self.study]
+        edition, release = manifest['edition'], manifest['release']
+        self.assertEqual({'article': edition['article']['sha256'], 'result': edition['analysis']['result']['sha256'],
+                          'package_manifest': edition['source']['package_manifest_sha256'],
+                          'release_asset': release['asset']['sha256'], 'edition': manifest['edition_digest']},
+                         entry['digests'])
+        self.assertEqual(('1.0', release['tag'], release['published_at'], False),
+                         (entry['version'], entry['tag'], entry['published_at'], entry['main_ahead']))
+        self.assertEqual(f'/methodology/editions/{self.study}/v1.0/edition.json', entry['manifest_url'])
+        self.assertEqual(f'https://github.com/onConsensus/website/tree/{edition["source"]["archive_commit"]}/'
+                         f'{edition["source"]["package"]}', entry['package_url'])
+        self.assertEqual('https://github.com/onConsensus/website/releases/tag/' + release['tag'], entry['release_url'])
+        self.assertEqual({'run_id': '77', 'matched': True, 'at': release['machine_replay']['at'],
+                          'run_url': 'https://github.com/onConsensus/website/actions/runs/77'},
+                         entry['machine_replay'])
+        self.assertEqual(('second-editor', 'https://github.com/onConsensus/website/actions/runs/77'),
+                         (entry['editorial_approval']['approver'], entry['editorial_approval']['run_url']))
+        self.assertEqual([{'version': '1.0', 'current': True, 'manifest_url': entry['manifest_url'],
+                           'tag': release['tag'], 'supersedes': None, 'superseded_by': None}], entry['versions'])
+
+    def test_reviewer_is_named_only_with_consent(self):
+        self.assertEqual(0, self.enforce())
+        self.assertIsNone(self.appendix()[self.study]['methods_review']['reviewer'])
+        self.assertEqual('accept', self.appendix()[self.study]['methods_review']['decision'])
+        manifest = self.manifest()
+        manifest['release']['methods_review']['consent_to_credit'] = True
+        self.write_manifest(manifest)
+        entries = gate.appendix_entries(self.root, gate.gate(self.root, gate.LocalSource(self.source)),
+                                        {'editions': [{'study': self.study, 'current': True, 'main_ahead': False}]})
+        self.assertEqual('second-editor', entries[self.study]['methods_review']['reviewer'])
+
+    def test_main_ahead_reaches_the_appendix(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nA correction under review.\n')
+        self.assertEqual(0, self.enforce())
+        self.assertTrue(self.appendix()[self.study]['main_ahead'])
+
+    def test_a_missing_approval_field_fails_before_jekyll(self):
+        for path in (('editorial_approval', 'at'), ('methods_review', 'at'), ('machine_replay', 'run_id'),
+                     ('published_at',)):
+            with self.subTest(path='.'.join(path)):
+                manifest = self.manifest()
+                original = json.loads(json.dumps(manifest))
+                target = manifest['release']
+                for key in path[:-1]:
+                    target = target[key]
+                del target[path[-1]]
+                self.write_manifest(manifest)
+                report = gate.gate(self.root, gate.LocalSource(self.source))
+                self.assertEqual('would fail', report['rows'][0]['verdict'])
+                self.assertIn(f'release.{".".join(path)} is missing; the appendix would print it blank',
+                              report['rows'][0]['detail'])
+                self.assertEqual(1, self.enforce())
+                self.assertFalse((self.root / gate.APPENDIX_DATA).exists())
+                self.write_manifest(original)
+
+    def test_release_more_than_seven_days_after_the_article_date_fails(self):
+        for published, verdict in (('2026-12-08T23:59:59Z', 'pass'), ('2026-12-09T00:00:00Z', 'would fail')):
+            with self.subTest(published=published):
+                manifest = self.manifest()
+                manifest['release']['published_at'] = published
+                self.write_manifest(manifest)
+                report = gate.gate(self.root, gate.LocalSource(self.source))
+                self.assertEqual(verdict, report['rows'][0]['verdict'], report['rows'][0]['detail'])
+
+    def test_front_matter_date_wins_over_the_file_name(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text().replace('---\n', '---\ndate: 2026-11-20 09:00:00 +0000\n', 1))
+        self.assertEqual('2026-11-20', gate.article_date(post))
+        self.assertIn('more than 7 days', '\n'.join(gate.slip_problems(self.root, self.module.POST, self.manifest())))
+
+    def test_no_edition_writes_no_appendix_and_removes_a_stale_one(self):
+        manifest = self.manifest()
+        manifest['release'] = None
+        self.write_manifest(manifest)
+        (self.root / gate.APPENDIX_DATA).write_text('{"stale": {}}\n')
+        self.assertEqual(0, self.enforce())
+        self.assertFalse((self.root / gate.APPENDIX_DATA).exists())
+
+    def test_appendix_data_is_never_committed(self):
+        ignored = subprocess.run(['git', 'check-ignore', '-q', gate.APPENDIX_DATA], cwd=ROOT)
+        self.assertEqual(0, ignored.returncode)
+
+
+class AppendixRenderTests(Folder):
+    """B13: render _includes/methodology-appendix.html with the site's Jekyll on a minimal site."""
+
+    ROLLING = {'bindings': 3, 'controls': 5, 'package': '/methodology/evidence/' + 'a' * 40,
+               'result_sha256': 'b' * 64, 'run_id': '9', 'source_commit': 'a' * 40}
+
+    def setUp(self):
+        super().setUp()
+        if not shutil.which('bundle'):
+            if REQUIRE_JEKYLL:
+                self.fail('bundle is required (PUBLICATION_GATE_REQUIRE_JEKYLL=1)')
+            self.skipTest('bundle is not installed')
+
+    def entry(self, versions):
+        digest = {name: name[0] * 64 for name in ('article', 'result', 'package_manifest', 'release_asset', 'edition')}
+        current = versions[-1]
+        return {
+            'study': 'fixture-study', 'version': current, 'edition_digest': digest['edition'],
+            'tag': f'edition/fixture-study/v{current}', 'published_at': '2026-12-01T03:05:00Z',
+            'manifest_url': f'/methodology/editions/fixture-study/v{current}/edition.json',
+            'release_url': f'https://github.com/onConsensus/website/releases/tag/edition/fixture-study/v{current}',
+            'package_url': 'https://github.com/onConsensus/website/tree/' + 'c' * 40 + '/methodology/evidence/x',
+            'archive_commit': 'c' * 40, 'package': 'methodology/evidence/x', 'digests': digest,
+            'machine_replay': {'run_id': '77', 'matched': True, 'at': '2026-12-01T02:00:00Z',
+                               'run_url': 'https://github.com/onConsensus/website/actions/runs/77'},
+            'methods_review': {'reviewer': None, 'decision': 'accept', 'at': '2026-12-01T01:00:00Z'},
+            'editorial_approval': {'approver': 'second-editor', 'at': '2026-12-01T03:00:00Z',
+                                   'run_url': 'https://github.com/onConsensus/website/actions/runs/78'},
+            'main_ahead': False,
+            'versions': [{'version': v, 'current': v == current, 'tag': f'edition/fixture-study/v{v}',
+                          'manifest_url': f'/methodology/editions/fixture-study/v{v}/edition.json',
+                          'supersedes': versions[i - 1] if i else None,
+                          'superseded_by': versions[i + 1] if i + 1 < len(versions) else None}
+                         for i, v in enumerate(versions)]}
+
+    def render(self, appendix=None, rolling=None):
+        site = self.tmp / f'site-{len(list(self.tmp.iterdir()))}'
+        (site / '_includes').mkdir(parents=True)
+        (site / '_data').mkdir()
+        shutil.copyfile(ROOT / '_includes/methodology-appendix.html', site / '_includes/methodology-appendix.html')
+        (site / '_data/methodology.yml').write_text(
+            'fixture-study:\n  files:\n    - name: experiment.py\n      url: /methodology/fixture-study/experiment.py\n'
+            '      bytes: 10\n      sha256: "' + 'd' * 64 + '"\n')
+        if appendix is not None:
+            (site / '_data/research_edition_appendix.json').write_text(json.dumps({'fixture-study': appendix}))
+        if rolling is not None:
+            (site / '_data/experiment_evidence.json').write_text(json.dumps({'fixture-study': rolling}))
+        (site / 'page.html').write_text('---\nslug: fixture-study\n---\n{% include methodology-appendix.html %}\n')
+        out = site / '_out'
+        environment = {**os.environ, 'BUNDLE_GEMFILE': str(ROOT / 'Gemfile'), 'LC_ALL': 'C.UTF-8',
+                       'JEKYLL_ENV': 'production'}
+        subprocess.run(['bundle', 'exec', 'jekyll', 'build', '--quiet', '--source', str(site),
+                        '--destination', str(out)], env=environment, check=True, cwd=self.tmp)
+        return re.sub(r'\s+', ' ', (out / 'page.html').read_text())
+
+    def test_rolling_evidence_alone_is_never_called_reviewed(self):
+        html = self.render(rolling=self.ROLLING)
+        self.assertIn('Machine-checked experimental evidence, not yet reviewed', html)
+        self.assertIn('It checked 3 article values against the result.', html)
+        self.assertNotIn('Reviewed', html)
+        self.assertNotIn('approved', html)
+
+    def test_released_edition_shows_three_review_lines_links_and_digests(self):
+        html = self.render(appendix=self.entry(['1.0']), rolling=self.ROLLING)
+        self.assertIn('Reviewed experimental evidence', html)
+        self.assertNotIn('not yet reviewed', html)
+        self.assertIn('Machine replay: <a href="https://github.com/onConsensus/website/actions/runs/77">run 77</a> '
+                      'reproduced the result on <time datetime="2026-12-01T02:00:00Z">1 December 2026</time>.', html)
+        self.assertIn('Methods review: the methods reviewer accepted the method on', html)
+        self.assertIn('Editorial approval: second-editor approved the release on', html)
+        self.assertIn('released <time datetime="2026-12-01T03:05:00Z">1 December 2026</time>', html)
+        self.assertIn('href="/methodology/editions/fixture-study/v1.0/edition.json"', html)
+        self.assertIn('Release <code>edition/fixture-study/v1.0</code>', html)
+        for digest in self.entry(['1.0'])['digests'].values():
+            self.assertIn(f'<code>{digest}</code>', html)
+        self.assertNotIn('A revision is in review', html)
+        self.assertNotIn('Versions of this edition', html)
+
+    def test_named_reviewer_and_revision_in_review(self):
+        entry = self.entry(['1.0'])
+        entry['methods_review']['reviewer'] = 'methods-reviewer'
+        entry['main_ahead'] = True
+        html = self.render(appendix=entry)
+        self.assertIn('Methods review: methods-reviewer accepted the method on', html)
+        self.assertIn('A revision is in review. This page shows approved version 1.0.', html)
+
+    def test_version_history_links_both_ways(self):
+        html = self.render(appendix=self.entry(['1.0', '1.1']))
+        self.assertIn('<a href="/methodology/editions/fixture-study/v1.0/edition.json">Version 1.0</a>, superseded by '
+                      '<a href="/methodology/editions/fixture-study/v1.1/edition.json">version 1.1</a>', html)
+        self.assertIn('<a href="/methodology/editions/fixture-study/v1.1/edition.json">Version 1.1</a> (this page), '
+                      'supersedes <a href="/methodology/editions/fixture-study/v1.0/edition.json">version 1.0</a>',
+                      html)
+
+    def test_no_evidence_renders_neither_block(self):
+        html = self.render()
+        self.assertNotIn('methodology__evidence', html)
+        self.assertIn('Reproduce this', html)
 
 
 class AssertSiteTests(Folder):
