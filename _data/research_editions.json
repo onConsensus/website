@@ -20,5 +20,27 @@
         "supersedes": null
       }
     }
+  },
+  "experiment-penguin-shift-ranking": {
+    "edition_digest": "43fdeba00a70e37976d26638f717eb4e41f43a8cb7d4a389921cf651210820ae",
+    "latest": "1.0",
+    "package": "/methodology/evidence/53bd5b72648e5d9c1d18c60ad9775f6170e0ed31",
+    "status": "candidate",
+    "version": "1.0",
+    "versions": {
+      "1.0": {
+        "article_sha256": "ae3cdb70e5b80e8265adb71b9da41d36b88c445ebe7e2846ee0943c29572f50c",
+        "class": "confirmatory",
+        "edition_digest": "43fdeba00a70e37976d26638f717eb4e41f43a8cb7d4a389921cf651210820ae",
+        "package": "/methodology/evidence/53bd5b72648e5d9c1d18c60ad9775f6170e0ed31",
+        "path": "/methodology/editions/experiment-penguin-shift-ranking/v1.0/edition.json",
+        "published_at": null,
+        "release_tag": null,
+        "result_sha256": "1b97aae7313339b3c9fb34080580e19c8aad4e86537403190b48203d873453f3",
+        "status": "candidate",
+        "superseded_by": null,
+        "supersedes": null
+      }
+    }
   }
 }
