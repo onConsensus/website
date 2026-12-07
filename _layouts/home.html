@@ -117,14 +117,57 @@ layout: default
         </li>
       {%- endfor -%}
       {%- if learn_papers.size > 0 -%}
-        <li class="learn-path">
+        {%- comment -%}
+          The papers column stays short as the collection grows: a few
+          starter guides (`start_here: true` in _data/learning_topics.yml),
+          then every guide behind a native disclosure, packed by decade so
+          it stays compact when open. Small collections list everything.
+        {%- endcomment -%}
+        {%- assign learn_starters = "" | split: "" -%}
+        {%- for paper in learn_papers -%}
+          {%- if site.data.learning_topics[paper.slug].start_here -%}
+            {%- assign learn_starters = learn_starters | push: paper -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- if learn_starters.size == 0 -%}{%- assign learn_starters = learn_papers | slice: 0, 6 -%}{%- endif -%}
+        {%- assign learn_collapse = false -%}
+        {%- if learn_papers.size > 8 -%}{%- assign learn_collapse = true -%}{%- endif -%}
+        <li class="learn-path learn-path--papers">
           <p class="learn-path__kind">Annotated papers · {{ learn_papers | size }} guides</p>
           <h3 class="learn-path__title"><a href="{{ '/papers/' | relative_url }}">The foundational literature, annotated</a></h3>
-          <ul class="learn-path__items">
-            {%- for paper in learn_papers -%}
-              <li><a href="{{ paper.url | relative_url }}">{{ site.data.learning_topics[paper.slug].label | default: paper.title }}</a>{% if paper.year %} <span>{{ paper.year }}</span>{% endif %}</li>
-            {%- endfor -%}
-          </ul>
+          {%- if learn_collapse -%}
+            {%- assign _numwords = "zero,one,two,three,four,five,six,seven,eight,nine" | split: "," -%}
+            {%- assign _n = learn_starters.size -%}
+            <p class="learn-path__sub" id="learn-starters">Start with these {% if _n < 10 %}{{ _numwords[_n] }}{% else %}{{ _n }}{% endif %}</p>
+            <ul class="learn-path__items" aria-labelledby="learn-starters">
+              {%- for paper in learn_starters -%}
+                <li><a href="{{ paper.url | relative_url }}">{{ site.data.learning_topics[paper.slug].label | default: paper.title }}</a>{% if paper.year %} <span>{{ paper.year }}</span>{% endif %}</li>
+              {%- endfor -%}
+            </ul>
+            {%- assign learn_decades = learn_papers | group_by_exp: "paper", "paper.year | divided_by: 10" -%}
+            <details class="learn-path__all">
+              <summary>All {{ learn_papers | size }} guides, by decade</summary>
+              <dl class="learn-path__decades">
+                {%- for decade in learn_decades -%}
+                  <div>
+                    <dt>{% if decade.name and decade.name != "" %}{{ decade.name | times: 10 }}s{% else %}Undated{% endif %}</dt>
+                    <dd>
+                      {%- for paper in decade.items -%}
+                        <a href="{{ paper.url | relative_url }}">{{ site.data.learning_topics[paper.slug].label | default: paper.title }}</a>{% if paper.year %} <span class="learn-path__year">{{ paper.year }}</span>{% endif %}{% unless forloop.last %}<span class="learn-path__sep" aria-hidden="true"> · </span>{% endunless %}
+                      {%- endfor -%}
+                    </dd>
+                  </div>
+                {%- endfor -%}
+              </dl>
+            </details>
+            <p class="learn-path__more"><a href="{{ '/papers/' | relative_url }}">Open the papers index <span aria-hidden="true">→</span></a></p>
+          {%- else -%}
+            <ul class="learn-path__items">
+              {%- for paper in learn_papers -%}
+                <li><a href="{{ paper.url | relative_url }}">{{ site.data.learning_topics[paper.slug].label | default: paper.title }}</a>{% if paper.year %} <span>{{ paper.year }}</span>{% endif %}</li>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
         </li>
       {%- endif -%}
       {%- if site.data.glossary -%}

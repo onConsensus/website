@@ -266,6 +266,34 @@ if (require.main === module) (async () => {
     check(await page.$$eval('.card-grid--latest .card__media', (els) => els.every((a) => a.tagName === 'A' && a.getAttribute('href'))), 'latest thumbnails are links');
     check(await page.$eval('.card--lead', (el) => !!el.querySelector('img')), 'lead story is illustrated');
     check(await page.$$eval('.learn-path', (els) => els.length) >= 2, 'Start learning paths rendered');
+    {
+      // The papers column shows starter guides and keeps the full list in a
+      // closed disclosure, so the home page does not grow with the collection.
+      const lib = await page.evaluate(() => {
+        const col = document.querySelector('.learn-path--papers');
+        if (!col) return null;
+        const all = col.querySelector('.learn-path__all');
+        const kind = col.querySelector('.learn-path__kind').textContent;
+        const total = parseInt((kind.match(/(\d+) guides/) || [])[1], 10);
+        const shown = col.querySelectorAll('.learn-path__items li').length;
+        return { total, shown, hasAll: !!all, open: all ? all.open : null,
+          listed: all ? all.querySelectorAll('dd a').length : 0 };
+      });
+      check(!!lib, 'Learning library papers column rendered');
+      if (lib && lib.total > 8) {
+        check(lib.shown > 0 && lib.shown <= 8, `papers column shows a short starter list (${lib.shown} of ${lib.total})`);
+        check(lib.hasAll && lib.open === false, 'all guides sit in a closed disclosure');
+        check(lib.listed === lib.total, `disclosure lists every guide (${lib.listed}/${lib.total})`);
+        await page.click('.learn-path__all > summary');
+        check(await page.$eval('.learn-path__all', (el) => el.open), 'All guides disclosure opens');
+        await page.click('.learn-path__all > summary');
+        // Clicking scrolled the page; the masthead checks below expect the top.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.waitForTimeout(200);
+      } else if (lib) {
+        check(lib.shown === lib.total, 'small paper collections are listed in full');
+      }
+    }
     check(await page.$eval('[data-bar-wordmark]', (el) => getComputedStyle(el).visibility) === 'hidden', 'bar wordmark hidden while home wordmark visible');
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForTimeout(200);
