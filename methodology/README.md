@@ -2,6 +2,7 @@
 
 The studies use public fixtures, simulated scenarios, field measurements and published aggregate counts. Run the suite with Python, Git, Node and Go. The Go studies and the pilot build against the checksum-pinned modules staged in `_third_party/go-modules/`, so a replay needs no network once the toolchains are installed; see `.devcontainer/README.md`. GitHub Actions records the runtime versions. Each study has an executable method and an archived JSON result. The article slug matches the study directory so the site's methodology appendix can list its files and hashes.
 
+- **[Signed council handover](experiment-council-handover/experiment.py)**. Check Ed25519-signed charter approvals on public test keys against a three-institution threshold, then pass every reply set of the seven validators to etcd Raft's joint-quorum function, comparing two retirement schedules across five maintenance cases. Retrospective ([protocol v1](experiment-council-handover/protocol/v1.json)); the committed/applied follow-up is the [pilot](experiment-council-handover/pilot/README.md).
 - **[Quorum availability](experiment-quorum-availability/experiment.py)**. How does sharing a rack change the chance that a leader can reach a phase quorum? The study enumerates every live/down state, weights it by its exact probability and checks the totals against independent formulas.
 - **[Federated training](experiment-federated-drift/experiment.py)**. How does a proximal penalty change the solution after 40 training rounds? The study runs twelve synthetic conditions with exact rational updates and checks each against an analytically derived endpoint.
 - **[Fixed-point federated sums](experiment-federated-sum-encoding/experiment.py)**. Test how client-side clipping and rounding interact with the modulus chosen for a cohort.
@@ -18,6 +19,17 @@ The studies use public fixtures, simulated scenarios, field measurements and pub
 - **[Delayed validator return](experiment-validator-return/experiment.py)**. For each uniform message delay, find the latest return tick at which a retired outgoing validator still lets the exit from joint consensus apply by a fixed logical deadline. Registered before any code ([protocol v1](experiment-validator-return/protocol/v1.json)).
 - **[Federated training on Palmer Penguins](experiment-penguin-islands/experiment.py)**. Compare six training runs on two later-season holdouts and inspect per-island confusion matrices. [Data credit](experiment-penguin-islands/DATA-SOURCE.md)
 - **[Maine ranked-choice tally](experiment-maine-ranked-choice/experiment.py)**. Reconcile all 296,077 reported ballots in two rounds using aggregate counts from the certified 2018 district workbook.
+
+## Study classes, protocols and editions
+
+A study can register a protocol at `methodology/<study>/protocol/v<N>.json`, validated against [`schemas/protocol.schema.json`](schemas/protocol.schema.json). It is registered by being merged to main, and it never changes afterwards; an amendment is the next version, with `supersedes`. Each protocol declares one class:
+
+- **exploratory**: no prior commitment. It supports no finding and is never released as an edition. Kept runs live in [`exploratory/`](exploratory/README.md).
+- **retrospective**: registered after the result existed. It fixes the analysis, the denominator and the narrowest claim of a known result, and says so in `prior_exploration`. It is not a test of a new prediction.
+- **confirmatory**: registered before the code and the result. The registering pull request adds the protocol and nothing else, and the outputs must not exist yet.
+- **independent_replication**: re-runs a released edition, naming that edition's digest. A run under the original actor must record why in the edition's deviations.
+
+A research edition pins one protocol version, one archived evidence package and the article bytes in it, as `editions/<study>/v<MAJOR>.<MINOR>/edition.json`. See [`editions/README.md`](editions/README.md) for the layout, the commands and what `verify` rejects. Pull requests that add or change a study use the [research template](../CONTRIBUTING.md#research-pull-requests).
 
 ## Use the experiments in development
 
@@ -122,7 +134,7 @@ GitHub Actions runs the suite on PRs and main pushes that change the experiments
 
 The council-handover draft is the first article-value contract. Its `claims.json` binds named JSON fields to `data-result` spans in the excerpt, comparison and five-row table. Counts, denominator fields and unit labels are checked together. Editing the displayed **2 of 5** to **3 of 5**, changing a unit, deleting a marker or pointing at an absent field fails with the article path, location, field, expected display and observed text. The contract checks arithmetic and transcription; interpretation and assumptions still need editorial review. Moving the draft into `_posts/` keeps the same contract.
 
-`python3 scripts/run_experiments.py --study experiment-council-handover` reproduces the result and prints exactly which article fields were verified. The full suite still runs all ten deterministic studies on relevant PRs. `Scientific evidence` is emitted for every PR, including an explicit successful decision for unrelated edits. Changes to drafts, published research, inputs, Go/JS/Python methods, lockfiles, the runner and figure-related templates count as relevant. Failed or cancelled prerequisites fail the final status. The workflow checks the exact PR head and runs again on the actual merged research revision.
+`python3 scripts/run_experiments.py --study experiment-council-handover` reproduces the result and prints exactly which article fields were verified. The full suite still runs every registered study (the `STUDIES` list in `scripts/run_experiments.py`) on relevant PRs. `Scientific evidence` is emitted for every PR, including an explicit successful decision for unrelated edits. Changes to drafts, published research, inputs, Go/JS/Python methods, lockfiles, the runner and figure-related templates count as relevant. Failed or cancelled prerequisites fail the final status. The workflow checks the exact PR head and runs again on the actual merged research revision.
 
 A version-2 receipt records the checked-out commit, workflow revision and digest, image, actual Python/Go/Node versions used, imported Go module versions/checksums, all input/dependency file digests, boolean control verdicts, output digests, article-value verdicts and replay command. Run IDs and attempts are receipt metadata; they never enter deterministic result JSON. The manifest covers Go and JavaScript sources, public fixtures and module lockfiles as well as Python entry points.
 

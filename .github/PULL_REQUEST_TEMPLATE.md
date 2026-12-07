@@ -2,6 +2,9 @@
 Thanks for filing a pull request against On Consensus. This template
 covers the most common case (a new post). For docs / code / design PRs,
 delete the post checklist and write a short description in its place.
+For a study, protocol, edition or research article, use the research
+template instead: add ?template=research.md to the compare URL (see
+CONTRIBUTING.md, "Research pull requests").
 -->
 
 ## What & why

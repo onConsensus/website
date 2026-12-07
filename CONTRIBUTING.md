@@ -191,6 +191,46 @@ public.
 > private or chat links, merge, deploy or change permissions. If the commit
 > cannot be fetched, report the error and the assigned branch.
 
+## Research pull requests
+
+A pull request that adds a study, registers a protocol, changes a study's
+method, inputs or result, adds an edition, or changes a research article uses
+the research template. GitHub picks it from the `template` query parameter,
+so open the pull request from this link with your branch name in place of
+`BRANCH`:
+
+```text
+https://github.com/onConsensus/website/compare/main...BRANCH?template=research.md
+```
+
+The template is [`.github/PULL_REQUEST_TEMPLATE/research.md`](.github/PULL_REQUEST_TEMPLATE/research.md).
+It asks for the following:
+
+- **The study and protocol:** the study's class, its protocol path and
+  version, and any edition.
+- **The narrowest claim**, and any deviations from the protocol.
+- **The checks run**, each with its result, and the evidence.
+- **The reported numbers**, recounted by hand from `result.json`.
+- **The editor's sign-off** on the interpretation and on the unmarked prose,
+  with the count of unmarked numerals from the receipt.
+
+Classes, protocols and editions are described in
+[`methodology/README.md`](methodology/README.md#study-classes-protocols-and-editions)
+and [`methodology/editions/README.md`](methodology/editions/README.md).
+
+A few rules apply to every research pull request:
+
+- A registered protocol never changes. To amend one, add the next version.
+- A confirmatory protocol is merged on its own, before any code that uses it.
+- While no second editor exists, the owner signs off. A decision on the
+  owner's own article is recorded as "approved by the author as owner; no
+  independent approver" or "reviewed by the author as owner; no independent
+  reviewer".
+- A review skipped before merge is listed in the pull request and on its
+  tracking issue as owed.
+
+Every other pull request uses the default template.
+
 ## Audio editions: the pronunciation lexicon
 
 Posts are narrated in CI by [Piper](https://github.com/rhasspy/piper)
