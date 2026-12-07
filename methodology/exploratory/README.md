@@ -119,6 +119,10 @@ dispatch-pilot-47810571904/     C4: council pilot, explore, seeds 1-3, 16 ticks,
 dispatch-rehearsal-47808933757/ C3: the fault rehearsal (two attempts) and the three
                                 concurrency dispatches: API records, and the rehearsal's two
                                 aggregate artifacts
+dispatch-rehearsal-47811527481/ #130 C8: the grid rehearsal (validator-return / grid, 4 shards,
+                                544 cases), saved API records only: the run, its jobs, its five
+                                artifacts with digests and expiry, and the workflow's run list.
+                                No artifact ZIP was downloaded
 d7-go-ahead-fixtures/           not a run record: test fixtures for intake check D7 (#130 C9).
                                 Two real #130 status comments posted by sessions (refused) and
                                 two fabricated comments, one accepted and one edited after the
@@ -126,4 +130,6 @@ d7-go-ahead-fixtures/           not a run record: test fixtures for intake check
 ```
 
 The same caveats apply as above: these runs had no registered protocol, and timing is a single
-observation, not a throughput estimate.
+observation, not a throughput estimate. The C8 grid rehearsal ran `experiment-validator-return`'s
+canonical grid, whose outcomes were already public in its `result.json`. It is a rehearsal of the
+dispatch path, not the registered confirmation (C9).
