@@ -63,6 +63,10 @@ on:
         description: 'Rehearsal fixture under tests/_research_editions/ (e.g. gate-edition); never deployed'
         type: string
         default: ''
+      rollback_run_id:
+        description: 'Redeploy the reviewed site kept by this earlier deploy run, after re-checking it (B14)'
+        type: string
+        default: ''
   workflow_run:
     workflows: [Scientific experiments, timestamps, list-bundles, audio, broadsheet]
     types: [completed]
@@ -131,7 +135,8 @@ jobs:
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.event != 'pull_request_target' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion == 'success'))
+      github.event.workflow_run.conclusion == 'success')) &&
+      !inputs.rollback_run_id
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -144,6 +149,7 @@ jobs:
       attempt: ${{ steps.clock.outputs.attempt }}
       clock: ${{ steps.clock.outputs.clock }}
       editions_sha256: ${{ steps.editions.outputs.sha256 }}
+      page_url: ${{ steps.pages.outputs.base_url }}
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
@@ -262,6 +268,7 @@ jobs:
           bundle exec ruby scripts/build_list_bundles.rb
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Build with Jekyll at the run's clock
@@ -405,6 +412,30 @@ jobs:
       - name: Compare rendered values with the pinned packages (chain link 4)
         run: python3 scripts/check_experiment_rendering.py check "$RUNNER_TEMP/site" --published
 
+      - name: Compare the edition list with the served site
+        # B14: a deploy that changes the edition set keeps its exact,
+        # verified Pages artifact for rollback. An unreadable served list
+        # counts as a change, so the artifact is kept.
+        id: change
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+        env:
+          PAGE_URL: ${{ needs.build.outputs.page_url }}
+        run: |
+          python3 scripts/edition_gate.py edition-change --site "$RUNNER_TEMP/site" --url "$PAGE_URL" \
+            | tee -a "$GITHUB_OUTPUT"
+
+      - name: Keep the reviewed site for rollback
+        if: ${{ steps.change.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reviewed-site-${{ needs.build.outputs.commit }}
+          path: |
+            ${{ runner.temp }}/pages/artifact.tar
+            ${{ runner.temp }}/deploy-record
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
+
   publish:
     name: Publish to GitHub Pages
     needs: [build, verify]
@@ -462,6 +493,156 @@ jobs:
         env:
           PAGE_URL: ${{ needs.publish.outputs.page_url }}
           EXPECTED: ${{ needs.build.outputs.editions_sha256 }}
+        run: |
+          python3 scripts/edition_gate.py postverify --url "${PAGE_URL%/}/research-editions.json" \
+            --sha256 "$EXPECTED" --timeout 300 --interval 15
+
+  # B14 · Exact-artifact rollback. A dispatch with `rollback_run_id` builds
+  # nothing: it downloads the reviewed site that run kept, checks it against
+  # that run's deploy record, refuses it if it shows an edition main has
+  # withdrawn or no longer releases, or if a sealed body would show at the
+  # current clock, and then publishes those bytes. It lasts only until the
+  # next deploy (at most about 30 minutes, the cron), so follow it with a
+  # revert on main; .github/research-desk/rollback.md is the runbook.
+  rollback:
+    name: Re-check a reviewed site for rollback
+    if: >-
+      (github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')) &&
+      github.event_name == 'workflow_dispatch' && inputs.rollback_run_id
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      attempt: ${{ steps.clock.outputs.attempt }}
+      commit: ${{ steps.site.outputs.commit }}
+      editions_sha256: ${{ steps.site.outputs.editions_sha256 }}
+    steps:
+      - name: Checkout the tip of main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Check the dispatch inputs and find the reviewed site
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.rollback_run_id }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          python3 scripts/edition_gate.py check-dispatch --publish "$PUBLISH" --rollback-run-id "$RUN"
+          python3 scripts/edition_gate.py rollback-source --run-id "$RUN" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Take the run's clock
+        id: clock
+        run: |
+          {
+            echo "clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "attempt=$GITHUB_RUN_ATTEMPT"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download the reviewed site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ steps.source.outputs.artifact }}
+          run-id: ${{ inputs.rollback_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed
+
+      - name: Unpack it and compare it with that run's deploy record
+        id: site
+        run: |
+          python3 scripts/edition_gate.py unpack --tar "$RUNNER_TEMP/reviewed/pages/artifact.tar" --out "$RUNNER_TEMP/site"
+          python3 scripts/edition_gate.py site-digest --site "$RUNNER_TEMP/site" --record "$RUNNER_TEMP/reviewed/deploy-record"
+          {
+            echo "commit=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["site_commit"])' "$RUNNER_TEMP/site/research-editions.json")"
+            echo "editions_sha256=$(sha256sum "$RUNNER_TEMP/site/research-editions.json" | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Refuse editions main has withdrawn or no longer releases
+        run: python3 scripts/edition_gate.py rollback-check --site "$RUNNER_TEMP/site" --root .
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: "3.2"
+
+      - name: Assert embargo gating at the current clock
+        # With the embargo data the reviewed build used, and with main's
+        # committed data, so an embargo added since then also holds.
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
+        run: |
+          EMBARGO_DATA_DIR="$RUNNER_TEMP/reviewed/deploy-record" ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
+          EMBARGO_DATA_DIR=_data ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
+
+      - name: Upload the reviewed site as this run's Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  rollback_publish:
+    name: Publish the reviewed site
+    needs: rollback
+    if: >-
+      (github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')) &&
+      github.event_name == 'workflow_dispatch' && inputs.rollback_run_id && !inputs.fixture && inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Refuse an artifact built in another run attempt
+        env:
+          BUILT: ${{ needs.rollback.outputs.attempt }}
+        run: |
+          if [ "$BUILT" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::The reviewed site was checked in attempt '$BUILT', not in this attempt ($GITHUB_RUN_ATTEMPT). Re-run all jobs."
+            exit 1
+          fi
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
+  rollback_postverify:
+    name: Check the served site after rollback
+    needs: [rollback, rollback_publish]
+    if: >-
+      (github.event_name != 'workflow_run' || (
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.event != 'pull_request_target' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success')) &&
+      github.event_name == 'workflow_dispatch' && inputs.rollback_run_id && !inputs.fixture && inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the tip of main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Compare the served research-editions.json with the reviewed site
+        env:
+          PAGE_URL: ${{ needs.rollback_publish.outputs.page_url }}
+          EXPECTED: ${{ needs.rollback.outputs.editions_sha256 }}
         run: |
           python3 scripts/edition_gate.py postverify --url "${PAGE_URL%/}/research-editions.json" \
             --sha256 "$EXPECTED" --timeout 300 --interval 15

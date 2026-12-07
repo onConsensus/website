@@ -9,7 +9,10 @@
     edition_gate.py gate --mode report|enforce [--root DIR] [--source github|DIR] [--repository OWNER/NAME]
                          [--served-url URL|auto|none] [--allow-mutable] [--summary FILE] [--state FILE]
     edition_gate.py assert-site --site SITE --state FILE
-    edition_gate.py check-dispatch [--fixture NAME] [--publish true|false]
+    edition_gate.py check-dispatch [--fixture NAME] [--publish true|false] [--rollback-run-id ID]
+    edition_gate.py edition-change --site SITE --url URL
+    edition_gate.py rollback-source --run-id ID [--repository OWNER/NAME]
+    edition_gate.py rollback-check --site SITE [--root DIR]
     edition_gate.py release-guard --base SHA --head SHA --build-type TYPE
 
 `build` in .github/workflows/deploy.yml writes research-editions.json into the site and a deploy record
@@ -865,9 +868,16 @@ def assert_site(site, state):
 FIXTURE = re.compile(r'[a-z0-9-]+')
 
 
-def check_dispatch(fixture, publish, root='.'):
-    """deploy.yml dispatch inputs: a fixture build never publishes, and names only a folder of fixtures."""
+def check_dispatch(fixture, publish, root='.', rollback_run_id=''):
+    """deploy.yml dispatch inputs: a fixture build never publishes, and names only a folder of fixtures.
+
+    A rollback (B14) names one earlier run by its numeric ID and cannot be combined with a fixture."""
     publish = str(publish).strip().lower() not in ('false', '0', 'no')
+    if rollback_run_id:
+        if fixture:
+            raise GateError('a rollback cannot use a fixture')
+        if not RUN_ID.fullmatch(str(rollback_run_id)):
+            raise GateError(f'rollback_run_id {rollback_run_id!r} must be a run ID (digits only)')
     if not fixture:
         return None
     if publish:
@@ -878,6 +888,98 @@ def check_dispatch(fixture, publish, root='.'):
     if not apply.is_file():
         raise GateError(f'tests/_research_editions/{fixture}/apply.py does not exist')
     return apply
+
+
+# B14: exact-artifact rollback. `verify` keeps the reviewed Pages tarball of every deploy that changes the edition
+# set as `reviewed-site-<site_commit>` for 90 days; a dispatch with `rollback_run_id` re-checks one and publishes it.
+RUN_ID = re.compile(r'[1-9][0-9]{0,19}')
+REVIEWED_SITE = re.compile(r'reviewed-site-([0-9a-f]{40})')
+DEPLOY_WORKFLOW = '.github/workflows/deploy.yml'
+
+
+def edition_key(document):
+    return sorted((e.get('study'), e.get('version'), e.get('edition_digest')) for e in document.get('editions') or [])
+
+
+def edition_list_changed(site, url, get=None):
+    """True when the site's edition list differs from the served one, or the served one cannot be read."""
+    get = get or fetch
+    built = json.loads((Path(site) / 'research-editions.json').read_text(encoding='utf-8'))
+    try:
+        served = json.loads(get(url.rstrip('/') + '/research-editions.json?keep=' + str(built.get('site_commit'))))
+    except Exception:  # noqa: BLE001 - an unreadable served list keeps the artifact, which is the safe side
+        return True
+    return edition_key(built) != edition_key(served)
+
+
+def rollback_source(source, run_id):
+    """Check that RUN_ID is a deploy.yml run on main in this repository and name its reviewed-site artifact."""
+    if not RUN_ID.fullmatch(str(run_id)):
+        raise GateError(f'rollback_run_id {run_id!r} must be a run ID (digits only)')
+    repository = source.repository
+    run = source._api(f'repos/{repository}/actions/runs/{run_id}')
+    problems = []
+    if run.get('path', '').split('@')[0] != DEPLOY_WORKFLOW:
+        problems.append(f'run {run_id} is not a run of {DEPLOY_WORKFLOW}')
+    if run.get('head_branch') != 'main' or run.get('event') in ('pull_request', 'pull_request_target'):
+        problems.append(f'run {run_id} did not run on main')
+    for key in ('repository', 'head_repository'):
+        if (run.get(key) or {}).get('full_name') != repository:
+            problems.append(f'run {run_id} {key} is not {repository}')
+    if problems:
+        raise GateError('; '.join(problems))
+    listing = source._api(f'repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100')
+    reviewed = [a for a in listing.get('artifacts') or [] if REVIEWED_SITE.fullmatch(a.get('name', ''))]
+    if not reviewed:
+        raise GateError(f'run {run_id} kept no reviewed-site artifact; only deploys that changed the edition set '
+                        'keep one')
+    if len(reviewed) != 1:
+        raise GateError(f'run {run_id} has {len(reviewed)} reviewed-site artifacts; expected one')
+    if reviewed[0].get('expired'):
+        raise GateError(f'{reviewed[0]["name"]} from run {run_id} has expired')
+    return reviewed[0]['name']
+
+
+def superseding_version(value):
+    if isinstance(value, dict):
+        value = value.get('version')
+    return str(value).lstrip('v') if value else None
+
+
+def rollback_problems(site, root):
+    """Editions the artifact shows that main no longer releases, has withdrawn, or replaced with a withdrawal."""
+    site, root = Path(site), Path(root)
+    document = json.loads((site / 'research-editions.json').read_text(encoding='utf-8'))
+    problems = []
+    for edition in document.get('editions') or []:
+        study, version, digest = edition.get('study'), edition.get('version'), edition.get('edition_digest')
+        label = f'{study} v{version}'
+        path = root / f'methodology/editions/{study}/v{version}/edition.json'
+        if not path.is_file():
+            problems.append(f'{label}: main has no manifest {path.relative_to(root)}')
+            continue
+        manifest = json.loads(path.read_text(encoding='utf-8'))
+        release = manifest.get('release') or {}
+        if manifest.get('edition_digest') != digest:
+            problems.append(f'{label}: main\'s manifest has another edition_digest')
+        if not released(manifest):
+            problems.append(f'{label}: no longer released on main')
+        if release.get('withdrawn'):
+            problems.append(f'{label}: withdrawn on main')
+        seen = {version}
+        later = superseding_version(release.get('superseded_by'))
+        while later and later not in seen:
+            seen.add(later)
+            successor = root / f'methodology/editions/{study}/v{later}/edition.json'
+            if not successor.is_file():
+                problems.append(f'{label}: superseded by v{later}, which main does not have')
+                break
+            following = json.loads(successor.read_text(encoding='utf-8')).get('release') or {}
+            if following.get('withdrawn'):
+                problems.append(f'{label}: superseded by v{later}, which is a withdrawal')
+                break
+            later = superseding_version(following.get('superseded_by'))
+    return problems
 
 
 def release_guard(root, base, head, build_type):
@@ -1005,6 +1107,16 @@ def main(argv=None):
     dispatch = commands.add_parser('check-dispatch')
     dispatch.add_argument('--fixture', default='')
     dispatch.add_argument('--publish', default='true')
+    dispatch.add_argument('--rollback-run-id', default='')
+    change = commands.add_parser('edition-change')
+    change.add_argument('--site', required=True)
+    change.add_argument('--url', required=True)
+    rsource = commands.add_parser('rollback-source')
+    rsource.add_argument('--run-id', required=True)
+    rsource.add_argument('--repository', default=os.environ.get('GITHUB_REPOSITORY', ''))
+    rcheck = commands.add_parser('rollback-check')
+    rcheck.add_argument('--site', required=True)
+    rcheck.add_argument('--root', default='.')
     guard = commands.add_parser('release-guard')
     guard.add_argument('--base', required=True)
     guard.add_argument('--head', required=True)
@@ -1024,8 +1136,20 @@ def main(argv=None):
             withheld, editions = assert_site(arguments.site, read_state(arguments.state))
             print(f'[assert-site] {editions} editions present, {withheld} withheld slugs absent')
         elif arguments.command == 'check-dispatch':
-            apply = check_dispatch(arguments.fixture, arguments.publish)
-            print(f'[check-dispatch] fixture {apply}' if apply else '[check-dispatch] ordinary build')
+            apply = check_dispatch(arguments.fixture, arguments.publish, rollback_run_id=arguments.rollback_run_id)
+            print(f'[check-dispatch] fixture {apply}' if apply else
+                  f'[check-dispatch] rollback to run {arguments.rollback_run_id}' if arguments.rollback_run_id else
+                  '[check-dispatch] ordinary build')
+        elif arguments.command == 'edition-change':
+            changed = edition_list_changed(arguments.site, arguments.url)
+            print(f'changed={"true" if changed else "false"}')
+        elif arguments.command == 'rollback-source':
+            print(f'artifact={rollback_source(GitHubSource(arguments.repository), arguments.run_id)}')
+        elif arguments.command == 'rollback-check':
+            problems = rollback_problems(arguments.site, arguments.root)
+            if problems:
+                raise GateError('refusing the rollback:\n  ' + '\n  '.join(problems))
+            print('[rollback-check] every edition the artifact shows is still released on main')
         elif arguments.command == 'release-guard':
             added = release_guard(arguments.root, arguments.base, arguments.head, arguments.build_type)
             print(f'[release-guard] {len(added)} release section(s) added; Pages build_type '

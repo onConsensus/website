@@ -994,16 +994,20 @@ class CloseTheGapTests(unittest.TestCase):
     def test_status_sets_are_empty(self):
         self.assertEqual((frozenset(), frozenset()), (evidence.LEGACY_UNBOUND, evidence.PARTIAL))
 
+    # Registered before any article exists (#130); bound when its article is written (C10a).
+    NO_ARTICLE = {'experiment-validator-return'}
+
     def test_every_registered_study_is_bound(self):
         studies = self.registered()
-        self.assertEqual(16, len(studies))
+        self.assertEqual(17, len(studies))
         statuses = {}
         for study in studies:
             result = json.loads((ROOT / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
             coverage = evidence.verify_article(ROOT, study, result)
             statuses[study] = coverage['status']
-            self.assertTrue(coverage['primary'], study)
-        self.assertEqual({study: 'bound' for study in studies}, statuses)
+            if study not in self.NO_ARTICLE:
+                self.assertTrue(coverage['primary'], study)
+        self.assertEqual({study: 'no_article' if study in self.NO_ARTICLE else 'bound' for study in studies}, statuses)
 
     def test_a_legacy_or_partial_study_fails(self):
         study = 'experiment-ffg-finality'

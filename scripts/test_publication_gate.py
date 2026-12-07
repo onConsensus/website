@@ -297,12 +297,15 @@ class WorkflowTests(unittest.TestCase):
 
     def test_job_graph_and_permissions(self):
         found = jobs(self.source)
-        self.assertEqual(['decide', 'build', 'verify', 'publish', 'postverify'], list(found))
+        self.assertEqual(['decide', 'build', 'verify', 'publish', 'postverify',
+                          'rollback', 'rollback_publish', 'rollback_postverify'], list(found))
         self.assertIn('\npermissions:\n  contents: read\n\n', self.source)
         for name, block in found.items():
             self.assertIn('    permissions:\n', block, name)
             writes = set(re.findall(r'^      ([a-z-]+): write$', block, re.M))
-            self.assertEqual({'pages', 'id-token'} if name == 'publish' else set(), writes, name)
+            self.assertEqual({'pages', 'id-token'} if name in ('publish', 'rollback_publish') else set(), writes,
+                             name)
+        self.assertRegex(found['rollback'], r'    permissions:\n      contents: read\n      actions: read\n    outputs')
         self.assertIn('      pages: read', found['build'])
         self.assertRegex(found['verify'], r'    permissions:\n      contents: read\n    steps:')
 
@@ -348,6 +351,8 @@ class WorkflowTests(unittest.TestCase):
 
     def test_condition_allows_own_successful_runs_and_other_events(self):
         for name, block in jobs(self.source).items():
+            if name.startswith('rollback'):
+                continue  # dispatch-only; RollbackWorkflowTests
             expression = condition(block)
             for event in ('push', 'schedule'):
                 self.assertTrue(evaluate(expression, self.context(event=event)), (name, event))
@@ -372,7 +377,187 @@ class WorkflowTests(unittest.TestCase):
     def test_no_job_uses_the_triggering_runs_code(self):
         self.assertNotIn('github.event.workflow_run.head_sha', self.source)
         self.assertNotIn('github.event.workflow_run.head_branch', self.source)
-        self.assertEqual(3, self.source.count('uses: actions/checkout@'))
+        self.assertEqual(5, self.source.count('uses: actions/checkout@'))
+        for name in ('rollback', 'rollback_postverify'):
+            self.assertIn('          ref: main\n', jobs(self.source)[name])
+
+
+class RollbackWorkflowTests(unittest.TestCase):
+    """B14: rollback jobs run only on a rollback dispatch, and then nothing is built."""
+    source = WORKFLOW.read_text()
+
+    def context(self, event='workflow_dispatch', **inputs):
+        values = {'publish': True, 'fixture': '', 'rollback_run_id': ''}
+        values.update(inputs)
+        return {'github': {'event_name': event, 'repository': 'onConsensus/website',
+                           'event': {'workflow_run': {'event': 'push', 'conclusion': 'success',
+                                                      'head_repository': {'full_name': 'onConsensus/website'}}}},
+                'needs': {'decide': {'outputs': {'build': 'true'}}},
+                'inputs': values if event == 'workflow_dispatch' else {}}
+
+    def runs(self, name, context):
+        return evaluate(condition(jobs(self.source)[name]), context)
+
+    def test_rollback_dispatch_builds_nothing_and_runs_the_rollback_chain(self):
+        rollback = self.context(rollback_run_id='123')
+        self.assertFalse(self.runs('build', rollback))
+        for name in ('rollback', 'rollback_publish', 'rollback_postverify'):
+            self.assertTrue(self.runs(name, rollback), name)
+
+    def test_rollback_dry_run_checks_but_does_not_publish(self):
+        dry = self.context(rollback_run_id='123', publish=False)
+        self.assertTrue(self.runs('rollback', dry))
+        self.assertFalse(self.runs('rollback_publish', dry))
+        self.assertFalse(self.runs('rollback_postverify', dry))
+
+    def test_rollback_jobs_never_run_otherwise(self):
+        for context in (self.context(), self.context(event='push'), self.context(event='schedule'),
+                        self.context(event='workflow_run'), self.context(fixture='gate-edition', publish=False)):
+            for name in ('rollback', 'rollback_publish', 'rollback_postverify'):
+                self.assertFalse(self.runs(name, context), (name, context['github']['event_name']))
+            self.assertTrue(self.runs('build', context))
+
+    def test_rollback_with_a_fixture_reaches_check_dispatch(self):
+        # Not skipped silently: the rollback job runs and check-dispatch refuses the combination.
+        both = self.context(rollback_run_id='123', fixture='gate-edition', publish=False)
+        self.assertTrue(self.runs('rollback', both))
+        self.assertFalse(self.runs('rollback_publish', both))
+        self.assertIn('--rollback-run-id "$RUN"', jobs(self.source)['rollback'])
+
+    def test_rollback_chain_checks_before_it_publishes(self):
+        block = jobs(self.source)['rollback']
+        order = ['check-dispatch', 'rollback-source', 'actions/download-artifact@', 'site-digest --site',
+                 'rollback-check', 'assert_embargo.rb "$RUNNER_TEMP/site"\n          EMBARGO_DATA_DIR=_data',
+                 'actions/upload-pages-artifact@']
+        positions = [block.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        self.assertIn('run-id: ${{ inputs.rollback_run_id }}', block)
+        self.assertIn('needs: rollback\n', jobs(self.source)['rollback_publish'])
+        self.assertIn('BUILT: ${{ needs.rollback.outputs.attempt }}', jobs(self.source)['rollback_publish'])
+        self.assertIn('EXPECTED: ${{ needs.rollback.outputs.editions_sha256 }}',
+                      jobs(self.source)['rollback_postverify'])
+
+    def test_verify_keeps_the_reviewed_site_only_on_an_edition_change(self):
+        verify = jobs(self.source)['verify']
+        self.assertIn("if: ${{ steps.change.outputs.changed == 'true' }}", verify)
+        self.assertIn('name: reviewed-site-${{ needs.build.outputs.commit }}', verify)
+        self.assertIn('retention-days: 90', verify.split('Keep the reviewed site for rollback', 1)[1])
+        self.assertIn('${{ runner.temp }}/pages/artifact.tar\n            ${{ runner.temp }}/deploy-record', verify)
+
+
+class RollbackTests(Folder):
+    """B14: the rollback source, the artifact's editions against main, and the dispatch inputs."""
+
+    def write_manifest(self, study, version, digest='d' * 64, release=None, rehearsal=False):
+        path = self.tmp / f'methodology/editions/{study}/v{version}/edition.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        release = {'tag': f'edition/{study}/v{version}', 'superseded_by': None} if release is None else release
+        path.write_text(json.dumps({'edition_digest': digest, 'edition': {'rehearsal': rehearsal},
+                                    'release': release}))
+
+    def site(self, *editions):
+        site = self.tmp / 'site'
+        site.mkdir(exist_ok=True)
+        (site / 'research-editions.json').write_text(json.dumps({'site_commit': COMMIT, 'editions': [
+            {'study': study, 'version': version, 'edition_digest': digest} for study, version, digest in editions]}))
+        return site
+
+    def test_still_released_edition_passes(self):
+        self.write_manifest('s', '1.0')
+        self.assertEqual([], gate.rollback_problems(self.site(('s', '1.0', 'd' * 64)), self.tmp))
+
+    def test_an_artifact_without_editions_passes(self):
+        self.assertEqual([], gate.rollback_problems(self.site(), self.tmp))
+
+    def test_editions_main_no_longer_releases_are_refused(self):
+        self.write_manifest('gone', '1.0', release={})
+        (self.tmp / 'methodology/editions/gone/v1.0/edition.json').write_text(
+            json.dumps({'edition_digest': 'd' * 64, 'edition': {'rehearsal': False}, 'release': None}))
+        self.write_manifest('changed', '1.0', digest='e' * 64)
+        self.write_manifest('withdrawn', '1.0', release={'tag': 't', 'withdrawn': {'reason': 'error'}})
+        problems = gate.rollback_problems(self.site(('gone', '1.0', 'd' * 64), ('changed', '1.0', 'd' * 64),
+                                                    ('withdrawn', '1.0', 'd' * 64), ('missing', '1.0', 'd' * 64)),
+                                          self.tmp)
+        joined = '\n'.join(problems)
+        for text in ('gone v1.0: no longer released on main', 'changed v1.0: main\'s manifest has another '
+                     'edition_digest', 'withdrawn v1.0: withdrawn on main', 'missing v1.0: main has no manifest'):
+            self.assertIn(text, joined)
+
+    def test_superseded_by_a_withdrawal_is_refused_and_by_a_release_is_not(self):
+        self.write_manifest('s', '1.0', release={'tag': 't', 'superseded_by': '1.1'})
+        self.write_manifest('s', '1.1', release={'tag': 't', 'superseded_by': {'version': '1.2'}})
+        self.write_manifest('s', '1.2', release={'tag': 't', 'superseded_by': None})
+        site = self.site(('s', '1.0', 'd' * 64))
+        self.assertEqual([], gate.rollback_problems(site, self.tmp))
+        self.write_manifest('s', '1.2', release={'tag': 't', 'superseded_by': None, 'withdrawn': True})
+        self.assertEqual(['s v1.0: superseded by v1.2, which is a withdrawal'], gate.rollback_problems(site, self.tmp))
+
+    def test_check_dispatch_rollback_inputs(self):
+        self.assertIsNone(gate.check_dispatch('', 'true', rollback_run_id='47726448910'))
+        for bad in ('0', '12a', '../1', '1 2', '-1'):
+            with self.subTest(bad=bad), self.assertRaises(gate.GateError):
+                gate.check_dispatch('', 'true', rollback_run_id=bad)
+        with self.assertRaisesRegex(gate.GateError, 'cannot use a fixture'):
+            gate.check_dispatch('gate-edition', 'false', rollback_run_id='1')
+
+    def source(self, run=None, artifacts=None):
+        responses = {
+            'repos/onConsensus/website/actions/runs/5': run if run is not None else {
+                'path': '.github/workflows/deploy.yml', 'head_branch': 'main', 'event': 'schedule',
+                'repository': {'full_name': 'onConsensus/website'},
+                'head_repository': {'full_name': 'onConsensus/website'}},
+            'repos/onConsensus/website/actions/runs/5/artifacts?per_page=100': {'artifacts': artifacts if artifacts
+                                                                                 is not None else [
+                {'name': 'github-pages', 'expired': False}, {'name': 'deploy-record-1', 'expired': False},
+                {'name': 'reviewed-site-' + COMMIT, 'expired': False}]}}
+
+        def run_gh(args):
+            return Completed(0, json.dumps(responses[args[-1]]))
+        return gate.GitHubSource('onConsensus/website', run=run_gh)
+
+    def test_rollback_source_names_the_reviewed_site(self):
+        self.assertEqual('reviewed-site-' + COMMIT, gate.rollback_source(self.source(), '5'))
+
+    def test_rollback_source_refusals(self):
+        good = self.source().execute(['gh', 'api', 'repos/onConsensus/website/actions/runs/5'])
+        run = json.loads(good.stdout)
+        cases = {
+            'is not a run of': dict(run, path='.github/workflows/preview.yml'),
+            'did not run on main': dict(run, head_branch='feature'),
+            'head_repository is not': dict(run, head_repository={'full_name': 'someone/website'}),
+        }
+        for message, changed in cases.items():
+            with self.subTest(message=message), self.assertRaisesRegex(gate.GateError, message):
+                gate.rollback_source(self.source(run=changed), '5')
+        with self.assertRaisesRegex(gate.GateError, 'kept no reviewed-site artifact'):
+            gate.rollback_source(self.source(artifacts=[{'name': 'github-pages', 'expired': False}]), '5')
+        with self.assertRaisesRegex(gate.GateError, 'has expired'):
+            gate.rollback_source(self.source(artifacts=[{'name': 'reviewed-site-' + COMMIT, 'expired': True}]), '5')
+        with self.assertRaisesRegex(gate.GateError, 'digits only'):
+            gate.rollback_source(self.source(), '5; rm')
+
+    def test_edition_change(self):
+        site = self.site(('s', '1.0', 'd' * 64))
+        same = json.dumps({'site_commit': 'other', 'editions': [{'study': 's', 'version': '1.0',
+                                                                  'edition_digest': 'd' * 64}]}).encode()
+        self.assertFalse(gate.edition_list_changed(site, 'https://example.invalid', get=lambda url: same))
+        self.assertTrue(gate.edition_list_changed(site, 'https://example.invalid',
+                                                  get=lambda url: b'{"editions": []}'))
+
+        def unreachable(url):
+            raise OSError('offline')
+        self.assertTrue(gate.edition_list_changed(site, 'https://example.invalid', get=unreachable))
+
+    def test_tampered_artifact_is_refused_by_the_record(self):
+        site = self.tmp / 'reviewed'
+        (site / 'feed').mkdir(parents=True)
+        (site / 'feed/a.html').write_text('approved')
+        gate.write_editions(COMMIT, CLOCK, self.tmp / 'absent.json', site / 'research-editions.json')
+        gate.build_record(site, COMMIT, '1', CLOCK, self.tmp / 'nodata', self.tmp / 'record')
+        gate.verify_site(site, self.tmp / 'record')
+        (site / 'feed/a.html').write_text('changed after review')
+        with self.assertRaisesRegex(gate.GateError, 'bytes differ'):
+            gate.verify_site(site, self.tmp / 'record')
 
 
 class EmbargoOverrideTests(Folder):
