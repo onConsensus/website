@@ -625,9 +625,29 @@
       ]
     }
   ],
+  "reported": {
+    "complete_rows_by_island_and_species": {
+      "Biscoe": {
+        "Adelie": 44,
+        "Gentoo": 123
+      },
+      "Dream": {
+        "Adelie": 56,
+        "Chinstrap": 68
+      },
+      "Torgersen": {
+        "Adelie": 51
+      }
+    },
+    "two_round_extra_mistakes_2009": 3,
+    "two_round_extra_mistakes_2009_on_dream": 3,
+    "two_round_extra_chinstraps_called_adelie_2009": 3,
+    "dream_chinstraps_2009": 24
+  },
   "checks": {
     "verified_input_sha256": true,
     "pooled_and_federated_one_step_agree_within_1e-12": true,
-    "site_counts_reconcile": true
+    "site_counts_reconcile": true,
+    "reported_counts_match_folds": true
   }
 }

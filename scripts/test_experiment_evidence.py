@@ -190,7 +190,9 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
         for status, pattern in (('legacy_unbound', 'legacy_unbound is only allowed'), ('partial', 'partial is only allowed')):
             self.write(spec={**self.spec, 'status': status, 'primary': []})
             self.fails(pattern)
+        # A9 emptied the legacy set; the status rules stay until A10 removes them, so test them on a patched set.
         legacy = 'experiment-penguin-islands'
+        self.enterContext(patch.object(evidence, 'LEGACY_UNBOUND', frozenset({legacy})))
         stub = {'schema_version': 2, 'study': legacy, 'article_slug': legacy, 'prefix': 'penguin-islands',
                 'status': 'legacy_unbound', 'primary': [], 'claims': {}}
         self.front['excerpt'] = 'A plain excerpt.'
@@ -865,6 +867,81 @@ class ProtocolTests(unittest.TestCase):
                          (receipt['started_at'], receipt['completed_at'], receipt['actor'], receipt['triggering_actor']))
         self.assertEqual([], receipt['results'])
         self.assertRegex(evidence.utc_now(), r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$')
+
+
+class BatchFiveBindingTests(unittest.TestCase):
+    """A9 (#124): raft-prevote and penguin-islands are bound, which empties LEGACY_UNBOUND."""
+    # (study, headline edit, expected failure, table cell edit)
+    CASES = {
+        'experiment-raft-prevote': (
+            ('Four replays through', 'Five replays through'),
+            r"\[subtitle\] field cases",
+            ('| One committed write | On | 2 | A, term 2 |', '| One committed write | On | 2 | B, term 2 |')),
+        'experiment-penguin-islands': (
+            ("penguin-islands:extra-mistakes'>three additional mistakes", "penguin-islands:extra-mistakes'>four additional mistakes"),
+            r"\[excerpt\] field reported\.two_round_extra_mistakes_2009",
+            ('| 16 | 2 | 1,440 | 111/114 | 114/119 | 0.219 |', '| 16 | 2 | 1,440 | 111/114 | 115/119 | 0.219 |')),
+    }
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+
+    def load(self, study):
+        (self.root / 'methodology' / study).mkdir()
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / study / name, self.root / 'methodology' / study)
+        source = (ROOT / '_drafts' / f'{study}.md').read_text(encoding='utf-8')
+        return source, self.root / '_drafts' / f'{study}.md'
+
+    def check(self, study):
+        result = json.loads((self.root / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
+        return evidence.verify_article(self.root, study, result)
+
+    def test_legacy_set_is_empty(self):
+        self.assertEqual(frozenset(), evidence.LEGACY_UNBOUND)
+
+    def test_each_study_is_bound_and_mutations_fail(self):
+        for study, (headline, pattern, cell) in self.CASES.items():
+            with self.subTest(study=study):
+                source, article = self.load(study)
+                article.write_text(source, encoding='utf-8')
+                coverage = self.check(study)
+                self.assertEqual('bound', coverage['status'])
+                self.assertNotIn(study, evidence.LEGACY_UNBOUND | evidence.PARTIAL)
+                for old, new, expected in ((*headline, pattern), (*cell, 'differs from its binding')):
+                    self.assertEqual(1, source.count(old), old)
+                    article.write_text(source.replace(old, new), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, expected):
+                        self.check(study)
+
+    def test_raft_leader_cells_read_node_roles(self):
+        source, article = self.load('experiment-raft-prevote')
+        article.write_text(source, encoding='utf-8')
+        rows = self.check('experiment-raft-prevote')['tables']['cases']['rows']
+        self.assertEqual(['None, all in term 7', 'A, term 2', 'C, term 7', 'C, term 3'], [row[3] for row in rows])
+        result_path = self.root / 'methodology/experiment-raft-prevote/result.json'
+        result = json.loads(result_path.read_text())
+        result['cases'][1]['after_first_election_exchange'][0]['role'] = 'StateFollower'
+        result_path.write_text(json.dumps(result))
+        with self.assertRaisesRegex(ValueError, 'no label for value StateFollower'):
+            self.check('experiment-raft-prevote')
+
+    def test_penguin_reported_counts_recount_from_folds(self):
+        result = json.loads((ROOT / 'methodology/experiment-penguin-islands/result.json').read_text())
+        full, two = result['folds'][1]['schedules'][0], result['folds'][1]['schedules'][-1]
+        reported = result['reported']
+        self.assertEqual(full['pooled']['correct'] - two['pooled']['correct'], reported['two_round_extra_mistakes_2009'])
+        self.assertEqual(full['islands']['Dream']['correct'] - two['islands']['Dream']['correct'],
+                         reported['two_round_extra_mistakes_2009_on_dream'])
+        self.assertEqual(sum(full['islands']['Dream']['confusion_actual_by_predicted'][1]), reported['dream_chinstraps_2009'])
+        by_island = reported['complete_rows_by_island_and_species']
+        self.assertEqual(result['complete_rows'], sum(n for row in by_island.values() for n in row.values()))
+        self.assertTrue(result['checks']['reported_counts_match_folds'])
 
 
 class StatusTests(unittest.TestCase):
