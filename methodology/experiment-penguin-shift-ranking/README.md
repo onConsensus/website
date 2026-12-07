@@ -4,7 +4,7 @@ Does the training schedule a developer would choose on validation rows still hol
 season it was not trained on? This folder implements the confirmatory protocol in
 [`protocol/v1.json`](protocol/v1.json) (SHA-256
 `f267c9ea24943cd2815c31edb6995257eb56b3ca9d4c54f6bdb059fc6e637535`). The protocol was registered on its own,
-before any of this code existed. It holds the nine split definitions with every expected count, the
+before any of this code existed, in d8f5e7e (#219). It holds the nine split definitions with every expected count, the
 hypotheses, the tie band, the controls and the limits. Read it first. This README only explains how to run and
 check the implementation.
 
@@ -63,7 +63,7 @@ right and the second gets wrong, minus the reverse. They differ when `|D| >= 3`.
 |---|---|
 | `experiment.py` | Builds the splits from the protocol, trains every candidate and control, selects, compares, runs the eleven registered controls and writes `result.json`. Loads the parent's `experiment.py` by path, pinned by SHA-256. |
 | `result.json` | The digest-checked result. Fields: `splits` has, per split, the validation row IDs, the held-out row IDs, the fit statistics, the selection, each candidate's validation and held-out counts, its confusion table, the species it assigned to absent-class rows and its prediction for every held-out row (one letter per row, `A`, `C` or `G`, in `held_out_rows` order), and the six paired tables with discordant row IDs. `retrospective_controls` holds S1 and S2. `reported` holds the H1 and H2 counts, the selection table, worst-island recall, the baseline comparison and the totals. |
-| `claims.json` | `no_article`: no article is bound yet (D12). |
+| `claims.json` | `no_article`: no article is bound yet (D12). It defines the two claims named in the protocol, `selection-holds-splits` (primary, as protocol rule 8 requires) and `pooled-federated-ties`, with their domains. |
 | `../../scripts/experiment-tools/split_audit.py` | Downstream example: audits any CSV's splits before training (disjointness, per-class support, absent classes, majority baseline). |
 
 ## Controls

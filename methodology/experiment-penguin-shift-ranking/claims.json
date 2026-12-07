@@ -4,6 +4,31 @@
   "article_slug": null,
   "prefix": "penguin-shift-ranking",
   "status": "no_article",
-  "primary": [],
-  "claims": {}
+  "primary": [
+    "selection-holds-splits"
+  ],
+  "claims": {
+    "selection-holds-splits": {
+      "type": "ratio",
+      "field": "reported.h1.splits_holding",
+      "denominator": "reported.h1.splits",
+      "unit": "splits",
+      "display": {
+        "template": "{value} of {denominator} predetermined {unit}"
+      },
+      "uses": {},
+      "domain": "nine predetermined island and season splits (S3 to S11 of protocol v1) of the 342 complete Palmer Archipelago penguin records from 2007 to 2009; four equal-budget schedules (pooled; FedAvg with 4, 16 and 32 local steps) of the parent study's 15-parameter softmax model; a split holds when no schedule gets three or more net scored held-out records more right than the schedule chosen on validation rows; 585 of the 803 held-out row evaluations were already scored by the parent study"
+    },
+    "pooled-federated-ties": {
+      "type": "ratio",
+      "field": "reported.h2.tied_comparisons",
+      "denominator": "reported.h2.comparisons",
+      "unit": "pooled-versus-federated comparisons",
+      "display": {
+        "template": "{value} of {denominator} {unit}"
+      },
+      "uses": {},
+      "domain": "the 27 comparisons of the pooled fit with each FedAvg schedule (4, 16 and 32 local steps) on the nine predetermined splits of protocol v1; a comparison is tied when the net count of scored held-out records one gets right and the other wrong is at most two"
+    }
+  }
 }
