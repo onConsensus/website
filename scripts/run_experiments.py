@@ -31,6 +31,7 @@ STUDIES = (
     "experiment-ffg-finality",
     "experiment-raft-prevote",
     "experiment-penguin-islands",
+    "experiment-penguin-shift-ranking",
     "experiment-maine-ranked-choice",
 )
 

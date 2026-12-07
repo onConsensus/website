@@ -1,0 +1,4204 @@
+{
+  "protocol": {
+    "path": "protocol/v1.json",
+    "sha256": "f267c9ea24943cd2815c31edb6995257eb56b3ca9d4c54f6bdb059fc6e637535"
+  },
+  "dataset_sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93",
+  "input_rows": 344,
+  "complete_rows": 342,
+  "features": ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"],
+  "species_order": ["Adelie", "Chinstrap", "Gentoo"],
+  "prediction_letters": "ACG",
+  "learning_rate": 0.3,
+  "parameters": 15,
+  "steps_per_client": 32,
+  "validation_rule": "every fifth row, in file order, of each (island, year, species) cell of the training rows",
+  "tie_band_records": 3,
+  "selection_tie_order": ["pooled", "fedavg-32", "fedavg-16", "fedavg-4"],
+  "splits": [
+    {
+      "split": "S3",
+      "shift": "season",
+      "train": {
+        "years": [2007]
+      },
+      "held_out": {
+        "years": [2009]
+      },
+      "training_rows": 109,
+      "fit_rows": 89,
+      "validation_row_ids": [6, 11, 16, 25, 30, 35, 40, 45, 50, 157, 162, 167, 172, 177, 182, 281, 286, 291, 296, 301],
+      "clients": ["Biscoe", "Dream", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 40,
+        "Chinstrap": 21,
+        "Gentoo": 28
+      },
+      "means": [43.7258427, 17.44831461, 196.76404494, 4120.2247191],
+      "scales": [5.41495076, 2.13299981, 13.94936467, 793.57387814],
+      "held_out_rows": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 273, 274, 275, 276, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344],
+      "scored_rows": 119,
+      "absent_class_rows": 0,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct_on_scored": 52
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 2848,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 9,
+                "support": 9
+              },
+              "Chinstrap": {
+                "correct": 5,
+                "support": 5
+              },
+              "Gentoo": {
+                "correct": 6,
+                "support": 6
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.13249847
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 51,
+                "support": 52
+              },
+              "Chinstrap": {
+                "correct": 22,
+                "support": 24
+              },
+              "Gentoo": {
+                "correct": 43,
+                "support": 43
+              }
+            },
+            "correct": 116,
+            "scored": 119,
+            "macro_recall": "113/117",
+            "mean_log_loss": 0.17955421,
+            "confusion_actual_by_predicted": [
+              [51, 0, 1],
+              [2, 22, 0],
+              [0, 0, 43]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Gentoo": {
+                    "correct": 43,
+                    "support": 43
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 22,
+                    "support": 24
+                  }
+                },
+                "macro_recall": "23/24"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 15,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "15/16"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCCCCCCCACCCCCCCCCACCC"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 2848,
+          "payload_bytes": 5760,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 9,
+                "support": 9
+              },
+              "Chinstrap": {
+                "correct": 5,
+                "support": 5
+              },
+              "Gentoo": {
+                "correct": 6,
+                "support": 6
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.14374386
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 51,
+                "support": 52
+              },
+              "Chinstrap": {
+                "correct": 22,
+                "support": 24
+              },
+              "Gentoo": {
+                "correct": 43,
+                "support": 43
+              }
+            },
+            "correct": 116,
+            "scored": 119,
+            "macro_recall": "113/117",
+            "mean_log_loss": 0.18951787,
+            "confusion_actual_by_predicted": [
+              [51, 0, 1],
+              [2, 22, 0],
+              [0, 0, 43]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Gentoo": {
+                    "correct": 43,
+                    "support": 43
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 22,
+                    "support": 24
+                  }
+                },
+                "macro_recall": "23/24"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 15,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "15/16"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCCCCCCCACCCCCCCCCACCC"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 2848,
+          "payload_bytes": 1440,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 9,
+                "support": 9
+              },
+              "Chinstrap": {
+                "correct": 5,
+                "support": 5
+              },
+              "Gentoo": {
+                "correct": 6,
+                "support": 6
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.1856456
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 51,
+                "support": 52
+              },
+              "Chinstrap": {
+                "correct": 21,
+                "support": 24
+              },
+              "Gentoo": {
+                "correct": 43,
+                "support": 43
+              }
+            },
+            "correct": 115,
+            "scored": 119,
+            "macro_recall": "99/104",
+            "mean_log_loss": 0.22761169,
+            "confusion_actual_by_predicted": [
+              [51, 0, 1],
+              [3, 21, 0],
+              [0, 0, 43]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Gentoo": {
+                    "correct": 43,
+                    "support": 43
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 21,
+                    "support": 24
+                  }
+                },
+                "macro_recall": "15/16"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 15,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "15/16"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCCCCCCCACCCCACCCCACCC"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 2848,
+          "payload_bytes": 720,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 9,
+                "support": 9
+              },
+              "Chinstrap": {
+                "correct": 4,
+                "support": 5
+              },
+              "Gentoo": {
+                "correct": 6,
+                "support": 6
+              }
+            },
+            "macro_recall": "14/15",
+            "mean_log_loss": 0.24013124
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 51,
+                "support": 52
+              },
+              "Chinstrap": {
+                "correct": 19,
+                "support": 24
+              },
+              "Gentoo": {
+                "correct": 43,
+                "support": 43
+              }
+            },
+            "correct": 113,
+            "scored": 119,
+            "macro_recall": "865/936",
+            "mean_log_loss": 0.27960481,
+            "confusion_actual_by_predicted": [
+              [51, 0, 1],
+              [5, 19, 0],
+              [0, 0, 43]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Gentoo": {
+                    "correct": 43,
+                    "support": 43
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 19,
+                    "support": 24
+                  }
+                },
+                "macro_recall": "43/48"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 15,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "15/16"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCCCCCACACACCACCCCACCC"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S3",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 116,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S3",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 115,
+          "only_a": 1,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 1,
+          "tied": true,
+          "macro_recall_difference": "1/72",
+          "metric_discordant": false,
+          "only_a_rows": [336],
+          "only_b_rows": []
+        },
+        {
+          "split": "S3",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 113,
+          "only_a": 3,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 3,
+          "tied": false,
+          "macro_recall_difference": "1/24",
+          "metric_discordant": false,
+          "only_a_rows": [329, 333, 336],
+          "only_b_rows": []
+        },
+        {
+          "split": "S3",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 115,
+          "only_a": 1,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 1,
+          "tied": true,
+          "macro_recall_difference": "1/72",
+          "metric_discordant": false,
+          "only_a_rows": [336],
+          "only_b_rows": []
+        },
+        {
+          "split": "S3",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 113,
+          "only_a": 3,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 3,
+          "tied": false,
+          "macro_recall_difference": "1/24",
+          "metric_discordant": false,
+          "only_a_rows": [329, 333, 336],
+          "only_b_rows": []
+        },
+        {
+          "split": "S3",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 113,
+          "only_a": 2,
+          "only_b": 0,
+          "both_wrong": 4,
+          "D": 2,
+          "tied": true,
+          "macro_recall_difference": "1/36",
+          "metric_discordant": false,
+          "only_a_rows": [329, 333],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S4",
+      "shift": "season",
+      "train": {
+        "years": [2008, 2009]
+      },
+      "held_out": {
+        "years": [2007]
+      },
+      "training_rows": 233,
+      "fit_rows": 190,
+      "validation_row_ids": [55, 60, 65, 73, 78, 83, 89, 94, 99, 105, 110, 115, 121, 126, 131, 137, 142, 147, 152, 191, 196, 201, 206, 211, 216, 221, 226, 231, 237, 242, 247, 252, 257, 262, 267, 273, 307, 312, 317, 325, 330, 335, 340],
+      "clients": ["Biscoe", "Dream", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 83,
+        "Chinstrap": 35,
+        "Gentoo": 72
+      },
+      "means": [44.10421053, 17.05105263, 202.92631579, 4255.0],
+      "scales": [5.4283838, 1.8228878, 13.64454169, 810.02030514],
+      "held_out_rows": [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302],
+      "scored_rows": 109,
+      "absent_class_rows": 0,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct_on_scored": 49
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 6080,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 6,
+                "support": 7
+              },
+              "Gentoo": {
+                "correct": 17,
+                "support": 17
+              }
+            },
+            "macro_recall": "20/21",
+            "mean_log_loss": 0.13510542
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 49
+              },
+              "Chinstrap": {
+                "correct": 21,
+                "support": 26
+              },
+              "Gentoo": {
+                "correct": 34,
+                "support": 34
+              }
+            },
+            "correct": 104,
+            "scored": 109,
+            "macro_recall": "73/78",
+            "mean_log_loss": 0.1635316,
+            "confusion_actual_by_predicted": [
+              [49, 0, 0],
+              [5, 21, 0],
+              [0, 0, 34]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 10,
+                    "support": 10
+                  },
+                  "Gentoo": {
+                    "correct": 34,
+                    "support": 34
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 21,
+                    "support": 26
+                  }
+                },
+                "macro_recall": "47/52"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 19,
+                    "support": 19
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCACACCACCCCCCCCCCCACACCC"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 6080,
+          "payload_bytes": 5760,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 6,
+                "support": 7
+              },
+              "Gentoo": {
+                "correct": 17,
+                "support": 17
+              }
+            },
+            "macro_recall": "20/21",
+            "mean_log_loss": 0.14450493
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 49
+              },
+              "Chinstrap": {
+                "correct": 20,
+                "support": 26
+              },
+              "Gentoo": {
+                "correct": 34,
+                "support": 34
+              }
+            },
+            "correct": 103,
+            "scored": 109,
+            "macro_recall": "12/13",
+            "mean_log_loss": 0.17817145,
+            "confusion_actual_by_predicted": [
+              [49, 0, 0],
+              [6, 20, 0],
+              [0, 0, 34]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 10,
+                    "support": 10
+                  },
+                  "Gentoo": {
+                    "correct": 34,
+                    "support": 34
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 20,
+                    "support": 26
+                  }
+                },
+                "macro_recall": "23/26"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 19,
+                    "support": 19
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCACAACACCCCCCCCCCCACACCC"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 6080,
+          "payload_bytes": 1440,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 6,
+                "support": 7
+              },
+              "Gentoo": {
+                "correct": 17,
+                "support": 17
+              }
+            },
+            "macro_recall": "20/21",
+            "mean_log_loss": 0.18398576
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 49
+              },
+              "Chinstrap": {
+                "correct": 14,
+                "support": 26
+              },
+              "Gentoo": {
+                "correct": 34,
+                "support": 34
+              }
+            },
+            "correct": 97,
+            "scored": 109,
+            "macro_recall": "11/13",
+            "mean_log_loss": 0.24150939,
+            "confusion_actual_by_predicted": [
+              [49, 0, 0],
+              [12, 14, 0],
+              [0, 0, 34]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 10,
+                    "support": 10
+                  },
+                  "Gentoo": {
+                    "correct": 34,
+                    "support": 34
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 14,
+                    "support": 26
+                  }
+                },
+                "macro_recall": "10/13"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 19,
+                    "support": 19
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGACCACAACACACACACCCACACACAC"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 6080,
+          "payload_bytes": 720,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 6,
+                "support": 7
+              },
+              "Gentoo": {
+                "correct": 17,
+                "support": 17
+              }
+            },
+            "macro_recall": "20/21",
+            "mean_log_loss": 0.23491908
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 49
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 26
+              },
+              "Gentoo": {
+                "correct": 34,
+                "support": 34
+              }
+            },
+            "correct": 94,
+            "scored": 109,
+            "macro_recall": "21/26",
+            "mean_log_loss": 0.31635882,
+            "confusion_actual_by_predicted": [
+              [49, 0, 0],
+              [15, 11, 0],
+              [0, 0, 34]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 10,
+                    "support": 10
+                  },
+                  "Gentoo": {
+                    "correct": 34,
+                    "support": 34
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  },
+                  "Chinstrap": {
+                    "correct": 11,
+                    "support": 26
+                  }
+                },
+                "macro_recall": "37/52"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 19,
+                    "support": 19
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGAACACAACACACACACACACAAACAC"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S4",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 103,
+          "only_a": 1,
+          "only_b": 0,
+          "both_wrong": 5,
+          "D": 1,
+          "tied": true,
+          "macro_recall_difference": "1/78",
+          "metric_discordant": false,
+          "only_a_rows": [283],
+          "only_b_rows": []
+        },
+        {
+          "split": "S4",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 97,
+          "only_a": 7,
+          "only_b": 0,
+          "both_wrong": 5,
+          "D": 7,
+          "tied": false,
+          "macro_recall_difference": "7/78",
+          "metric_discordant": false,
+          "only_a_rows": [277, 283, 287, 289, 291, 295, 301],
+          "only_b_rows": []
+        },
+        {
+          "split": "S4",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 94,
+          "only_a": 10,
+          "only_b": 0,
+          "both_wrong": 5,
+          "D": 10,
+          "tied": false,
+          "macro_recall_difference": "5/39",
+          "metric_discordant": false,
+          "only_a_rows": [277, 278, 283, 287, 289, 291, 293, 295, 298, 301],
+          "only_b_rows": []
+        },
+        {
+          "split": "S4",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 97,
+          "only_a": 6,
+          "only_b": 0,
+          "both_wrong": 6,
+          "D": 6,
+          "tied": false,
+          "macro_recall_difference": "1/13",
+          "metric_discordant": false,
+          "only_a_rows": [277, 287, 289, 291, 295, 301],
+          "only_b_rows": []
+        },
+        {
+          "split": "S4",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 94,
+          "only_a": 9,
+          "only_b": 0,
+          "both_wrong": 6,
+          "D": 9,
+          "tied": false,
+          "macro_recall_difference": "3/26",
+          "metric_discordant": false,
+          "only_a_rows": [277, 278, 287, 289, 291, 293, 295, 298, 301],
+          "only_b_rows": []
+        },
+        {
+          "split": "S4",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 94,
+          "only_a": 3,
+          "only_b": 0,
+          "both_wrong": 12,
+          "D": 3,
+          "tied": false,
+          "macro_recall_difference": "1/26",
+          "metric_discordant": false,
+          "only_a_rows": [278, 293, 298],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S5",
+      "shift": "season",
+      "train": {
+        "years": [2007, 2009]
+      },
+      "held_out": {
+        "years": [2008]
+      },
+      "training_rows": 228,
+      "fit_rows": 186,
+      "validation_row_ids": [6, 11, 16, 25, 30, 35, 40, 45, 50, 105, 110, 115, 121, 126, 131, 137, 142, 147, 152, 157, 162, 167, 172, 177, 182, 237, 242, 247, 252, 257, 262, 267, 273, 281, 286, 291, 296, 301, 325, 330, 335, 340],
+      "clients": ["Biscoe", "Dream", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 82,
+        "Chinstrap": 41,
+        "Gentoo": 63
+      },
+      "means": [44.0827957, 17.25967742, 199.90860215, 4170.96774194],
+      "scales": [5.52649773, 1.9289637, 14.20916073, 815.21395637],
+      "held_out_rows": [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320],
+      "scored_rows": 114,
+      "absent_class_rows": 0,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct_on_scored": 50
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 5952,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 9,
+                "support": 9
+              },
+              "Gentoo": {
+                "correct": 14,
+                "support": 14
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.12452304
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 50
+              },
+              "Chinstrap": {
+                "correct": 16,
+                "support": 18
+              },
+              "Gentoo": {
+                "correct": 46,
+                "support": 46
+              }
+            },
+            "correct": 111,
+            "scored": 114,
+            "macro_recall": "1291/1350",
+            "mean_log_loss": 0.155616,
+            "confusion_actual_by_predicted": [
+              [49, 1, 0],
+              [2, 16, 0],
+              [0, 0, 46]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 18,
+                    "support": 18
+                  },
+                  "Gentoo": {
+                    "correct": 46,
+                    "support": 46
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Chinstrap": {
+                    "correct": 16,
+                    "support": 18
+                  }
+                },
+                "macro_recall": "17/18"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 15,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "15/16"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCACACCCCCCCCCCC"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 5952,
+          "payload_bytes": 5760,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 9,
+                "support": 9
+              },
+              "Gentoo": {
+                "correct": 14,
+                "support": 14
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.13449694
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 50
+              },
+              "Chinstrap": {
+                "correct": 16,
+                "support": 18
+              },
+              "Gentoo": {
+                "correct": 46,
+                "support": 46
+              }
+            },
+            "correct": 111,
+            "scored": 114,
+            "macro_recall": "1291/1350",
+            "mean_log_loss": 0.16503867,
+            "confusion_actual_by_predicted": [
+              [49, 1, 0],
+              [2, 16, 0],
+              [0, 0, 46]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 18,
+                    "support": 18
+                  },
+                  "Gentoo": {
+                    "correct": 46,
+                    "support": 46
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Chinstrap": {
+                    "correct": 16,
+                    "support": 18
+                  }
+                },
+                "macro_recall": "17/18"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 15,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "15/16"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCACACCCCCCCCCCC"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 5952,
+          "payload_bytes": 1440,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 8,
+                "support": 9
+              },
+              "Gentoo": {
+                "correct": 14,
+                "support": 14
+              }
+            },
+            "macro_recall": "26/27",
+            "mean_log_loss": 0.17232516
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 50,
+                "support": 50
+              },
+              "Chinstrap": {
+                "correct": 15,
+                "support": 18
+              },
+              "Gentoo": {
+                "correct": 46,
+                "support": 46
+              }
+            },
+            "correct": 111,
+            "scored": 114,
+            "macro_recall": "17/18",
+            "mean_log_loss": 0.20143199,
+            "confusion_actual_by_predicted": [
+              [50, 0, 0],
+              [3, 15, 0],
+              [0, 0, 46]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 18,
+                    "support": 18
+                  },
+                  "Gentoo": {
+                    "correct": 46,
+                    "support": 46
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Chinstrap": {
+                    "correct": 15,
+                    "support": 18
+                  }
+                },
+                "macro_recall": "11/12"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCACACCCCCCCCACC"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 3,
+          "steps_per_client": [32, 32, 32],
+          "example_gradient_visits": 5952,
+          "payload_bytes": 720,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 9
+              },
+              "Gentoo": {
+                "correct": 14,
+                "support": 14
+              }
+            },
+            "macro_recall": "25/27",
+            "mean_log_loss": 0.22470267
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 50,
+                "support": 50
+              },
+              "Chinstrap": {
+                "correct": 13,
+                "support": 18
+              },
+              "Gentoo": {
+                "correct": 46,
+                "support": 46
+              }
+            },
+            "correct": 109,
+            "scored": 114,
+            "macro_recall": "49/54",
+            "mean_log_loss": 0.25047333,
+            "confusion_actual_by_predicted": [
+              [50, 0, 0],
+              [5, 13, 0],
+              [0, 0, 46]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 18,
+                    "support": 18
+                  },
+                  "Gentoo": {
+                    "correct": 46,
+                    "support": 46
+                  }
+                },
+                "macro_recall": "1"
+              },
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  },
+                  "Chinstrap": {
+                    "correct": 13,
+                    "support": 18
+                  }
+                },
+                "macro_recall": "31/36"
+              },
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCACACACCCCCCCCACA"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S5",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 111,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S5",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 110,
+          "only_a": 1,
+          "only_b": 1,
+          "both_wrong": 2,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "8/675",
+          "metric_discordant": true,
+          "only_a_rows": [318],
+          "only_b_rows": [74]
+        },
+        {
+          "split": "S5",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 108,
+          "only_a": 3,
+          "only_b": 1,
+          "both_wrong": 2,
+          "D": 2,
+          "tied": true,
+          "macro_recall_difference": "11/225",
+          "metric_discordant": false,
+          "only_a_rows": [305, 318, 320],
+          "only_b_rows": [74]
+        },
+        {
+          "split": "S5",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 110,
+          "only_a": 1,
+          "only_b": 1,
+          "both_wrong": 2,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "8/675",
+          "metric_discordant": true,
+          "only_a_rows": [318],
+          "only_b_rows": [74]
+        },
+        {
+          "split": "S5",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 108,
+          "only_a": 3,
+          "only_b": 1,
+          "both_wrong": 2,
+          "D": 2,
+          "tied": true,
+          "macro_recall_difference": "11/225",
+          "metric_discordant": false,
+          "only_a_rows": [305, 318, 320],
+          "only_b_rows": [74]
+        },
+        {
+          "split": "S5",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 109,
+          "only_a": 2,
+          "only_b": 0,
+          "both_wrong": 3,
+          "D": 2,
+          "tied": true,
+          "macro_recall_difference": "1/27",
+          "metric_discordant": false,
+          "only_a_rows": [305, 320],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S6",
+      "shift": "island",
+      "train": {
+        "islands": ["Dream", "Torgersen"]
+      },
+      "held_out": {
+        "islands": ["Biscoe"]
+      },
+      "training_rows": 175,
+      "fit_rows": 143,
+      "validation_row_ids": [6, 11, 16, 35, 40, 45, 50, 73, 78, 83, 89, 94, 99, 121, 126, 131, 137, 142, 147, 152, 281, 286, 291, 296, 301, 307, 312, 317, 325, 330, 335, 340],
+      "clients": ["Dream", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 87,
+        "Chinstrap": 56,
+        "Gentoo": 0
+      },
+      "means": [42.6993007, 18.37342657, 192.59440559, 3712.41258741],
+      "scales": [5.6963919, 1.17805998, 7.14508757, 420.84947941],
+      "held_out_rows": [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 273, 274, 275, 276],
+      "scored_rows": 44,
+      "absent_class_rows": 123,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct_on_scored": 44
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 4576,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.14891461
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 44,
+                "support": 44
+              }
+            },
+            "correct": 44,
+            "scored": 44,
+            "macro_recall": "1",
+            "mean_log_loss": 0.14063531,
+            "confusion_actual_by_predicted": [
+              [44, 0, 0],
+              [0, 0, 0],
+              [3, 120, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 44,
+                    "support": 44
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 3,
+            "Chinstrap": 120,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCC"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 4576,
+          "payload_bytes": 3840,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.15291723
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 44,
+                "support": 44
+              }
+            },
+            "correct": 44,
+            "scored": 44,
+            "macro_recall": "1",
+            "mean_log_loss": 0.1431361,
+            "confusion_actual_by_predicted": [
+              [44, 0, 0],
+              [0, 0, 0],
+              [3, 120, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 44,
+                    "support": 44
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 3,
+            "Chinstrap": 120,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCC"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 4576,
+          "payload_bytes": 960,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.16682473
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 44,
+                "support": 44
+              }
+            },
+            "correct": 44,
+            "scored": 44,
+            "macro_recall": "1",
+            "mean_log_loss": 0.14667856,
+            "confusion_actual_by_predicted": [
+              [44, 0, 0],
+              [0, 0, 0],
+              [3, 120, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 44,
+                    "support": 44
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 3,
+            "Chinstrap": 120,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCC"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 4576,
+          "payload_bytes": 480,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.18386787
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 44,
+                "support": 44
+              }
+            },
+            "correct": 44,
+            "scored": 44,
+            "macro_recall": "1",
+            "mean_log_loss": 0.14278783,
+            "confusion_actual_by_predicted": [
+              [44, 0, 0],
+              [0, 0, 0],
+              [4, 119, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 44,
+                    "support": 44
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 4,
+            "Chinstrap": 119,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCC"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S6",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 44,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S6",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 44,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S6",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 44,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S6",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 44,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S6",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 44,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S6",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 44,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S7",
+      "shift": "island",
+      "train": {
+        "islands": ["Biscoe", "Torgersen"]
+      },
+      "held_out": {
+        "islands": ["Dream"]
+      },
+      "training_rows": 218,
+      "fit_rows": 178,
+      "validation_row_ids": [6, 11, 16, 25, 30, 55, 60, 65, 73, 78, 83, 105, 110, 115, 121, 126, 131, 157, 162, 167, 172, 177, 182, 191, 196, 201, 206, 211, 216, 221, 226, 231, 237, 242, 247, 252, 257, 262, 267, 273],
+      "clients": ["Biscoe", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 78,
+        "Chinstrap": 0,
+        "Gentoo": 100
+      },
+      "means": [43.87303371, 16.51741573, 205.47191011, 4499.57865169],
+      "scales": [5.16748182, 1.99917962, 14.88539733, 837.81951275],
+      "held_out_rows": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344],
+      "scored_rows": 56,
+      "absent_class_rows": 68,
+      "majority_baseline": {
+        "predicts": "Gentoo",
+        "correct_on_scored": 0
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 5696,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 17,
+                "support": 17
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.04244637
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 56,
+                "support": 56
+              }
+            },
+            "correct": 56,
+            "scored": 56,
+            "macro_recall": "1",
+            "mean_log_loss": 0.04019186,
+            "confusion_actual_by_predicted": [
+              [56, 0, 0],
+              [68, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 56,
+                    "support": 56
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 68,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 5696,
+          "payload_bytes": 3840,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 17,
+                "support": 17
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.04432131
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 56,
+                "support": 56
+              }
+            },
+            "correct": 56,
+            "scored": 56,
+            "macro_recall": "1",
+            "mean_log_loss": 0.04237685,
+            "confusion_actual_by_predicted": [
+              [56, 0, 0],
+              [68, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 56,
+                    "support": 56
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 68,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 5696,
+          "payload_bytes": 960,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 17,
+                "support": 17
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.05146902
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 56,
+                "support": 56
+              }
+            },
+            "correct": 56,
+            "scored": 56,
+            "macro_recall": "1",
+            "mean_log_loss": 0.04603922,
+            "confusion_actual_by_predicted": [
+              [56, 0, 0],
+              [68, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 56,
+                    "support": 56
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 68,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 5696,
+          "payload_bytes": 480,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 17,
+                "support": 17
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.0625091
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 56,
+                "support": 56
+              }
+            },
+            "correct": 56,
+            "scored": 56,
+            "macro_recall": "1",
+            "mean_log_loss": 0.04772776,
+            "confusion_actual_by_predicted": [
+              [56, 0, 0],
+              [68, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 56,
+                    "support": 56
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 68,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S7",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 56,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S7",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 56,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S7",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 56,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S7",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 56,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S7",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 56,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S7",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 56,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S8",
+      "shift": "island",
+      "train": {
+        "islands": ["Biscoe", "Dream"]
+      },
+      "held_out": {
+        "islands": ["Torgersen"]
+      },
+      "training_rows": 291,
+      "fit_rows": 237,
+      "validation_row_ids": [25, 30, 35, 40, 45, 50, 55, 60, 65, 89, 94, 99, 105, 110, 115, 137, 142, 147, 152, 157, 162, 167, 172, 177, 182, 191, 196, 201, 206, 211, 216, 221, 226, 231, 237, 242, 247, 252, 257, 262, 267, 273, 281, 286, 291, 296, 301, 307, 312, 317, 325, 330, 335, 340],
+      "clients": ["Biscoe", "Dream"],
+      "fit_by_species": {
+        "Adelie": 81,
+        "Chinstrap": 56,
+        "Gentoo": 100
+      },
+      "means": [44.84135021, 16.95232068, 202.62025316, 4297.46835443],
+      "scales": [5.28850946, 1.93535965, 14.3729444, 824.7579392],
+      "held_out_rows": [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132],
+      "scored_rows": 51,
+      "absent_class_rows": 0,
+      "majority_baseline": {
+        "predicts": "Gentoo",
+        "correct_on_scored": 0
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 7584,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "35/36",
+            "mean_log_loss": 0.13743944
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 51
+              }
+            },
+            "correct": 49,
+            "scored": 51,
+            "macro_recall": "49/51",
+            "mean_log_loss": 0.20065261,
+            "confusion_actual_by_predicted": [
+              [49, 2, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 49,
+                    "support": 51
+                  }
+                },
+                "macro_recall": "49/51"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAACAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 7584,
+          "payload_bytes": 3840,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "35/36",
+            "mean_log_loss": 0.14403
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 49,
+                "support": 51
+              }
+            },
+            "correct": 49,
+            "scored": 51,
+            "macro_recall": "49/51",
+            "mean_log_loss": 0.1907047,
+            "confusion_actual_by_predicted": [
+              [49, 2, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 49,
+                    "support": 51
+                  }
+                },
+                "macro_recall": "49/51"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAACAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 7584,
+          "payload_bytes": 960,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 11,
+                "support": 12
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "35/36",
+            "mean_log_loss": 0.17625194
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 51,
+                "support": 51
+              }
+            },
+            "correct": 51,
+            "scored": 51,
+            "macro_recall": "1",
+            "mean_log_loss": 0.15420475,
+            "confusion_actual_by_predicted": [
+              [51, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 51,
+                    "support": 51
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 7584,
+          "payload_bytes": 480,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 19,
+                "support": 19
+              },
+              "Chinstrap": {
+                "correct": 9,
+                "support": 12
+              },
+              "Gentoo": {
+                "correct": 23,
+                "support": 23
+              }
+            },
+            "macro_recall": "11/12",
+            "mean_log_loss": 0.22461852
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 51,
+                "support": 51
+              }
+            },
+            "correct": 51,
+            "scored": 51,
+            "macro_recall": "1",
+            "mean_log_loss": 0.13002294,
+            "confusion_actual_by_predicted": [
+              [51, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 51,
+                    "support": 51
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S8",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 49,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 2,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S8",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 49,
+          "only_a": 0,
+          "only_b": 2,
+          "both_wrong": 0,
+          "D": -2,
+          "tied": true,
+          "macro_recall_difference": "-2/51",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": [20, 74]
+        },
+        {
+          "split": "S8",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 49,
+          "only_a": 0,
+          "only_b": 2,
+          "both_wrong": 0,
+          "D": -2,
+          "tied": true,
+          "macro_recall_difference": "-2/51",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": [20, 74]
+        },
+        {
+          "split": "S8",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 49,
+          "only_a": 0,
+          "only_b": 2,
+          "both_wrong": 0,
+          "D": -2,
+          "tied": true,
+          "macro_recall_difference": "-2/51",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": [20, 74]
+        },
+        {
+          "split": "S8",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 49,
+          "only_a": 0,
+          "only_b": 2,
+          "both_wrong": 0,
+          "D": -2,
+          "tied": true,
+          "macro_recall_difference": "-2/51",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": [20, 74]
+        },
+        {
+          "split": "S8",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 51,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S9",
+      "shift": "island and season",
+      "train": {
+        "islands": ["Dream", "Torgersen"],
+        "years": [2007, 2008]
+      },
+      "held_out": {
+        "islands": ["Biscoe"],
+        "years": [2009]
+      },
+      "training_rows": 115,
+      "fit_rows": 94,
+      "validation_row_ids": [6, 11, 16, 35, 40, 45, 50, 73, 78, 83, 89, 94, 99, 281, 286, 291, 296, 301, 307, 312, 317],
+      "clients": ["Dream", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 58,
+        "Chinstrap": 36,
+        "Gentoo": 0
+      },
+      "means": [42.73510638, 18.58404255, 191.71276596, 3756.38297872],
+      "scales": [5.78929142, 1.15162265, 6.98877876, 438.21652829],
+      "held_out_rows": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 273, 274, 275, 276],
+      "scored_rows": 16,
+      "absent_class_rows": 43,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct_on_scored": 16
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 3008,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 13,
+                "support": 13
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              }
+            },
+            "macro_recall": "15/16",
+            "mean_log_loss": 0.1533527
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.18804806,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 43, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 43,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 3008,
+          "payload_bytes": 3840,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 13,
+                "support": 13
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              }
+            },
+            "macro_recall": "15/16",
+            "mean_log_loss": 0.15774595
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.19055802,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 43, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 43,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 3008,
+          "payload_bytes": 960,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 13,
+                "support": 13
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              }
+            },
+            "macro_recall": "15/16",
+            "mean_log_loss": 0.17469956
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.19249041,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 43, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 43,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 3008,
+          "payload_bytes": 480,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 13,
+                "support": 13
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              }
+            },
+            "macro_recall": "15/16",
+            "mean_log_loss": 0.19799758
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.18407761,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [1, 42, 0]
+            ],
+            "islands": {
+              "Biscoe": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 1,
+            "Chinstrap": 42,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCCCCCCC"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S9",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S9",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S9",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S9",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S9",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S9",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S10",
+      "shift": "island and season",
+      "train": {
+        "islands": ["Biscoe", "Torgersen"],
+        "years": [2007, 2008]
+      },
+      "held_out": {
+        "islands": ["Dream"],
+        "years": [2009]
+      },
+      "training_rows": 143,
+      "fit_rows": 117,
+      "validation_row_ids": [6, 11, 16, 25, 30, 55, 60, 65, 73, 78, 83, 157, 162, 167, 172, 177, 182, 191, 196, 201, 206, 211, 216, 221, 226, 231],
+      "clients": ["Biscoe", "Torgersen"],
+      "fit_by_species": {
+        "Adelie": 52,
+        "Chinstrap": 0,
+        "Gentoo": 65
+      },
+      "means": [43.39145299, 16.48461538, 204.37606838, 4480.76923077],
+      "scales": [4.96077904, 2.09523739, 14.86619897, 820.47375708],
+      "held_out_rows": [133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344],
+      "scored_rows": 20,
+      "absent_class_rows": 24,
+      "majority_baseline": {
+        "predicts": "Gentoo",
+        "correct_on_scored": 0
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 3744,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 11,
+                "support": 11
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.03905214
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              }
+            },
+            "correct": 20,
+            "scored": 20,
+            "macro_recall": "1",
+            "mean_log_loss": 0.04948801,
+            "confusion_actual_by_predicted": [
+              [20, 0, 0],
+              [21, 0, 3],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 21,
+            "Chinstrap": 0,
+            "Gentoo": 3
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAGAAGA"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 3744,
+          "payload_bytes": 3840,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 11,
+                "support": 11
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.04085218
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              }
+            },
+            "correct": 20,
+            "scored": 20,
+            "macro_recall": "1",
+            "mean_log_loss": 0.05220864,
+            "confusion_actual_by_predicted": [
+              [20, 0, 0],
+              [21, 0, 3],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 21,
+            "Chinstrap": 0,
+            "Gentoo": 3
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAGAAGA"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 3744,
+          "payload_bytes": 960,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 11,
+                "support": 11
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.04806531
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              }
+            },
+            "correct": 20,
+            "scored": 20,
+            "macro_recall": "1",
+            "mean_log_loss": 0.05708273,
+            "confusion_actual_by_predicted": [
+              [20, 0, 0],
+              [21, 0, 3],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 21,
+            "Chinstrap": 0,
+            "Gentoo": 3
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAGAAGA"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 3744,
+          "payload_bytes": 480,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 11,
+                "support": 11
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "1",
+            "mean_log_loss": 0.05947082
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 20,
+                "support": 20
+              }
+            },
+            "correct": 20,
+            "scored": 20,
+            "macro_recall": "1",
+            "mean_log_loss": 0.05960424,
+            "confusion_actual_by_predicted": [
+              [20, 0, 0],
+              [21, 0, 3],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Dream": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 20,
+                    "support": 20
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 21,
+            "Chinstrap": 0,
+            "Gentoo": 3
+          },
+          "predicted": "AAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAGAAGA"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S10",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 20,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S10",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 20,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S10",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 20,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S10",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 20,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S10",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 20,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S10",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 20,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        }
+      ]
+    },
+    {
+      "split": "S11",
+      "shift": "island and season",
+      "train": {
+        "islands": ["Biscoe", "Dream"],
+        "years": [2007, 2008]
+      },
+      "held_out": {
+        "islands": ["Torgersen"],
+        "years": [2009]
+      },
+      "training_rows": 188,
+      "fit_rows": 153,
+      "validation_row_ids": [25, 30, 35, 40, 45, 50, 55, 60, 65, 89, 94, 99, 157, 162, 167, 172, 177, 182, 191, 196, 201, 206, 211, 216, 221, 226, 231, 281, 286, 291, 296, 301, 307, 312, 317],
+      "clients": ["Biscoe", "Dream"],
+      "fit_by_species": {
+        "Adelie": 52,
+        "Chinstrap": 36,
+        "Gentoo": 65
+      },
+      "means": [44.6620915, 16.95947712, 201.70588235, 4279.41176471],
+      "scales": [5.12087879, 2.04554155, 14.52961022, 824.08652958],
+      "held_out_rows": [117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132],
+      "scored_rows": 16,
+      "absent_class_rows": 0,
+      "majority_baseline": {
+        "predicts": "Gentoo",
+        "correct_on_scored": 0
+      },
+      "selection": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss",
+        "tied_before_key": ["pooled"]
+      },
+      "candidates": {
+        "pooled": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 1,
+          "steps_per_client": [32],
+          "example_gradient_visits": 4896,
+          "payload_bytes": null,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 12,
+                "support": 12
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.15171306
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.22777519,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAA"
+        },
+        "fedavg-4": {
+          "local_steps": 4,
+          "rounds": 8,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 4896,
+          "payload_bytes": 3840,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 12,
+                "support": 12
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.15983936
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.21859364,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAA"
+        },
+        "fedavg-16": {
+          "local_steps": 16,
+          "rounds": 2,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 4896,
+          "payload_bytes": 960,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 12,
+                "support": 12
+              },
+              "Chinstrap": {
+                "correct": 7,
+                "support": 8
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "23/24",
+            "mean_log_loss": 0.19787209
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.18365731,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAA"
+        },
+        "fedavg-32": {
+          "local_steps": 32,
+          "rounds": 1,
+          "clients": 2,
+          "steps_per_client": [32, 32],
+          "example_gradient_visits": 4896,
+          "payload_bytes": 480,
+          "validation": {
+            "per_species": {
+              "Adelie": {
+                "correct": 12,
+                "support": 12
+              },
+              "Chinstrap": {
+                "correct": 5,
+                "support": 8
+              },
+              "Gentoo": {
+                "correct": 15,
+                "support": 15
+              }
+            },
+            "macro_recall": "7/8",
+            "mean_log_loss": 0.24972852
+          },
+          "held_out": {
+            "per_species": {
+              "Adelie": {
+                "correct": 16,
+                "support": 16
+              }
+            },
+            "correct": 16,
+            "scored": 16,
+            "macro_recall": "1",
+            "mean_log_loss": 0.15981888,
+            "confusion_actual_by_predicted": [
+              [16, 0, 0],
+              [0, 0, 0],
+              [0, 0, 0]
+            ],
+            "islands": {
+              "Torgersen": {
+                "per_species": {
+                  "Adelie": {
+                    "correct": 16,
+                    "support": 16
+                  }
+                },
+                "macro_recall": "1"
+              }
+            }
+          },
+          "absent_class_assigned": {
+            "Adelie": 0,
+            "Chinstrap": 0,
+            "Gentoo": 0
+          },
+          "predicted": "AAAAAAAAAAAAAAAA"
+        }
+      },
+      "pairs": [
+        {
+          "split": "S11",
+          "a": "pooled",
+          "b": "fedavg-4",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S11",
+          "a": "pooled",
+          "b": "fedavg-16",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S11",
+          "a": "pooled",
+          "b": "fedavg-32",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S11",
+          "a": "fedavg-4",
+          "b": "fedavg-16",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S11",
+          "a": "fedavg-4",
+          "b": "fedavg-32",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        },
+        {
+          "split": "S11",
+          "a": "fedavg-16",
+          "b": "fedavg-32",
+          "both_right": 16,
+          "only_a": 0,
+          "only_b": 0,
+          "both_wrong": 0,
+          "D": 0,
+          "tied": true,
+          "macro_recall_difference": "0",
+          "metric_discordant": false,
+          "only_a_rows": [],
+          "only_b_rows": []
+        }
+      ]
+    }
+  ],
+  "retrospective_controls": [
+    {
+      "test_year": 2008,
+      "training_rows": 109,
+      "held_out_rows": 114,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct": 50
+      },
+      "schedules": [
+        {
+          "schedule": "pooled",
+          "correct": 111,
+          "confusion_actual_by_predicted": [
+            [49, 1, 0],
+            [2, 16, 0],
+            [0, 0, 46]
+          ]
+        },
+        {
+          "schedule": "fedavg-1",
+          "correct": 111,
+          "confusion_actual_by_predicted": [
+            [49, 1, 0],
+            [2, 16, 0],
+            [0, 0, 46]
+          ],
+          "parent_correct": 111
+        },
+        {
+          "schedule": "fedavg-4",
+          "correct": 111,
+          "confusion_actual_by_predicted": [
+            [49, 1, 0],
+            [2, 16, 0],
+            [0, 0, 46]
+          ],
+          "parent_correct": 111
+        },
+        {
+          "schedule": "fedavg-16",
+          "correct": 111,
+          "confusion_actual_by_predicted": [
+            [49, 1, 0],
+            [2, 16, 0],
+            [0, 0, 46]
+          ],
+          "parent_correct": 111
+        },
+        {
+          "schedule": "fedavg-32",
+          "correct": 110,
+          "confusion_actual_by_predicted": [
+            [50, 0, 0],
+            [4, 14, 0],
+            [0, 0, 46]
+          ]
+        }
+      ]
+    },
+    {
+      "test_year": 2009,
+      "training_rows": 223,
+      "held_out_rows": 119,
+      "majority_baseline": {
+        "predicts": "Adelie",
+        "correct": 52
+      },
+      "schedules": [
+        {
+          "schedule": "pooled",
+          "correct": 117,
+          "confusion_actual_by_predicted": [
+            [52, 0, 0],
+            [2, 22, 0],
+            [0, 0, 43]
+          ]
+        },
+        {
+          "schedule": "fedavg-1",
+          "correct": 117,
+          "confusion_actual_by_predicted": [
+            [52, 0, 0],
+            [2, 22, 0],
+            [0, 0, 43]
+          ],
+          "parent_correct": 117
+        },
+        {
+          "schedule": "fedavg-4",
+          "correct": 117,
+          "confusion_actual_by_predicted": [
+            [52, 0, 0],
+            [2, 22, 0],
+            [0, 0, 43]
+          ],
+          "parent_correct": 117
+        },
+        {
+          "schedule": "fedavg-16",
+          "correct": 114,
+          "confusion_actual_by_predicted": [
+            [52, 0, 0],
+            [5, 19, 0],
+            [0, 0, 43]
+          ],
+          "parent_correct": 114
+        },
+        {
+          "schedule": "fedavg-32",
+          "correct": 112,
+          "confusion_actual_by_predicted": [
+            [52, 0, 0],
+            [7, 17, 0],
+            [0, 0, 43]
+          ]
+        }
+      ]
+    }
+  ],
+  "reported": {
+    "data": {
+      "complete_rows": 342,
+      "held_out_rows": 803,
+      "scored_rows": 545,
+      "absent_class_rows": 258,
+      "rows_already_scored": 585,
+      "fit_rows": 1387,
+      "validation_rows": 313
+    },
+    "h1": {
+      "splits_holding": 9,
+      "splits": 9,
+      "by_split": {
+        "S3": true,
+        "S4": true,
+        "S5": true,
+        "S6": true,
+        "S7": true,
+        "S8": true,
+        "S9": true,
+        "S10": true,
+        "S11": true
+      },
+      "beaten_by": {
+        "S3": [],
+        "S4": [],
+        "S5": [],
+        "S6": [],
+        "S7": [],
+        "S8": [],
+        "S9": [],
+        "S10": [],
+        "S11": []
+      }
+    },
+    "h2": {
+      "tied_comparisons": 24,
+      "comparisons": 27,
+      "not_tied": ["S3:fedavg-32", "S4:fedavg-16", "S4:fedavg-32"]
+    },
+    "selection": {
+      "S3": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S4": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S5": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S6": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S7": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S8": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S9": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S10": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      },
+      "S11": {
+        "selected": "pooled",
+        "deciding_key": "validation_log_loss"
+      }
+    },
+    "evaluations": {
+      "S3-pooled": {
+        "macro_recall": "113/117",
+        "correct": 116,
+        "scored": 119
+      },
+      "S3-fedavg-4": {
+        "macro_recall": "113/117",
+        "correct": 116,
+        "scored": 119
+      },
+      "S3-fedavg-16": {
+        "macro_recall": "99/104",
+        "correct": 115,
+        "scored": 119
+      },
+      "S3-fedavg-32": {
+        "macro_recall": "865/936",
+        "correct": 113,
+        "scored": 119
+      },
+      "S4-pooled": {
+        "macro_recall": "73/78",
+        "correct": 104,
+        "scored": 109
+      },
+      "S4-fedavg-4": {
+        "macro_recall": "12/13",
+        "correct": 103,
+        "scored": 109
+      },
+      "S4-fedavg-16": {
+        "macro_recall": "11/13",
+        "correct": 97,
+        "scored": 109
+      },
+      "S4-fedavg-32": {
+        "macro_recall": "21/26",
+        "correct": 94,
+        "scored": 109
+      },
+      "S5-pooled": {
+        "macro_recall": "1291/1350",
+        "correct": 111,
+        "scored": 114
+      },
+      "S5-fedavg-4": {
+        "macro_recall": "1291/1350",
+        "correct": 111,
+        "scored": 114
+      },
+      "S5-fedavg-16": {
+        "macro_recall": "17/18",
+        "correct": 111,
+        "scored": 114
+      },
+      "S5-fedavg-32": {
+        "macro_recall": "49/54",
+        "correct": 109,
+        "scored": 114
+      },
+      "S6-pooled": {
+        "macro_recall": "1",
+        "correct": 44,
+        "scored": 44
+      },
+      "S6-fedavg-4": {
+        "macro_recall": "1",
+        "correct": 44,
+        "scored": 44
+      },
+      "S6-fedavg-16": {
+        "macro_recall": "1",
+        "correct": 44,
+        "scored": 44
+      },
+      "S6-fedavg-32": {
+        "macro_recall": "1",
+        "correct": 44,
+        "scored": 44
+      },
+      "S7-pooled": {
+        "macro_recall": "1",
+        "correct": 56,
+        "scored": 56
+      },
+      "S7-fedavg-4": {
+        "macro_recall": "1",
+        "correct": 56,
+        "scored": 56
+      },
+      "S7-fedavg-16": {
+        "macro_recall": "1",
+        "correct": 56,
+        "scored": 56
+      },
+      "S7-fedavg-32": {
+        "macro_recall": "1",
+        "correct": 56,
+        "scored": 56
+      },
+      "S8-pooled": {
+        "macro_recall": "49/51",
+        "correct": 49,
+        "scored": 51
+      },
+      "S8-fedavg-4": {
+        "macro_recall": "49/51",
+        "correct": 49,
+        "scored": 51
+      },
+      "S8-fedavg-16": {
+        "macro_recall": "1",
+        "correct": 51,
+        "scored": 51
+      },
+      "S8-fedavg-32": {
+        "macro_recall": "1",
+        "correct": 51,
+        "scored": 51
+      },
+      "S9-pooled": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S9-fedavg-4": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S9-fedavg-16": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S9-fedavg-32": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S10-pooled": {
+        "macro_recall": "1",
+        "correct": 20,
+        "scored": 20
+      },
+      "S10-fedavg-4": {
+        "macro_recall": "1",
+        "correct": 20,
+        "scored": 20
+      },
+      "S10-fedavg-16": {
+        "macro_recall": "1",
+        "correct": 20,
+        "scored": 20
+      },
+      "S10-fedavg-32": {
+        "macro_recall": "1",
+        "correct": 20,
+        "scored": 20
+      },
+      "S11-pooled": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S11-fedavg-4": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S11-fedavg-16": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      },
+      "S11-fedavg-32": {
+        "macro_recall": "1",
+        "correct": 16,
+        "scored": 16
+      }
+    },
+    "worst_island": {
+      "splits": 3,
+      "by_split": {
+        "S3": {
+          "pooled": {
+            "island": "Torgersen",
+            "macro_recall": "15/16"
+          },
+          "fedavg-4": {
+            "island": "Torgersen",
+            "macro_recall": "15/16"
+          },
+          "fedavg-16": {
+            "island": "Dream",
+            "macro_recall": "15/16"
+          },
+          "fedavg-32": {
+            "island": "Dream",
+            "macro_recall": "43/48"
+          }
+        },
+        "S4": {
+          "pooled": {
+            "island": "Dream",
+            "macro_recall": "47/52"
+          },
+          "fedavg-4": {
+            "island": "Dream",
+            "macro_recall": "23/26"
+          },
+          "fedavg-16": {
+            "island": "Dream",
+            "macro_recall": "10/13"
+          },
+          "fedavg-32": {
+            "island": "Dream",
+            "macro_recall": "37/52"
+          }
+        },
+        "S5": {
+          "pooled": {
+            "island": "Torgersen",
+            "macro_recall": "15/16"
+          },
+          "fedavg-4": {
+            "island": "Torgersen",
+            "macro_recall": "15/16"
+          },
+          "fedavg-16": {
+            "island": "Dream",
+            "macro_recall": "11/12"
+          },
+          "fedavg-32": {
+            "island": "Dream",
+            "macro_recall": "31/36"
+          }
+        }
+      },
+      "undefined": ["S6", "S7", "S8", "S9", "S10", "S11"]
+    },
+    "baseline": {
+      "beaten": 7,
+      "by_split": {
+        "S3": {
+          "predicts": "Adelie",
+          "correct": 52,
+          "selected_correct": 116,
+          "D": 64,
+          "beaten": true
+        },
+        "S4": {
+          "predicts": "Adelie",
+          "correct": 49,
+          "selected_correct": 104,
+          "D": 55,
+          "beaten": true
+        },
+        "S5": {
+          "predicts": "Adelie",
+          "correct": 50,
+          "selected_correct": 111,
+          "D": 61,
+          "beaten": true
+        },
+        "S6": {
+          "predicts": "Adelie",
+          "correct": 44,
+          "selected_correct": 44,
+          "D": 0,
+          "beaten": false
+        },
+        "S7": {
+          "predicts": "Gentoo",
+          "correct": 0,
+          "selected_correct": 56,
+          "D": 56,
+          "beaten": true
+        },
+        "S8": {
+          "predicts": "Gentoo",
+          "correct": 0,
+          "selected_correct": 49,
+          "D": 49,
+          "beaten": true
+        },
+        "S9": {
+          "predicts": "Adelie",
+          "correct": 16,
+          "selected_correct": 16,
+          "D": 0,
+          "beaten": false
+        },
+        "S10": {
+          "predicts": "Gentoo",
+          "correct": 0,
+          "selected_correct": 20,
+          "D": 20,
+          "beaten": true
+        },
+        "S11": {
+          "predicts": "Gentoo",
+          "correct": 0,
+          "selected_correct": 16,
+          "D": 16,
+          "beaten": true
+        }
+      },
+      "saturated": ["S6", "S9"]
+    },
+    "pairs": {
+      "count": 54,
+      "metric_discordant": ["S5:pooled-fedavg-16", "S5:fedavg-4-fedavg-16"]
+    },
+    "budget": {
+      "example_gradient_visits": 275040
+    }
+  },
+  "checks": {
+    "data_pin_and_parent_regression": true,
+    "split_integrity": true,
+    "federated_moments": true,
+    "one_step_fedavg_equals_pooled": true,
+    "exact_first_step": true,
+    "finite_difference_gradient": true,
+    "confusion_recount": true,
+    "equal_budget": true,
+    "majority_baseline": true,
+    "exposure_labels": true,
+    "reported_recomputed": true
+  }
+}
