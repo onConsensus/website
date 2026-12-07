@@ -297,3 +297,51 @@ unreliable-failure-detectors:
   kind: original
   status: draft
   source_path: _papers/unreliable-failure-detectors.md
+
+algebraic-methods-for-interactive-proof-systems:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/algebraic-methods-for-interactive-proof-systems.md
+
+authenticated-algorithms-for-byzantine-agreement:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/authenticated-algorithms-for-byzantine-agreement.md
+
+efficient-multiparty-protocols-using-circuit-randomization:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/efficient-multiparty-protocols-using-circuit-randomization.md
+
+groth16:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/groth16.md
+
+kzg-polynomial-commitments:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/kzg-polynomial-commitments.md
+
+learning-with-errors:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/learning-with-errors.md
+
+pedersen-verifiable-secret-sharing:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/pedersen-verifiable-secret-sharing.md
+
+weighted-voting-for-replicated-data:
+  date: '2026-12-07'
+  kind: original
+  status: draft
+  source_path: _papers/weighted-voting-for-replicated-data.md
