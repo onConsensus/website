@@ -123,17 +123,21 @@ end
 site = ARGV[0] || '_site'
 abort "[assert_embargo] no _site at #{site}" unless Dir.exist?(site)
 root = File.expand_path('..', __dir__)
-data_path = File.join(root, '_data', 'embargoes.yml')
+# deploy.yml's verify job checks the unpacked Pages artifact with the clock and
+# the generated data the build used: EMBARGO_NOW (UTC, e.g. 2026-12-15T14:00:00Z)
+# and EMBARGO_DATA_DIR (a folder holding embargoes.yml and bitcoin.yml).
+data_dir = ENV['EMBARGO_DATA_DIR'].to_s.empty? ? File.join(root, '_data') : ENV['EMBARGO_DATA_DIR']
+data_path = File.join(data_dir, 'embargoes.yml')
 unless File.exist?(data_path)
   puts '[assert_embargo] _data/embargoes.yml absent; nothing to assert'
   exit 0
 end
 
 embargoes = YAML.safe_load(File.read(data_path), permitted_classes: [Time, Date, Symbol]) || {}
-bitcoin_path = File.join(root, '_data', 'bitcoin.yml')
+bitcoin_path = File.join(data_dir, 'bitcoin.yml')
 tip = (File.exist?(bitcoin_path) ? YAML.safe_load(File.read(bitcoin_path), permitted_classes: [Time, Date, Symbol]) : {}) || {}
 tip_height = (tip['tip_height'] || 0).to_i
-now = Time.now.utc
+now = ENV['EMBARGO_NOW'].to_s.empty? ? Time.now.utc : Time.iso8601(ENV['EMBARGO_NOW']).utc
 failures = []
 
 # Parse required root surfaces once. Missing or malformed feeds must fail;

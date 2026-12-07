@@ -1,0 +1,65 @@
+name: publication-gate
+
+# Unit tests for the deploy-time checks (B5, #125): scripts/edition_gate.py,
+# the embargo assertion's clock and data overrides, the nested-posts fixture
+# built with the site's Jekyll, and the shape of deploy.yml (SHA pins, the
+# workflow_run condition on every job, and that only `publish` can write to
+# Pages). Read-only; it builds and publishes nothing.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/deploy.yml
+      - .github/workflows/publication-gate.yml
+      - _config.yml
+      - Gemfile
+      - Gemfile.lock
+      - scripts/assert_embargo.rb
+      - scripts/edition_gate.py
+      - scripts/test_publication_gate.py
+      - tests/_research_editions/nested-posts/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy.yml
+      - .github/workflows/publication-gate.yml
+      - _config.yml
+      - Gemfile
+      - Gemfile.lock
+      - scripts/assert_embargo.rb
+      - scripts/edition_gate.py
+      - scripts/test_publication_gate.py
+      - tests/_research_editions/nested-posts/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit_tests:
+    name: Publication gate unit tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12.12"
+
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+
+      - name: Embargo assertion self-test
+        run: ruby scripts/assert_embargo.rb --self-test
+
+      - name: Unit tests
+        env:
+          PUBLICATION_GATE_REQUIRE_JEKYLL: "1"
+          LC_ALL: C.UTF-8
+        run: python3 -m unittest -v scripts/test_publication_gate.py

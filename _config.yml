@@ -83,6 +83,11 @@ exclude:
   # The public copies are served from /timestamps/<slug>.ots, which
   # build_timestamps.rb writes separately, so excluding these changes no output.
   - "_posts/*.ots"
+  # Archived study inputs. Each evidence package keeps byte copies of the
+  # inputs it ran from, including `_posts/` and `_drafts/` folders, and Jekyll
+  # reads nested `_posts/` folders as posts. Receipts, manifests and results
+  # stay served; the article appendix links the inputs on github.com.
+  - "methodology/evidence/*/inputs"
 
 
 #-------------------------------
