@@ -190,8 +190,8 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
         for status, pattern in (('legacy_unbound', 'legacy_unbound is only allowed'), ('partial', 'partial is only allowed')):
             self.write(spec={**self.spec, 'status': status, 'primary': []})
             self.fails(pattern)
-        legacy = 'experiment-apportionment'
-        stub = {'schema_version': 2, 'study': legacy, 'article_slug': legacy, 'prefix': 'apportionment',
+        legacy = 'experiment-penguin-islands'
+        stub = {'schema_version': 2, 'study': legacy, 'article_slug': legacy, 'prefix': 'penguin-islands',
                 'status': 'legacy_unbound', 'primary': [], 'claims': {}}
         self.front['excerpt'] = 'A plain excerpt.'
         self.write(spec=stub, study=legacy, place=f'_drafts/{legacy}.md', body='\nNo markers. 153 losses.\n')
@@ -199,7 +199,7 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
         self.assertEqual(('legacy_unbound', []), (coverage['status'], coverage['records']))
         self.write(spec={**stub, 'claims': {'x': self.spec['claims']['c']}}, study=legacy, place=f'_drafts/{legacy}.md', body='\n')
         self.fails('a legacy_unbound stub has an empty claims object', legacy)
-        self.write(spec=stub, study=legacy, place=f'_drafts/{legacy}.md', body='\n<span data-result="apportionment:x">1</span>\n')
+        self.write(spec=stub, study=legacy, place=f'_drafts/{legacy}.md', body='\n<span data-result="penguin-islands:x">1</span>\n')
         self.fails('a legacy_unbound article may not carry result markers', legacy)
         (self.root / f'_drafts/{legacy}.md').rename(self.root / f'_posts/2026-12-06-{legacy}.md')
         self.write(spec=stub, study=legacy, place=f'_posts/2026-12-06-{legacy}.md', body='\n')
@@ -277,6 +277,11 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
                    'rounding': {'mode': 'half_even', 'places': 1}}, '71.4% of trials'),
                  ({'type': 'percent', 'field': 'reported.big', 'denominator': 'reported.trials', 'unit': 'of trials',
                    'rounding': {'mode': 'exact', 'places': 2}}, '71.35% of trials'),
+                 ({'type': 'percent', 'field': 'reported.big', 'denominator': 'reported.trials', 'unit': 'trials',
+                   'rounding': {'mode': 'half_even', 'places': 1},
+                   'display': {'grouping': True, 'template': '{value}% of {denominator} {unit}'}}, '71.4% of 10,000 trials'),
+                 ({'type': 'percent', 'field': 'reported.big', 'denominator': 'reported.share', 'unit': 'x',
+                   'rounding': {'mode': 'half_even', 'places': 0}, 'display': {'template': '{value}% of {denominator}'}}, ValueError),
                  ({'type': 'number', 'field': 'reported.share', 'unit': 'of the pairs', 'rounding': {'mode': 'exact', 'places': 1}}, '0.4 of the pairs'),
                  ({'type': 'number', 'field': 'reported.delta', 'unit': 'units', 'rounding': {'mode': 'half_up', 'places': 1}}, '−1.3 units'),
                  ({'type': 'number', 'field': 'reported.delta', 'unit': 'units', 'rounding': {'mode': 'down', 'places': 1}}, '−1.2 units'),
@@ -288,6 +293,7 @@ Retiring early kept a joint majority in <span data-result="ex:ready">2 of 5 main
                  ({'type': 'label', 'field': 'cases.0.id', 'labels': {'F': 'Fox'}}, ValueError),
                  ({'type': 'label', 'field': 'cases.1.id', 'labels': {'F': 'Fox'}}, 'Fox'),
                  ({'type': 'label', 'field': 'cases.1.id'}, 'F'),
+                 ({'type': 'label', 'field': 'reported.pairs'}, '5'),
                  ({'type': 'boolean', 'field': 'cases.1.id', 'labels': {'true': 'y', 'false': 'n'}}, ValueError),
                  ({'type': 'count', 'field': 'reported.share', 'unit': 'x'}, ValueError),
                  ({'type': 'count', 'field': 'reported.big', 'unit': 'x', 'display': {'template': '{value} {total}'}}, ValueError)]
@@ -437,6 +443,74 @@ class RaftHandoverBindingTests(unittest.TestCase):
     def fails(self, pattern):
         with self.assertRaisesRegex(ValueError, pattern):
             self.check()
+
+
+class BatchTwoBindingTests(unittest.TestCase):
+    """A6 (#124): apportionment, maine-ranked-choice and council-voting-power are bound."""
+    # (study, headline edit, expected failure, table cell edit)
+    CASES = {
+        'experiment-apportionment': (
+            ('In <span data-result=\'apportionment:enlargements\'>4,872', 'In <span data-result=\'apportionment:enlargements\'>4,873'),
+            r"\[excerpt\] field transitions",
+            ('| 8 | 0, 1, 5 | 16, 18, 26 | 0, 2, 6 |', '| 8 | 0, 1, 5 | 16, 18, 26 | 1, 2, 5 |')),
+        'experiment-maine-ranked-choice': (
+            ('how one candidate’s 142,440 votes', 'how one candidate’s 142,441 votes'),
+            r"\[subtitle\] field denominator_comparison\.final_round_continuing\.numerator",
+            ('| Jared Golden | 132,013 | +10,427 | 142,440 |', '| Jared Golden | 132,013 | +10,427 | 142,441 |')),
+        'experiment-council-voting-power': (
+            ("council-voting-power:lu-pivotal'>12 of 720", "council-voting-power:lu-pivotal'>13 of 720"),
+            r"\[excerpt\] field rules\.other_qualified_majority\.members\.LU\.pivotal_orders",
+            ('| Luxembourg | 0 | 1 | 0 | 12 |', '| Luxembourg | 0 | 1 | 12 | 0 |')),
+    }
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+
+    def load(self, study):
+        (self.root / 'methodology' / study).mkdir()
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / study / name, self.root / 'methodology' / study)
+        source = (ROOT / '_drafts' / f'{study}.md').read_text(encoding='utf-8')
+        return source, self.root / '_drafts' / f'{study}.md'
+
+    def check(self, study):
+        result = json.loads((self.root / 'methodology' / study / 'result.json').read_text(), parse_float=Decimal)
+        return evidence.verify_article(self.root, study, result)
+
+    def test_each_study_is_bound_and_mutations_fail(self):
+        for study, (headline, pattern, cell) in self.CASES.items():
+            with self.subTest(study=study):
+                source, article = self.load(study)
+                article.write_text(source, encoding='utf-8')
+                coverage = self.check(study)
+                self.assertEqual('bound', coverage['status'])
+                self.assertNotIn(study, evidence.LEGACY_UNBOUND | evidence.PARTIAL)
+                for old, new, expected in ((*headline, pattern), (*cell, 'differs from its binding')):
+                    self.assertEqual(1, source.count(old), old)
+                    article.write_text(source.replace(old, new), encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, expected):
+                        self.check(study)
+
+    def test_maine_shares_render_with_their_denominators(self):
+        source, article = self.load('experiment-maine-ranked-choice')
+        article.write_text(source, encoding='utf-8')
+        records = {r['claim']: r['expected'] for r in self.check('experiment-maine-ranked-choice')['records']}
+        self.assertEqual('50.62% of 281,371 final continuing ballots', records['final-share'])
+        self.assertEqual('49.18% of 289,624 first-round continuing ballots', records['first-share'])
+        self.assertEqual('48.11% of all 296,077 ballots in the report', records['all-share'])
+
+    def test_council_reported_list_recounts_from_coalitions(self):
+        result = json.loads((ROOT / 'methodology/experiment-council-voting-power/result.json').read_text())
+        changed = [c['affirmative_members'] for c in result['coalitions']
+                   if c['commission_proposal'] != c['other_qualified_majority']]
+        self.assertEqual([['DE', 'FR', 'IT']], changed)
+        self.assertEqual(changed, result['reported']['coalitions_with_changed_verdict'])
+        self.assertIs(True, result['checks']['reported_lists_match_case_list'])
 
 
 SCHEMAS = ROOT / 'methodology' / 'schemas'

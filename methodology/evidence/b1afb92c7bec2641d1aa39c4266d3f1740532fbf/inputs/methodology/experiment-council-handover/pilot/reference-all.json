@@ -1,0 +1,1158 @@
+{
+  "cases": [
+    {
+      "complete": false,
+      "final_logical_tick": 12,
+      "first_committed_or_applied_divergence": {
+        "logical_tick": 0,
+        "retain": {
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        "retire": {
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "B",
+          "outgoing_voters": ""
+        }
+      },
+      "first_divergent_event": {
+        "position_after_policy_input": 50,
+        "retain": {
+          "commit": 2,
+          "delivered": true,
+          "entry_indices": [
+            3
+          ],
+          "event": 52,
+          "from": "B",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgCIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "0425741cf287af807a25db7f5e93da9a65662aa35459d4bdf402abded3fc4a62"
+        },
+        "retire": {
+          "commit": 2,
+          "delivered": false,
+          "entry_indices": [
+            3
+          ],
+          "event": 52,
+          "from": "B",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgCIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "0425741cf287af807a25db7f5e93da9a65662aa35459d4bdf402abded3fc4a62"
+        }
+      },
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "A",
+      "nodes": [
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retire_d_and_e_before_handoff",
+      "seed": 0,
+      "trace": "seed-0-A-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "98f00add68605c43ff39bda787ae3774a5d690ed6797724ecb7342bdecb615de",
+      "waiting_at_limit": true
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "A",
+      "nodes": [
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retain_e_until_handoff",
+      "seed": 0,
+      "trace": "seed-0-A-retain_e_until_handoff.json",
+      "trace_sha256": "5d93f885b8c927d100c62cc7b427f57e0d1c22e7731692672ee8cb28ae9f1e8e",
+      "waiting_at_limit": false
+    },
+    {
+      "complete": false,
+      "final_logical_tick": 12,
+      "first_committed_or_applied_divergence": {
+        "logical_tick": 0,
+        "retain": {
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        "retire": {
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "A",
+          "outgoing_voters": ""
+        }
+      },
+      "first_divergent_event": {
+        "position_after_policy_input": 54,
+        "retain": {
+          "commit": 2,
+          "delivered": true,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        },
+        "retire": {
+          "commit": 2,
+          "delivered": false,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        }
+      },
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "B",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retire_d_and_e_before_handoff",
+      "seed": 0,
+      "trace": "seed-0-B-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "060fcfc6efe1425a84f6c3a8c538a92bf12103adc7dfef79dcf7602ee2e6c03a",
+      "waiting_at_limit": true
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "B",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retain_e_until_handoff",
+      "seed": 0,
+      "trace": "seed-0-B-retain_e_until_handoff.json",
+      "trace_sha256": "52c851d43b1c33f160800b8e874048d61778d085e99196eec36c41201624089b",
+      "waiting_at_limit": false
+    },
+    {
+      "complete": false,
+      "final_logical_tick": 12,
+      "first_committed_or_applied_divergence": {
+        "logical_tick": 0,
+        "retain": {
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        "retire": {
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "A",
+          "outgoing_voters": ""
+        }
+      },
+      "first_divergent_event": {
+        "position_after_policy_input": 54,
+        "retain": {
+          "commit": 2,
+          "delivered": true,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        },
+        "retire": {
+          "commit": 2,
+          "delivered": false,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        }
+      },
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "C",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retire_d_and_e_before_handoff",
+      "seed": 0,
+      "trace": "seed-0-C-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "111b62311fb005edd5d48e45457df793e2780e6f8deb7df9aaf4a7c92b6f8465",
+      "waiting_at_limit": true
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "C",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retain_e_until_handoff",
+      "seed": 0,
+      "trace": "seed-0-C-retain_e_until_handoff.json",
+      "trace_sha256": "eeb8dc45f2e148079564757d150fab173f74a50cc705c61ee88a31c19fac52de",
+      "waiting_at_limit": false
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "first_committed_or_applied_divergence": {
+        "logical_tick": 0,
+        "retain": {
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        "retire": {
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        }
+      },
+      "first_divergent_event": {
+        "position_after_policy_input": 54,
+        "retain": {
+          "commit": 2,
+          "delivered": true,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        },
+        "retire": {
+          "commit": 2,
+          "delivered": false,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        }
+      },
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "F",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retire_d_and_e_before_handoff",
+      "seed": 0,
+      "trace": "seed-0-F-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "f0c6dc5e21f8f0e99713cccccf1e771dc0f20c449df8e31bc3291561c5e933e5",
+      "waiting_at_limit": false
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "F",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retain_e_until_handoff",
+      "seed": 0,
+      "trace": "seed-0-F-retain_e_until_handoff.json",
+      "trace_sha256": "95a8d67c30b7877d43c1533f256b34d09db646664e5a0feaa816bdaed3e864ab",
+      "waiting_at_limit": false
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "first_committed_or_applied_divergence": {
+        "logical_tick": 0,
+        "retain": {
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        "retire": {
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        }
+      },
+      "first_divergent_event": {
+        "position_after_policy_input": 54,
+        "retain": {
+          "commit": 2,
+          "delivered": true,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        },
+        "retire": {
+          "commit": 2,
+          "delivered": false,
+          "entry_indices": [
+            3
+          ],
+          "event": 56,
+          "from": "A",
+          "index": 2,
+          "kind": "message",
+          "logical_tick": 0,
+          "message_type": "MsgApp",
+          "term": 2,
+          "to": "E",
+          "wire_base64": "CAMQBRgBIAIoAjACOpcBCAIQAhgDIo4BCAISBAgBEAQSBAgBEAUSBAgAEAYSBAgAEAcacmhhbmRvZmYtdjEKbmV0d29yaz1hcmNoaXZlLWNvb3AKY2hhcnRlcj10aHJlZS1pbnN0aXR1dGlvbnMtdjEKZnJvbT00MAp0bz00MQpvbGQ9QUJDREUKbmV3PUFCQ0ZHCnB1cnBvc2U9YXV0aG9yaXplCkACUABYAGgA",
+          "wire_sha256": "5c3ddb9a2ec5669eeb5b480b0b441039fc7c5849ea26582a2d487db0b30bad27"
+        }
+      },
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "G",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retire_d_and_e_before_handoff",
+      "seed": 0,
+      "trace": "seed-0-G-retire_d_and_e_before_handoff.json",
+      "trace_sha256": "2ece9445e3d717d1b31e54b37b42f4caf069f9c244000d5ca3f73bbb0085bd4a",
+      "waiting_at_limit": false
+    },
+    {
+      "complete": true,
+      "final_logical_tick": 0,
+      "initial_state_sha256": "6bd8b2034ced7f4440462ec4a02dd67de11d8b9bc0094d441621a9195b2b974f",
+      "maintenance_member": "G",
+      "nodes": [
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "A",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "B",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "C",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "D",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "E",
+          "outgoing_voters": ""
+        },
+        {
+          "active": true,
+          "applied_index": 4,
+          "committed_index": 4,
+          "configuration_applied_index": 4,
+          "incoming_voters": "ABCFG",
+          "learners": "",
+          "node": "F",
+          "outgoing_voters": ""
+        },
+        {
+          "active": false,
+          "applied_index": 2,
+          "committed_index": 2,
+          "configuration_applied_index": 1,
+          "incoming_voters": "ABCDE",
+          "learners": "FG",
+          "node": "G",
+          "outgoing_voters": ""
+        }
+      ],
+      "policy": "retain_e_until_handoff",
+      "seed": 0,
+      "trace": "seed-0-G-retain_e_until_handoff.json",
+      "trace_sha256": "1417fcf48fe1d6f17fdbb86354dcd88dcd415604a31162d925b3e55c125dbf5d",
+      "waiting_at_limit": false
+    }
+  ],
+  "checks": {
+    "authorized_completion_has_committed_and_applied_index_four": true,
+    "early_shared_voter_maintenance_cannot_commit_joint_entry": true,
+    "incomplete_cases_reach_declared_limit": true,
+    "invalid_authorization_never_reaches_raft_proposal": true,
+    "paired_starting_state_digests_match": true,
+    "retain_e_commits_and_applies_all_specified_cases": true,
+    "retire_both_waits_for_shared_voters_and_completes_other_cases": true,
+    "successful_nodes_apply_joint_then_final_configuration": true
+  },
+  "declared_question": "Can the authorized joint configuration leave joint consensus and be applied?",
+  "exclusions": [
+    "wall-clock latency",
+    "disk failure",
+    "leader failure or elections after retirement",
+    "transport authentication"
+  ],
+  "logical_tick_limit": 12,
+  "module": "go.etcd.io/raft/v3 v3.6.0",
+  "negative_controls": [
+    {
+      "rejected_before_proposal": true,
+      "seed": 0,
+      "trace": "seed-0-invalid-authorization.json",
+      "trace_sha256": "4d974bcc9b55461ef16e3f0c2882096d17a3d4fa231e2929ea5410e4915148f6"
+    }
+  ],
+  "profile": "reference",
+  "schema_version": 1,
+  "seed_start": 0,
+  "seeds": 1,
+  "starting_state": "old voters ABCDE and learners FG at index 1; stable leader and committed no-op at index 2 before retirement",
+  "stopping_rule": "joint entry 3 is committed/applied, then leader and at least three incoming voters apply final entry 4 without outgoing voters, or logical-tick limit",
+  "transport": "all 49 directed pairs in seeded order; inactive endpoints drop messages; no other loss"
+}

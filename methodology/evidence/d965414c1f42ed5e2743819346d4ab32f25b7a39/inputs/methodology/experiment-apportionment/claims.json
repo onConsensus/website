@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "study": "experiment-apportionment",
+  "article_slug": "experiment-apportionment",
+  "prefix": "apportionment",
+  "status": "legacy_unbound",
+  "primary": [],
+  "claims": {}
+}
