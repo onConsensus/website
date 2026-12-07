@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: second-price-auction
+permalink: "/glossary/second-price-auction/feed.atom"
+axis_archive_url: "/glossary/second-price-auction/"
+---

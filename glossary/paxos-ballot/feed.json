@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: paxos-ballot
+permalink: "/glossary/paxos-ballot/feed.json"
+axis_archive_url: "/glossary/paxos-ballot/"
+---

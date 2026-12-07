@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: voter-turnout
+permalink: "/glossary/voter-turnout/feed.atom"
+axis_archive_url: "/glossary/voter-turnout/"
+---

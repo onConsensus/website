@@ -1502,3 +1502,470 @@ zero-knowledge-simulator:
     the verification checks.
   source_label: "Goldwasser, Micali and Rackoff, The Knowledge Complexity of Interactive Proof Systems, sections 3 and 5"
   source_url: https://doi.org/10.1137/0218012
+
+almost-sure-termination:
+  display: "Almost-sure termination"
+  aliases: [termination with probability one]
+  definition: >-
+    A guarantee that a randomised protocol eventually finishes with
+    probability one over its random choices, for each schedule allowed
+    by its model. The guarantee alone gives no fixed bound on the wait.
+  example: >-
+    Consider a simpler process that stops on the first heads from a
+    fair coin. It can still be running after ten flips, with probability
+    one in 1,024. The chance of still running tends to zero as the
+    number of flips grows.
+  source_label: Ben-Or, Another Advantage of Free Choice, section 3, Theorem 1
+  source_url: https://homepage.cs.uiowa.edu/~ghosh/BenOr.pdf#page=3
+
+block-builder:
+  display: "Block builder"
+  aliases: [block builders, payload builder]
+  definition: >-
+    The participant that assembles transactions into a candidate execution
+    payload and chooses their order within protocol rules. In a system with
+    proposer-builder separation, a proposer can select among builders’ offers.
+  example: >-
+    Two builders submit candidates for the same slot. One orders a deposit
+    before a withdrawal from the same contract, and the other puts the
+    withdrawal first. The proposer can select a candidate, but moving a
+    transaction would change the payload that builder offered.
+  source_label: Ethereum Improvement Proposal 7732, Enshrined Proposer-Builder Separation
+  source_url: https://eips.ethereum.org/EIPS/eip-7732
+
+censorship-resistance:
+  display: "Censorship resistance"
+  aliases: [censorship-resistant, transaction censorship resistance]
+  definition: >-
+    A network’s ability to include eligible transactions despite participants
+    trying to exclude them. A precise guarantee says who must receive a
+    transaction, which participants may refuse it and how long it can wait.
+  example: >-
+    A wallet sends a valid transfer to a single relay. The relay discards it,
+    so no block producer sees it. Even a rule requiring producers to include
+    every eligible transfer they receive would give this wallet no deadline.
+  source_label: EIP-7805, Fork-choice enforced Inclusion Lists, motivation and design rationale
+  source_url: https://eips.ethereum.org/EIPS/eip-7805
+
+clearing-price:
+  display: "Clearing price"
+  aliases: [auction clearing price, uniform clearing price]
+  definition: >-
+    The price an auction uses to settle the quantities it matches. In a
+    uniform-price double auction, all matched buyers and sellers trade at
+    this price. The auction needs a pricing rule if several prices support
+    the same set of trades.
+  example: >-
+    Buyers offer up to 18 and 14 credits for one unit each. Sellers ask at
+    least 9 and 12. Both units can trade at any price from 12 through 14.
+    If the auction uses the midpoint of that interval, each buyer pays 13
+    and each seller receives 13, before fees.
+  source_label: Budish, Cramton and Shim, The High-Frequency Trading Arms Race, frequent batch auction design
+  source_url: https://cramton.umd.edu/papers2015-2019/budish-cramton-shim-hft-frequent-batch-auctions.pdf
+
+condorcet-winner:
+  display: "Condorcet winner"
+  aliases: [Condorcet winners]
+  definition: >-
+    An option that a majority prefers to each rival when the two are compared
+    head to head. Some sets of rankings have no such option.
+  example: >-
+    Four voters rank A, B, C. Three rank C, B, A. Two rank B, C, A.
+    Only two put B first, yet B beats A by 5 to 4 and C by 6 to 3.
+  source_label: Preferential Voting Tools, Condorcet voting method
+  source_url: https://pref-voting.readthedocs.io/en/latest/c1_methods.html#condorcet
+
+deterministic-execution:
+  display: "Deterministic execution"
+  definition: >-
+    Execution in which the starting state and ordered inputs determine
+    every output and state change. Replicas replaying a command therefore
+    need a common value for any time, price or random draw it uses.
+  example: >-
+    A library charges a daily late fee. If two branches replay a return
+    on different days, using each branch's current date can produce
+    different fees. Including the agreed return date in the command
+    gives both branches the same input.
+  source_label: Schneider, Implementing Fault-Tolerant Services Using the State Machine Approach, section 1
+  source_url: https://www.cs.cornell.edu/fbs/publications/SMSurvey.pdf
+
+eventual-consistency:
+  display: "Eventual consistency"
+  aliases: [eventually consistent]
+  definition: >-
+    A guarantee that, after updates to an object cease and replicas
+    can exchange the outstanding changes, reads eventually agree on
+    its value. Replicas may give different answers while updates
+    are still spreading.
+  example: >-
+    A station changes a train's departure gate from 2 to 5. For a
+    while, screens reading different copies can show different gates.
+    If the gate stays fixed and updates are delivered, all copies must
+    eventually report 5.
+  source_label: Vogels, Eventually Consistent – Revisited, Client-side Consistency
+  source_url: https://www.allthingsdistributed.com/2008/12/eventually_consistent.html
+
+eventual-weak-accuracy:
+  display: "Eventual weak accuracy"
+  definition: >-
+    A failure detector guarantee that, after some time, at least one
+    process that keeps running is never again suspected by any process
+    that keeps running. Other healthy processes can still be suspected.
+  example: >-
+    Three replicas stay online. Eventually all three stop listing B
+    as suspect for good. Even if A and C continue appearing on each
+    other's lists, B supplies the one consistently trusted replica
+    this guarantee requires.
+  source_label: Chandra and Toueg, Unreliable Failure Detectors for Reliable Distributed Systems, section 2
+  source_url: https://www.cs.toronto.edu/~christoff/files/UnreliableFailureDetectorsForReliableDistributedSystems.pdf
+
+first-price-auction:
+  display: "First-price auction"
+  aliases: [first-price sealed-bid auction, first price auction]
+  definition: >-
+    In a single-item first-price sealed-bid auction, each bidder submits one
+    bid without seeing the others. The highest bidder wins and pays the
+    amount they bid. Lowering a bid can save money if it still wins.
+  example: >-
+    Three choirs bid 72, 58 and 44 credits for a rehearsal room. The winner
+    pays its bid of 72. If the room is worth 80 to that choir, its surplus
+    is 8. A bid of 59 would have left it 21, but the other bids were sealed
+    when it had to choose.
+  source_label: Vickrey, Counterspeculation, Auctions, and Competitive Sealed Tenders, sections II and III
+  source_url: https://doi.org/10.1111/j.1540-6261.1961.tb02789.x
+
+hinted-handoff:
+  display: "Hinted handoff"
+  definition: >-
+    A recovery mechanism in which a substitute node stores a copy of
+    a write together with the identity of its intended replica, then
+    forwards the data when that replica is reachable again.
+  example: >-
+    In Dynamo, C should hold a new delivery address but is offline.
+    D stores the address with a hint naming C. Once D successfully
+    transfers the copy to C, D can discard its temporary copy.
+  source_label: DeCandia and colleagues, Dynamo, section 4.6
+  source_url: https://cdn.amazon.science/ac/1d/eb50c4064c538c8ac440ce6a1d91/dynamo-amazons-highly-available-key-value-store.pdf#page=8
+
+median-voter-theorem:
+  display: "Median voter theorem"
+  definition: >-
+    With an odd number of equally weighted voters whose strict preferences
+    are single-peaked on a shared scale, the middle favorite on that scale
+    defeats every rival in a head-to-head majority vote.
+  example: >-
+    Five members favor training budgets of 1, 2, 5, 8 and 9 thousand dollars.
+    The last three favor 5 over any smaller budget. The first three favor
+    5 over any larger one.
+  source_label: Duncan Black, On the Rationale of Group Decision-making, pages 27–29
+  source_url: https://datalaundering.com/download/JofPE-1948-56-23-34.pdf#page=5
+
+mempool:
+  display: "Mempool"
+  aliases: [memory pool, transaction pool]
+  definition: >-
+    A node’s local collection of pending transactions it has accepted for
+    possible inclusion in a block. Nodes can have different mempools because
+    they receive transactions at different times or apply different admission rules.
+  example: >-
+    Two nodes agree on the latest block. One has received a new transfer and
+    lists it as pending. The other has yet to hear about it. Both can report
+    their local pools accurately while showing different results for that transfer.
+  source_label: Bitcoin Developer Guide, P2P Network, transaction broadcasting and memory pools
+  source_url: https://developer.bitcoin.org/devguide/p2p_network.html
+
+merkle-root:
+  display: "Merkle root"
+  aliases: ["Merkle root hash"]
+  definition: >-
+    The digest at the top of a Merkle tree. It commits to the leaves as
+    arranged and encoded under that tree’s rules, giving a verifier one
+    value against which to check a particular entry.
+  example: >-
+    In the SHA-256 tree defined by RFC 9162, two leaves containing the ASCII
+    letters A and B give a root beginning ed692f01. Reverse their order and
+    the root begins 40294d3b, though the entries themselves are unchanged.
+  source_label: "RFC 9162, section 2.1.1, computing the Merkle tree hash"
+  source_url: https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1.1
+
+one-time-pad:
+  display: "One-time pad"
+  definition: >-
+    An encryption method that combines each message with an equally long,
+    uniformly random secret key drawn independently of the message and used
+    only once. In the binary version, matching bits give zero and differing
+    bits give one.
+  example: >-
+    A four-bit message 1011 combined with the pad 0110 gives 1101.
+    Combining 1101 with the same pad recovers 1011. A fresh four-bit
+    message requires a fresh pad.
+  source_label: "Claude Shannon, Communication Theory of Secrecy Systems, Vernam system and perfect secrecy"
+  source_url: https://www.cs.virginia.edu/~evans/greatworks/shannon1949.pdf
+
+paxos-ballot:
+  display: "Paxos ballot"
+  aliases: [proposal number, ballot number]
+  definition: >-
+    A numbered attempt to choose a value in Paxos. The numbers order
+    competing attempts and let acceptors promise to reject older ones.
+    Successive ballots can concern the same log position.
+  example: >-
+    An acceptor has promised to participate only in ballots numbered
+    12 or higher. When a delayed acceptance request from ballot 9
+    arrives for the same position, the acceptor refuses it.
+  source_label: Lamport, Paxos Made Simple, section 2.2
+  source_url: https://lamport.azurewebsites.net/pubs/paxos-simple.pdf#page=7
+
+perfect-secrecy:
+  display: "Perfect secrecy"
+  definition: >-
+    A property of an encryption system in which observing any possible
+    ciphertext leaves the observer’s probabilities for the messages
+    unchanged, even with unlimited computing power.
+  example: >-
+    Suppose three quarters of a station’s instructions mean open. If each
+    instruction produces either of two signals with equal probability,
+    observing the first signal leaves the chance of open at three quarters.
+  source_label: "Claude Shannon, Communication Theory of Secrecy Systems, theorem 6"
+  source_url: https://www.cs.virginia.edu/~evans/greatworks/shannon1949.pdf#page=25
+
+private-value:
+  display: "Private value"
+  aliases: [private values, private valuation]
+  definition: >-
+    A bidder’s own valuation of an item when learning the other bidders’
+    information would not change what the item is worth to them. The bid
+    they submit can still depend on what they expect others to offer.
+  example: >-
+    Using a shared kiln on Friday would save a potter 36 credits in rental
+    costs elsewhere. If that saving is the only benefit, learning another
+    potter would pay 50 leaves the first potter’s value at 36.
+  source_label: Roughgarden, Algorithmic Game Theory, lecture 2 on single-item auctions
+  source_url: https://theory.stanford.edu/~tim/f13/l/l2.pdf
+
+public-key-encryption:
+  display: "Public-key encryption"
+  aliases: ["public key encryption"]
+  definition: >-
+    Encryption in which anyone can use the recipient’s public key to encrypt a
+    message, and the recipient uses the corresponding private key to decrypt it.
+  example: >-
+    Two libraries independently send confidential bids to one archive. Both
+    use the archive’s published encryption key. Neither library needs the
+    archive’s private key or a secret shared with the other bidder.
+  source_label: "Diffie and Hellman, New Directions in Cryptography, section III"
+  source_url: https://www-ee.stanford.edu/~hellman/publications/24.pdf
+
+quadratic-residue:
+  display: "Quadratic residue"
+  aliases: ["quadratic residues"]
+  definition: >-
+    A value that can be obtained by squaring a number and taking the remainder
+    for a specified modulus. Whether a value has such a square root depends
+    on the modulus.
+  example: >-
+    Modulo 7, the squares of 1 through 6 leave the remainders 1, 4, 2, 2, 4
+    and 1. The value 2 therefore has two roots, 3 and 4, while 3 has none.
+  source_label: "Goldwasser, Micali and Rackoff, The Knowledge Complexity of Interactive Proof Systems, section 5"
+  source_url: https://doi.org/10.1137/0218012
+
+randomized-encryption:
+  display: "Randomized encryption"
+  aliases: ["probabilistic encryption", "randomised encryption"]
+  definition: >-
+    Encryption that uses fresh random choices as well as a key and a message.
+    The same message under the same key can yield several different
+    ciphertexts that all decrypt to that message.
+  example: >-
+    In a toy Goldwasser–Micali example, encrypting the bit zero means
+    squaring a randomly chosen invertible value modulo 21. Choosing 2 gives
+    4 and choosing 4 gives 16. Both ciphertexts encode zero.
+  source_label: "Goldwasser and Micali, Probabilistic Encryption, sections 1.3 and 6"
+  source_url: https://mit6875.github.io/PAPERS/probabilistic_encryption.pdf
+
+rsa:
+  display: "RSA"
+  aliases: ["Rivest–Shamir–Adleman"]
+  definition: >-
+    A public-key construction that pairs public and private exponents with
+    a common modulus. RSA encryption and signature schemes specify how to
+    encode a message before applying the arithmetic and what to check afterward.
+  example: >-
+    With toy modulus 55, public exponent 3 and private exponent 27, the
+    public operation sends 2 to 8. Raising 8 to the 27th power and taking
+    the remainder modulo 55 returns 2.
+  source_label: "RFC 8017, sections 5, 7 and 8, RSA primitives and schemes"
+  source_url: https://www.rfc-editor.org/rfc/rfc8017.html#section-5
+
+safe-module:
+  display: "Safe module"
+  aliases: [Safe modules]
+  definition: >-
+    A contract enabled on a Safe smart account that can initiate account
+    transactions under its own authorization rules. The module can therefore
+    act without collecting the ordinary owner signatures for each transaction.
+  example: >-
+    Three owners approve enabling a subscription module. Under its rules,
+    the module pays a named hosting provider 20 tokens each month without
+    asking the three owners to sign each invoice.
+  source_label: Safe documentation, Safe Modules
+  source_url: https://docs.safe.global/advanced/smart-account-modules
+
+second-price-auction:
+  display: "Second-price auction"
+  aliases: [Vickrey auction, second-price sealed-bid auction]
+  definition: >-
+    A single-item auction in which the highest bidder wins and pays the
+    highest competing bid. In the standard private-value model, submitting
+    one’s own value gives at least as much surplus as any other bid for every
+    possible set of competing bids.
+  example: >-
+    A choir that values a rehearsal room at 80 credits bids 72. Its rivals
+    bid 58 and 44. With no reserve price, the choir wins, pays 58 and keeps
+    22 credits of surplus. If the lowest bidder had offered 61 instead, the
+    same choir would win and its payment would rise to 61.
+  source_label: Vickrey, Counterspeculation, Auctions, and Competitive Sealed Tenders, section III
+  source_url: https://cramton.umd.edu/market-design-papers/vickrey-counterspeculation-auctions-and-competitive-sealed-tenders.pdf#page=14
+
+semantic-security:
+  display: "Semantic security"
+  definition: >-
+    A confidentiality property under which an efficient observer gains only
+    a negligible advantage in predicting a property of a message from its
+    ciphertext, compared with what it could predict from information already
+    available, including the message length.
+  example: >-
+    If 90 of 100 decisions are approvals, predicting approval every time
+    already gets 90 right. An observer given the encrypted decisions must
+    be compared with that informed baseline. A single batch cannot establish
+    the guarantee for all efficient observers.
+  source_label: "Goldwasser and Micali, Probabilistic Encryption, section 5"
+  source_url: https://mit6875.github.io/PAPERS/probabilistic_encryption.pdf
+
+service-level-indicator:
+  display: "Service level indicator"
+  aliases: [SLI, service-level indicator]
+  definition: >-
+    A quantitative measure of a particular aspect of service, such as how
+    often a user receives a correct response within a stated time.
+  example: >-
+    Clients make 2,000 eligible reads in an hour. If 1,970 return the
+    requested value within one second, the measured share of timely,
+    successful reads for that hour is 98.5 percent.
+  source_label: Google Site Reliability Engineering, chapter 4, Indicators
+  source_url: https://sre.google/sre-book/service-level-objectives/
+
+service-level-objective:
+  display: "Service level objective"
+  aliases: [SLO, service-level objective]
+  definition: >-
+    A target for a specified service level indicator. The objective states
+    the value or range the service aims to achieve and how to evaluate it.
+  example: >-
+    A registry aims to complete at least 99.5 percent of eligible lookups
+    within a second each month. In a month with 10,000 lookups, 9,950
+    timely completions meet that target exactly.
+  source_label: Google Site Reliability Engineering, chapter 4, Objectives
+  source_url: https://sre.google/sre-book/service-level-objectives/
+
+single-peaked-preferences:
+  display: "Single-peaked preferences"
+  aliases: [single-peakedness]
+  definition: >-
+    Preferences over options arranged on a shared scale. Each voter has
+    a favorite, and options become less attractive as one moves away from
+    that favorite along either side of the scale.
+  example: >-
+    A reviewer wants a meeting at noon. She prefers 11 to 10 in the morning
+    and 1 to 2 in the afternoon. She can still prefer 1 to 11 or 11 to 1.
+  source_label: Duncan Black, On the Rationale of Group Decision-making, pages 23–26
+  source_url: https://datalaundering.com/download/JofPE-1948-56-23-34.pdf
+
+strong-completeness:
+  display: "Strong completeness"
+  definition: >-
+    A failure detector guarantee that every process that crashes
+    eventually stays on the suspicion list of every process that
+    keeps running.
+  example: >-
+    Node D crashes. A and B add D to their lists immediately, while C
+    does so a minute later. Once all three keep D listed permanently,
+    the requirement for this crash is met despite the delay at C.
+  source_label: Chandra and Toueg, Unreliable Failure Detectors for Reliable Distributed Systems, section 2
+  source_url: https://www.cs.toronto.edu/~christoff/files/UnreliableFailureDetectorsForReliableDistributedSystems.pdf
+
+transaction-guard:
+  display: "Transaction guard"
+  aliases: [Safe guard, Safe guards]
+  definition: >-
+    In a Safe smart account, a contract that checks transactions on a path
+    it guards. It can inspect a proposed call before execution and the
+    resulting state afterward, and reject a transaction that breaks its rules.
+  example: >-
+    A treasury's guard accepts transfers to three approved recipient
+    addresses. Even if all the owners sign a payment to a fourth address,
+    the guard can reject it.
+  source_label: Safe documentation, Safe Guards
+  source_url: https://docs.safe.global/advanced/smart-account-guards
+
+transaction-inclusion-delay:
+  display: "Transaction inclusion delay"
+  aliases: [inclusion latency, time to inclusion]
+  definition: >-
+    The elapsed time between a defined observation of a transaction and its
+    inclusion in a block. A measurement needs both a starting event and a
+    rule for identifying the block. Observers can measure different delays
+    for the same transaction.
+  example: >-
+    A node first sees a transfer at second 12 of a trace and sees the block
+    containing it at second 19. That node records seven seconds. A second
+    node that first saw the transfer at second 16 and the block at second
+    19 records three. Neither clock measures how long the sender waited
+    before the first node saw the transfer.
+  source_label: Thiery, Cascading Network Effects on Ethereum’s Finality, transaction inclusion measurements
+  source_url: https://ethresear.ch/t/cascading-network-effects-on-ethereums-finality/15871
+
+vector-clock:
+  display: "Vector clock"
+  aliases: [vector clocks]
+  definition: >-
+    A logical timestamp with a counter for each tracked participant. One
+    vector precedes another if none of its counters is greater and at least
+    one is smaller. If each vector has a larger counter in a different
+    position, the versions have concurrent histories.
+  example: >-
+    With entries ordered A then B, a version marked (4, 2) includes
+    the updates represented by (3, 2). Comparing (4, 2) with (3, 3)
+    reveals an update on each branch that the other has yet to see.
+  source_label: DeCandia and colleagues, Dynamo, section 4.4 and figure 3
+  source_url: https://cdn.amazon.science/ac/1d/eb50c4064c538c8ac440ce6a1d91/dynamo-amazons-highly-available-key-value-store.pdf#page=6
+
+voter-turnout:
+  display: "Voter turnout"
+  aliases: [turnout]
+  definition: >-
+    The share of a specified electorate that took part in a vote.
+    Interpreting the percentage requires knowing who counted as eligible
+    and what counted as participation.
+  example: >-
+    A cooperative receives ballots from 72 of 120 registered members.
+    Its turnout is 60 percent, including the six members who returned blank
+    ballots under the cooperative's counting rule.
+  source_label: International IDEA, Voter Turnout Database methodology
+  source_url: https://www.idea.int/data-tools/data/voter-turnout-database
+
+weakly-dominant-strategy:
+  display: "Weakly dominant strategy"
+  aliases: [weak dominance, weakly dominant bid]
+  definition: >-
+    A strategy that, for every combination of the other participants’
+    choices, gives its user a payoff at least as high as any alternative
+    strategy. Some choices by the others can leave several strategies tied.
+  example: >-
+    A bidder values a tool at 45 in a second-price auction. If its top rival
+    bids 30, bids of 40 and 45 earn the same surplus. If the rival bids
+    43, bidding 45 earns two credits and bidding 40 earns zero. If the rival
+    bids 48, bidding 45 loses, and overbidding to win would cost three credits
+    more than the tool is worth.
+  source_label: Roughgarden, Algorithmic Game Theory, lecture 2 on incentive compatibility
+  source_url: https://theory.stanford.edu/~tim/f13/l/l2.pdf

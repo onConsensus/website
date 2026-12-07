@@ -1,0 +1,8 @@
+---
+layout: axis-atom
+sitemap: false
+axis: glossary
+axis_value: transaction-inclusion-delay
+permalink: "/glossary/transaction-inclusion-delay/feed.atom"
+axis_archive_url: "/glossary/transaction-inclusion-delay/"
+---

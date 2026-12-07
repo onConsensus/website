@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: vector-clock
+permalink: "/glossary/vector-clock/feed.json"
+axis_archive_url: "/glossary/vector-clock/"
+---

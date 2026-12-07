@@ -1,0 +1,8 @@
+---
+layout: axis-rss
+sitemap: false
+axis: glossary
+axis_value: hinted-handoff
+permalink: "/glossary/hinted-handoff/feed.xml"
+axis_archive_url: "/glossary/hinted-handoff/"
+---

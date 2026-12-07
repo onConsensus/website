@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: almost-sure-termination
+permalink: "/glossary/almost-sure-termination/feed.json"
+axis_archive_url: "/glossary/almost-sure-termination/"
+---

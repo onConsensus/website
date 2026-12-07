@@ -1,0 +1,8 @@
+---
+layout: axis-jsonfeed
+sitemap: false
+axis: glossary
+axis_value: one-time-pad
+permalink: "/glossary/one-time-pad/feed.json"
+axis_archive_url: "/glossary/one-time-pad/"
+---
