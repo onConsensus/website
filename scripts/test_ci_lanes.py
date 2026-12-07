@@ -274,27 +274,75 @@ class PostTests(RepoCase):
         repo.write('_posts/2026-02-30-bad.md', article('Bad'))
         self.assertIn('C02b', repo.reason('_posts/2026-02-30-bad.md'))
 
-    def full_feed(self, extra_posts):
-        files = {f'_posts/2025-01-{day:02d}-p{day}.md': article(f'P{day}', f'2025-01-{day:02d} 00:00:00 +0000')
-                 for day in range(1, extra_posts + 1)}
-        files['_drafts/alpha-article.md'] = article('Study', '2026-03-01 00:00:00 +0000')
+    STUDY_DATE = datetime.date(2026, 3, 1)
+
+    def full_feed(self, near, old=0):
+        """A study draft dated STUDY_DATE, NEAR posts dated after it and OLD posts dated well before it."""
+        files = {'_drafts/alpha-article.md': article('Study', f'{self.STUDY_DATE} 00:00:00 +0000')}
+        for n in range(near):
+            day = self.STUDY_DATE + datetime.timedelta(days=1 + n)
+            files[f'_posts/{day}-p{n}.md'] = article(f'P{n}', f'{day} 00:00:00 +0000')
+        for n in range(old):
+            day = datetime.date(2024, 1, 1) + datetime.timedelta(days=n)
+            files[f'_posts/{day}-o{n}.md'] = article(f'O{n}', f'{day} 00:00:00 +0000')
         return self.repo(files=files)
 
-    def test_feed_pressure_sends_new_and_redated_posts_to_science(self):
-        repo = self.full_feed(29)  # 29 + the base post + one research draft = 31 entries at BASE
-        self.assertEqual(31, lanes.make_context(repo.root, repo.base, TODAY).feed_entries())
-        repo.write('_posts/2026-02-01-new.md', article('New', '2026-02-01 00:00:00 +0000'))
-        self.assertIn('C02c', repo.reason('_posts/2026-02-01-new.md'))
-        repo.write(self.POST, article('Old', '2026-01-02 00:00:00 +0000'))
-        self.assertIn('C02c', repo.reason(self.POST))
-        repo.write('_posts/2025-01-03-p3.md', article('P3', '2025-01-03 00:00:00 +0000', body='Edited.\n'))
-        self.assertIsNone(repo.reason('_posts/2025-01-03-p3.md'))
+    def entries(self, repo):
+        return lanes.make_context(repo.root, repo.base, TODAY).feed_entries()
+
+    def test_feed_pressure_sends_new_posts_and_front_matter_edits_near_the_studies_to_science(self):
+        repo = self.full_feed(30)  # the study draft + 30 posts after it = 31; the 2026-01-01 post is older
+        self.assertEqual(31, self.entries(repo))
+        cases = {
+            'new post after the study': ('_posts/2026-03-15-new.md', article('New', '2026-03-15 00:00:00 +0000')),
+            'new post on the day before the study (time zones)': (
+                '_posts/2026-02-28-eve.md', article('Eve', '2026-02-28 23:00:00 -0800')),
+            're-dated into the range': (self.POST, article('Old', '2026-03-20 00:00:00 +0000')),
+            'time of day moved': ('_posts/2026-03-02-p0.md', article('P0', '2026-03-02 23:00:00 +0000')),
+            'embargo added': ('_posts/2026-03-03-p1.md', article('P1', '2026-03-03 00:00:00 +0000',
+                                                               extra='embargo_until: 2027-01-01\n')),
+            'unpublished': ('_posts/2026-03-04-p2.md', article('P2', '2026-03-04 00:00:00 +0000',
+                                                             extra='published: false\n')),
+        }
+        for name, (path, text) in cases.items():
+            with self.subTest(name):
+                repo = self.full_feed(30)
+                repo.write(path, text)
+                self.assertIn('C02c', repo.reason(path) or '', name)
+
+    def test_feed_pressure_ignores_posts_older_than_every_study(self):
+        repo = self.full_feed(30)
+        repo.write('_posts/2025-06-01-backdated.md', article('Back', '2025-06-01 00:00:00 +0000'))
+        self.assertIsNone(repo.reason('_posts/2025-06-01-backdated.md'))
+        repo.write(self.POST, article('Old', '2026-01-02 00:00:00 +0000'))  # re-dated, still older
+        self.assertIsNone(repo.reason(self.POST))
+        repo.write('_posts/2026-03-05-p3.md', article('P3', '2026-03-05 00:00:00 +0000', body='Edited.\n'))
+        self.assertIsNone(repo.reason('_posts/2026-03-05-p3.md'))
+
+    def test_many_old_posts_do_not_fill_the_feed(self):
+        repo = self.full_feed(2, old=40)  # 43 posts, but only the study and 2 posts are on or after its date
+        self.assertEqual(3, self.entries(repo))
+        repo.write('_posts/2026-03-15-new.md', article('New', '2026-03-15 00:00:00 +0000'))
+        self.assertIsNone(repo.reason('_posts/2026-03-15-new.md'))
+        repo.write('_posts/2024-01-03-o2.md', article('O2', '2024-01-03 00:00:00 +0000', extra='published: false\n'))
+        self.assertIsNone(repo.reason('_posts/2024-01-03-o2.md'))
 
     def test_feed_at_the_slice_is_not_full(self):
-        repo = self.full_feed(27)  # with the new post: 27 + 1 + 1 + 1 = 30 entries, not more than 30
-        repo.write('_posts/2026-02-01-new.md', article('New', '2026-02-01 00:00:00 +0000'))
-        self.assertEqual(30, lanes.make_context(repo.root, repo.base, TODAY).feed_entries())
-        self.assertIsNone(repo.reason('_posts/2026-02-01-new.md'))
+        repo = self.full_feed(28)  # with the new post: 1 + 28 + 1 = 30 entries, not more than 30
+        repo.write('_posts/2026-04-30-new.md', article('New', '2026-04-30 00:00:00 +0000'))
+        self.assertEqual(30, self.entries(repo))
+        self.assertIsNone(repo.reason('_posts/2026-04-30-new.md'))
+        repo.write('research/_posts/2026-03-10-nested.md', article('Nested', '2026-03-10'))
+        self.assertEqual(31, self.entries(repo))  # nested posts are read by Jekyll and counted
+        self.assertIn('C02c', repo.reason('_posts/2026-04-30-new.md'))
+
+    def test_feed_window_uses_research_posts_and_fails_safe(self):
+        repo = self.full_feed(0, old=31)
+        repo.write('_posts/2024-01-01-notes-on-alpha-study.md', article('R', '2024-01-01'))  # a research post
+        self.assertEqual(1 + 1 + 31 + 1, self.entries(repo))  # draft + research post + old posts + 2026 post
+        repo.remove('_posts/2024-01-01-notes-on-alpha-study.md')
+        repo.write('_drafts/alpha-article.md', article('Study', 'soon'))  # unknown study date: count every post
+        self.assertEqual(1 + 31 + 1, self.entries(repo))
 
     def test_feed_slice_comes_from_the_rendering_check(self):
         self.assertEqual(load('check_experiment_rendering').FEED_SLICE, lanes.feed_slice())
@@ -311,6 +359,48 @@ class PostTests(RepoCase):
         self.assertIn('C02d', repo.reason('_posts/2026-02-02-b.md'))
         repo.write('_posts/2026-02-03-c.md', article('C', '2026-02-03', extra='slug: unrelated\n'))
         self.assertIsNone(repo.reason('_posts/2026-02-03-c.md'))
+
+    def test_post_named_after_a_study_is_research(self):
+        repo = self.repo()
+        for path in ('_posts/2026-01-20-notes-on-alpha-study.md', '_posts/2026-01-20-follow-up-alpha-article.md'):
+            repo.write(path, article('Notes', '2026-01-20'))
+            self.assertIn('C01', repo.reason(path), path)
+        repo.write('_posts/2026-01-20-alpha-study-notes.md', article('Notes', '2026-01-20'))
+        self.assertIsNone(repo.reason('_posts/2026-01-20-alpha-study-notes.md'))
+
+    def test_key_spellings_the_parser_skips_are_science(self):
+        for line in ('"date": 2099-01-01', "'date': 2099-01-01", 'date : 2099-01-01', '"slug": alpha-study',
+                     "'permalink': /feed/x/", '<<: *defaults'):
+            with self.subTest(line):
+                repo = self.repo()
+                path = '_posts/2020-01-01-q.md'
+                repo.write(path, f'---\ntitle: Q\n{line}\n---\n\nBody.\n')
+                self.assertIn('C02b', repo.reason(path) or '', line)
+        repo = self.repo()
+        repo.write('_posts/2020-01-01-q.md', '---\n  title: Q\n  date: 2099-01-01\n---\n')
+        self.assertIn('C02b', repo.reason('_posts/2020-01-01-q.md'))
+        repo = self.repo(files={'_posts/2020-01-02-b.md': '---\ntitle: B\n"date": 2099-01-01\n---\n'})
+        repo.write('_posts/2020-01-02-b.md', article('B', '2020-01-02'))
+        self.assertIn('C02b: front matter at BASE', repo.reason('_posts/2020-01-02-b.md'))
+
+    def test_nested_correction_dates_are_not_front_matter_dates(self):
+        repo = self.repo()
+        repo.write(self.POST, article('Old', '2026-01-01 00:00:00 +0000',
+                                      extra='corrections:\n  - date: 2099-01-01\n    note: "x"\n'))
+        self.assertIsNone(repo.reason(self.POST))
+
+    def test_nested_posts_and_drafts_are_science(self):
+        repo = self.repo()
+        for path in ('research/_posts/2099-01-01-future.md', 'research/_posts/2020-01-01-old.html',
+                     'a/b/_drafts/x.md'):
+            repo.write(path, article('N', '2020-01-01'))
+            self.assertRegex(repo.reason(path), r'^(C04|U00)', path)  # .html has no rule at all: U00
+            self.assertTrue(ci.relevant([path]), path)
+            self.assertTrue(repo.route(path)['lanes']['science'], path)
+        fixture = 'tests/_research_editions/x/_posts/2020-01-01-f.md'  # Jekyll skips _-prefixed folders
+        self.assertIsNone(repo.reason(fixture))
+        self.assertFalse(ci.relevant([fixture]))
+        self.assertEqual(ci.NESTED_ARTICLE.pattern, lanes.NESTED.pattern)
 
     def test_timestamp_proofs_and_other_post_files(self):
         repo = self.repo()
@@ -375,8 +465,25 @@ class RouteTests(RepoCase):
         outputs, _ = self.run_route(repo, 'pull_request',
                                     {'pull_request': {'base': {'sha': '0' * 40}, 'head': {'sha': head}}})
         self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
-        outputs, _ = self.run_route(repo, 'push', {'before': repo.base, 'after': head})
+        outputs, summary = self.run_route(repo, 'push', {'before': repo.base, 'after': head})
         self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
+        self.assertIn('| science | path filter |', summary)
+        self.assertIn('on a push, its path filter', summary)
+
+    def test_unknown_paths_turn_every_lane_on_with_a_warning(self):
+        repo = self.repo()
+        repo.write('scripts/new_tool.py', 'print(1)\n')
+        head = repo.commit('head')
+        events = repo.root / '.event.json'
+        events.write_text(json.dumps({'pull_request': {'base': {'sha': repo.base}, 'head': {'sha': head}}}))
+        out = repo.root / '.out'
+        env = {**os.environ, 'GITHUB_EVENT_NAME': 'pull_request', 'GITHUB_EVENT_PATH': str(events),
+               'GITHUB_OUTPUT': str(out)}
+        env.pop('GITHUB_STEP_SUMMARY', None)
+        run = subprocess.run([sys.executable, '-I', str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
+                             check=True, capture_output=True, text=True)
+        self.assertIn('::warning file=scripts/new_tool.py::', run.stdout)
+        self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), dict(l.split('=', 1) for l in out.read_text().splitlines()))
 
 
 # E. status() ------------------------------------------------------------------------------------------------
@@ -389,13 +496,22 @@ class StatusTests(unittest.TestCase):
     def test_status(self):
         self.assertIn('checks passed', lanes.status(self.needs(True)))
         self.assertIn('explicitly skipped', lanes.status(self.needs(False)))
-        bad = [self.needs(result='failure'), self.needs(vale='success', on=False),
-               self.needs(frontmatter='skipped', on=True), self.needs(vale='cancelled'), {'lanes': {'result': 'success'}}]
+        bad = [self.needs(vale='success', on=False), self.needs(frontmatter='skipped', on=True),
+               self.needs(vale='cancelled'), {'lanes': {'result': 'success'}}]
         missing = self.needs()
         missing['lanes']['outputs']['editorial'] = ''
         for needs in [*bad, missing]:
             with self.assertRaises(ValueError, msg=needs):
                 lanes.status(needs)
+
+    def test_a_failed_router_runs_the_checks_and_says_so(self):
+        for vale in ('success', 'skipped'):
+            with self.assertRaises(ValueError) as caught:
+                lanes.status(self.needs(result='failure', vale=vale, frontmatter='success'))
+            self.assertIn("'Route pull request lanes' job did not decide", str(caught.exception))
+        with self.assertRaises(ValueError) as caught:
+            lanes.status(self.needs(result='failure', vale='skipped', frontmatter='success'))
+        self.assertIn('vale: expected success, observed skipped', str(caught.exception))
 
 
 # F. Guards --------------------------------------------------------------------------------------------------
@@ -412,6 +528,22 @@ class GuardTests(unittest.TestCase):
         for name in ('Scientific evidence', 'Manually bounded council handover pilot', 'Jekyll build + htmlproofer',
                      'Vale prose linter', 'Frontmatter validator', 'Build site', 'Editorial lane'):
             self.assertIn(name, names)
+
+    def jobs(self, name):
+        text = (WORKFLOWS / name).read_text().split('\njobs:\n', 1)[1]
+        return dict(re.findall(r'^  ([\w-]+):\n((?:(?:    .*)?\n)*)', text, re.M))
+
+    def test_router_checks_never_gate_the_editorial_jobs(self):
+        jobs = self.jobs('editorial.yml')
+        self.assertNotIn('unittest', jobs['lanes'])
+        self.assertIn('unittest discover -s scripts -p \'test_ci_lanes.py\'', jobs['checks'])
+        self.assertIn('test_publication_gate.WorkflowTests', jobs['checks'])
+        fail_open = ("if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.lanes.result != 'success' "
+                     "|| needs.lanes.outputs.editorial != 'false') }}")
+        for job in ('vale', 'frontmatter'):
+            self.assertIn('needs: lanes\n', jobs[job])
+            self.assertIn(fail_open, jobs[job], job)
+        self.assertIn('needs: [lanes, vale, frontmatter]', jobs['report'])
 
     def test_only_one_experiment_workflow(self):
         self.assertEqual(['experiments.yml'], sorted(p.name for p in WORKFLOWS.glob('*experiment*.yml')))

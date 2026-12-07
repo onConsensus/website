@@ -33,10 +33,13 @@ ARCHIVE_INDEX = '_data/experiment_evidence.json'
 
 # Every experiment script is an evidence input (the input_files glob), so any edit to one is relevant.
 EXPERIMENT_SCRIPT = re.compile(r'scripts/[^/]*experiment[^/]*\.py')
+# Nested _posts/ and _drafts/ folders Jekyll reads (no folder above starts with _, # or ~); same as ci_lanes.NESTED.
+NESTED_ARTICLE = re.compile(r'(?:[^/_#~][^/]*/)+_(?:posts|drafts)/.+')
 
 
 def relevant(paths):
-    return any(p.startswith(PREFIXES) or p in FILES or EXPERIMENT_SCRIPT.fullmatch(p) for p in paths)
+    return any(p.startswith(PREFIXES) or p in FILES or EXPERIMENT_SCRIPT.fullmatch(p) or NESTED_ARTICLE.fullmatch(p)
+               for p in paths)
 
 
 def changed_paths(base, head, no_renames=False):

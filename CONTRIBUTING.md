@@ -255,8 +255,10 @@ Every other pull request uses the default template.
 
 On a pull request, `scripts/ci_lanes.py` sorts each changed path into
 lanes, so an article, an experiment, a UI change and an editorial change
-each run their own checks. Pushes to `main` and manual runs still run
-every lane.
+each run their own checks. Pushes to `main` and manual runs always run
+the editorial checks. On a push, science runs when
+`experiment_ci.relevant()` matches a changed path; a manual run of
+`Scientific experiments` runs every science job.
 
 | Paths | Lanes |
 |---|---|
@@ -269,10 +271,13 @@ every lane.
 
 A draft or post goes to science only if it is a research article (an
 `experiment-` slug, an `experiments` tag, a `data-result` marker, a
-registered study or a methodology folder, at the head or the base), or a
-post that can change the staged feeds: dated yesterday or later, an
-unreadable date, a changed slug or permalink, or a new or re-dated post
-while the feeds are full. A deleted, renamed or nested article always does.
+registered study or a methodology folder, at the head or the base, or a
+post file name ending in `-<study slug>`), or a post that can change the
+staged build: dated yesterday or later, an unreadable date (including a
+quoted or spaced `date`, `slug` or `permalink` key), a changed slug or
+permalink, or a new post or front-matter edit near the studies' dates
+while more than 30 feed entries share that range. A deleted, renamed or
+nested (`<folder>/_posts/`) article always does.
 
 | Lane | Runs |
 |---|---|
@@ -280,7 +285,7 @@ while the feeds are full. A deleted, renamed or nested article always does.
 | science | reproduce, rendered claims, developer scenarios and the Raft trace; `Scientific evidence` always reports |
 | ui | label only: the site build and publication layout checks run on every pull request |
 | release | label only: publication-gate and research-release use their own path filters |
-| infra | the workflow-name checks of `test_publication_gate.WorkflowTests` |
+| infra | `Lane router checks`: the router's tests and `test_publication_gate.WorkflowTests`; never skips Vale or Frontmatter |
 
 To see how a change is routed, run:
 

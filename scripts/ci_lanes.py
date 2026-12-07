@@ -74,6 +74,9 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
 
 ARTICLE = re.compile(r'(?:_drafts|_posts)/[^/]+\.md')
 POST = re.compile(r'_posts/[^/]+\.md')
+# A _posts/ or _drafts/ folder below the root that Jekyll reads: no folder above it starts with _, # or ~.
+# Kept equal to experiment_ci.NESTED_ARTICLE (a test checks this).
+NESTED = re.compile(r'(?:[^/_#~][^/]*/)+_(?:posts|drafts)/.+')
 NARROW_OFF = re.compile(r'_posts/[^/]+\.md\.ots|assets/.*|js/.*')
 DATE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 
@@ -84,7 +87,7 @@ CHECKS = {
     U: "label: 'Jekyll build + htmlproofer', 'Build site' and 'Check publication layouts' run on every PR; "
        "broadsheet-vrt runs on its own paths",
     R: 'label: publication-gate and research-release run on their own paths',
-    I: "'Check workflow names and deploy triggers' (this workflow)",
+    I: "'Lane router checks' (this workflow): the router's tests and 'Check workflow names and deploy triggers'",
 }
 
 
@@ -162,8 +165,37 @@ def front_block(raw):
     return parts[1] if len(parts) == 3 and not parts[0].strip() else ''
 
 
+STRUCTURAL = '(structure)'
+
+
+def odd_keys(raw, keys=('date', 'slug', 'permalink')):
+    """Keys among KEYS that the front matter spells in a form experiment_evidence.front_matter skips.
+
+    Its key pattern is `^[A-Za-z_][\\w-]*:`, but YAML (and so Jekyll) also reads `"date":`, `'date':` and
+    `date :`. Front matter that starts indented, or uses a merge key, anchor, tag or flow or complex syntax at
+    the top level, returns STRUCTURAL: any key may hide there.
+    """
+    found, first = set(), True
+    for line in front_block(raw).splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        if first and line[0].isspace():
+            return {STRUCTURAL}
+        first = False
+        if line[0].isspace():
+            continue  # a nested value: corrections and other lists carry their own `date:` keys
+        if line.startswith(('{', '[', '?', '<<', '&', '*', '!', '%')):
+            return {STRUCTURAL}
+        match = re.match(r'''^(["']?)([^"']*?)\1\s*:''', line)
+        if match and match.group(2).strip() in keys and not line.startswith(f'{match.group(2).strip()}:'):
+            found.add(match.group(2).strip())
+    return found
+
+
 def article_date(path, raw):
     """The front-matter date, else the filename date; None when it cannot be parsed."""
+    if odd_keys(raw, ('date',)):
+        return None
     front, _ = sibling('experiment_evidence').front_matter(raw)
     if 'date' in front:
         text = front['date'] if isinstance(front['date'], str) else ''
@@ -184,27 +216,79 @@ class Context:
     studies: frozenset
     claims: frozenset
     _feed_full: object = field(default=None, repr=False)
+    _posts: object = field(default=None, repr=False)
+    _window: object = field(default=None, repr=False)
 
     @property
     def study_slugs(self):
         return self.studies | self.claims
 
+    def is_research_post(self, path):
+        """True when the science code's glob `_posts/*-{slug}.md` finds PATH for a study or claims slug."""
+        stem = PurePosixPath(path).stem
+        return any(stem == slug or stem.endswith(f'-{slug}') for slug in self.study_slugs)
+
+    def posts(self):
+        """{relative path: date or None} of every post Jekyll reads at HEAD, nested `_posts/` folders included."""
+        if self._posts is None:
+            self._posts = {}
+            for path in jekyll_post_files(self.root):
+                raw = (self.root / path).read_bytes().decode('utf-8', errors='replace')
+                self._posts[path] = article_date(path, raw)
+        return self._posts
+
+    def window(self):
+        """One day before the oldest research entry's date; None (count everything) when any is unknown.
+
+        Research entries are the study drafts the staged build moves to _posts/ and the research posts. The
+        day of margin covers time zones: dates are compared by their written day.
+        """
+        if self._window is None:
+            dates = [article_date(d.name, d.read_bytes().decode('utf-8', errors='replace'))
+                     for d in sorted(self.root.glob('_drafts/*.md')) if d.stem in self.study_slugs]
+            dates += [d for p, d in self.posts().items() if self.is_research_post(p)]
+            known = dates and None not in dates
+            self._window = (min(dates) - datetime.timedelta(days=1)) if known else False
+        return self._window or None
+
+    def in_window(self, date):
+        window = self.window()
+        return window is None or date is None or date >= window
+
     def feed_entries(self):
-        """Entries the staged rendered_claims build would put in the main feeds (all posts + research drafts)."""
-        posts = sorted(self.root.glob('_posts/*.md'))
-        dates = {}
-        for draft in sorted(self.root.glob('_drafts/*.md')):
-            if draft.stem in self.study_slugs:
-                dates[draft] = article_date(draft.name, draft.read_text(encoding='utf-8'))
-        known = [d for d in dates.values() if d]
-        oldest = min(known) if known else None
-        research = [p for p, d in dates.items() if d is None or oldest is None or d >= oldest]
-        return len(posts) + len(research)
+        """Entries the staged build can put ahead of the oldest study in the main feeds.
+
+        Every study draft (staged as a post) plus every HEAD post dated on or after window(). Embargoed and
+        unpublished posts are counted too, so this is an upper bound on the visible posts.
+        """
+        drafts = [d for d in self.root.glob('_drafts/*.md') if d.stem in self.study_slugs]
+        return len(drafts) + sum(1 for date in self.posts().values() if self.in_window(date))
 
     def feed_full(self):
+        """More entries than the feeds' 30-entry slice: a study can then drop out (check_feeds fails)."""
         if self._feed_full is None:
             self._feed_full = self.feed_entries() > feed_slice()
         return self._feed_full
+
+
+PRUNE = frozenset({'node_modules', 'vendor', 'attached_assets'})
+
+
+def jekyll_post_files(root):
+    """Paths of files with a YAML header in any `_posts/` folder Jekyll reads (an upper bound)."""
+    found = []
+    for folder, dirs, files in os.walk(root):
+        rel = Path(folder).relative_to(root)
+        if '_posts' in rel.parts:
+            for name in files:
+                with open(Path(folder) / name, 'rb') as handle:
+                    if re.match(rb'---[ \t]*\r?\n', handle.read(8)):
+                        found.append((rel / name).as_posix())
+            continue
+        if rel.parts[:2] == ('methodology', 'evidence') and len(rel.parts) == 3:
+            dirs[:] = [d for d in dirs if d != 'inputs']  # excluded in _config.yml
+        dirs[:] = sorted(d for d in dirs if d == '_posts' or not (d[0] in '._#~' or d in PRUNE))
+    return sorted(found)
 
 
 def make_context(root, base, today=None):
@@ -247,16 +331,25 @@ def _article_science(path, ctx):
         return f'C01: {slug} is a claims.json article_slug'
     if not POST.fullmatch(path):
         return None
+    if ctx.is_research_post(path):
+        return 'C01: the science code\'s glob _posts/*-<study>.md finds this post for a study'
     # C02: a plain post goes to science only when it can change what rendered_claims checks.
+    for side, raw in (('HEAD', head_raw), ('BASE', base_raw)):
+        odd = sorted(odd_keys(raw)) if raw is not None else []
+        if odd:
+            return f"C02b: front matter at {side} spells {', '.join(odd)} in a form the router does not parse"
     date = article_date(path, head_raw)
     if date is None:
         return 'C02b: the date cannot be parsed'
     if date >= ctx.today - datetime.timedelta(days=1):
         return f'C02a: dated {date}, on or after today - 1 day (rendered_claims builds with future: true)'
     new = base_raw is None
-    redated = not new and article_date(path, base_raw) != date
-    if (new or redated) and ctx.feed_full():
-        return f"C02c: {'new' if new else 're-dated'} post while the staged main feeds exceed {feed_slice()} entries"
+    if new or front_block(head_raw) != front_block(base_raw):
+        # Date, time, embargo_until, embargo_block and published all decide feed membership and order.
+        touches = ctx.in_window(date) or (not new and ctx.in_window(article_date(path, base_raw)))
+        if touches and ctx.feed_full():
+            return (f"C02c: {'new post' if new else 'front matter changed'} near the studies while the staged "
+                    f"main feeds hold more than {feed_slice()} entries")
     head_front, _ = ev.front_matter(head_raw)
     if new:
         for key in ('slug', 'permalink'):
@@ -282,6 +375,8 @@ def science_reason(path, ctx, relevant):
         return f"{rules[0]}: every lane"
     if ARTICLE.fullmatch(path):
         return article_science(path, ctx) if ctx else 'C04: content rules unavailable'
+    if NESTED.fullmatch(path):
+        return 'C04: a nested _posts/ or _drafts/ folder (Jekyll reads it; the content rules cover the root only)'
     if NARROW_OFF.fullmatch(path):
         return None
     if path.startswith(('_drafts/', '_posts/')):
@@ -326,7 +421,7 @@ def route_lanes(paths, root, base, event, relevant, today=None):
     """Lane decisions and a per-path record. Every non-PR event turns every lane on."""
     if event != 'pull_request':
         return {'event': event, 'lanes': {lane: True for lane in LANES}, 'paths': {},
-                'note': 'not a pull request: every lane runs'}
+                'note': 'not a pull request: every lane here runs. ' + NON_PR_SCIENCE}
     run, reasons = science_on_pr(paths, root, base, relevant, today)
     featured = featured_targets(root) if paths else set()
     on = {lane: False for lane in LANES}
@@ -350,14 +445,18 @@ def route_lanes(paths, root, base, event, relevant, today=None):
 
 
 def status(needs, lane='editorial', gated=('vale', 'frontmatter')):
+    """The lane's verdict. The gated jobs skip only on a routed 'false'; a failed router runs them (fail-open)."""
     route = needs.get('lanes', {})
-    on = route.get('outputs', {}).get(lane)
-    if route.get('result') != 'success' or on not in ('true', 'false'):
-        raise ValueError('lane router failed or produced no decision')
-    expected = 'success' if on == 'true' else 'skipped'
+    result, on = route.get('result'), route.get('outputs', {}).get(lane)
+    routed = result == 'success' and on in ('true', 'false')
+    expected = 'skipped' if routed and on == 'false' else 'success'
+    problems = [] if routed else [f"the 'Route pull request lanes' job did not decide (result {result}, "
+                                  f"{lane} output {on!r}); {', '.join(gated)} ran anyway"]
     for job in gated:
         if (actual := needs.get(job, {}).get('result')) != expected:
-            raise ValueError(f'{job}: expected {expected}, observed {actual}')
+            problems.append(f'{job}: expected {expected}, observed {actual}')
+    if problems:
+        raise ValueError('; '.join(problems))
     return f'{lane} lane: ' + ('checks passed.' if on == 'true' else 'not needed by this change; checks explicitly skipped.')
 
 
@@ -365,12 +464,20 @@ def _cell(text):
     return str(text).replace('|', '\\|')
 
 
+NON_PR_SCIENCE = ("Science is decided by 'Scientific experiments › relevance': on a push, its path filter "
+                  "(experiment_ci.relevant); on a manual run or a pull request with no base, every science job.")
+
+
 def summary_markdown(decision):
     lines = ['### CI lanes', '', '| Lane | On | Checks |', '|---|---|---|']
     for lane in LANES:
-        lines.append(f"| {lane} | {'yes' if decision['lanes'][lane] else 'no'} | {CHECKS[lane]} |")
-    lines += ['', "'Scientific experiments › relevance' makes the binding science decision with the same code "
-              "(experiment_ci.pr_relevant). Path-filtered workflows (publication-gate, research-release, cold-replay, "
+        on = 'yes' if decision['lanes'][lane] else 'no'
+        if lane == S and decision['event'] == 'push':
+            on = 'path filter'
+        lines.append(f"| {lane} | {on} | {CHECKS[lane]} |")
+    binding = ("'Scientific experiments › relevance' makes the binding science decision with the same code "
+               "(experiment_ci.pr_relevant). " if decision['event'] == 'pull_request' else '')
+    lines += ['', binding + "Path-filtered workflows (publication-gate, research-release, cold-replay, "
               "publication-editions, timestamps, broadsheet-vrt) still run on their own `on.paths`.", '']
     if decision.get('note'):
         lines.append(decision['note'])
