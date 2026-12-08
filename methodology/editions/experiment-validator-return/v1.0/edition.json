@@ -78,7 +78,7 @@
     "deviations": [
       {
         "from_protocol": "narrowest_claim",
-        "reason": "The article's registered sentence rewords two parts. The Y clause (keep-arm pairs unapplied at tick 24) has no pair-level result field, so it states the bound primary claim keep_applied_by_tick_24 instead; 'X, Y and Z count cells of a chosen grid' becomes 'These counts are cells of a chosen grid'. Pending the owner's decision whether the wording deviation stands."
+        "reason": "The article's registered sentence rewords two parts. The Y clause (keep-arm pairs unapplied at tick 24) has no pair-level result field, so it states the bound primary claim keep_applied_by_tick_24 instead; 'X, Y and Z count cells of a chosen grid' becomes 'These counts are cells of a chosen grid'. Accepted by the owner on 8 December 2026 (decision relayed by the coordinating session): approved by the author as owner; no independent approver."
       }
     ],
     "figures": [
@@ -151,6 +151,114 @@
         "source_commit": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
         "started_at": "2026-12-08T13:29:31Z",
         "workflow_sha": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d"
+      },
+      {
+        "actor": "guillaumelauzier",
+        "artifacts": [
+          {
+            "bytes": 341290,
+            "expires_at": "2026-12-21T11:36:28Z",
+            "id": 16056840205,
+            "name": "bounded-47811527481-shard-2-1",
+            "zip_sha256": "7efaa108e078c4fd149fb587f982b771b42fbc5de624e6c9089acdf5d4f260d7"
+          },
+          {
+            "bytes": 343850,
+            "expires_at": "2026-12-21T11:35:53Z",
+            "id": 16056601301,
+            "name": "bounded-47811527481-shard-1-1",
+            "zip_sha256": "b4e53e337b91f524e9761c2621fd936eedf2cadc0a7b806f137a4bac52ec188c"
+          },
+          {
+            "bytes": 352103,
+            "expires_at": "2026-12-21T11:35:50Z",
+            "id": 16055539146,
+            "name": "bounded-47811527481-shard-0-1",
+            "zip_sha256": "c3377a7f86614e1577b7dff55e8be2e307d5daf950d8dec4c7566a5156ad2470"
+          },
+          {
+            "bytes": 331962,
+            "expires_at": "2026-12-21T11:36:30Z",
+            "id": 16055072973,
+            "name": "bounded-47811527481-shard-3-1",
+            "zip_sha256": "30a04079b2d83267b3b506f0242494a470ce675d0ddb23bd5212516732e02c12"
+          },
+          {
+            "bytes": 144519,
+            "expires_at": "2026-12-21T11:37:00Z",
+            "id": 16054479162,
+            "name": "bounded-47811527481-aggregate-1",
+            "zip_sha256": "c0ddb2c030d91fc3c978cc0fdfd64efc2c149b7861871a8f212613d5d4273093"
+          }
+        ],
+        "attempt": 1,
+        "completed_at": "2026-12-07T11:37:03Z",
+        "conclusion": "success",
+        "event": "workflow_dispatch",
+        "host": {
+          "kind": "github_hosted"
+        },
+        "note": "C8 grid rehearsal of the canonical block g on main, dispatched at the owner's request",
+        "receipt_sha256": null,
+        "role": "grid",
+        "run_id": "47811527481",
+        "source_commit": "e788053c6fc734de0c0d2df6a7ed9ca64ad4d7a2",
+        "started_at": "2026-12-07T11:34:58Z",
+        "workflow_sha": "e788053c6fc734de0c0d2df6a7ed9ca64ad4d7a2"
+      },
+      {
+        "actor": "guillaumelauzier",
+        "artifacts": [
+          {
+            "bytes": 709683,
+            "expires_at": "2026-12-22T00:19:38Z",
+            "id": 16120421067,
+            "name": "bounded-47952445659-shard-3-1",
+            "zip_sha256": "fb25d264d49a9100ef72554eb3e453c4e0d3b696860477de150cd2fcade7a18d"
+          },
+          {
+            "bytes": 705389,
+            "expires_at": "2026-12-22T00:19:00Z",
+            "id": 16119955806,
+            "name": "bounded-47952445659-shard-1-1",
+            "zip_sha256": "ac88256514e60d9493dfc83aed70005df11f5f25c21e45e7961ec704b07f84b7"
+          },
+          {
+            "bytes": 286504,
+            "expires_at": "2026-12-22T00:20:07Z",
+            "id": 16119462213,
+            "name": "bounded-47952445659-aggregate-1",
+            "zip_sha256": "a3bd6ebbca300e19d835badcf1ca5f86a3faadda97fadbe12d14f2f7121d1f44"
+          },
+          {
+            "bytes": 711400,
+            "expires_at": "2026-12-22T00:18:59Z",
+            "id": 16119226741,
+            "name": "bounded-47952445659-shard-0-1",
+            "zip_sha256": "0f5fa02409afc93b3f8355a36ad87993f16d9c82162fc64cba9d66174b5d620f"
+          },
+          {
+            "bytes": 710700,
+            "expires_at": "2026-12-22T00:19:35Z",
+            "id": 16118642872,
+            "name": "bounded-47952445659-shard-2-1",
+            "zip_sha256": "b2a8c1fe18589b639cfab5225694f3e81403c0ae8bc511a5010440d1243bbdb2"
+          }
+        ],
+        "attempt": 1,
+        "completed_at": "2026-12-08T00:20:12Z",
+        "conclusion": "success",
+        "event": "workflow_dispatch",
+        "host": {
+          "kind": "github_hosted"
+        },
+        "note": "C9 held-out confirmation (blocks h1, h2) after the owner's go-ahead on #130; recorded in methodology/experiment-validator-return/confirmation/47952445659/",
+        "receipt_sha256": null,
+        "role": "confirmation",
+        "run_id": "47952445659",
+        "source_commit": "b95f24730675545a0cbff88ed6b49fd1f8b536a7",
+        "started_at": "2026-12-08T00:17:56Z",
+        "workflow_sha": "b95f24730675545a0cbff88ed6b49fd1f8b536a7"
       }
     ],
     "source": {
@@ -163,7 +271,7 @@
     "supersedes": null,
     "version": "1.0"
   },
-  "edition_digest": "d9546dc0ea9a117b411d2aafe24dd4ca657b3a85ba1d011fc7b35b9bb5e16a1f",
+  "edition_digest": "22c205a305e0fba7eb2dce281e17825e4a5ba32e2b43e9addeba6c3a902c689c",
   "release": null,
   "schema_version": 1
 }
