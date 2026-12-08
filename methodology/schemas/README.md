@@ -163,7 +163,9 @@ Editions (#126, the edition tool PR):
     review). `independent` absent means true, and `disclosure` is present only
     when it is false. `.github/research-desk/people.json` names the `owner` and
     the `second_editors`. `published_at` follows the approval. An exploratory
-    or rehearsal edition never has a `release` section.
+    or rehearsal edition never has a `release` section. `release.data_license`
+    is `"CC0-1.0"`: generated evidence data is CC0 1.0 (owner decision 12,
+    #123), and every release bundle carries the repository's `LICENSE-DATA`.
 17. For a sampled study, the result's `seed_commit` equals the protocol's
     registration commit.
 

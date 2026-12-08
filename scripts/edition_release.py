@@ -48,6 +48,10 @@ VERSION = re.compile(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)')
 STUDY = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 SUMS = 'SHA256SUMS'
 BUNDLE_MANIFEST = 'bundle-manifest.json'
+# Owner decision 12 (#123): generated evidence data is CC0 1.0. Every release section records it, and every
+# bundle carries the repository's LICENSE-DATA as it stood at the candidate, so a downloaded bundle states its terms.
+DATA_LICENSE = 'CC0-1.0'
+DATA_LICENSE_FILE = 'LICENSE-DATA'
 REVIEW_FILES = ('methods-review.json', 'replay-receipt.json')
 ACCEPTED = ('accept', 'accept_with_limits')
 TIME = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$'
@@ -430,7 +434,8 @@ def assemble(root, study, version, candidate, out, mode='dry-run', main_ref='ori
         else:
             log('experiment_edition.py is not in the candidate (A11b); applied this tool\'s checks only')
         result = check_package(tree, edition)
-        members = {f'{folder}/edition.json': manifest_raw}
+        members = {f'{folder}/edition.json': manifest_raw,
+                   DATA_LICENSE_FILE: tree.file(DATA_LICENSE_FILE, PackageError, 'data licence')}
         package = edition['source']['package']
         for name in tree.files_under(package):
             members[name] = tree.file(name, PackageError)
@@ -519,6 +524,8 @@ def verify_dir(directory, expected_edition_digest=None, expected_sums=None):
     if listing.get('edition_digest') != manifest['edition_digest']:
         raise TamperError('bundle-manifest.json cites another edition digest')
     expected = {m['path']: m for m in listing['members']}
+    if DATA_LICENSE_FILE not in expected:
+        raise IncompleteError(f'the bundle does not carry {DATA_LICENSE_FILE} (owner decision 12)')
     seen = set()
     with tarfile.open(directory / bundle_name, mode='r:') as tar:
         for member in tar:
@@ -918,7 +925,7 @@ def release_section(directory, approval, machine_replay, run_id, attempt, deploy
                                'decision': 'approve', 'edition_digest': approval['edition_digest'],
                                'deployment_id': deployment_id, 'at': approval['at'],
                                **approval_basis(approval.get('independent', True))},
-        'published_at': published_at, 'superseded_by': None}
+        'data_license': DATA_LICENSE, 'published_at': published_at, 'superseded_by': None}
     errors = evidence.schema_errors(section, schema['properties']['release'])
     if errors:
         raise ManifestError('release section: ' + '; '.join(errors))
