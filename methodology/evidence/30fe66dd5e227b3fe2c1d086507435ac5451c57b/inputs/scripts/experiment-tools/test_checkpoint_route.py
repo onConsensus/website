@@ -1,0 +1,171 @@
+import copy
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import checkpoint_route
+
+HERE = Path(__file__).resolve().parent
+METHOD = checkpoint_route.METHOD
+RESULT = json.loads((HERE.parents[1] / "methodology/experiment-checkpoint-cadence/result.json").read_text())
+VECTORS = HERE / "consistency-vectors.json"
+
+
+def python_mismatches(document):
+    """IDs whose verdict from the study's RFC verifier differs from the vector's expected verdict."""
+    wrong = []
+    for v in document["vectors"]:
+        accepted, _ = METHOD.VERIFIER.verify_consistency(
+            v["old_size"], v["new_size"], bytes.fromhex(v["old_root_hex"]), bytes.fromhex(v["new_root_hex"]),
+            [bytes.fromhex(value) for value in v["path_hex"]])
+        if accepted != v["expected"]:
+            wrong.append(v["id"])
+    return wrong
+
+
+class CheckpointRouteTests(unittest.TestCase):
+    def test_vectors_regenerate_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch) / "vectors.json"
+            subprocess.run([sys.executable, "-I", str(METHOD.HERE / "experiment.py"), "--emit-vectors", str(output)],
+                           check=True)
+            self.assertEqual(output.read_bytes(), VECTORS.read_bytes())
+
+    def test_python_verifier_agrees_with_every_labelled_vector(self):
+        document = json.loads(VECTORS.read_text())
+        self.assertEqual(len(document["vectors"]), 16)
+        self.assertEqual(python_mismatches(document), [])
+
+    def test_a_flipped_verdict_fails_the_python_check(self):
+        document = json.loads(VECTORS.read_text())
+        document["vectors"][0]["expected"] = not document["vectors"][0]["expected"]
+        self.assertEqual(python_mismatches(document), [document["vectors"][0]["id"]])
+
+    @unittest.skipUnless(shutil.which("go"), "go is not installed")
+    def test_a_flipped_verdict_fails_the_go_replay(self):
+        document = json.loads(VECTORS.read_text())
+        flipped = document["vectors"][-1]
+        flipped["expected"] = not flipped["expected"]
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "flipped.json"
+            path.write_text(json.dumps(document))
+            observed = subprocess.run(["go", "test", "-mod=readonly", "-count=1", "-run", "TestConsistencyVectors",
+                                       "./..."], cwd=HERE / "go-example", capture_output=True, text=True,
+                                      env={**os.environ, "CONSISTENCY_VECTORS": str(path)})
+        self.assertNotEqual(observed.returncode, 0)
+        self.assertIn(flipped["id"], observed.stdout)
+
+    def test_tool_matches_the_published_example_and_the_parent(self):
+        report = checkpoint_route.report(65, 1025, 64)["policies"]
+        direct = {(a, b): hashes for a, b, hashes in RESULT["reported"]["direct"]}
+        self.assertEqual(report["direct"]["hashes"], direct[65, 1025])
+        self.assertEqual(report["direct"]["checkpoints"], 1)
+        self.assertEqual(report["periodic-64"]["checkpoints"], 16)
+        self.assertEqual(report["every-update"]["checkpoints"], 960)
+        for row in report.values():
+            self.assertEqual(row["proof_bytes"], 32 * row["hashes"])
+        parent = checkpoint_route.report(64, 128, 32)["policies"]
+        self.assertEqual([parent["direct"]["hashes"], parent["periodic-32"]["hashes"],
+                          parent["every-update"]["hashes"]], [1, 4, 319])
+
+    def test_tool_rows_sum_to_the_published_totals(self):
+        traces = [(a, b) for a, b, _ in RESULT["reported"]["direct"]]
+        for policy, period in (("periodic-64", 64), ("periodic-513", 513)):
+            rows = [checkpoint_route.report(a, b, period)["policies"][policy] for a, b in traces]
+            totals = RESULT["reported"]["totals"]
+            self.assertEqual(sum(r["hashes"] for r in rows), totals["hashes"][policy]["all"])
+            self.assertEqual(sum(r["checkpoints"] for r in rows), totals["checkpoints"][policy]["all"])
+            self.assertEqual(sum(r["verifier_hashes"] for r in rows), totals["verifier_hashes"][policy]["all"])
+
+    def test_a_route_that_skips_a_published_size_fails_accounting(self):
+        sizes = METHOD.route_sizes(65, 1025, 64)
+        self.assertTrue(METHOD.route_is_complete(65, 1025, 64, sizes))
+        self.assertFalse(METHOD.route_is_complete(65, 1025, 64, sizes[:3] + sizes[4:]))
+        self.assertFalse(METHOD.route_is_complete(65, 1025, 64, sizes + [1024]))
+
+    @unittest.skipUnless(shutil.which("go"), "go is not installed")
+    def test_a_proof_generator_that_drops_a_node_is_rejected_by_both_verifiers(self):
+        original = METHOD.PARENT.proof_ranges
+        try:
+            METHOD.PARENT.proof_ranges = lambda old, new, *rest: original(old, new, *rest)[:-1]
+            cases = [METHOD.make_case(old, new) for old, new in ((3, 7), (65, 128), (513, 1025))]
+        finally:
+            METHOD.PARENT.proof_ranges = original
+        self.assertEqual(METHOD.PARENT.verify(cases), [False, False, False])
+        self.assertEqual(METHOD.python_verdicts(cases), [False, False, False])
+
+    def test_a_changed_reported_number_fails_the_recount(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.recount(reported, table))
+        reported["h1"]["equal_to_direct"] += 1
+        self.assertFalse(METHOD.recount(reported, table))
+
+    def test_every_stratum_denominator_matches_the_definitions(self):
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.strata_match(reported))
+        for mutate in (lambda r: r["alignment"]["periodic-64"].__setitem__("informative_traces", 0),
+                       lambda r: r["totals"]["hashes"]["periodic-2"]["aligned"].__setitem__("traces", 0),
+                       lambda r: r["totals"]["verifier_hashes"]["periodic-9"]["unaligned"]["without_retrospective"]
+                       .__setitem__("traces", 0),
+                       lambda r: r["h2"]["j5"]["strata"]["aligned"].__setitem__("traces", 0),
+                       lambda r: r["h2"]["j3"]["without_retrospective"]["strata_any_period"]["none_aligned"]
+                       .__setitem__("traces", 0)):
+            changed = copy.deepcopy(reported)
+            mutate(changed)
+            self.assertFalse(METHOD.strata_match(changed))
+
+    def test_every_total_is_also_reported_without_the_retrospective_traces(self):
+        reported = RESULT["reported"]
+        self.assertEqual(reported["grid"]["retrospective_traces"], 171)
+        for metric in reported["totals"].values():
+            for policy, entry in metric.items():
+                self.assertIn("without_retrospective", entry)
+                if policy != "direct":
+                    for name in ("aligned", "unaligned"):
+                        self.assertIn("without_retrospective", entry[name])
+        for block in reported["h2"].values():
+            self.assertIn("without_retrospective", block)
+            self.assertIn("strata", block["without_retrospective"])
+        columns = reported["break_even"]["columns"]
+        self.assertIn("outcome_on_totals_without_retrospective", columns)
+        self.assertTrue(all(len(row) == len(columns) for row in reported["break_even"]["rows"]))
+
+    def test_fixtures_map_to_the_parent_kinds(self):
+        parent = {f["id"]: f["expected"] for f in json.loads(
+            (HERE.parents[1] / "methodology/experiment-checkpoint-consistency/result.json").read_text())["fixtures"]}
+        mapped = {f["id"]: f["parent_fixture"] for f in RESULT["fixtures"]}
+        self.assertEqual(mapped["small-truncated-path"], "truncated-path")
+        self.assertEqual(mapped["large-first-leaf-replaced"], "later-history-replaced-first-leaf")
+        self.assertIsNone(mapped["large-two-nodes-swapped"])
+        self.assertIsNone(mapped["large-valid"])
+        for fixture in RESULT["fixtures"]:
+            if fixture["parent_fixture"]:
+                self.assertEqual(fixture["expected"], parent[fixture["parent_fixture"]])
+
+    def test_break_even_trade_offs_follow_the_registered_direction(self):
+        rows = RESULT["reported"]["break_even"]["rows"]
+        trade = [row for row in rows if row[2] == "trade_off"]
+        self.assertTrue(trade)
+        totals = RESULT["reported"]["totals"]
+        for finer, coarser, *_ in trade:
+            self.assertLess(totals["hashes"][finer]["all"], totals["hashes"][coarser]["all"])
+            self.assertGreater(totals["checkpoints"][finer]["all"], totals["checkpoints"][coarser]["all"])
+
+    def test_cli_prints_json(self):
+        output = subprocess.run([sys.executable, str(HERE / "checkpoint_route.py"), "--start", "65", "--end", "1025",
+                                 "--period", "64"], check=True, capture_output=True, text=True).stdout
+        self.assertEqual(json.loads(output)["policies"]["periodic-64"]["checkpoints"], 16)
+        bad = subprocess.run([sys.executable, str(HERE / "checkpoint_route.py"), "--start", "9", "--end", "9",
+                              "--period", "4"], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
