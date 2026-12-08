@@ -22,6 +22,7 @@ STUDIES = (
     "experiment-validator-return",
     "experiment-federated-sum-encoding",
     "experiment-randomized-response",
+    "experiment-randomized-response-participation",
     "experiment-apportionment",
     "experiment-apportionment-ties",
     "experiment-council-voting-power",
