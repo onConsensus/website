@@ -304,6 +304,24 @@ class ShardAndAggregateTests(Workspace):
                 else:
                     self.assertTrue(accounting['within_ceiling'])
 
+    def test_rule_6_uses_a_profiles_own_lower_ceiling(self):
+        # A selftest profile carrying compressed_ceiling (no apportionment-ties data): the aggregate must apply it,
+        # not the global CEILING. The ceiling equals the shard ZIP, so the aggregate's own ZIP pushes it over.
+        out, _ = self.run_shard(0)
+        path = self.zip_shard(out, 'bounded-4242-shard-0-1')
+        listing = self.tmp / 'artifacts.json'
+        listing.write_text(json.dumps({'artifacts': [{'name': 'bounded-4242-shard-0-1', 'size_in_bytes': path.stat().st_size,
+                                                      'digest': 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest()}]}))
+        extra = ('--zips', str(self.tmp / 'zips'), '--artifacts', str(listing))
+        _, code, accounting = self.aggregate([], extra=extra, name='agg-global')
+        self.assertEqual((code, accounting['within_ceiling']), (0, True), accounting['problems'])
+        lower = dataclasses.replace(case_ledger.ALLOWLIST[('selftest', 'clean')], compressed_ceiling=path.stat().st_size)
+        with mock.patch.dict(case_ledger.ALLOWLIST, {('selftest', 'clean'): lower}):
+            _, code, accounting = self.aggregate([], extra=extra, name='agg-lower')
+        self.assertEqual((code, accounting['within_ceiling']), (1, False))
+        self.assertTrue(any('rule 6: ' in p and f'ceiling of {path.stat().st_size}' in p for p in accounting['problems']),
+                        accounting['problems'])
+
     def test_a_timeout_may_be_replaced_but_a_deterministic_failure_may_not(self):
         for kind, expected in (('timeout', 0), ('exit', 1)):
             with self.subTest(kind):

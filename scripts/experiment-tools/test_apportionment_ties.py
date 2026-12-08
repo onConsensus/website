@@ -112,8 +112,14 @@ class ControlTests(unittest.TestCase):
             self.assertFalse(experiment.compute_block(30, 3, 7, oracle)["checks"]["label_symmetry"])
 
     def test_misplaced_strata_fail_their_controls(self):
+        # w31-n3-h02 is a suite sample block: tests compute no block outside the suite. Unpatched, it holds
+        # transitions and passes the prime-total control; with every transition in S2 it fails.
+        self.assertIn((31, 3, 2), experiment.cases.sample())
+        clean = experiment.compute_block(31, 3, 2, oracle)
+        self.assertTrue(clean["checks"]["prime_total_hamilton"])
+        self.assertGreater(clean["hamilton"]["strata"]["S0"]["transitions"] + clean["hamilton"]["strata"]["S1"]["transitions"], 0)
         with mock.patch.object(experiment, "stratum", lambda weights, before, after: "S2"):
-            self.assertFalse(experiment.compute_block(31, 3, 5, oracle)["checks"]["prime_total_hamilton"])
+            self.assertFalse(experiment.compute_block(31, 3, 2, oracle)["checks"]["prime_total_hamilton"])
         with mock.patch.object(experiment, "stratum", lambda weights, before, after: "S0"):
             self.assertFalse(experiment.compute_block(30, 3, 9, oracle)["checks"]["order_sensitivity_needs_s2"])
 
@@ -264,6 +270,30 @@ class ReportedRecomputedTests(unittest.TestCase):
                 changed = json.loads(json.dumps(good))
                 fault(changed)
                 self.assertFalse(experiment.sweep_recomputed(self.tables, changed))
+
+    def test_a_loss_on_the_sweep_zero_line_fails_from_zero_no_loss(self):
+        # Hand-made: the w30-n3-h00 table gets a loss while its own block flag stays true, and stands in for a
+        # sweep record of the suite's blocks. Only the reported-line clause can catch it.
+        tables = json.loads(json.dumps(self.tables))
+        zero = next(t for t in tables if t["case_id"] == "w30-n3-h00")
+        zero["hamilton"]["strata"]["S2"]["losses"]["index"] += 1
+        self.assertTrue(zero["checks"]["from_zero_no_loss"])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "4242"
+            folder.mkdir()
+            rows, outcomes = [], []
+            for table in tables:
+                digest = experiment.sha256(experiment.canonical(table))
+                rows.append({"case_id": table["case_id"], "status": "completed", "run_id": "4242", "attempt": 1,
+                             "output_sha256": digest})
+                outcomes.append({"case_id": table["case_id"], "status": "completed", "trace_sha256": digest, "table": table})
+            (folder / "ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            (folder / "outcomes.jsonl").write_text("".join(json.dumps(o) + "\n" for o in outcomes))
+            with mock.patch.object(experiment.cases, "blocks", return_value=self.blocks), \
+                    mock.patch.object(experiment, "sweep_folders", return_value=[folder]), \
+                    self.assertRaises(ValueError) as caught:
+                experiment.observe()
+        self.assertIn("'from_zero_no_loss': False", str(caught.exception))
 
     def test_grid_counts_reads_the_sweep_ledger(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -43,6 +43,10 @@ Run from the repository root with Python 3.12 or later and no packages.
 python3 scripts/collect_run_record.py RUN_ID --repository onConsensus/website \
   --out methodology/editions/STUDY/vM.m/provenance
 python3 -I scripts/experiment_edition.py build --study STUDY --version M.m --source SHA [--rehearsal]
+# A registered dispatch (role grid or confirmation) is listed beside the primary run; save its record first:
+python3 scripts/collect_run_record.py DISPATCH_RUN_ID --repository onConsensus/website \
+  --out methodology/editions/STUDY/vM.m/provenance
+python3 -I scripts/experiment_edition.py build ... --dispatch confirmation DISPATCH_RUN_ID 'NOTE'
 
 python3 -I scripts/experiment_edition.py verify methodology/editions/STUDY/vM.m/edition.json
 python3 -I scripts/experiment_edition.py digest methodology/editions/STUDY/vM.m/edition.json --check
@@ -116,8 +120,27 @@ The numbers follow the #126 plan.
 7. **Exclusions:** an excluded case whose rule the protocol does not declare.
 8. **Runs:**
    - an attempt listed without its predecessors;
+   - the same run attempt listed twice, under one role or two;
    - not exactly one primary run;
-   - a non-primary run with no note.
+   - a non-primary run with no note;
+   - for registered dispatches (roles `grid` and `confirmation`):
+     - a dispatch run whose Actions record is not committed in the edition's
+       `provenance/runs/`, or whose entries differ from what `build` derives
+       from that record;
+     - when the rows of the pinned case ledger name runs: confirmation runs
+       that are not exactly those runs, or one of those runs listed under
+       another role. An unreleased edition with no dispatch entry at all (a
+       candidate built before these roles existed) that lists no confirmation
+       run only gets a warning, until it is rebuilt with
+       `--dispatch confirmation`; any other edition without its confirmation
+       run fails;
+     - a dispatch record that is not the record of that run (its `run_id` or
+       an attempt's `id`), or that is malformed, and a ledger `run_id` that is
+       not a GitHub Actions run id.
+   - `build --dispatch` reads records only from the edition's own
+     `provenance/` folder, the one `verify` checks. The --dispatch NOTE, the
+     `--deviation` text and the `--supersedes` NOTICE are the only hand-typed
+     inputs; `verify` checks that a note is present, not what it says.
 9. **Release:**
    - a decision citing another digest;
    - an approver or methods reviewer who is an author. The one exception is

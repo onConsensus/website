@@ -208,7 +208,7 @@
                   },
                   {
                     "type": "string",
-                    "pattern": "^[0-9]+$",
+                    "pattern": "^[1-9][0-9]*$",
                     "description": "GitHub Actions run id"
                   }
                 ]
@@ -283,7 +283,9 @@
                   "primary",
                   "failed_attempt",
                   "superseded_attempt",
-                  "replication"
+                  "replication",
+                  "grid",
+                  "confirmation"
                 ]
               },
               "receipt_sha256": {
@@ -352,7 +354,7 @@
                   },
                   "run_id": {
                     "type": "string",
-                    "pattern": "^[0-9]+$",
+                    "pattern": "^[1-9][0-9]*$",
                     "description": "GitHub Actions run id"
                   },
                   "role": {
@@ -372,14 +374,16 @@
                   },
                   "run_id": {
                     "type": "string",
-                    "pattern": "^[0-9]+$",
+                    "pattern": "^[1-9][0-9]*$",
                     "description": "GitHub Actions run id"
                   },
                   "role": {
                     "enum": [
                       "failed_attempt",
                       "superseded_attempt",
-                      "replication"
+                      "replication",
+                      "grid",
+                      "confirmation"
                     ]
                   },
                   "note": {
