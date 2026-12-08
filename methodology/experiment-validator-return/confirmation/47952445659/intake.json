@@ -1,4 +1,12 @@
 {
+  "approval": {
+    "by": "guillaumelauzier",
+    "independent": false,
+    "merge_commit": "de9a5ab2070c1800822fce2b1fb6b443c9479c3c",
+    "merged_at": "2026-12-08T10:18:49Z",
+    "pull_request": 230,
+    "via": "merge of pull request #230 (the intake PR)"
+  },
   "checks": {
     "D1": "run 47952445659: workflow_dispatch of .github/workflows/bounded-dispatch.yml by guillaumelauzier",
     "D2": "5 bounded-47952445659 artifacts match their API digests and sizes",
@@ -9,9 +17,9 @@
     "D8": "0 earlier confirm run(s) under this protocol, none with a started shard",
     "D9": "study checks true: ['invalid_authorization_never_proposed', 'oracle_safety', 'paired_starting_states_match', 'placebo_zero_absence']"
   },
-  "decision": "pending_review",
-  "note": "Owner review pending; no second editor exists. decision stays pending_review until the owner approves the intake PR.",
-  "reviewer": null,
+  "decision": "approved",
+  "note": "Approved by the owner, guillaumelauzier, by merging the intake PR #230 at 2026-12-08T10:18:49Z (de9a5ab); the owner decided the merge counts as approval. No second editor exists, so the approval is not independent.",
+  "reviewer": "guillaumelauzier",
   "run_id": 47952445659,
   "schema_version": 1
 }

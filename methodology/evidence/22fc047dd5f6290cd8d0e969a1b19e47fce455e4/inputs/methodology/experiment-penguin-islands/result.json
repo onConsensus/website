@@ -1,0 +1,653 @@
+{
+  "dataset_sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93",
+  "input_rows": 344,
+  "complete_rows": 342,
+  "features": [
+    "bill_length_mm",
+    "bill_depth_mm",
+    "flipper_length_mm",
+    "body_mass_g"
+  ],
+  "species_order": [
+    "Adelie",
+    "Chinstrap",
+    "Gentoo"
+  ],
+  "learning_rate": 0.3,
+  "parameters": 15,
+  "steps_per_client": 32,
+  "assumed_payload": "15 float64 parameters, both directions per client per round",
+  "folds": [
+    {
+      "test_year": 2008,
+      "n_train": 109,
+      "n_test": 114,
+      "train_counts_by_island": {
+        "Biscoe": 44,
+        "Dream": 46,
+        "Torgersen": 19
+      },
+      "schedules": [
+        {
+          "local_steps": 1,
+          "rounds": 32,
+          "example_gradient_visits": 3488,
+          "client_full_gradients": 96,
+          "model_payload_bytes": 23040,
+          "pooled": {
+            "n": 114,
+            "correct": 111,
+            "mean_log_loss": 0.16410585,
+            "confusion_actual_by_predicted": [
+              [
+                49,
+                1,
+                0
+              ],
+              [
+                2,
+                16,
+                0
+              ],
+              [
+                0,
+                0,
+                46
+              ]
+            ]
+          },
+          "islands": {
+            "Biscoe": {
+              "n": 64,
+              "correct": 64,
+              "mean_log_loss": 0.07565788,
+              "confusion_actual_by_predicted": [
+                [
+                  18,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  46
+                ]
+              ]
+            },
+            "Dream": {
+              "n": 34,
+              "correct": 32,
+              "mean_log_loss": 0.28468911,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  16,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "Torgersen": {
+              "n": 16,
+              "correct": 15,
+              "mean_log_loss": 0.26165827,
+              "confusion_actual_by_predicted": [
+                [
+                  15,
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "local_steps": 4,
+          "rounds": 8,
+          "example_gradient_visits": 3488,
+          "client_full_gradients": 96,
+          "model_payload_bytes": 5760,
+          "pooled": {
+            "n": 114,
+            "correct": 111,
+            "mean_log_loss": 0.17342255,
+            "confusion_actual_by_predicted": [
+              [
+                49,
+                1,
+                0
+              ],
+              [
+                2,
+                16,
+                0
+              ],
+              [
+                0,
+                0,
+                46
+              ]
+            ]
+          },
+          "islands": {
+            "Biscoe": {
+              "n": 64,
+              "correct": 64,
+              "mean_log_loss": 0.08368251,
+              "confusion_actual_by_predicted": [
+                [
+                  18,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  46
+                ]
+              ]
+            },
+            "Dream": {
+              "n": 34,
+              "correct": 32,
+              "mean_log_loss": 0.30095244,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  16,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "Torgersen": {
+              "n": 16,
+              "correct": 15,
+              "mean_log_loss": 0.26138168,
+              "confusion_actual_by_predicted": [
+                [
+                  15,
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "local_steps": 16,
+          "rounds": 2,
+          "example_gradient_visits": 3488,
+          "client_full_gradients": 96,
+          "model_payload_bytes": 1440,
+          "pooled": {
+            "n": 114,
+            "correct": 111,
+            "mean_log_loss": 0.21049919,
+            "confusion_actual_by_predicted": [
+              [
+                49,
+                1,
+                0
+              ],
+              [
+                2,
+                16,
+                0
+              ],
+              [
+                0,
+                0,
+                46
+              ]
+            ]
+          },
+          "islands": {
+            "Biscoe": {
+              "n": 64,
+              "correct": 64,
+              "mean_log_loss": 0.12041786,
+              "confusion_actual_by_predicted": [
+                [
+                  18,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  46
+                ]
+              ]
+            },
+            "Dream": {
+              "n": 34,
+              "correct": 32,
+              "mean_log_loss": 0.36246856,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  16,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "Torgersen": {
+              "n": 16,
+              "correct": 15,
+              "mean_log_loss": 0.24788957,
+              "confusion_actual_by_predicted": [
+                [
+                  15,
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "test_year": 2009,
+      "n_train": 223,
+      "n_test": 119,
+      "train_counts_by_island": {
+        "Biscoe": 108,
+        "Dream": 80,
+        "Torgersen": 35
+      },
+      "schedules": [
+        {
+          "local_steps": 1,
+          "rounds": 32,
+          "example_gradient_visits": 7136,
+          "client_full_gradients": 96,
+          "model_payload_bytes": 23040,
+          "pooled": {
+            "n": 119,
+            "correct": 117,
+            "mean_log_loss": 0.16678543,
+            "confusion_actual_by_predicted": [
+              [
+                52,
+                0,
+                0
+              ],
+              [
+                2,
+                22,
+                0
+              ],
+              [
+                0,
+                0,
+                43
+              ]
+            ]
+          },
+          "islands": {
+            "Biscoe": {
+              "n": 59,
+              "correct": 59,
+              "mean_log_loss": 0.08963959,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  43
+                ]
+              ]
+            },
+            "Dream": {
+              "n": 44,
+              "correct": 42,
+              "mean_log_loss": 0.25085647,
+              "confusion_actual_by_predicted": [
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  22,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "Torgersen": {
+              "n": 16,
+              "correct": 16,
+              "mean_log_loss": 0.22006537,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "local_steps": 4,
+          "rounds": 8,
+          "example_gradient_visits": 7136,
+          "client_full_gradients": 96,
+          "model_payload_bytes": 5760,
+          "pooled": {
+            "n": 119,
+            "correct": 117,
+            "mean_log_loss": 0.17722955,
+            "confusion_actual_by_predicted": [
+              [
+                52,
+                0,
+                0
+              ],
+              [
+                2,
+                22,
+                0
+              ],
+              [
+                0,
+                0,
+                43
+              ]
+            ]
+          },
+          "islands": {
+            "Biscoe": {
+              "n": 59,
+              "correct": 59,
+              "mean_log_loss": 0.09394266,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  43
+                ]
+              ]
+            },
+            "Dream": {
+              "n": 44,
+              "correct": 42,
+              "mean_log_loss": 0.27513644,
+              "confusion_actual_by_predicted": [
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  22,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "Torgersen": {
+              "n": 16,
+              "correct": 16,
+              "mean_log_loss": 0.21510604,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "local_steps": 16,
+          "rounds": 2,
+          "example_gradient_visits": 7136,
+          "client_full_gradients": 96,
+          "model_payload_bytes": 1440,
+          "pooled": {
+            "n": 119,
+            "correct": 114,
+            "mean_log_loss": 0.21869691,
+            "confusion_actual_by_predicted": [
+              [
+                52,
+                0,
+                0
+              ],
+              [
+                5,
+                19,
+                0
+              ],
+              [
+                0,
+                0,
+                43
+              ]
+            ]
+          },
+          "islands": {
+            "Biscoe": {
+              "n": 59,
+              "correct": 59,
+              "mean_log_loss": 0.11460665,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  43
+                ]
+              ]
+            },
+            "Dream": {
+              "n": 44,
+              "correct": 39,
+              "mean_log_loss": 0.36987932,
+              "confusion_actual_by_predicted": [
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  19,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "Torgersen": {
+              "n": 16,
+              "correct": 16,
+              "mean_log_loss": 0.18677814,
+              "confusion_actual_by_predicted": [
+                [
+                  16,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "reported": {
+    "complete_rows_by_island_and_species": {
+      "Biscoe": {
+        "Adelie": 44,
+        "Gentoo": 123
+      },
+      "Dream": {
+        "Adelie": 56,
+        "Chinstrap": 68
+      },
+      "Torgersen": {
+        "Adelie": 51
+      }
+    },
+    "two_round_extra_mistakes_2009": 3,
+    "two_round_extra_mistakes_2009_on_dream": 3,
+    "two_round_extra_chinstraps_called_adelie_2009": 3,
+    "dream_chinstraps_2009": 24
+  },
+  "checks": {
+    "verified_input_sha256": true,
+    "pooled_and_federated_one_step_agree_within_1e-12": true,
+    "site_counts_reconcile": true,
+    "reported_counts_match_folds": true
+  }
+}
