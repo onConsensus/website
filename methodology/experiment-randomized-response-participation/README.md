@@ -14,11 +14,11 @@ check the implementation, and lists the choices the protocol left open.
 **Cohorts.** Three strata of two groups. Members are indexed group 1 first, and within each group the
 true positives come first.
 
-| Stratum | Group sizes | Positives | Cohort rate | Expected responses |
-|---|---|---|---|---|
-| `large-even` | 2,048 and 2,048 | 512 and 128 | 5/32 | 2,048 |
-| `large-skewed` | 1,024 and 3,072 | 256 and 192 | 7/64 | 2,048 |
-| `small` | 32 and 32 | 8 and 2 | 5/32 | 8 |
+- `large-even`: groups of 2,048 and 2,048 with 512 and 128 positives (cohort rate 5/32), 2,048 expected
+  responses per cell;
+- `large-skewed`: groups of 1,024 and 3,072 with 256 and 192 positives (cohort rate 7/64), 2,048 expected
+  responses per cell;
+- `small`: groups of 32 and 32 with 8 and 2 positives (cohort rate 5/32), 8 expected responses per cell.
 
 **Cells.** Participation `(r1, r2)` is written in sixteenths: each member of group g responds with
 probability `r_g/16`. Every stratum has a uniform cell, the protocol's uneven cells, a complete cell
@@ -135,9 +135,14 @@ These are implementation choices, not departures. Each is fixed in the code.
 
 ## The registered run
 
-`result.json` was generated once, after the code and tests were final, by
-`python3 -I methodology/experiment-randomized-response-participation/experiment.py --output …/result.json`,
-from 2026-12-08T17:28:21Z to 17:28:26Z. Its SHA-256 is
+`result.json` was generated once, after the code and tests were final, from 2026-12-08T17:28:21Z to
+17:28:26Z, by:
+
+```sh
+python3 -I methodology/experiment-randomized-response-participation/experiment.py --output …/result.json
+```
+
+Its SHA-256 is
 `70985adff8e1b503fcc63c77abdda86c12879715434c8224614577c734bc3275`. No earlier run used the registered seed
 commit. During development the simulator ran only under other seed families (`000…0` and `111…1`, 40
 characters) and with test doubles. Those runs printed control verdicts, counts and wall time, but no
