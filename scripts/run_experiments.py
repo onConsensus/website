@@ -29,6 +29,7 @@ STUDIES = (
     "experiment-merkle-inclusion",
     "experiment-wrapped-key-lengths",
     "experiment-checkpoint-consistency",
+    "experiment-checkpoint-cadence",
     "experiment-ffg-finality",
     "experiment-raft-prevote",
     "experiment-penguin-islands",
