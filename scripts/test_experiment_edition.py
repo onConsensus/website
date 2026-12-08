@@ -201,6 +201,175 @@ class BuildAndDigestTests(EditionTestCase):
         self.assertNotEqual('0' * 64, stored)
 
 
+class DispatchRunTests(EditionTestCase):
+    """Registered dispatches (#130): grid and confirmation runs listed beside the primary run."""
+
+    def dispatch_record(self, run_id, attempts=1):
+        record = {'schema_version': 1, 'repository': 'fixture/repository', 'run_id': str(run_id),
+                  'collected_at': '2026-12-01T01:05:00Z',
+                  'run': {'id': run_id, 'run_attempt': attempts, 'head_sha': self.fixture.source,
+                          'event': 'workflow_dispatch', 'conclusion': 'success'},
+                  'attempts': {str(n): {'id': run_id, 'run_attempt': n, 'head_sha': self.fixture.source,
+                                        'event': 'workflow_dispatch',
+                                        'conclusion': 'success' if n == attempts else 'failure',
+                                        'actor': {'login': 'rehearsal-fixture'},
+                                        'run_started_at': f'2026-12-01T01:00:1{n}Z',
+                                        'updated_at': f'2026-12-01T01:00:2{n}Z'} for n in range(1, attempts + 1)},
+                  'jobs': {str(n): [{'name': 'plan', 'labels': ['ubuntu-24.04']}] for n in range(1, attempts + 1)},
+                  'artifacts': [{'id': 90 + n, 'name': f'bounded-{run_id}-aggregate-{n}', 'size_in_bytes': 10 + n,
+                                 'digest': f'sha256:{n:064x}', 'expires_at': '2026-12-15T00:00:00Z',
+                                 'workflow_run': {'id': run_id}} for n in range(1, attempts + 1)],
+                  'approvals': []}
+        self.fixture.write(f'{FOLDER}/provenance/runs/{run_id}.json', fixture_module.release.pretty(record))
+
+    def build_with(self, dispatches):
+        return tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, dispatches=dispatches)
+
+    def test_grid_and_confirmation_runs_are_listed_and_verify(self):
+        self.dispatch_record(11)
+        self.dispatch_record(12, attempts=2)
+        manifest = self.build_with([('grid', '11', 'grid rehearsal on the canonical block'),
+                                    ('confirmation', '12', 'held-out confirmation')])
+        runs = manifest['edition']['runs']
+        self.assertEqual([('1', 1, 'primary'), ('11', 1, 'grid'), ('12', 1, 'confirmation'), ('12', 2, 'confirmation')],
+                         [(r['run_id'], r['attempt'], r['role']) for r in runs])
+        self.assertEqual(['bounded-12-aggregate-2'], [a['name'] for a in runs[3]['artifacts']])
+        self.assertEqual(('failure', 'success'), (runs[2]['conclusion'], runs[3]['conclusion']))
+        self.assertEqual('held-out confirmation', runs[2]['note'])
+        # The primary run still dates the edition.
+        self.assertEqual(manifest['edition']['dates']['run_started_at'], runs[0]['started_at'])
+        self.manifest = manifest
+        self.save(manifest)
+        self.passes()
+
+    def test_dispatch_needs_a_known_role_a_note_and_its_record(self):
+        self.dispatch_record(11)
+        with self.assertRaisesRegex(tool.EditionError, "dispatch role 'rehearsal' is not one of"):
+            self.build_with([('rehearsal', '11', 'x')])
+        with self.assertRaisesRegex(tool.EditionError, r'dispatch run 11 \(grid\) needs a note'):
+            self.build_with([('grid', '11', '  ')])
+        with self.assertRaisesRegex(tool.EditionError, 'collect_run_record.py 13'):
+            self.build_with([('confirmation', '13', 'x')])
+        with self.assertRaisesRegex(tool.EditionError, 'is not a GitHub Actions run id'):
+            self.build_with([('grid', 'run-11', 'x')])
+
+    def test_a_dispatch_run_without_a_note_fails_verify(self):
+        self.dispatch_record(11)
+        manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.manifest = manifest
+        self.mutate(lambda m: m['edition']['runs'][1].update(note=''))
+        self.fails(r'rule 1: .*runs|rule 8: run 11 attempt 1 \(grid\) needs a note')
+
+    def test_a_hand_edited_dispatch_entry_fails_verify(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        self.passes()
+        self.mutate(lambda m: m['edition']['runs'][1]['artifacts'][0].update(zip_sha256='f' * 64))
+        self.fails(r'rule 8: the grid entries of run 11 differ from what its committed Actions record gives')
+        self.mutate(lambda m: m['edition']['runs'][1].update(source_commit='0' * 40))
+        self.fails(r'rule 8: the grid entries of run 11 differ')
+
+    def test_a_dispatch_without_its_record_fails_verify(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        (self.root / FOLDER / 'provenance/runs/11.json').unlink()
+        self.fails(r'rule 8: grid run 11 has no committed Actions record')
+
+    def test_a_malformed_attempt_key_is_a_rule_8_problem(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        path = self.root / FOLDER / 'provenance/runs/11.json'
+        record = json.loads(path.read_text())
+        record['attempts']['one'] = record['attempts'].pop('1')
+        path.write_text(json.dumps(record))
+        self.fails(r'rule 8: grid run 11: .*attempt key that is not a number')
+
+    def test_the_same_attempt_cannot_be_listed_twice(self):
+        primary = self.manifest['edition']['runs'][0]
+        self.mutate(lambda m: m['edition']['runs'].append({**primary, 'role': 'grid', 'note': 'x'}))
+        self.fails(r'rule 8: run 1 attempt 1 is listed more than once \(grid, primary\)')
+        self.dispatch_record(12)
+        manifest = self.build_with([('grid', '12', 'g'), ('confirmation', '12', 'c')])
+        self.manifest = manifest
+        self.save(manifest)
+        self.fails(r'rule 8: run 12 attempt 1 is listed more than once \(confirmation, grid\)')
+
+    def ledger(self, run_ids):
+        path = 'methodology/fixture-ledger.jsonl'
+        rows = [{'case_id': c, 'status': 'completed', 'run_id': r} for c, r in zip('ABCDE', run_ids)]
+        self.fixture.write(path, ''.join(json.dumps(r) + '\n' for r in rows))
+        return path
+
+    def build_ledger(self, ledger, dispatches):
+        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger=ledger,
+                              dispatches=dispatches)
+        self.manifest = manifest
+        self.save(manifest)
+        return manifest
+
+    def test_a_confirmation_run_must_be_the_pinned_ledgers_run(self):
+        ledger = self.ledger(['12'] * 5)
+        for run_id in ('12', '13', '77'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('confirmation', '12', 'held-out confirmation')])
+        self.passes()
+        self.build_ledger(ledger, [('confirmation', '13', 'held-out confirmation')])
+        self.fails(r'rule 8: the confirmation runs \(13\) are not the runs of the pinned case ledger '
+                   r'methodology/fixture-ledger.jsonl \(12\)')
+
+    def test_the_ledger_run_cannot_hide_under_another_role(self):
+        ledger = self.ledger(['12'] * 5)
+        for run_id in ('12', '13'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('grid', '12', 'g')])
+        self.fails(r'rule 8: run 12 of the pinned case ledger is listed as grid, not confirmation')
+        self.build_ledger(ledger, [('grid', '13', 'g'), ('grid', '12', 'g')])
+        self.fails(r'rule 8: run 12 of the pinned case ledger is listed as grid')
+
+    def test_a_mixed_ledger_needs_every_run_as_a_confirmation(self):
+        ledger = self.ledger(['12'] * 4 + ['77'])
+        for run_id in ('12', '77'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('confirmation', '77', 'c')])
+        self.fails(r'rule 8: the confirmation runs \(77\) are not the runs of the pinned case ledger .* \(12, 77\)')
+        self.build_ledger(ledger, [('confirmation', '12', 'c'), ('confirmation', '77', 'c')])
+        self.passes()
+
+    def test_a_ledger_run_without_any_confirmation_entry_only_warns(self):
+        ledger = self.ledger(['12'] * 5)
+        self.build_ledger(ledger, [])
+        warnings = self.passes()
+        self.assertTrue(any('names run(s) 12, but runs[] has no confirmation entry' in w for w in warnings), warnings)
+
+    def test_a_tampered_ledger_is_reported_not_raised(self):
+        ledger = self.ledger(['12'] * 5)
+        self.dispatch_record(12)
+        self.build_ledger(ledger, [('confirmation', '12', 'c')])
+        path = self.root / ledger
+        clean = path.read_text()
+        for tampered, pattern in (('garbage\n', 'rule 6: the case ledger file is absent or differs'),
+                                  ('[1, 2]\n', 'rule 6: the case ledger file is absent or differs')):
+            with self.subTest(tampered=tampered):
+                path.write_text(clean + tampered)
+                self.fails(pattern)
+        # The same rows with the digest updated: still a clean report, never an exception.
+        for tampered, pattern in (('garbage\n', r'rule 6: .*not JSON'),
+                                  ('[1, 2]\n', r'rule (6|8): .*not JSON objects')):
+            with self.subTest(tampered=tampered, digest='updated'):
+                path.write_text(clean + tampered)
+                self.mutate(lambda m: m['edition']['case_ledger'].update(sha256=sha256(path.read_text())))
+                self.fails(pattern)
+
+    def test_the_committed_editions_still_verify(self):
+        for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):
+            with self.subTest(manifest.relative_to(ROOT).as_posix()):
+                problems, _ = tool.verify(ROOT, manifest.relative_to(ROOT).as_posix())
+                self.assertEqual([], problems)
+
+
 class IndexTests(EditionTestCase):
     def test_index_is_derived_and_checked(self):
         index = json.loads((self.root / tool.INDEX).read_text())

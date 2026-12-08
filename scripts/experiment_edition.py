@@ -263,8 +263,50 @@ def primary_run(root, receipt, provenance):
     return earlier, entry
 
 
+# Roles of registered dispatches (#130): the runs of a bounded-dispatch profile under the protocol, listed beside
+# the primary run that archived the package. Each needs a note and its own committed Actions record.
+DISPATCH_ROLES = ('grid', 'confirmation')
+
+
+def dispatch_runs(provenance, role, run_id, note):
+    """runs[] entries, one per attempt, for a registered dispatch, from its committed Actions record."""
+    if role not in DISPATCH_ROLES:
+        raise EditionError(f'dispatch role {role!r} is not one of {list(DISPATCH_ROLES)}')
+    if not re.fullmatch(r'[0-9]+', str(run_id)):
+        raise EditionError(f'dispatch run id {run_id!r} is not a GitHub Actions run id')
+    if not (note or '').strip():
+        raise EditionError(f'dispatch run {run_id} ({role}) needs a note')
+    path = Path(provenance) / 'runs' / f'{run_id}.json'
+    if not path.is_file():
+        raise EditionError(f'{path} is absent: save the Actions record of run {run_id} first with '
+                           f'scripts/collect_run_record.py {run_id} --repository OWNER/REPO --out {provenance}')
+    record = read_json(path)
+    attempts = record.get('attempts') or {}
+    if not attempts:
+        raise EditionError(f'{path} records no attempt')
+    try:
+        numbers = sorted(int(n) for n in attempts)
+    except (TypeError, ValueError):
+        raise EditionError(f'{path} has an attempt key that is not a number: {sorted(map(str, attempts))}') from None
+    entries = []
+    for number in numbers:
+        found = attempts[str(number)]
+        artifacts = [{'name': a['name'], 'id': a['id'], 'zip_sha256': (a.get('digest') or '').removeprefix('sha256:'),
+                      'bytes': a['size_in_bytes'], 'expires_at': a['expires_at']}
+                     for a in record.get('artifacts') or []
+                     if (a.get('workflow_run') or {}).get('id') in (None, int(run_id)) and a.get('digest')
+                     and a['name'].endswith(f'-{number}')]
+        entries.append({'run_id': str(run_id), 'attempt': number, 'event': found.get('event'),
+                        'actor': (found.get('actor') or {}).get('login'), 'host': {'kind': 'github_hosted'},
+                        'workflow_sha': found.get('head_sha'), 'source_commit': found.get('head_sha'),
+                        'started_at': found.get('run_started_at'), 'completed_at': found.get('updated_at'),
+                        'conclusion': found.get('conclusion'), 'role': role, 'receipt_sha256': None,
+                        'artifacts': artifacts, 'note': note.strip()})
+    return entries
+
+
 def build(root, study, version, source, rehearsal=False, protocol_version=None, provenance=None,
-          supersedes=None, deviations=(), raw_data=(), case_ledger=None):
+          supersedes=None, deviations=(), raw_data=(), case_ledger=None, dispatches=()):
     """The manifest for one edition, derived from the repository at its current state."""
     root = Path(root)
     if not release_tools.STUDY.fullmatch(study) or not release_tools.VERSION.fullmatch(version):
@@ -357,7 +399,8 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
         'source': {'commit': source, 'package': package,
                    'package_manifest_sha256': sha256((root / package / 'manifest.json').read_bytes()),
                    'archive_commit': archive_commit},
-        'runs': earlier + [run],
+        'runs': earlier + [run] + [entry for role, run_id, note in dispatches
+                                   for entry in dispatch_runs(provenance, role, run_id, note)],
         'case_ledger': ledger,
         'raw_data': [{'path': p, 'sha256': sha256((root / p).read_bytes()), 'bytes': (root / p).stat().st_size}
                      for p in sorted(raw_data)],
@@ -518,6 +561,9 @@ def verify(root, relative):
 
     # Rule 8: runs.
     problems += run_rules(edition)
+    found_problems, found_warnings = dispatch_rules(root, edition, Path(relative).parent / 'provenance')
+    problems += found_problems
+    warnings += found_warnings
 
     # Rule 9: the release section, rehearsal and slip rules.
     problems += release_rules(root, edition, digest, section, version,
@@ -647,7 +693,13 @@ def case_rules(root, edition, protocol, result):
         if not ledger['path'] or not path.is_file() or sha256(path.read_bytes()) != ledger['sha256']:
             problems.append('rule 6: the case ledger file is absent or differs from case_ledger.sha256')
         else:
-            rows = ledger_rows(root, ledger['path'])
+            try:
+                rows = ledger_rows(root, ledger['path'])
+            except EditionError as error:
+                rows, _ = [], problems.append(f'rule 6: {error}')
+            if any(not isinstance(row, dict) for row in rows):
+                problems.append(f'rule 6: {ledger["path"]} has rows that are not JSON objects')
+                rows = [row for row in rows if isinstance(row, dict)]
             if len(rows) != ledger['planned']:
                 problems.append(f'rule 6: the case ledger has {len(rows)} rows; planned is {ledger["planned"]}')
             ids = [row.get('case_id') for row in rows]
@@ -687,6 +739,68 @@ def case_rules(root, edition, protocol, result):
     return problems
 
 
+def ledger_runs_of(root, ledger):
+    """(run ids named by the pinned case ledger's rows, problems). Rows are read only when the file matches
+    case_ledger.sha256 (rule 6 reports a mismatch); a row that is not a JSON object is a problem."""
+    if ledger['kind'] != 'file' or not ledger['path']:
+        return set(), []
+    path = Path(root) / ledger['path']
+    if not path.is_file() or sha256(path.read_bytes()) != ledger['sha256']:
+        return set(), []
+    try:
+        rows = ledger_rows(root, ledger['path'])
+    except EditionError as error:
+        return set(), [f'rule 8: {error}']
+    bad = [number for number, row in enumerate(rows, 1) if not isinstance(row, dict)]
+    if bad:
+        return set(), [f'rule 8: {ledger["path"]}: row(s) {bad[:5]} are not JSON objects']
+    return {str(row['run_id']) for row in rows if row.get('run_id') is not None}, []
+
+
+def dispatch_rules(root, edition, provenance):
+    """Rule 8 for registered dispatches: each grid or confirmation entry must match its source.
+
+    (a) When the pinned case ledger's rows name runs, the confirmation runs are exactly those runs, and no ledger
+        run is listed under another role. An edition with no confirmation entry at all only warns, so a candidate
+        built before these roles existed still verifies until it is rebuilt.
+    (b) Every dispatch entry needs its Actions record in the edition's provenance/runs/, and must equal what
+        build derives from it.
+    """
+    problems, warnings = [], []
+    dispatched = [run for run in edition['runs'] if run['role'] in DISPATCH_ROLES]
+    ledger = edition['case_ledger']
+    ledger_runs, found = ledger_runs_of(root, ledger)
+    problems += found
+    confirmations = {run['run_id'] for run in dispatched if run['role'] == 'confirmation'}
+    if ledger_runs:
+        others = sorted({(run['role'], run['run_id']) for run in edition['runs']
+                         if run['role'] != 'confirmation' and run['run_id'] in ledger_runs})
+        for role, run_id in others:
+            problems.append(f'rule 8: run {run_id} of the pinned case ledger is listed as {role}, not confirmation')
+        if not confirmations:
+            warnings.append(f'rule 8: the pinned case ledger {ledger["path"]} names run(s) '
+                            f'{", ".join(sorted(ledger_runs))}, but runs[] has no confirmation entry; rebuild with '
+                            '--dispatch confirmation')
+        elif confirmations != ledger_runs:
+            problems.append(f'rule 8: the confirmation runs ({", ".join(sorted(confirmations))}) are not the runs of '
+                            f'the pinned case ledger {ledger["path"]} ({", ".join(sorted(ledger_runs))})')
+    for role, run_id in sorted({(run['role'], run['run_id']) for run in dispatched}):
+        listed = [run for run in dispatched if (run['role'], run['run_id']) == (role, run_id)]
+        if not (Path(root) / provenance / 'runs' / f'{run_id}.json').is_file():
+            problems.append(f'rule 8: {role} run {run_id} has no committed Actions record under {provenance}/runs/; '
+                            f'save it with scripts/collect_run_record.py {run_id} and rebuild')
+            continue
+        try:
+            derived = dispatch_runs(Path(root) / provenance, role, run_id, listed[0]['note'])
+        except EditionError as error:
+            problems.append(f'rule 8: {role} run {run_id}: {error}')
+            continue
+        if listed != derived:
+            problems.append(f'rule 8: the {role} entries of run {run_id} differ from what its committed Actions '
+                            f'record gives; rebuild the candidate')
+    return problems, warnings
+
+
 def run_rules(edition):
     problems = []
     attempts = {}
@@ -695,6 +809,10 @@ def run_rules(edition):
             attempts.setdefault(run['run_id'], set()).add(run['attempt'])
         if run['role'] != 'primary' and not run['note'].strip():
             problems.append(f'rule 8: run {run["run_id"]} attempt {run["attempt"]} ({run["role"]}) needs a note')
+    listed = [(run['run_id'], run['attempt']) for run in edition['runs'] if run['run_id'] is not None]
+    for run_id, attempt in sorted({item for item in listed if listed.count(item) > 1}):
+        roles = sorted(run['role'] for run in edition['runs'] if (run['run_id'], run['attempt']) == (run_id, attempt))
+        problems.append(f'rule 8: run {run_id} attempt {attempt} is listed more than once ({", ".join(roles)})')
     for run_id, numbers in sorted(attempts.items()):
         if numbers != set(range(1, max(numbers) + 1)):
             problems.append(f'rule 8: run {run_id} lists attempt(s) {sorted(numbers)} without every predecessor')
@@ -865,6 +983,9 @@ def main(argv=None):
     make.add_argument('--deviation', nargs=2, action='append', default=[], metavar=('FROM_PROTOCOL', 'REASON'))
     make.add_argument('--raw-data', action='append', default=[])
     make.add_argument('--case-ledger')
+    make.add_argument('--dispatch', nargs=3, action='append', default=[], metavar=('ROLE', 'RUN_ID', 'NOTE'),
+                      help=f'a registered dispatch run to list in runs[]; ROLE is one of {list(DISPATCH_ROLES)}; '
+                           'save its Actions record with collect_run_record.py first')
     check = commands.add_parser('verify', help='check one manifest; exit 1 on any problem')
     check.add_argument('manifest')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
@@ -889,7 +1010,7 @@ def main(argv=None):
                               'notice': notice}
             manifest = build(root, arguments.study, arguments.version, arguments.source, arguments.rehearsal,
                              arguments.protocol_version, arguments.provenance, supersedes, arguments.deviation,
-                             arguments.raw_data, arguments.case_ledger)
+                             arguments.raw_data, arguments.case_ledger, arguments.dispatch)
             target = root / manifest_path(arguments.study, arguments.version)
             if target.is_file() and read_json(target)['release'] is not None:
                 raise EditionError(f'{target.relative_to(root)} is released; a change needs a new version')
