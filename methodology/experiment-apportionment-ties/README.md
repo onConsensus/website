@@ -180,8 +180,9 @@ nothing on stdout. The limit of 8 groups keeps the count of losing priority orde
 the orders of the tied groups. `test_tie_rules.py` checks every field of every committed vector against
 `oracle.py`: tie sets, allocations, tied groups, stratum, losses by rule, losing-order counts and the
 tie-resolution flag. It also checks each case's schema version, rule, priority order and index convention. Key sets
-are exact at every level: each case, its methods (exactly the oracle's), each method entry and each side of the
-transition. So the vectors are checked against an independent oracle, not only against the library that wrote them.
+are exact at every level: the document, each case, its methods (exactly the oracle's), each method entry and each
+side of the transition. So the vectors are checked against an independent oracle, not only against the library that
+wrote them.
 
 ## Limits
 
@@ -198,10 +199,14 @@ The protocol's `limits` apply in full. In particular:
 - other code has computed, or still holds, text outside the suite. The sweep record will list each case:
   - until #244, `test_apportionment_ties.py` computed the non-suite block `w31-n3-h05` each time it ran;
   - two committed vectors in `scripts/experiment-tools/tie-vectors.json`, (7, 11, 13) at 12 seats and
-    (5, 5, 10, 11) at 9, are single profiles inside the non-suite blocks `w31-n3-h12` and `w31-n4-h09`. Running
-    the `--write-vectors` example in `tie_rules.py`'s docstring recomputes both profiles, and
-    `test_tie_rules.py` checks them against `oracle.py`;
-  - the evidence snapshots `54e508f`, `a7462a7` and `acf9a1e` under `methodology/evidence/` archive the earlier
-    README and `experiment.py` text that gave `--block w31-n4-h07` as the example, and the earlier
-    `test_apportionment_ties.py` that called `compute_block(31, 3, 5)`. The snapshots are immutable and CI never
-    runs them, so they compute nothing.
+    (5, 5, 10, 11) at 9, are single profiles inside the non-suite blocks `w31-n3-h12` and `w31-n4-h09`. Every run
+    of `test_tie_rules.py`, in CI and locally, recomputes both through `tie_rules.vectors_text()` and `report()`
+    and checks them against `oracle.py`, as does the `--write-vectors` example in `tie_rules.py`'s docstring.
+    Their values are committed, so this reveals nothing new;
+  - the frozen protocol's `case_id` text gives `w31-n4-h07` as an example block ID. It cannot change, and it
+    computes nothing;
+  - the evidence snapshots `40d5a44`, `54e508f`, `88a6213`, `a7462a7` and `acf9a1e` under `methodology/evidence/`
+    archive the earlier README and `experiment.py` text that gave `--block w31-n4-h07` as the example, and the
+    earlier `test_apportionment_ties.py` that called `compute_block(31, 3, 5)`. The snapshots are immutable, and
+    no workflow runs their archived tests. A replay (`cold-replay.yml`, or `research-release.yml` when dispatched)
+    runs a package's archived `run_experiments.py`, which computes only the suite: the subgrid and the sample.

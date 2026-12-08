@@ -751,7 +751,7 @@ def confirm_rule(run, plan=None):
         named = [rule for rule in CONFIRM_RULES if (rule.study, rule.profile) == (plan['study'], plan.get('profile'))]
         require(named, f'no confirm rules for {plan["study"]}/{plan.get("profile")}; '
                        f'known: {", ".join(f"{r.study}/{r.profile}" for r in CONFIRM_RULES)}')
-        require(matches == named, f'the run is named {title!r}, not a {named[0].study}/{named[0].profile} run')
+        require(matches == named, f'the run is named {title!r}, but the plan is for {named[0].study}/{named[0].profile}')
     require(matches, f'no confirm rules for a run named {title!r}')
     return matches[0]
 
