@@ -1227,10 +1227,16 @@ class SweepRecordVerifyTests(unittest.TestCase):
             'body': f'Sweep go-ahead: protocol {self.digest}, freeze commit {self.freeze}.'}))
 
         # D5 (first-parent line of main) is checked elsewhere; here it holds by construction.
-        for patch in (mock.patch.object(intake, 'main_ref', lambda repo, ref: 'refs/heads/main'),
-                      mock.patch.object(intake, 'first_parent_of_main', lambda head, repo, ref: True)):
+        # Kept so one test can stop just these two and run against the real git checks.
+        self.patchers = [mock.patch.object(intake, 'main_ref', lambda repo, ref: 'refs/heads/main'),
+                         mock.patch.object(intake, 'first_parent_of_main', lambda head, repo, ref: True)]
+        for patch in self.patchers:
             patch.start()
-            self.addCleanup(patch.stop)
+        self.addCleanup(self.stop_patchers)
+
+    def stop_patchers(self):
+        while self.patchers:
+            self.patchers.pop().stop()
 
     def put(self, name, text):
         (self.out / name).write_text(text)
@@ -1269,7 +1275,7 @@ class SweepRecordVerifyTests(unittest.TestCase):
             with self.subTest(place):
                 moved = self.work / 'moved' / place
                 shutil.copytree(self.out, moved)
-                with self.assertRaisesRegex(intake.IntakeError, 'belongs in methodology/experiment-apportionment-ties/sweep/9/'):
+                with self.assertRaisesRegex(intake.IntakeError, 'belong in methodology/experiment-apportionment-ties/sweep/9/'):
                     intake.dispatch_verify(moved, ROOT, None)
 
     def test_a_validator_return_record_placed_under_the_sweep_is_refused(self):
@@ -1277,14 +1283,14 @@ class SweepRecordVerifyTests(unittest.TestCase):
         run['display_title'] = f'bounded validator-return/confirm shards=4 {self.digest}'
         self.put('provenance/run.json', json.dumps(run))
         self.edit_json('receipt.json', study='validator-return', profile='confirm')
-        with self.assertRaisesRegex(intake.IntakeError, 'belongs in methodology/experiment-validator-return/confirmation/9/'):
+        with self.assertRaisesRegex(intake.IntakeError, 'belong in methodology/experiment-validator-return/confirmation/9/'):
             intake.dispatch_verify(self.out, ROOT, None)
 
     def test_the_committed_validator_return_record_still_verifies(self):
         record = ROOT / 'methodology/experiment-validator-return/confirmation/47952445659'
         if not record.is_dir():
             self.skipTest('no committed validator-return confirmation record in this checkout')
-        mock.patch.stopall()
+        self.stop_patchers()
         lines = intake.dispatch_verify(record, ROOT, None)
         self.assertTrue(lines[0].endswith('run 47952445659, 1088 cases, accounting complete'), lines)
         self.assertEqual([line.split(':')[0] for line in lines[1:]], ['D6', 'D7', 'D8'])
