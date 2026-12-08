@@ -1,0 +1,1407 @@
+{
+  "engine": "go.etcd.io/raft/v3 v3.6.0",
+  "ticks_per_observation_window": 4,
+  "summary": [
+    {
+      "maintenance": "A",
+      "retain_e": false,
+      "outgoing_online": 2,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "BCFG",
+      "leader_committed_exit": false,
+      "incoming_members_that_applied_exit": ""
+    },
+    {
+      "maintenance": "A",
+      "retain_e": true,
+      "outgoing_online": 3,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "BCFG",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "BCFG"
+    },
+    {
+      "maintenance": "B",
+      "retain_e": false,
+      "outgoing_online": 2,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ACFG",
+      "leader_committed_exit": false,
+      "incoming_members_that_applied_exit": ""
+    },
+    {
+      "maintenance": "B",
+      "retain_e": true,
+      "outgoing_online": 3,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ACFG",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "ACFG"
+    },
+    {
+      "maintenance": "C",
+      "retain_e": false,
+      "outgoing_online": 2,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABFG",
+      "leader_committed_exit": false,
+      "incoming_members_that_applied_exit": ""
+    },
+    {
+      "maintenance": "C",
+      "retain_e": true,
+      "outgoing_online": 3,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABFG",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "ABFG"
+    },
+    {
+      "maintenance": "F",
+      "retain_e": false,
+      "outgoing_online": 3,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCG",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "ABCG"
+    },
+    {
+      "maintenance": "F",
+      "retain_e": true,
+      "outgoing_online": 4,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCG",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "ABCG"
+    },
+    {
+      "maintenance": "G",
+      "retain_e": false,
+      "outgoing_online": 3,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCF",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "ABCF"
+    },
+    {
+      "maintenance": "G",
+      "retain_e": true,
+      "outgoing_online": 4,
+      "incoming_online": 4,
+      "incoming_members_that_stored_exit": "ABCF",
+      "leader_committed_exit": true,
+      "incoming_members_that_applied_exit": "ABCF"
+    }
+  ],
+  "reported": {
+    "maintenance_choices": [
+      "A",
+      "B",
+      "C",
+      "F",
+      "G"
+    ],
+    "incoming_members_storing_exit_in_every_case": 4,
+    "retire_both_waiting": [
+      "A-retire-both",
+      "B-retire-both",
+      "C-retire-both"
+    ],
+    "retire_both_completed": [
+      "F-retire-both",
+      "G-retire-both"
+    ],
+    "retain_e_completed": [
+      "A-retain-e",
+      "B-retain-e",
+      "C-retain-e",
+      "F-retain-e",
+      "G-retain-e"
+    ]
+  },
+  "checks": {
+    "five_distinct_matched_pairs": true,
+    "all_positive_cases_admitted_by_three_verified_seats": true,
+    "three_verified_keys_from_two_seats_leave_the_old_configuration_intact": true,
+    "same_joint_configuration_applied_before_each_cut": true,
+    "four_incoming_members_store_the_exit_in_every_case": true,
+    "leader_commit_and_online_incoming_application_match_two_roster_count": true,
+    "returning_e_allows_exit_by_the_second_horizon": true,
+    "indices_remain_ordered": true,
+    "reported_lists_match_case_list": true
+  },
+  "authorization_control": {
+    "maintenance": "C",
+    "retain_e": false,
+    "leader": "A",
+    "approval": {
+      "presented": [
+        "A1",
+        "A2",
+        "B1"
+      ],
+      "valid_signatures": 3,
+      "distinct_institutions": 2
+    },
+    "submitted_enter_joint": false,
+    "frames": [
+      {
+        "at": "elected",
+        "node_groups": [
+          {
+            "members": "ABCDEFG",
+            "online": true,
+            "stored_index": 2,
+            "commit_index": 2,
+            "applied_index": 2,
+            "voters": "ABCDE",
+            "outgoing_voters": "",
+            "learners": "FG"
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "maintenance": "A",
+      "retain_e": false,
+      "leader": "B",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ADE",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BCFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ADE",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BCFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "AD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BCEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "A",
+      "retain_e": true,
+      "leader": "B",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "AD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BCEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "AD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BCEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "AD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BCEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "B",
+      "retain_e": false,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ACFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BDE",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ACFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "BDE",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ACEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "BD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "B",
+      "retain_e": true,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ACEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "BD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ACEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "BD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ACEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "BD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "C",
+      "retain_e": false,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ABFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "CDE",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ABFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "CDE",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ABEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "CD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "C",
+      "retain_e": true,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ABEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "CD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ABEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "CD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ABEFG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "CD",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "F",
+      "retain_e": false,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ABCG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DEF",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ABCG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DEF",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ABCG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DF",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "E",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "F",
+      "retain_e": true,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ABCEG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DF",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ABCEG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DF",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ABCEG",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DF",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "G",
+      "retain_e": false,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ABCF",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DEG",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ABCF",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DEG",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ABCF",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DG",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            },
+            {
+              "members": "E",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maintenance": "G",
+      "retain_e": true,
+      "leader": "A",
+      "approval": {
+        "presented": [
+          "A1",
+          "B1",
+          "C1"
+        ],
+        "valid_signatures": 3,
+        "distinct_institutions": 3
+      },
+      "submitted_enter_joint": true,
+      "frames": [
+        {
+          "at": "elected",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 2,
+              "commit_index": 2,
+              "applied_index": 2,
+              "voters": "ABCDE",
+              "outgoing_voters": "",
+              "learners": "FG"
+            }
+          ]
+        },
+        {
+          "at": "applied_joint_before_maintenance",
+          "node_groups": [
+            {
+              "members": "ABCDEFG",
+              "online": true,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "leave_proposed_and_messages_drained",
+          "node_groups": [
+            {
+              "members": "ABCEF",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DG",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "maintenance_horizon",
+          "node_groups": [
+            {
+              "members": "ABCEF",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DG",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        },
+        {
+          "at": "four_further_ticks_with_e_online",
+          "node_groups": [
+            {
+              "members": "ABCEF",
+              "online": true,
+              "stored_index": 4,
+              "commit_index": 4,
+              "applied_index": 4,
+              "voters": "ABCFG",
+              "outgoing_voters": "",
+              "learners": ""
+            },
+            {
+              "members": "DG",
+              "online": false,
+              "stored_index": 3,
+              "commit_index": 3,
+              "applied_index": 3,
+              "voters": "ABCFG",
+              "outgoing_voters": "ABCDE",
+              "learners": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
