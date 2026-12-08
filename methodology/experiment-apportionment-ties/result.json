@@ -1,6 +1,7 @@
 {
   "checks": {
     "fixtures": true,
+    "from_zero_no_loss": true,
     "grid_counts": true,
     "hamilton_period": true,
     "hamilton_within_quota": true,
@@ -211,6 +212,30 @@
         }
       },
       "class_transitions": 2250,
+      "from_zero": {
+        "blocks": 1,
+        "hamilton": {
+          "loss_under_every_order": 0,
+          "loss_under_some_order": 0,
+          "losses": {
+            "high_index": 0,
+            "index": 0,
+            "larger_weight": 0,
+            "smaller_weight": 0
+          }
+        },
+        "jefferson": {
+          "loss_under_every_order": 0,
+          "loss_under_some_order": 0,
+          "losses": {
+            "high_index": 0,
+            "index": 0,
+            "larger_weight": 0,
+            "smaller_weight": 0
+          }
+        },
+        "transitions": 406
+      },
       "hamilton": {
         "inconsistent_resolution": 784,
         "loss_under_every_order": 108,
@@ -334,45 +359,45 @@
       "transitions": 12180
     },
     "suite_blocks": {
-      "w30-n3-h00": "a656e0b8c4974b501475eb33182eea1da9da782c7794cce52b787ce656fb1d2c",
-      "w30-n3-h01": "11d9cd8449e9c80123fe89d4e25e0ef265b5aa54678ec709c7e338d4b2aaa256",
-      "w30-n3-h02": "c543279e1366fdfe7f8604744e2ba0d9dbf5663c1cce17fcd4f8ae5bf89af706",
-      "w30-n3-h03": "d458fea637542d6d8251184fb0c8a619f6e5af805fa177ce092563f196a1a610",
-      "w30-n3-h04": "6063a7d58b1602b2646786971b43cc5f162f9395bd6068186b5080a72474d162",
-      "w30-n3-h05": "1d462e4a57f1b34021ed70e3ef1091d380ea4f7a3007d28a1ce97cc35b196d33",
-      "w30-n3-h06": "5c17a70a6d6bc9255d6274ffbac92794a5cf82d541aba0c9daf87be3faa1ae7b",
-      "w30-n3-h07": "3b763205ec6c2d5e7e965659b79bcf73cd63845e5a44449d45b030ba07e673ed",
-      "w30-n3-h08": "31f979aa2dd2940fc5bec5a794c9fb94dac31c9ce5c8ceaf6527756df09eeb2c",
-      "w30-n3-h09": "367a297855144902cc1e0dda2cdab3af4ed77ed5b15efd9369d247bf7055725e",
-      "w30-n3-h10": "2bb18edf0f91c0f3f7bfb6c876a767cf0f9bb9e7d2ffaee0382ec4e34d094413",
-      "w30-n3-h11": "b1e3e5fb5f53c3da9e0e3443b8112409d63030838366f717e65b11dd65bd4231",
-      "w30-n3-h12": "8c3fdb4baab93c5f83c2b773b56944619cf4a6bf3456f2548a9e48f29bed9487",
-      "w30-n3-h13": "20ac6c8ae2814a78a888153ff2be3eca5b745b8312badd32394c599864cd04ae",
-      "w30-n3-h14": "074ae2ee073d8d1a443c910af9b24356b24e4abe2d521dc02d02c371a8b23f3f",
-      "w30-n3-h15": "25db5d75e228a88a7a3633f0cf12066c2ea7abd03b0edd6baf013903919099be",
-      "w30-n3-h16": "f821692be05cbb2512ea5bf68fa82c459c0d2cb83acecc5fc4eeecbe45244268",
-      "w30-n3-h17": "6afc9731fec3e4303d963e7f6ba7a2f64057032e6a1e3483bf92a77aeefc664d",
-      "w30-n3-h18": "e855903b1241ddf0883bd47f6af243e6f4fabd4b953033ca3b2c509587e55ee5",
-      "w30-n3-h19": "b6f4eba733b1ba6f54d42fa0eb4af21816e07712f160c1460996e56d3c25b526",
-      "w30-n3-h20": "3b7c503dff1fe204ba12f79f013e078b3daa40c04b0ab37f97f44b50afd725dc",
-      "w30-n3-h21": "35e5d9918a339214c969b8426f534f1f86a95e98ff13226bda3361fa29ac34b6",
-      "w30-n3-h22": "c27dd675ed7ae248aaad4900397938a33e2fa5a40587ea2cb148ddfa445b918f",
-      "w30-n3-h23": "df87587f51788f5009511ab667f5ecb91140b63a2ae0b69774beebabbbeb013e",
-      "w30-n3-h24": "3c026b143f3bf490c9a268f134df55995764b7615fa5d8dbb8cf7c70994713d7",
-      "w30-n3-h25": "231787a301422aba7ba75c936b5ba4a74821507b6dcb039a6e5150b933d9725c",
-      "w30-n3-h26": "570d4c335b3e139998b25cd8eb94e6da17bc0a5d299467c2fef0497eac7b5e8d",
-      "w30-n3-h27": "ebb584593513309ca71e2d73acb67f0d3fced974a069bb3c3554630faadc626d",
-      "w30-n3-h28": "f7096d7c68d096ec65a950b8b79eacfb7af2e57b6da45587dc40384c440f3605",
-      "w30-n3-h29": "704cd0fe3b185e11acd751bd28259bffa444665ac710f9718c053bd7ddb544d5",
-      "w30-n4-h00": "9e985b2081655f1c23ef61046ae5be11ea9be6fd251253da239884e3526fbd8a",
-      "w30-n4-h16": "fc949b7740c200025b08d8d8aec20f5631d5a78701a9dc0edf3594420186bff7",
-      "w31-n3-h02": "e69acb03fdc63075e2c85ac48b59aaf538a43f65c345471deec23fed95b51cf1",
-      "w31-n3-h18": "7cc2b05ae2559a7f19761c89d561af72b9eda598b9c7088edd426fff7c4d06a6",
-      "w31-n4-h03": "d39408513f16091800f3010e9df056340ef8e7d0bb13e4b808dd92ad4ed59697",
-      "w31-n4-h19": "2dc1f1397f8ee2dbf764c8f01d8f4b2bb527aadb6edfc9adae1bf15c34aed923"
+      "w30-n3-h00": "22c8d82ce429237c7dfe93de85c15b191ff84f1c7d6f7aa3683cc7b04346fa50",
+      "w30-n3-h01": "f1d3710c93199306c48d7cbb18a8f0fea12c4b5a1d2e7ee45d49876ad60d6454",
+      "w30-n3-h02": "921feb33bba38d96621a6c588ab5dc476cc9b6955264f7fc2e9813a886b1e8b4",
+      "w30-n3-h03": "55df87178582ee73e9c0e105df17be6205727bbc09c9d721174114d2ac40628a",
+      "w30-n3-h04": "0b986ee34ecabaa8587ab72e9cab6bc04bcec4801c3696ac21a6640d64f5a09c",
+      "w30-n3-h05": "d363e9a6e03560b24d7453c8e3807444931aae85b6a2ad5f01e1d32ef285f384",
+      "w30-n3-h06": "f1d6005f5b6c53309e459c2b46e5c8dcd9763d7282b61d12bde7805705e9e720",
+      "w30-n3-h07": "aebb7ae5de145bd14e7ee44a710430454945abc5f9a856311aea27af6a2f724d",
+      "w30-n3-h08": "be586b4f056377e83efa8f5d5ebd8cafa835c819ae8b63687636e1b74568e5d7",
+      "w30-n3-h09": "3728684d8f57dcef45e59b8ea94f403a0b15c364950ca1db639a432d8def6d03",
+      "w30-n3-h10": "03ce64e80f9a2bf9722fd507e0e5aae9a0c02b077db94a1e2f2acae9f9c9e1b1",
+      "w30-n3-h11": "b9d567f77482144c83ad402c4e20af0be0941ba4e9b4747319b9447ba7af2e2a",
+      "w30-n3-h12": "9e33c0e4f113f58cb4fbb1145f99311d72178b8029073f0a5ea769058374ae6e",
+      "w30-n3-h13": "719c8862741396f79e888866aa65f14db76dc4b6a4bd09d6808afb7e83e3cad7",
+      "w30-n3-h14": "5a47bc56f23c3528f6d29b2772fde7176f2cec52fe91b39072d8e81fa20daa6f",
+      "w30-n3-h15": "512f7de49942765315e130e45bf361992cf6eb7e4a350f3f4918c88b670d2519",
+      "w30-n3-h16": "3087ed266bb260db61679db78cfab25810c9c1c6aac662d09af8cfaba965dc02",
+      "w30-n3-h17": "3115da2bc061823bdcf2f9a046ee47d91ff73c4d1893e36d1a35be9759d1aa12",
+      "w30-n3-h18": "087831a70711db610364d6774a33226b402f2c387da58f6a8b9830f55a4cd14c",
+      "w30-n3-h19": "77b04cc5314c3f10de24172c168d3f75947ac0121e2b1ddfbde886baea0fd1b3",
+      "w30-n3-h20": "69ac45fd8eeb1da3ec65262d25c30f2178bb2af561953a57fd626c464023381d",
+      "w30-n3-h21": "f9985a6c3e257e18ce250db66951ae812aeadd6c1a317312a652af8ca6206c43",
+      "w30-n3-h22": "229acdff164dcb7d2f4fd7e1779f8bb45ebb982330dfddfc1962b654fe7863b2",
+      "w30-n3-h23": "0500d576eb9f40dca73c27c547d402f4bb24a685ebb78022995500e1f706aea5",
+      "w30-n3-h24": "87433b556582827d13e45350f8967f15acc8b1f0edbabba04414ac7d56403ff1",
+      "w30-n3-h25": "7c1f274143963ce13b88e8832075f1a0e471e4361bc0680279a8ece367411244",
+      "w30-n3-h26": "411b20793ad99795939b5a17f67e37382854ab43a21e724869eb81f17e43d89a",
+      "w30-n3-h27": "45551a92316250a86a7c9aedef6ec7ae6c27b1e82d96d95fb03b35934e26031a",
+      "w30-n3-h28": "4e1db788d810a7a8202b7b7b50ca7c08ee76bdb11152c8ea3c747d4e12179a64",
+      "w30-n3-h29": "0c57e3ecc7f15dd57b80c47f9cf629a22ee4456de8f21cdbc5acc1dee094bdb8",
+      "w30-n4-h00": "03b3eaaab988a6f02081764e4d039d479decdb3e0b4a7876750dc8025565e672",
+      "w30-n4-h16": "91e40e0d58427cc3c20802fcd93b298ce63c131a7ad59db762bfbe68860cb7c2",
+      "w31-n3-h02": "0da509e595baa6f4fc65ef39cbeffe117f324d1de70470eaca5efa689d49a9a5",
+      "w31-n3-h18": "1563e21939e2ec33c80fee80bad9b174015ed5381ed2d6685e395dd4cabff930",
+      "w31-n4-h03": "32df3510afc351b1e2e3d9cf025e5960770452f28644732f2efc18a86a5ed79f",
+      "w31-n4-h19": "90735f8f9bf8a21225c83afbbb103ee82dcefee196532c4bbf3ceb36f1ddd6c9"
     },
     "sweep": {
-      "note": "No sweep record yet. Until sweep/<run_id>/ is committed, subgrid_matches_sweep and ledger_complete check the plan only, and the sweep totals and H1 are not reported.",
+      "note": "No sweep record yet. Until sweep/<run_id>/ is committed, grid_counts' ledger clause, subgrid_matches_sweep and ledger_complete check the plan only, and the sweep totals and H1 are not reported.",
       "planned_blocks": 122,
       "status": "not_run"
     }

@@ -233,7 +233,7 @@ def compute_block(total, groups, house, oracle=None):
              "hamilton": empty_side(), "jefferson": empty_side(), "witnesses": {}}
     checks = {"oracle_tie_sets_and_rule_choice": True, "seat_conservation": True, "hamilton_within_quota": True,
               "jefferson_house_monotone": True, "order_sensitivity_needs_s2": True, "hamilton_period": True,
-              "label_symmetry": True, "prime_total_hamilton": True}
+              "label_symmetry": True, "prime_total_hamilton": True, "from_zero_no_loss": True}
     symmetric = {m: {} for m in METHODS}      # label-symmetric counts over ordered profiles
     by_class = {m: {} for m in METHODS}       # the same counts as orbit size x class value
     witnesses = {}
@@ -260,7 +260,7 @@ def compute_block(total, groups, house, oracle=None):
                         defined = ALLOCATE[method](weights, size, order)
                         expected = oracle.TIE_SETS[method](weights, size)
                         if not (defined == chosen and expected == members(structure) and defined in expected
-                                and oracle.select(expected, order) == defined):
+                                and oracle.select(expected, oracle.priority(rule, weights)) == defined):
                             checks["oracle_tie_sets_and_rule_choice"] = False
                         if sum(defined) != size:
                             checks["seat_conservation"] = False
@@ -289,6 +289,8 @@ def compute_block(total, groups, house, oracle=None):
                 checks["order_sensitivity_needs_s2"] = False
             if method == "jefferson" and count:
                 checks["jefferson_house_monotone"] = False
+            if house == 0 and (count or any(lost.values())):
+                checks["from_zero_no_loss"] = False   # protocol limits: 0 -> 1 seat cannot contain a loss
             if representative:
                 side["permutation_classes"]["all" if every else "some" if some else "none"] += 1
             values = {f"{s}.transitions": 1, "every": every, "some": some, "inconsistent": mixed}
@@ -364,7 +366,20 @@ def summarise(tables):
         losses = cell["hamilton"]["losses"]
         cell["rule_classes_equal"] = len({losses[r] for r in RULE_CLASSES}) == 1
     out["cells"] = dict(sorted(cells.items()))
+    out["from_zero"] = from_zero(tables)
     return out
+
+
+def from_zero(tables):
+    """The 0 -> 1 seat transitions on their own line (protocol limits): they cannot contain a loss."""
+    first = [t for t in tables if t["house_before"] == 0]
+    line = {"blocks": len(first), "transitions": sum(t["profiles"] for t in first)}
+    for method in METHODS:
+        strata = [t[method]["strata"][s] for t in first for s in STRATA]
+        line[method] = {"losses": {r: sum(c["losses"][r] for c in strata) for r in RULES},
+                        "loss_under_every_order": sum(c["loss_under_every_order"] for c in strata),
+                        "loss_under_some_order": sum(c["loss_under_some_order"] for c in strata)}
+    return line
 
 
 def smallest_witness(tables, key):
@@ -493,7 +508,8 @@ def read_sweep(folder):
         bound &= table is not None and table["case_id"] == outcome["case_id"]
         tables[outcome["case_id"]] = table
     complete &= sorted(tables) == planned
-    return {"run_id": folder.name, "complete": complete, "bound": bound, "tables": tables}
+    return {"run_id": folder.name, "complete": complete, "bound": bound, "tables": tables,
+            "ledger_rows": len(ledger), "ledger_blocks": len(rows)}
 
 
 # --------------------------------------------------------------------------
@@ -522,8 +538,9 @@ def observe():
         "suite_blocks": suite_digests,
         "fixtures": fixture_results,
         "sweep": {"status": "not_run", "planned_blocks": len(planned),
-                  "note": "No sweep record yet. Until sweep/<run_id>/ is committed, subgrid_matches_sweep and "
-                          "ledger_complete check the plan only, and the sweep totals and H1 are not reported."},
+                  "note": "No sweep record yet. Until sweep/<run_id>/ is committed, grid_counts' ledger clause, "
+                          "subgrid_matches_sweep and ledger_complete check the plan only, and the sweep totals "
+                          "and H1 are not reported."},
     }
     if sweeps:
         tables = sweep_tables[0] if sweep_tables else []
@@ -540,7 +557,9 @@ def observe():
         "grid_counts": all(c["profiles"] == c["formula_profiles"] and c["classes"] == c["formula_classes"]
                            for c in grid["cells"].values())
         and (grid["profiles"], grid["transitions"], grid["allocations"], grid["classes"], grid["class_transitions"])
-        == (8555, 261145, 269700, 586, 17885) and len(planned) == 122 == len(set(planned)),
+        == (8555, 261145, 269700, 586, 17885) and len(planned) == 122 == len(set(planned))
+        # "the ledger has 122 blocks": read from the sweep ledger once one is committed; before that, the plan
+        and all(s["ledger_rows"] == 122 == s["ledger_blocks"] for s in sweeps),
         "parent_regression": regression_ok,
         "oracle_tie_sets_and_rule_choice": block_ok("oracle_tie_sets_and_rule_choice"),
         "seat_conservation": block_ok("seat_conservation"),
@@ -555,8 +574,11 @@ def observe():
         "subgrid_matches_sweep": all(all(s["tables"].get(case) is not None and sha256(canonical(s["tables"][case])) == digest
                                          for case, digest in suite_digests.items()) for s in sweeps),
         "ledger_complete": len(planned) == 122 and all(s["complete"] and s["bound"] for s in sweeps),
-        "reported_recomputed": recount(sub) == strip_cells(subgrid) and supporting_enumerations_hold(reported)
-        and (not sweep_tables or recount(sweep_tables[0]) == strip_cells(reported["sweep"])),
+        "reported_recomputed": recount(sub) == subgrid and supporting_enumerations_hold(reported)
+        and (not sweep_tables or sweep_recomputed(sweep_tables[0], reported["sweep"])),
+        "from_zero_no_loss": block_ok("from_zero_no_loss") and all(
+            not any(line[m]["losses"].values()) and not line[m]["loss_under_every_order"]
+            and not line[m]["loss_under_some_order"] for line in [subgrid["from_zero"]] for m in METHODS),
     }
     if not all(checks.values()):
         raise ValueError(f"a registered control failed: {checks}")
@@ -564,19 +586,85 @@ def observe():
 
 
 def recount(tables):
-    """Every reported total again, as a plain deep sum of the block tables."""
-    total = {}
-    for table in tables:
-        add(total, {"transitions": table["profiles"], "allocations": table["allocations"],
-                    "class_transitions": table["class_transitions"],
-                    **{m: {k: table[m][k] for k in ("strata", "quota_violations", "permutation_classes")} for m in METHODS}})
-    return total
+    """Every number of summarise(tables) again, by plain loops over the block tables. It shares no code with
+    summarise, add or side_totals, so a fault in any derived total (losses by rule, the order counts, a cell's
+    rule_classes_equal, the 0 -> 1 line) makes the two differ."""
+    def side(selected, method):
+        strata = {s: {"transitions": 0, "losses": {r: 0 for r in RULES}, "loss_under_every_order": 0,
+                      "loss_under_some_order": 0, "inconsistent_resolution": 0} for s in STRATA}
+        quota = {r: 0 for r in RULES}
+        classes = {"all": 0, "some": 0, "none": 0}
+        losses = {r: 0 for r in RULES}
+        every = some = mixed = 0
+        for t in selected:
+            for s in STRATA:
+                cell = t[method]["strata"][s]
+                strata[s]["transitions"] += cell["transitions"]
+                strata[s]["loss_under_every_order"] += cell["loss_under_every_order"]
+                strata[s]["loss_under_some_order"] += cell["loss_under_some_order"]
+                strata[s]["inconsistent_resolution"] += cell["inconsistent_resolution"]
+                every += cell["loss_under_every_order"]
+                some += cell["loss_under_some_order"]
+                mixed += cell["inconsistent_resolution"]
+                for r in RULES:
+                    strata[s]["losses"][r] += cell["losses"][r]
+                    losses[r] += cell["losses"][r]
+            for r in RULES:
+                quota[r] += t[method]["quota_violations"][r]
+            for k in classes:
+                classes[k] += t[method]["permutation_classes"][k]
+        return {"losses": losses, "loss_under_every_order": every, "loss_under_some_order": some,
+                "inconsistent_resolution": mixed, "quota_violations": quota, "permutation_classes": classes,
+                "strata": strata}
+
+    out = {"blocks": len(tables), "transitions": sum(t["profiles"] for t in tables),
+           "allocations": sum(t["allocations"] for t in tables),
+           "class_transitions": sum(t["class_transitions"] for t in tables)}
+    for method in METHODS:
+        out[method] = side(tables, method)
+    cells = {}
+    for key in sorted({f"w{t['total']}-n{t['groups']}" for t in tables}):
+        members = [t for t in tables if f"w{t['total']}-n{t['groups']}" == key]
+        cell = {"transitions": sum(t["profiles"] for t in members)}
+        for method in METHODS:
+            cell[method] = side(members, method)
+        index_losses = cell["hamilton"]["losses"]
+        cell["rule_classes_equal"] = (index_losses["index"] == index_losses["larger_weight"]
+                                      == index_losses["smaller_weight"])
+        cells[key] = cell
+    out["cells"] = cells
+    first = [t for t in tables if t["house_before"] == 0]
+    line = {"blocks": len(first), "transitions": sum(t["profiles"] for t in first)}
+    for method in METHODS:
+        totals = side(first, method)
+        line[method] = {k: totals[k] for k in ("losses", "loss_under_every_order", "loss_under_some_order")}
+    out["from_zero"] = line
+    return out
 
 
-def strip_cells(summary):
-    return {"transitions": summary["transitions"], "allocations": summary["allocations"],
-            "class_transitions": summary["class_transitions"],
-            **{m: {k: summary[m][k] for k in ("strata", "quota_violations", "permutation_classes")} for m in METHODS}}
+def sweep_recomputed(tables, sweep):
+    """The sweep's reported totals, the totals without the parent's overlap, H1 and both witnesses, all again."""
+    expected = recount(tables)
+    if any(sweep.get(key) != value for key, value in expected.items()):
+        return False
+    rest = [t for t in tables if not (t["total"] == 30 and t["groups"] == 3
+                                      and PARENT_HOUSES[0] <= t["house_before"] < PARENT_HOUSES[1])]
+    if sweep.get("without_parent_overlap") != (recount(rest) if rest else None):
+        return False
+    ordered = sorted(tables, key=lambda t: (t["groups"], t["total"], t["house_before"]))
+
+    def first_witness(key):
+        for t in ordered:
+            if key in t["witnesses"]:
+                return {"case_id": t["case_id"], "groups": t["groups"], "total": t["total"],
+                        "house_before": t["house_before"], **t["witnesses"][key]}
+        return None
+
+    differing = [key for key, cell in expected["cells"].items() if not cell["rule_classes_equal"]]
+    h1 = {"holds": not differing, "cells_differing": differing,
+          "smallest_witness": first_witness("hamilton_rule_classes_disagree")}
+    return (sweep.get("hypothesis") == h1
+            and sweep.get("smallest_loss_under_every_order") == first_witness("hamilton_loss_under_every_order"))
 
 
 def write(result, output):

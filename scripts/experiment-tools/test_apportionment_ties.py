@@ -45,6 +45,20 @@ class OracleTests(unittest.TestCase):
         self.assertEqual(oracle.jefferson_set((1, 1, 28), 15), [(0, 0, 15)])
         self.assertEqual(oracle.jefferson_set((1, 1, 1), 2), [(0, 1, 1), (1, 0, 1), (1, 1, 0)])
 
+    def test_the_oracle_builds_each_rule_order_itself(self):
+        weights = (5, 2, 5, 9)
+        self.assertEqual(oracle.priority("index", weights), (0, 1, 2, 3))
+        self.assertEqual(oracle.priority("high_index", weights), (3, 2, 1, 0))
+        self.assertEqual(oracle.priority("larger_weight", weights), (3, 0, 2, 1))
+        self.assertEqual(oracle.priority("smaller_weight", weights), (1, 0, 2, 3))
+        self.assertIsNot(oracle.priority, experiment.priority)
+
+    def test_a_wrong_rule_order_in_the_method_fails_the_oracle_control(self):
+        real = experiment.priority
+        swapped = lambda rule, weights: real("smaller_weight" if rule == "larger_weight" else rule, weights)
+        with mock.patch.object(experiment, "priority", swapped):
+            self.assertFalse(experiment.compute_block(30, 3, 10, oracle)["checks"]["oracle_tie_sets_and_rule_choice"])
+
     def test_block_control_fails_when_the_method_picks_a_wrong_member(self):
         real = experiment.choose
         wrong = lambda structure, order: real(structure, tuple(reversed(order)))
@@ -102,6 +116,17 @@ class ControlTests(unittest.TestCase):
             self.assertFalse(experiment.compute_block(31, 3, 5, oracle)["checks"]["prime_total_hamilton"])
         with mock.patch.object(experiment, "stratum", lambda weights, before, after: "S0"):
             self.assertFalse(experiment.compute_block(30, 3, 9, oracle)["checks"]["order_sensitivity_needs_s2"])
+
+    def test_a_loss_from_zero_seats_fails_its_control(self):
+        real = experiment.loss
+        with mock.patch.object(experiment, "loss", lambda before, after: True if sum(before) == 0 else real(before, after)):
+            self.assertFalse(experiment.compute_block(30, 3, 0, oracle)["checks"]["from_zero_no_loss"])
+        self.assertTrue(experiment.compute_block(30, 3, 0, oracle)["checks"]["from_zero_no_loss"])
+
+    def test_the_zero_seat_line_is_reported_on_its_own(self):
+        line = json.loads((FOLDER / "result.json").read_text())["reported"]["subgrid"]["from_zero"]
+        self.assertEqual((line["blocks"], line["transitions"]), (1, 406))
+        self.assertEqual(line["hamilton"]["losses"], {r: 0 for r in experiment.RULES})
 
     def test_grid_counts_match_the_protocol(self):
         grid = experiment.grid_report()
@@ -167,6 +192,96 @@ class SweepRecordTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "'subgrid_matches_sweep': False") as caught:
                 experiment.observe()
             self.assertIn("'ledger_complete': False", str(caught.exception))
+
+
+class ReportedRecomputedTests(unittest.TestCase):
+    """A fault in any derived total must fail reported_recomputed, which recounts from the block tables with
+    code it does not share with summarise. One end-to-end run, then the comparison itself on the suite's tables."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.blocks = sorted(experiment.cases.subgrid() + experiment.cases.sample())
+        cls.tables = [experiment.compute_block(*b, oracle) for b in cls.blocks]
+        cls.sub = [t for t in cls.tables if (t["total"], t["groups"]) == (30, 3)]
+
+    @staticmethod
+    def bumped(field, rule=None):
+        real = experiment.side_totals
+
+        def changed(side):
+            out = json.loads(json.dumps(real(side)))
+            if rule:
+                out[field][rule] += 1
+            else:
+                out[field] += 1
+            return out
+        return changed
+
+    def test_the_run_fails_on_a_changed_primary_total(self):
+        with mock.patch.object(experiment, "side_totals", self.bumped("losses", "index")), \
+                self.assertRaisesRegex(ValueError, "'reported_recomputed': False"):
+            experiment.observe()
+
+    def test_derived_totals(self):
+        self.assertEqual(experiment.recount(self.sub), experiment.summarise(self.sub))
+        for field, rule in (("losses", "index"), ("losses", "larger_weight"), ("losses", "smaller_weight"),
+                            ("loss_under_every_order", None), ("loss_under_some_order", None),
+                            ("inconsistent_resolution", None)):
+            with self.subTest(field=field, rule=rule), mock.patch.object(experiment, "side_totals", self.bumped(field, rule)):
+                self.assertNotEqual(experiment.recount(self.sub), experiment.summarise(self.sub))
+
+    def test_cell_rule_classes_equal_and_zero_line(self):
+        out = experiment.summarise(self.tables)
+        for cell in out["cells"].values():
+            cell["rule_classes_equal"] = not cell["rule_classes_equal"]
+        self.assertNotEqual(experiment.recount(self.tables), out)
+        real_zero = experiment.from_zero
+        with mock.patch.object(experiment, "from_zero", lambda tables: {**real_zero(tables), "transitions": 0}):
+            self.assertNotEqual(experiment.recount(self.tables), experiment.summarise(self.tables))
+
+    def reported_sweep(self, tables):
+        summary = experiment.summarise(tables)
+        rest = [t for t in tables if not (t["total"] == 30 and t["groups"] == 3 and 3 <= t["house_before"] < 15)]
+        return {"status": "verified", "run_id": "4242", **summary, "without_parent_overlap": experiment.summarise(rest),
+                "hypothesis": experiment.hypothesis(summary, tables),
+                "smallest_loss_under_every_order": experiment.smallest_witness(tables, "hamilton_loss_under_every_order")}
+
+    def test_sweep_totals_hypothesis_witnesses_and_overlap(self):
+        # A stand-in sweep of the suite's own 36 blocks, never the full grid.
+        good = self.reported_sweep(self.tables)
+        self.assertTrue(experiment.sweep_recomputed(self.tables, good))
+        faults = {
+            "H1 verdict": lambda r: r["hypothesis"].update(holds=not r["hypothesis"]["holds"]),
+            "cells differing": lambda r: r["hypothesis"].update(cells_differing=[]),
+            "smallest witness": lambda r: r["hypothesis"].update(smallest_witness=None),
+            "every-order witness": lambda r: r.update(smallest_loss_under_every_order=None),
+            "without parent overlap": lambda r: r["without_parent_overlap"]["hamilton"]["losses"].update(index=0),
+            "primary total": lambda r: r["hamilton"]["losses"].update(smaller_weight=0),
+            "zero line": lambda r: r["from_zero"].update(blocks=0),
+        }
+        for name, fault in faults.items():
+            with self.subTest(fault=name):
+                changed = json.loads(json.dumps(good))
+                fault(changed)
+                self.assertFalse(experiment.sweep_recomputed(self.tables, changed))
+
+    def test_grid_counts_reads_the_sweep_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "4242"
+            folder.mkdir()
+            rows, outcomes = [], []
+            for table in self.tables[:2] + self.tables[:1]:   # a duplicated ledger row
+                digest = experiment.sha256(experiment.canonical(table))
+                rows.append({"case_id": table["case_id"], "status": "completed", "run_id": "4242", "attempt": 1,
+                             "output_sha256": digest})
+                outcomes.append({"case_id": table["case_id"], "status": "completed", "trace_sha256": digest, "table": table})
+            (folder / "ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            (folder / "outcomes.jsonl").write_text("".join(json.dumps(o) + "\n" for o in outcomes))
+            record = experiment.read_sweep(folder)
+            self.assertEqual((record["ledger_rows"], record["ledger_blocks"]), (3, 2))
+            with mock.patch.object(experiment, "sweep_folders", return_value=[folder]), \
+                    self.assertRaisesRegex(ValueError, "'grid_counts': False"):
+                experiment.observe()
 
 
 class ReproductionTests(unittest.TestCase):

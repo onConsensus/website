@@ -344,6 +344,14 @@ class Profile:
     case_timeout: int         # seconds
     compressed_estimate: int  # bytes per case, for the size check before anything runs
     pilot_arguments: bool
+    compressed_ceiling: int | None = None  # a protocol's own compute_ceiling, below the global one
+
+
+def ceiling(profile):
+    """The run's ceiling: the global one, with a lower compressed size where the profile's protocol registers one."""
+    limit = CEILING['compressed_bytes'] if profile.compressed_ceiling is None else min(profile.compressed_ceiling,
+                                                                                       CEILING['compressed_bytes'])
+    return {**CEILING, 'compressed_bytes': limit}
 
 
 SELFTEST, PILOT, VALIDATOR_RETURN, APPORTIONMENT_TIES = Selftest(), CouncilPilot(), ValidatorReturn(), ApportionmentTies()
@@ -357,9 +365,12 @@ ALLOWLIST = {
     ('validator-return', 'confirm'): Profile(VALIDATOR_RETURN, 'confirmatory',
                                              'methodology/experiment-validator-return/protocol/v1.json', True, 1088, 30, 8192, False),
     # #131: rehearsal on cell w30-n3 (block digests already public), then the one registered sweep of all 122 blocks.
-    ('apportionment-ties', 'subgrid'): Profile(APPORTIONMENT_TIES, 'regression', None, False, 30, 120, 4096, False),
+    # Both keep the protocol's compute_ceiling of 5 MiB compressed.
+    ('apportionment-ties', 'subgrid'): Profile(APPORTIONMENT_TIES, 'regression', None, False, 30, 120, 4096, False,
+                                               5 * 1024 * 1024),
     ('apportionment-ties', 'sweep'): Profile(APPORTIONMENT_TIES, 'confirmatory',
-                                             'methodology/experiment-apportionment-ties/protocol/v1.json', True, 122, 120, 4096, False),
+                                             'methodology/experiment-apportionment-ties/protocol/v1.json', True, 122, 120, 4096, False,
+                                             5 * 1024 * 1024),
 }
 
 
@@ -408,9 +419,10 @@ def build_plan(args):
     cases = profile.study.plan(args.profile, args)
     if len(cases) > profile.max_cases:
         raise ValueError(f'{len(cases)} cases exceed the profile maximum of {profile.max_cases}')
+    limits = ceiling(profile)
     estimate = len(cases) * profile.compressed_estimate
-    if estimate > CEILING['compressed_bytes']:
-        raise ValueError(f'estimated {estimate} compressed bytes exceed the ceiling of {CEILING["compressed_bytes"]}')
+    if estimate > limits['compressed_bytes']:
+        raise ValueError(f'estimated {estimate} compressed bytes exceed the ceiling of {limits["compressed_bytes"]}')
     ids = [c['case_id'] for c in cases]
     bad = [i for i in ids if not CASE_ID.fullmatch(i)]
     if bad or len(set(ids)) != len(ids):
@@ -421,7 +433,7 @@ def build_plan(args):
     assign_shards(cases, args.shards)
     plan = {'schema_version': 1, 'study': args.study, 'profile': args.profile, 'class': profile.klass,
             'source_commit': source_commit, 'ref': ref, 'protocol': protocol, 'shards': args.shards,
-            'ceiling': CEILING, 'case_timeout_seconds': profile.case_timeout, 'arguments': arguments,
+            'ceiling': limits, 'case_timeout_seconds': profile.case_timeout, 'arguments': arguments,
             'estimated_compressed_bytes': estimate, 'study_header': getattr(profile.study, 'header', None),
             'cases': sorted(cases, key=lambda c: c['case_id'])}
     plan['plan_sha256'] = sha256(canonical(plan))
@@ -672,9 +684,10 @@ def aggregate(args):
         (out / 'summary.json').unlink()
     accounting['aggregate_compressed_bytes'] = zipped_size(out)
     total = accounting['artifact_compressed_bytes'] + accounting['aggregate_compressed_bytes']
-    accounting['within_ceiling'] = total <= CEILING['compressed_bytes']
+    limit = ceiling(ALLOWLIST[(args.study, args.profile)])['compressed_bytes']
+    accounting['within_ceiling'] = total <= limit
     if not accounting['within_ceiling']:
-        problems.append(f'rule 6: {total} compressed bytes exceed the ceiling of {CEILING["compressed_bytes"]}')
+        problems.append(f'rule 6: {total} compressed bytes exceed the ceiling of {limit}')
         if (out / 'summary.json').exists():
             (out / 'summary.json').unlink()
             (out / 'receipt.json').unlink()
