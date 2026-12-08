@@ -110,9 +110,13 @@ Y2  - {{ access_date }}
 <aside class="cite article__cite" aria-labelledby="cite-heading-{{ post.slug }}">
   <details class="cite__disclosure">
     <summary class="cite__summary" id="cite-heading-{{ post.slug }}">
+      {%- comment -%}
+        Keep exactly one literal space between the label and the identifier so
+        the summary's accessible name reads "Cite this article oc:YYYY/NNNN";
+        whitespace control on the tags would otherwise fuse the two words.
+      {%- endcomment %}
       <span class="cite__summary-label">Cite this article</span>
-      {%- if permaid -%}
-        <code class="cite__permaid" title="On Consensus permanent identifier">{{ permaid }}</code>
+      {%- if permaid %} <code class="cite__permaid" title="On Consensus permanent identifier">{{ permaid }}</code>
       {%- endif -%}
     </summary>
 
