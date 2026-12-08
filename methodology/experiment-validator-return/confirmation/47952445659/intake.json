@@ -1,0 +1,17 @@
+{
+  "checks": {
+    "D1": "run 47952445659: workflow_dispatch of .github/workflows/bounded-dispatch.yml by guillaumelauzier",
+    "D2": "5 bounded-47952445659 artifacts match their API digests and sizes",
+    "D3": "re-aggregation at b95f24730675 reproduces ledger, accounting, plan and summary: planned 1088 = completed 848 + censored 240",
+    "D5": "head b95f24730675 is on the first-parent line of refs/remotes/origin/main",
+    "D6": "freeze commit d9224619cba2c97393136c033e5b157cb2a72337 is a web-flow commit with a verified signature",
+    "D7": "go-ahead comment 7500463888 by guillaumelauzier on #130, typed on github.com (no app, no session footer), begins \"C9 go-ahead\", quotes the protocol digest and the freeze commit, and was posted and last edited before the run",
+    "D8": "0 earlier confirm run(s) under this protocol, none with a started shard",
+    "D9": "study checks true: ['invalid_authorization_never_proposed', 'oracle_safety', 'paired_starting_states_match', 'placebo_zero_absence']"
+  },
+  "decision": "pending_review",
+  "note": "Owner review pending; no second editor exists. decision stays pending_review until the owner approves the intake PR.",
+  "reviewer": null,
+  "run_id": 47952445659,
+  "schema_version": 1
+}

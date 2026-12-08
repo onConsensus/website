@@ -4389,10 +4389,18 @@
   "protocol": "protocol/v1.json",
   "reported": {
     "confirmation": {
-      "agreeing_pairs": null,
-      "folders": [],
+      "agreeing_pairs": 1000,
+      "folders": [
+        {
+          "agreeing_pairs": 1000,
+          "differing_pairs": [],
+          "planned_pairs": 1000,
+          "run_id": "47952445659",
+          "sampled": 136
+        }
+      ],
       "planned_pairs": 1000,
-      "status": "not_run"
+      "status": "verified"
     },
     "discordant_pairs": [
       {
@@ -10233,8 +10241,7 @@
       },
       "H4_held_out_orders_agree": {
         "counter_examples": [],
-        "holds": null,
-        "note": "not tested until a confirmation/<run_id>/ folder is committed (C9)"
+        "holds": true
       }
     },
     "transition_map": [

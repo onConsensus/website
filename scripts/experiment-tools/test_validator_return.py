@@ -103,7 +103,9 @@ class PlanTests(unittest.TestCase):
 class ControlAndHypothesisTests(unittest.TestCase):
     def test_hypotheses_and_recount_from_the_committed_result(self):
         result, rows = committed_rows()
-        self.assertEqual(experiment.hypotheses(rows), result["reported"]["hypotheses"])
+        # H4 is tested against the committed confirmation folders (C9), none before the confirm run.
+        confirmations = result["reported"]["confirmation"]["folders"]
+        self.assertEqual(experiment.hypotheses(rows, confirmations), result["reported"]["hypotheses"])
         self.assertEqual(experiment.recount(rows)["ret_applied"], result["reported"]["grid"]["ret_applied"])
 
     def test_a_refuted_hypothesis_is_a_result_not_a_failed_check(self):
