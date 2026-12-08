@@ -42,5 +42,27 @@
         "supersedes": null
       }
     }
+  },
+  "experiment-validator-return": {
+    "edition_digest": "d9546dc0ea9a117b411d2aafe24dd4ca657b3a85ba1d011fc7b35b9bb5e16a1f",
+    "latest": "1.0",
+    "package": "/methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+    "status": "candidate",
+    "version": "1.0",
+    "versions": {
+      "1.0": {
+        "article_sha256": "0149172a6d8c18106a5fc98283de2eacd292e9a3d649d78fe4802cc4baf6fa9f",
+        "class": "confirmatory",
+        "edition_digest": "d9546dc0ea9a117b411d2aafe24dd4ca657b3a85ba1d011fc7b35b9bb5e16a1f",
+        "package": "/methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+        "path": "/methodology/editions/experiment-validator-return/v1.0/edition.json",
+        "published_at": null,
+        "release_tag": null,
+        "result_sha256": "d8dbe90a26e26c23682d1176cbc95251b385c0415e67d38671b4e2044263e67b",
+        "status": "candidate",
+        "superseded_by": null,
+        "supersedes": null
+      }
+    }
   }
 }
