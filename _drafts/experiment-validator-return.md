@@ -19,7 +19,8 @@ and is checked against methodology/experiment-validator-return/result.json by
 verify_article: edit the claims.json binding, never the number.
 Two parts of the registered narrowest sentence are reworded (see the note in
 that section); the owner decides whether the wording deviations stand.
-TO DRAW: the threshold figure, whose data table is already bound.
+The threshold figure is drawn by scripts/experiment-tools/validator_return_figure.py
+from result.json; rerun it with --check after any change to the result.
 TO CHECK: in the threshold section, whether the traces support a hop-by-hop
 explanation of the threshold step.
 -->
@@ -65,7 +66,8 @@ Each cell is r\*(d): the latest return tick of E at which the exit was still app
 {: #validator-return-thresholds data-result-table="validator-return:thresholds"}
 
 <figure data-result-figure="thresholds" aria-describedby="validator-return-thresholds">
-  <figcaption>TO DRAW: r*(d) against message delay, one series per shared voter, from the bound thresholds table above.</figcaption>
+  <img src="{{ '/images/experiments/validator-return-thresholds.svg' | relative_url }}" width="400" height="290" alt="Line chart of r*(d), the latest return tick of E at which the exit was still applied by logical tick 24, falling in equal steps as the message delay grows. The values are those of the table above, the same for A, B and C.">
+  <figcaption>The latest return tick of E that still let the exit be applied by logical tick 24, against the message delay, with a voter shared by both rosters in maintenance. A, B and C give the same threshold at every delay, so one line shows all three. Returns on or below the line were applied in time. Values from the table above.</figcaption>
 </figure>
 
 The registered shape held: <span data-result="validator-return:h2-verdict">H2 holds</span>. For each delay there is a single threshold, shared by A, B and C. The exit was applied in time when E returned at or before that tick, and never when it returned later. Longer delays left E less time: the threshold fell with every added tick of message delay. TO CHECK (author): whether the traces support a hop-by-hop explanation of the step size before the edition offers one.
