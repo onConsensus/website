@@ -118,6 +118,11 @@ profiles list a personal fingerprint where one is available.*)
   attribution and the same licence and you are welcome.
 - **Code.** Templates, layouts, includes, and the SCSS design
   system are [MIT-licensed](https://opensource.org/license/mit/).
+- **Data.** Generated evidence data (study results, traces, ledgers
+  and run records) is dedicated to the public domain under
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+  [`LICENSE-DATA`](https://github.com/onConsensus/website/blob/main/LICENSE-DATA)
+  lists the paths it covers; third-party datasets keep their own terms.
 
 ## Funding
 
