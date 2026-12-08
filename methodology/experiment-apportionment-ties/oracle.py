@@ -16,7 +16,8 @@ pairwise as w_i * a_j <= w_j * (a_i + 1).
 A rule with priority order (p_1, ..., p_n) selects, among the members of a tie set,
 the one whose seats read in priority order are lexicographically largest: equal
 values go to the group earlier in the order. The oracle builds each rule's priority
-order itself from the protocol's definitions, by pairwise comparison rather than sorting.
+order itself from the protocol's definitions: each group's place is the number of groups
+that the rule's pairwise relation puts before it, and the order lists the groups by place.
 """
 from itertools import combinations
 

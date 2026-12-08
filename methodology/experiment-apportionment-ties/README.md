@@ -32,7 +32,7 @@ tie-set members at h and h + 1 shows a loss, and the stratum:
 - S2: any other tie.
 
 **Blocks.** The case-ledger unit is the block: one cell (W, n) at one house size h, with every ordered profile of
-the cell, compared at h and h + 1. There are 122 blocks, with IDs such as `w31-n4-h07`. Every count and
+the cell, compared at h and h + 1. There are 122 blocks, with IDs such as `w31-n4-h03`. Every count and
 denominator is over transitions, not blocks.
 
 **Two paths** (protocol `stopping_rule` and limits, overview K13):
@@ -111,7 +111,7 @@ and the dispatch refuses a block with a false one.
 | A changed derived total: losses by rule, an order count, a cell's `rule_classes_equal`, the 0 → 1 line, H1, a witness or the overlap-free totals | `reported_recomputed` |
 | A loss from zero seats | `from_zero_no_loss` |
 | A method priority order that differs from the rule's definition | `oracle_tie_sets_and_rule_choice` (the oracle builds its own) |
-| A sweep ledger with a duplicated row | `grid_counts` |
+| A sweep ledger with a duplicated row | `grid_counts`. `case_ledger.py aggregate` writes one row per planned block, so on a dispatched record this fails only together with `ledger_complete`. It is a cross-check for a hand-edited record or one from the wrong profile |
 | A changed count in `result.json` | `run_experiments.py`: "recomputed SHA-256 … differs" |
 
 ## Run it
@@ -132,10 +132,11 @@ python3 -I methodology/experiment-apportionment-ties/experiment.py --output /tmp
 cmp /tmp/apportionment-ties.json methodology/experiment-apportionment-ties/result.json
 ```
 
-To compute one block of the sweep:
+To compute one block, use a suite block such as `w31-n4-h03`, from `cases.sample()`. Until the dispatched sweep is
+recorded, do not compute blocks outside the suite (cell `w30-n3` and the sample):
 
 ```bash
-python3 -I methodology/experiment-apportionment-ties/experiment.py --block w31-n4-h07
+python3 -I methodology/experiment-apportionment-ties/experiment.py --block w31-n4-h03
 ```
 
 ## Check a council's tie rule
@@ -148,8 +149,9 @@ The command prints both methods' allocations at 10 and 11 seats under the smalle
 complete tie set, the stratum, whether a seat is lost under each named rule, and how many of the 3! priority orders
 lose one. Bad input (a zero weight, a trailing comma, an unknown rule, more than 8 groups) exits non-zero with
 nothing on stdout. The limit of 8 groups keeps the count of losing priority orders fast, because it enumerates
-the orders of the tied groups. `test_tie_rules.py` checks every committed vector's tie sets and allocations
-against `oracle.py`, not only against the library that wrote them.
+the orders of the tied groups. `test_tie_rules.py` checks every field of every committed vector against
+`oracle.py`: tie sets, allocations, tied groups, stratum, losses by rule, losing-order counts and the
+tie-resolution flag, with exact key sets, not only against the library that wrote them.
 
 ## Limits
 
@@ -162,4 +164,4 @@ The protocol's `limits` apply in full. In particular:
 - on 8 December 2026, review agents of a coordinating session ran the full sweep locally on head `2379657`, and
   at least one computed H1. Nothing was dispatched, and the outputs were deleted. The verdict was not passed on
   to the owner. The owner disclosed this on #131. The sweep record and the article's statement of prior
-  exploration list it.
+  exploration will list it.
