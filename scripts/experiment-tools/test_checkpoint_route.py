@@ -107,6 +107,57 @@ class CheckpointRouteTests(unittest.TestCase):
         reported["h1"]["equal_to_direct"] += 1
         self.assertFalse(METHOD.recount(reported, table))
 
+    def test_every_stratum_denominator_matches_the_definitions(self):
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.strata_match(reported))
+        for mutate in (lambda r: r["alignment"]["periodic-64"].__setitem__("informative_traces", 0),
+                       lambda r: r["totals"]["hashes"]["periodic-2"]["aligned"].__setitem__("traces", 0),
+                       lambda r: r["totals"]["verifier_hashes"]["periodic-9"]["unaligned"]["without_retrospective"]
+                       .__setitem__("traces", 0),
+                       lambda r: r["h2"]["j5"]["strata"]["aligned"].__setitem__("traces", 0),
+                       lambda r: r["h2"]["j3"]["without_retrospective"]["strata_any_period"]["none_aligned"]
+                       .__setitem__("traces", 0)):
+            changed = copy.deepcopy(reported)
+            mutate(changed)
+            self.assertFalse(METHOD.strata_match(changed))
+
+    def test_every_total_is_also_reported_without_the_retrospective_traces(self):
+        reported = RESULT["reported"]
+        self.assertEqual(reported["grid"]["retrospective_traces"], 171)
+        for metric in reported["totals"].values():
+            for policy, entry in metric.items():
+                self.assertIn("without_retrospective", entry)
+                if policy != "direct":
+                    for name in ("aligned", "unaligned"):
+                        self.assertIn("without_retrospective", entry[name])
+        for block in reported["h2"].values():
+            self.assertIn("without_retrospective", block)
+            self.assertIn("strata", block["without_retrospective"])
+        columns = reported["break_even"]["columns"]
+        self.assertIn("outcome_on_totals_without_retrospective", columns)
+        self.assertTrue(all(len(row) == len(columns) for row in reported["break_even"]["rows"]))
+
+    def test_fixtures_map_to_the_parent_kinds(self):
+        parent = {f["id"]: f["expected"] for f in json.loads(
+            (HERE.parents[1] / "methodology/experiment-checkpoint-consistency/result.json").read_text())["fixtures"]}
+        mapped = {f["id"]: f["parent_fixture"] for f in RESULT["fixtures"]}
+        self.assertEqual(mapped["small-truncated-path"], "truncated-path")
+        self.assertEqual(mapped["large-first-leaf-replaced"], "later-history-replaced-first-leaf")
+        self.assertIsNone(mapped["large-two-nodes-swapped"])
+        self.assertIsNone(mapped["large-valid"])
+        for fixture in RESULT["fixtures"]:
+            if fixture["parent_fixture"]:
+                self.assertEqual(fixture["expected"], parent[fixture["parent_fixture"]])
+
+    def test_break_even_trade_offs_follow_the_registered_direction(self):
+        rows = RESULT["reported"]["break_even"]["rows"]
+        trade = [row for row in rows if row[2] == "trade_off"]
+        self.assertTrue(trade)
+        totals = RESULT["reported"]["totals"]
+        for finer, coarser, *_ in trade:
+            self.assertLess(totals["hashes"][finer]["all"], totals["hashes"][coarser]["all"])
+            self.assertGreater(totals["checkpoints"][finer]["all"], totals["checkpoints"][coarser]["all"])
+
     def test_cli_prints_json(self):
         output = subprocess.run([sys.executable, str(HERE / "checkpoint_route.py"), "--start", "65", "--end", "1025",
                                  "--period", "64"], check=True, capture_output=True, text=True).stdout

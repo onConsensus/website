@@ -135,6 +135,19 @@ def route(a, b, policy):
             "V": sum(hop_verifier_hashes(x, y) for x, y in hops)}
 
 
+# Fixture kind -> the parent study's fixture of the same kind (methodology/experiment-checkpoint-consistency/
+# result.json). Kinds with no parent counterpart map to None: two nodes swapped, wrong old root, wrong new root
+# and the valid 513 -> 1,025 hop. Their expected verdicts follow RFC 9162 section 2.1.4.2 alone.
+PARENT_FIXTURE_KIND = {"rfc-3-of-7": "three-to-seven", "rfc-4-of-7": "four-to-seven", "rfc-6-of-7": "six-to-seven",
+                       "truncated-path": "truncated-path", "extra-node": "extra-node",
+                       "first-leaf-replaced": "later-history-replaced-first-leaf"}
+
+
+def parent_fixture_of(name):
+    kind = name.split("-", 1)[1] if name.startswith(("small-", "large-")) else name
+    return PARENT_FIXTURE_KIND.get(kind)
+
+
 def fixtures():
     """Accept and reject cases replayed by both verifiers and published as consistency-vectors.json."""
     cases = [(f"rfc-{old}-of-7", make_case(old, 7), True) for old in (3, 4, 6)]
@@ -202,17 +215,21 @@ def summarise(rows):
     def stratum(trace, period):
         return "aligned" if trace[0] % period == 0 else "unaligned"
 
+    scopes = {"all": traces, "without_retrospective": [t for t in traces if t not in retro]}
+
     totals = {}
     for metric, key in (("hashes", "H"), ("checkpoints", "C"), ("verifier_hashes", "V")):
         per_policy = {}
         for policy in POLICIES:
-            entry = {"all": sum(by_trace[t][policy][key] for t in traces),
-                     "without_retrospective": sum(by_trace[t][policy][key] for t in traces if t not in retro)}
+            entry = {scope: sum(by_trace[t][policy][key] for t in chosen) for scope, chosen in scopes.items()}
             period = period_of(policy)
             if period is not None:
                 for name in ("aligned", "unaligned"):
-                    chosen = [t for t in traces if stratum(t, period) == name]
-                    entry[name] = {"traces": len(chosen), "total": sum(by_trace[t][policy][key] for t in chosen)}
+                    part = {}
+                    for scope, chosen in scopes.items():
+                        picked = [t for t in chosen if stratum(t, period) == name]
+                        part[scope] = {"traces": len(picked), "total": sum(by_trace[t][policy][key] for t in picked)}
+                    entry[name] = {**part["all"], "without_retrospective": part["without_retrospective"]}
             per_policy[policy] = entry
         totals[metric] = per_policy
 
@@ -228,42 +245,59 @@ def summarise(rows):
         sums = [sum(by_trace[t][f"periodic-{k}"]["H"] for t in chosen) for k in periods]
         return {"traces": len(chosen), "hashes": sums, "holds": sums[1] < sums[0] and sums[1] < sums[2]}
 
+    def h2_full(chosen, periods):
+        # Strata by the centre period 2^j (registered reading); "unaligned" can still start on a multiple of
+        # 2^j - 1 or 2^j + 1, so a robustness split by any of the three periods is reported beside it.
+        return {**h2_block(chosen, periods),
+                "strata": {name: h2_block([t for t in chosen if stratum(t, periods[1]) == name], periods)
+                           for name in ("aligned", "unaligned")},
+                "strata_any_period": {
+                    "any_aligned": h2_block([t for t in chosen if any(t[0] % k == 0 for k in periods)], periods),
+                    "none_aligned": h2_block([t for t in chosen if all(t[0] % k for k in periods)], periods)}}
+
     h2 = {}
     for j in range(1, 10):
         periods = [2 ** j - 1, 2 ** j, 2 ** j + 1]
         chosen = [t for t in traces if all(informative(by_trace[t][f"periodic-{k}"]) for k in periods)]
-        block = {"periods": periods, **h2_block(chosen, periods)}
-        block["strata"] = {name: h2_block([t for t in chosen if stratum(t, 2 ** j) == name], periods)
-                           for name in ("aligned", "unaligned")}
-        h2[f"j{j}"] = block
+        h2[f"j{j}"] = {"periods": periods, **h2_full(chosen, periods),
+                       "without_retrospective": h2_full([t for t in chosen if t not in retro], periods)}
 
     strata = {}
     for period in PERIODS:
-        useful_traces = [t for t in traces if informative(by_trace[t][f"periodic-{period}"])]
-        strata[f"periodic-{period}"] = {"informative_traces": len(useful_traces),
-                                        "aligned_informative_traces": sum(t[0] % period == 0 for t in useful_traces)}
+        entry = {}
+        for scope, chosen in scopes.items():
+            useful_traces = [t for t in chosen if informative(by_trace[t][f"periodic-{period}"])]
+            entry[scope] = {"informative_traces": len(useful_traces),
+                            "aligned_informative_traces": sum(t[0] % period == 0 for t in useful_traces)}
+        strata[f"periodic-{period}"] = {**entry["all"], "without_retrospective": entry["without_retrospective"]}
 
-    def compare(x, y, hx, hy, cx, cy):
-        if (hx, cx) == (hy, cy):
+    def compare(hf, hc, cf, cc):
+        """Finer policy (hf, cf) against coarser policy (hc, cc)."""
+        if (hf, cf) == (hc, cc):
             return "equal", None
-        if hx <= hy and cx <= cy:
-            return f"{x}_dominates", None
-        if hy <= hx and cy <= cx:
-            return f"{y}_dominates", None
-        # One has fewer hashes and more checkpoints: below M* bytes of metadata per checkpoint it is cheaper.
-        return "trade_off", ratio(Fraction(DIGEST_BYTES * abs(hy - hx), abs(cx - cy)))
+        if hf <= hc and cf <= cc:
+            return "finer_dominates", None
+        if hc <= hf and cc <= cf:
+            return "coarser_dominates", None
+        if hf < hc:
+            # The registered case: the finer period has fewer hashes and more checkpoints. Below M* bytes of
+            # metadata per checkpoint it costs fewer total bytes.
+            return "trade_off", ratio(Fraction(DIGEST_BYTES * (hc - hf), cf - cc))
+        # Not in the protocol: the finer period has more hashes and fewer checkpoints. Counted, no M*.
+        return "reverse_trade_off", None
 
     break_even = []
     ordered = [f"periodic-{k}" for k in PERIODS] + ["direct"]
     for i, finer in enumerate(ordered):
         for coarser in ordered[i + 1:]:
-            outcome, threshold = compare("finer", "coarser", totals["hashes"][finer]["all"],
-                                         totals["hashes"][coarser]["all"], totals["checkpoints"][finer]["all"],
-                                         totals["checkpoints"][coarser]["all"])
-            counts = Counter(compare("finer", "coarser", by_trace[t][finer]["H"], by_trace[t][coarser]["H"],
+            row = [finer, coarser]
+            for scope in scopes:
+                row += list(compare(totals["hashes"][finer][scope], totals["hashes"][coarser][scope],
+                                    totals["checkpoints"][finer][scope], totals["checkpoints"][coarser][scope]))
+            counts = Counter(compare(by_trace[t][finer]["H"], by_trace[t][coarser]["H"],
                                      by_trace[t][finer]["C"], by_trace[t][coarser]["C"])[0] for t in traces)
-            break_even.append([finer, coarser, outcome, threshold, counts["finer_dominates"],
-                               counts["equal"], counts["coarser_dominates"], counts["trade_off"]])
+            break_even.append(row + [counts["finer_dominates"], counts["equal"], counts["coarser_dominates"],
+                                     counts["trade_off"], counts["reverse_trade_off"]])
 
     hops = sum(row["C"] for row in rows)
     return {"grid": {"sizes": len({s for t in traces for s in t}), "traces": len(traces), "routes": len(rows),
@@ -273,10 +307,69 @@ def summarise(rows):
             "h1": h1, "h2": h2, "totals": totals, "alignment": strata,
             "direct": [[a, b, direct[a, b]] for a, b in traces],
             "break_even": {"columns": ["finer", "coarser", "outcome_on_totals", "break_even_metadata_bytes",
+                                       "outcome_on_totals_without_retrospective",
+                                       "break_even_metadata_bytes_without_retrospective",
                                        "traces_finer_dominates", "traces_equal", "traces_coarser_dominates",
-                                       "traces_trade_off"],
-                           "basis": "per-policy totals over all 406 traces; trace columns count the per-trace outcome",
+                                       "traces_trade_off", "traces_reverse_trade_off"],
+                           "basis": "added to the registered per-trace definition: outcome and M* on per-policy "
+                                    "totals, over all 406 traces and over the 235 without the retrospective ones; "
+                                    "trace columns count the per-trace outcome over all 406 traces; trade_off is "
+                                    "the registered direction (finer period: fewer hashes, more checkpoints), "
+                                    "reverse_trade_off the other",
                            "rows": break_even}}
+
+
+def planned_strata():
+    """Control accounting: every stratum denominator, from the arithmetic definitions alone, not the routes.
+
+    A period k is informative on (a, b) when some multiple of k lies strictly between a and b, which is
+    (b - 1) // k > a // k; a trace is aligned to k when a % k == 0. Returns the same shapes summarise() reports.
+    """
+    traces = list(combinations(SIZES, 2))
+    scopes = {"all": traces, "without_retrospective": [t for t in traces if t[1] > RETROSPECTIVE_LIMIT]}
+    useful = lambda t, k: (t[1] - 1) // k > t[0] // k
+    alignment, stratum_traces, h2 = {}, {}, {}
+    for k in PERIODS:
+        entry, part = {}, {}
+        for scope, chosen in scopes.items():
+            hit = [t for t in chosen if useful(t, k)]
+            entry[scope] = {"informative_traces": len(hit), "aligned_informative_traces": sum(t[0] % k == 0 for t in hit)}
+            part[scope] = {"aligned": sum(t[0] % k == 0 for t in chosen), "unaligned": sum(t[0] % k != 0 for t in chosen)}
+        alignment[f"periodic-{k}"] = {**entry["all"], "without_retrospective": entry["without_retrospective"]}
+        stratum_traces[f"periodic-{k}"] = part
+    for j in range(1, 10):
+        periods = (2 ** j - 1, 2 ** j, 2 ** j + 1)
+        counts = {}
+        for scope, chosen in scopes.items():
+            hit = [t for t in chosen if all(useful(t, k) for k in periods)]
+            counts[scope] = {"traces": len(hit), "aligned": sum(t[0] % periods[1] == 0 for t in hit),
+                             "unaligned": sum(t[0] % periods[1] != 0 for t in hit),
+                             "any_aligned": sum(any(t[0] % k == 0 for k in periods) for t in hit),
+                             "none_aligned": sum(all(t[0] % k for k in periods) for t in hit)}
+        h2[f"j{j}"] = counts
+    return alignment, stratum_traces, h2
+
+
+def strata_match(reported):
+    alignment, stratum_traces, h2 = planned_strata()
+    if reported["alignment"] != alignment:
+        return False
+    for metric in ("hashes", "checkpoints", "verifier_hashes"):
+        for policy, part in stratum_traces.items():
+            entry = reported["totals"][metric][policy]
+            for name in ("aligned", "unaligned"):
+                if (entry[name]["traces"] != part["all"][name]
+                        or entry[name]["without_retrospective"]["traces"] != part["without_retrospective"][name]):
+                    return False
+    for key, scopes in h2.items():
+        for scope, counts in scopes.items():
+            block = reported["h2"][key] if scope == "all" else reported["h2"][key]["without_retrospective"]
+            observed = {"traces": block["traces"],
+                        **{name: block["strata"][name]["traces"] for name in ("aligned", "unaligned")},
+                        **{name: block["strata_any_period"][name]["traces"] for name in ("any_aligned", "none_aligned")}}
+            if observed != counts:
+                return False
+    return True
 
 
 def recount(reported, table):
@@ -326,6 +419,9 @@ def study():
     rfc_v = {3: 4, 4: 1, 6: 3}
     parent_routes = json.loads((METHODS / "experiment-checkpoint-consistency/result.json").read_text())["routes"]
     parent_totals = {tuple(r["checkpoints"]): r["total_hashes"] for r in parent_routes}
+    parent_fixtures = {f["id"]: f["expected"] for f in json.loads(
+        (METHODS / "experiment-checkpoint-consistency/result.json").read_text())["fixtures"]}
+    mapped = [(name, expected, parent_fixture_of(name)) for name, _, expected in named]
     trace_64_128 = {r["policy"]: r for r in routes if (r["a"], r["b"]) == (64, 128)}
     grid = reported["grid"]
 
@@ -334,7 +430,10 @@ def study():
                                      and local_hops == upstream_hops),
         "negative_fixtures_rejected": (upstream_fixtures == [expected for _, _, expected in named]
                                        and local_fixtures == upstream_fixtures
-                                       and sum(not expected for _, _, expected in named) == 12),
+                                       and sum(not expected for _, _, expected in named) == 12
+                                       and len({parent for _, _, parent in mapped if parent}) == 6
+                                       and all(expected == parent_fixtures[parent]
+                                               for _, expected, parent in mapped if parent)),
         "roots_match_inclusion_archive": (len(archived) == 25
                                           and all(node(0, s).hex() == archive[s] for s in archived)
                                           and all(node(0, s) == INCLUSION.roster_root(LEAVES[:s]) for s in published)),
@@ -349,6 +448,7 @@ def study():
                        and len({r["id"] for r in routes}) == len(routes)
                        and all(route_is_complete(r["a"], r["b"], period_of(r["policy"]), r["sizes"]) for r in routes)
                        and [reported["h2"][f"j{j}"]["traces"] for j in range(1, 10)] == h2_planned
+                       and strata_match(reported)
                        and all(reported["alignment"][f"periodic-{k}"]["aligned_informative_traces"] == aligned
                                and reported["alignment"][f"periodic-{k}"]["informative_traces"] == count
                                for k, (aligned, count) in strata_planned.items())),
@@ -373,8 +473,11 @@ def study():
                       "oracle": "github.com/transparency-dev/merkle v0.0.2 proof.VerifyConsistency, via the "
                                 "parent study's verify()",
                       "aggregation": "uniform over the 406 traces; alignment stratum of a period k: start a is a "
-                                     "multiple of k; H2 strata use the centre period 2^j"},
-            "fixtures": [{"id": name, "expected": expected, "upstream": up, "verifier_py": local}
+                                     "multiple of k; H2 strata use the centre period 2^j, and strata_any_period "
+                                     "splits by any of 2^j - 1, 2^j, 2^j + 1; every total is also given "
+                                     "without_retrospective (the 171 traces with b <= 128 left out)"},
+            "fixtures": [{"id": name, "expected": expected, "parent_fixture": parent_fixture_of(name),
+                          "upstream": up, "verifier_py": local}
                          for (name, _, expected), up, local in zip(named, upstream_fixtures, local_fixtures)],
             "reported": reported, "checks": checks}
 
