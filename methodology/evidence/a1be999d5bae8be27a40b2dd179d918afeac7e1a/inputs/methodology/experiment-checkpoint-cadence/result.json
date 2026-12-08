@@ -1,0 +1,2149 @@
+{
+  "experiment": "experiment-checkpoint-cadence",
+  "schema_version": 1,
+  "protocol": {
+    "path": "methodology/experiment-checkpoint-cadence/protocol/v1.json",
+    "sha256": "3b0d49709ef9bd1693375cab8197d95279a118bce6986cbe4e83fb33db7eb7a5"
+  },
+  "model": {
+    "leaves": "ASCII release-0000 through release-1024",
+    "hash": "SHA-256, RFC 9162 section 2.1.1",
+    "sizes": [1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513, 1023, 1024, 1025],
+    "periods": [1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513],
+    "policy": "periodic-k verifies one proof to every multiple of k strictly between a and b, then one to b; direct verifies one proof from a to b",
+    "unit": "H counts proof hashes (32 bytes each); C counts checkpoints verified; V counts HASH(0x01 || ...) invocations of verifier.py (RFC 9162 section 2.1.4.2)",
+    "oracle": "github.com/transparency-dev/merkle v0.0.2 proof.VerifyConsistency, via the parent study's verify()",
+    "aggregation": "uniform over the 406 traces; alignment stratum of a period k: start a is a multiple of k; H2 strata use the centre period 2^j"
+  },
+  "fixtures": [
+    {
+      "id": "rfc-3-of-7",
+      "expected": true,
+      "upstream": true,
+      "verifier_py": true
+    },
+    {
+      "id": "rfc-4-of-7",
+      "expected": true,
+      "upstream": true,
+      "verifier_py": true
+    },
+    {
+      "id": "rfc-6-of-7",
+      "expected": true,
+      "upstream": true,
+      "verifier_py": true
+    },
+    {
+      "id": "small-truncated-path",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "small-extra-node",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "small-two-nodes-swapped",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "small-wrong-old-root",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "small-wrong-new-root",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "small-first-leaf-replaced",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "large-valid",
+      "expected": true,
+      "upstream": true,
+      "verifier_py": true
+    },
+    {
+      "id": "large-truncated-path",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "large-extra-node",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "large-two-nodes-swapped",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "large-wrong-old-root",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "large-wrong-new-root",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    },
+    {
+      "id": "large-first-leaf-replaced",
+      "expected": false,
+      "upstream": false,
+      "verifier_py": false
+    }
+  ],
+  "reported": {
+    "grid": {
+      "sizes": 29,
+      "traces": 406,
+      "routes": 10962,
+      "degenerate_routes": 3341,
+      "informative_routes": 7215,
+      "hops": 381750,
+      "longest_route_hops": 1024,
+      "retrospective_traces": 171,
+      "distinct_hops": 3641
+    },
+    "h1": {
+      "informative_routes": 7215,
+      "cheaper_than_direct": 0,
+      "equal_to_direct": 507,
+      "more_than_direct": 6708
+    },
+    "h2": {
+      "j1": {
+        "periods": [1, 2, 3],
+        "traces": 375,
+        "hashes": [711080, 325235, 269032],
+        "holds": false,
+        "strata": {
+          "aligned": {
+            "traces": 133,
+            "hashes": [248029, 113206, 93713],
+            "holds": false
+          },
+          "unaligned": {
+            "traces": 242,
+            "hashes": [463051, 212029, 175319],
+            "holds": false
+          }
+        }
+      },
+      "j2": {
+        "periods": [3, 4, 5],
+        "traces": 367,
+        "hashes": [268989, 147169, 171355],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 106,
+            "hashes": [80920, 44212, 51424],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 261,
+            "hashes": [188069, 102957, 119931],
+            "holds": true
+          }
+        }
+      },
+      "j3": {
+        "periods": [7, 8, 9],
+        "traces": 352,
+        "hashes": [127358, 65969, 101858],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 82,
+            "hashes": [32076, 16664, 25609],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 270,
+            "hashes": [95282, 49305, 76249],
+            "holds": true
+          }
+        }
+      },
+      "j4": {
+        "periods": [15, 16, 17],
+        "traces": 328,
+        "hashes": [64973, 29355, 59091],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 61,
+            "hashes": [13191, 5989, 12043],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 267,
+            "hashes": [51782, 23366, 47048],
+            "holds": true
+          }
+        }
+      },
+      "j5": {
+        "periods": [31, 32, 33],
+        "traces": 295,
+        "hashes": [33798, 13087, 32662],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 43,
+            "hashes": [5217, 2014, 5170],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 252,
+            "hashes": [28581, 11073, 27492],
+            "holds": true
+          }
+        }
+      },
+      "j6": {
+        "periods": [63, 64, 65],
+        "traces": 253,
+        "hashes": [18162, 5981, 17431],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 28,
+            "hashes": [1956, 614, 2014],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 225,
+            "hashes": [16206, 5367, 15417],
+            "holds": true
+          }
+        }
+      },
+      "j7": {
+        "periods": [127, 128, 129],
+        "traces": 202,
+        "hashes": [9857, 2901, 8919],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 16,
+            "hashes": [657, 160, 685],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 186,
+            "hashes": [9200, 2741, 8234],
+            "holds": true
+          }
+        }
+      },
+      "j8": {
+        "periods": [255, 256, 257],
+        "traces": 142,
+        "hashes": [5098, 1495, 4178],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 7,
+            "hashes": [169, 31, 179],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 135,
+            "hashes": [4929, 1464, 3999],
+            "holds": true
+          }
+        }
+      },
+      "j9": {
+        "periods": [511, 512, 513],
+        "traces": 73,
+        "hashes": [2103, 683, 1486],
+        "holds": true,
+        "strata": {
+          "aligned": {
+            "traces": 1,
+            "hashes": [12, 2, 13],
+            "holds": true
+          },
+          "unaligned": {
+            "traces": 72,
+            "hashes": [2091, 681, 1473],
+            "holds": true
+          }
+        }
+      }
+    },
+    "totals": {
+      "hashes": {
+        "direct": {
+          "all": 2800,
+          "without_retrospective": 1950
+        },
+        "periodic-1": {
+          "all": 711232,
+          "without_retrospective": 681660,
+          "aligned": {
+            "traces": 406,
+            "total": 711232
+          },
+          "unaligned": {
+            "traces": 0,
+            "total": 0
+          }
+        },
+        "periodic-2": {
+          "all": 325384,
+          "without_retrospective": 312078,
+          "aligned": {
+            "traces": 144,
+            "total": 113217
+          },
+          "unaligned": {
+            "traces": 262,
+            "total": 212167
+          }
+        },
+        "periodic-3": {
+          "all": 269184,
+          "without_retrospective": 257154,
+          "aligned": {
+            "traces": 118,
+            "total": 81255
+          },
+          "unaligned": {
+            "traces": 288,
+            "total": 187929
+          }
+        },
+        "periodic-4": {
+          "all": 147340,
+          "without_retrospective": 141468,
+          "aligned": {
+            "traces": 117,
+            "total": 44223
+          },
+          "unaligned": {
+            "traces": 289,
+            "total": 103117
+          }
+        },
+        "periodic-5": {
+          "all": 171534,
+          "without_retrospective": 163531,
+          "aligned": {
+            "traces": 64,
+            "total": 27633
+          },
+          "unaligned": {
+            "traces": 342,
+            "total": 143901
+          }
+        },
+        "periodic-7": {
+          "all": 127639,
+          "without_retrospective": 121456,
+          "aligned": {
+            "traces": 42,
+            "total": 13065
+          },
+          "unaligned": {
+            "traces": 364,
+            "total": 114574
+          }
+        },
+        "periodic-8": {
+          "all": 66190,
+          "without_retrospective": 63516,
+          "aligned": {
+            "traces": 92,
+            "total": 16674
+          },
+          "unaligned": {
+            "traces": 314,
+            "total": 49516
+          }
+        },
+        "periodic-9": {
+          "all": 102089,
+          "without_retrospective": 96785,
+          "aligned": {
+            "traces": 38,
+            "total": 10367
+          },
+          "unaligned": {
+            "traces": 368,
+            "total": 91722
+          }
+        },
+        "periodic-15": {
+          "all": 65400,
+          "without_retrospective": 61961,
+          "aligned": {
+            "traces": 28,
+            "total": 4784
+          },
+          "unaligned": {
+            "traces": 378,
+            "total": 60616
+          }
+        },
+        "periodic-16": {
+          "all": 29677,
+          "without_retrospective": 28286,
+          "aligned": {
+            "traces": 70,
+            "total": 5998
+          },
+          "unaligned": {
+            "traces": 336,
+            "total": 23679
+          }
+        },
+        "periodic-17": {
+          "all": 59425,
+          "without_retrospective": 56261,
+          "aligned": {
+            "traces": 26,
+            "total": 4293
+          },
+          "unaligned": {
+            "traces": 380,
+            "total": 55132
+          }
+        },
+        "periodic-31": {
+          "all": 34449,
+          "without_retrospective": 32243,
+          "aligned": {
+            "traces": 19,
+            "total": 1563
+          },
+          "unaligned": {
+            "traces": 387,
+            "total": 32886
+          }
+        },
+        "periodic-32": {
+          "all": 13576,
+          "without_retrospective": 12626,
+          "aligned": {
+            "traces": 51,
+            "total": 2022
+          },
+          "unaligned": {
+            "traces": 355,
+            "total": 11554
+          }
+        },
+        "periodic-33": {
+          "all": 33165,
+          "without_retrospective": 31360,
+          "aligned": {
+            "traces": 17,
+            "total": 1460
+          },
+          "unaligned": {
+            "traces": 389,
+            "total": 31705
+          }
+        },
+        "periodic-63": {
+          "all": 19130,
+          "without_retrospective": 17650,
+          "aligned": {
+            "traces": 14,
+            "total": 796
+          },
+          "unaligned": {
+            "traces": 392,
+            "total": 18334
+          }
+        },
+        "periodic-64": {
+          "all": 6718,
+          "without_retrospective": 5868,
+          "aligned": {
+            "traces": 35,
+            "total": 621
+          },
+          "unaligned": {
+            "traces": 371,
+            "total": 6097
+          }
+        },
+        "periodic-65": {
+          "all": 18184,
+          "without_retrospective": 17078,
+          "aligned": {
+            "traces": 12,
+            "total": 715
+          },
+          "unaligned": {
+            "traces": 394,
+            "total": 17469
+          }
+        },
+        "periodic-127": {
+          "all": 11250,
+          "without_retrospective": 10264,
+          "aligned": {
+            "traces": 11,
+            "total": 407
+          },
+          "unaligned": {
+            "traces": 395,
+            "total": 10843
+          }
+        },
+        "periodic-128": {
+          "all": 3982,
+          "without_retrospective": 3132,
+          "aligned": {
+            "traces": 22,
+            "total": 166
+          },
+          "unaligned": {
+            "traces": 384,
+            "total": 3816
+          }
+        },
+        "periodic-129": {
+          "all": 10018,
+          "without_retrospective": 9168,
+          "aligned": {
+            "traces": 9,
+            "total": 327
+          },
+          "unaligned": {
+            "traces": 397,
+            "total": 9691
+          }
+        },
+        "periodic-255": {
+          "all": 7039,
+          "without_retrospective": 6189,
+          "aligned": {
+            "traces": 8,
+            "total": 198
+          },
+          "unaligned": {
+            "traces": 398,
+            "total": 6841
+          }
+        },
+        "periodic-256": {
+          "all": 3031,
+          "without_retrospective": 2181,
+          "aligned": {
+            "traces": 12,
+            "total": 36
+          },
+          "unaligned": {
+            "traces": 394,
+            "total": 2995
+          }
+        },
+        "periodic-257": {
+          "all": 5734,
+          "without_retrospective": 4884,
+          "aligned": {
+            "traces": 6,
+            "total": 128
+          },
+          "unaligned": {
+            "traces": 400,
+            "total": 5606
+          }
+        },
+        "periodic-511": {
+          "all": 4730,
+          "without_retrospective": 3880,
+          "aligned": {
+            "traces": 5,
+            "total": 85
+          },
+          "unaligned": {
+            "traces": 401,
+            "total": 4645
+          }
+        },
+        "periodic-512": {
+          "all": 2800,
+          "without_retrospective": 1950,
+          "aligned": {
+            "traces": 5,
+            "total": 6
+          },
+          "unaligned": {
+            "traces": 401,
+            "total": 2794
+          }
+        },
+        "periodic-513": {
+          "all": 3625,
+          "without_retrospective": 2775,
+          "aligned": {
+            "traces": 3,
+            "total": 34
+          },
+          "unaligned": {
+            "traces": 403,
+            "total": 3591
+          }
+        }
+      },
+      "checkpoints": {
+        "direct": {
+          "all": 406,
+          "without_retrospective": 235
+        },
+        "periodic-1": {
+          "all": 123244,
+          "without_retrospective": 116346,
+          "aligned": {
+            "traces": 406,
+            "total": 123244
+          },
+          "unaligned": {
+            "traces": 0,
+            "total": 0
+          }
+        },
+        "periodic-2": {
+          "all": 61888,
+          "without_retrospective": 58331,
+          "aligned": {
+            "traces": 144,
+            "total": 21597
+          },
+          "unaligned": {
+            "traces": 262,
+            "total": 40291
+          }
+        },
+        "periodic-3": {
+          "all": 41358,
+          "without_retrospective": 38935,
+          "aligned": {
+            "traces": 118,
+            "total": 12386
+          },
+          "unaligned": {
+            "traces": 288,
+            "total": 28972
+          }
+        },
+        "periodic-4": {
+          "all": 31093,
+          "without_retrospective": 29255,
+          "aligned": {
+            "traces": 117,
+            "total": 9297
+          },
+          "unaligned": {
+            "traces": 289,
+            "total": 21796
+          }
+        },
+        "periodic-5": {
+          "all": 24978,
+          "without_retrospective": 23459,
+          "aligned": {
+            "traces": 64,
+            "total": 3996
+          },
+          "unaligned": {
+            "traces": 342,
+            "total": 20982
+          }
+        },
+        "periodic-7": {
+          "all": 17974,
+          "without_retrospective": 16832,
+          "aligned": {
+            "traces": 42,
+            "total": 1812
+          },
+          "unaligned": {
+            "traces": 364,
+            "total": 16162
+          }
+        },
+        "periodic-8": {
+          "all": 15694,
+          "without_retrospective": 14717,
+          "aligned": {
+            "traces": 92,
+            "total": 3909
+          },
+          "unaligned": {
+            "traces": 314,
+            "total": 11785
+          }
+        },
+        "periodic-9": {
+          "all": 14030,
+          "without_retrospective": 13102,
+          "aligned": {
+            "traces": 38,
+            "total": 1399
+          },
+          "unaligned": {
+            "traces": 368,
+            "total": 12631
+          }
+        },
+        "periodic-15": {
+          "all": 8598,
+          "without_retrospective": 7983,
+          "aligned": {
+            "traces": 28,
+            "total": 612
+          },
+          "unaligned": {
+            "traces": 378,
+            "total": 7986
+          }
+        },
+        "periodic-16": {
+          "all": 7984,
+          "without_retrospective": 7443,
+          "aligned": {
+            "traces": 70,
+            "total": 1594
+          },
+          "unaligned": {
+            "traces": 336,
+            "total": 6390
+          }
+        },
+        "periodic-17": {
+          "all": 7652,
+          "without_retrospective": 7125,
+          "aligned": {
+            "traces": 26,
+            "total": 535
+          },
+          "unaligned": {
+            "traces": 380,
+            "total": 7117
+          }
+        },
+        "periodic-31": {
+          "all": 4335,
+          "without_retrospective": 3949,
+          "aligned": {
+            "traces": 19,
+            "total": 192
+          },
+          "unaligned": {
+            "traces": 387,
+            "total": 4143
+          }
+        },
+        "periodic-32": {
+          "all": 4123,
+          "without_retrospective": 3801,
+          "aligned": {
+            "traces": 51,
+            "total": 624
+          },
+          "unaligned": {
+            "traces": 355,
+            "total": 3499
+          }
+        },
+        "periodic-33": {
+          "all": 4055,
+          "without_retrospective": 3751,
+          "aligned": {
+            "traces": 17,
+            "total": 172
+          },
+          "unaligned": {
+            "traces": 389,
+            "total": 3883
+          }
+        },
+        "periodic-63": {
+          "all": 2342,
+          "without_retrospective": 2081,
+          "aligned": {
+            "traces": 14,
+            "total": 92
+          },
+          "unaligned": {
+            "traces": 392,
+            "total": 2250
+          }
+        },
+        "periodic-64": {
+          "all": 2191,
+          "without_retrospective": 1975,
+          "aligned": {
+            "traces": 35,
+            "total": 231
+          },
+          "unaligned": {
+            "traces": 371,
+            "total": 1960
+          }
+        },
+        "periodic-65": {
+          "all": 2134,
+          "without_retrospective": 1931,
+          "aligned": {
+            "traces": 12,
+            "total": 78
+          },
+          "unaligned": {
+            "traces": 394,
+            "total": 2056
+          }
+        },
+        "periodic-127": {
+          "all": 1361,
+          "without_retrospective": 1173,
+          "aligned": {
+            "traces": 11,
+            "total": 44
+          },
+          "unaligned": {
+            "traces": 395,
+            "total": 1317
+          }
+        },
+        "periodic-128": {
+          "all": 1228,
+          "without_retrospective": 1057,
+          "aligned": {
+            "traces": 22,
+            "total": 79
+          },
+          "unaligned": {
+            "traces": 384,
+            "total": 1149
+          }
+        },
+        "periodic-129": {
+          "all": 1165,
+          "without_retrospective": 994,
+          "aligned": {
+            "traces": 9,
+            "total": 33
+          },
+          "unaligned": {
+            "traces": 397,
+            "total": 1132
+          }
+        },
+        "periodic-255": {
+          "all": 860,
+          "without_retrospective": 689,
+          "aligned": {
+            "traces": 8,
+            "total": 20
+          },
+          "unaligned": {
+            "traces": 398,
+            "total": 840
+          }
+        },
+        "periodic-256": {
+          "all": 754,
+          "without_retrospective": 583,
+          "aligned": {
+            "traces": 12,
+            "total": 24
+          },
+          "unaligned": {
+            "traces": 394,
+            "total": 730
+          }
+        },
+        "periodic-257": {
+          "all": 694,
+          "without_retrospective": 523,
+          "aligned": {
+            "traces": 6,
+            "total": 12
+          },
+          "unaligned": {
+            "traces": 400,
+            "total": 682
+          }
+        },
+        "periodic-511": {
+          "all": 599,
+          "without_retrospective": 428,
+          "aligned": {
+            "traces": 5,
+            "total": 8
+          },
+          "unaligned": {
+            "traces": 401,
+            "total": 591
+          }
+        },
+        "periodic-512": {
+          "all": 529,
+          "without_retrospective": 358,
+          "aligned": {
+            "traces": 5,
+            "total": 6
+          },
+          "unaligned": {
+            "traces": 401,
+            "total": 523
+          }
+        },
+        "periodic-513": {
+          "all": 481,
+          "without_retrospective": 310,
+          "aligned": {
+            "traces": 3,
+            "total": 3
+          },
+          "unaligned": {
+            "traces": 403,
+            "total": 478
+          }
+        }
+      },
+      "verifier_hashes": {
+        "direct": {
+          "all": 3124,
+          "without_retrospective": 2199
+        },
+        "periodic-1": {
+          "all": 1055560,
+          "without_retrospective": 1016286,
+          "aligned": {
+            "traces": 406,
+            "total": 1055560
+          },
+          "unaligned": {
+            "traces": 0,
+            "total": 0
+          }
+        },
+        "periodic-2": {
+          "all": 467932,
+          "without_retrospective": 451167,
+          "aligned": {
+            "traces": 144,
+            "total": 162741
+          },
+          "unaligned": {
+            "traces": 262,
+            "total": 305191
+          }
+        },
+        "periodic-3": {
+          "all": 383924,
+          "without_retrospective": 368657,
+          "aligned": {
+            "traces": 118,
+            "total": 116107
+          },
+          "unaligned": {
+            "traces": 288,
+            "total": 267817
+          }
+        },
+        "periodic-4": {
+          "all": 204040,
+          "without_retrospective": 197077,
+          "aligned": {
+            "traces": 117,
+            "total": 61365
+          },
+          "unaligned": {
+            "traces": 289,
+            "total": 142675
+          }
+        },
+        "periodic-5": {
+          "all": 240686,
+          "without_retrospective": 230670,
+          "aligned": {
+            "traces": 64,
+            "total": 38795
+          },
+          "unaligned": {
+            "traces": 342,
+            "total": 201891
+          }
+        },
+        "periodic-7": {
+          "all": 177445,
+          "without_retrospective": 169708,
+          "aligned": {
+            "traces": 42,
+            "total": 18249
+          },
+          "unaligned": {
+            "traces": 364,
+            "total": 159196
+          }
+        },
+        "periodic-8": {
+          "all": 87628,
+          "without_retrospective": 84639,
+          "aligned": {
+            "traces": 92,
+            "total": 22197
+          },
+          "unaligned": {
+            "traces": 314,
+            "total": 65431
+          }
+        },
+        "periodic-9": {
+          "all": 140703,
+          "without_retrospective": 134168,
+          "aligned": {
+            "traces": 38,
+            "total": 14340
+          },
+          "unaligned": {
+            "traces": 368,
+            "total": 126363
+          }
+        },
+        "periodic-15": {
+          "all": 89504,
+          "without_retrospective": 85102,
+          "aligned": {
+            "traces": 28,
+            "total": 6618
+          },
+          "unaligned": {
+            "traces": 378,
+            "total": 82886
+          }
+        },
+        "periodic-16": {
+          "all": 37273,
+          "without_retrospective": 35773,
+          "aligned": {
+            "traces": 70,
+            "total": 7606
+          },
+          "unaligned": {
+            "traces": 336,
+            "total": 29667
+          }
+        },
+        "periodic-17": {
+          "all": 80401,
+          "without_retrospective": 76750,
+          "aligned": {
+            "traces": 26,
+            "total": 5847
+          },
+          "unaligned": {
+            "traces": 380,
+            "total": 74554
+          }
+        },
+        "periodic-31": {
+          "all": 46820,
+          "without_retrospective": 43894,
+          "aligned": {
+            "traces": 19,
+            "total": 2159
+          },
+          "unaligned": {
+            "traces": 387,
+            "total": 44661
+          }
+        },
+        "periodic-32": {
+          "all": 16096,
+          "without_retrospective": 15071,
+          "aligned": {
+            "traces": 51,
+            "total": 2424
+          },
+          "unaligned": {
+            "traces": 355,
+            "total": 13672
+          }
+        },
+        "periodic-33": {
+          "all": 43433,
+          "without_retrospective": 41485,
+          "aligned": {
+            "traces": 17,
+            "total": 1900
+          },
+          "unaligned": {
+            "traces": 389,
+            "total": 41533
+          }
+        },
+        "periodic-63": {
+          "all": 27198,
+          "without_retrospective": 25283,
+          "aligned": {
+            "traces": 14,
+            "total": 1164
+          },
+          "unaligned": {
+            "traces": 392,
+            "total": 26034
+          }
+        },
+        "periodic-64": {
+          "all": 7570,
+          "without_retrospective": 6645,
+          "aligned": {
+            "traces": 35,
+            "total": 699
+          },
+          "unaligned": {
+            "traces": 371,
+            "total": 6871
+          }
+        },
+        "periodic-65": {
+          "all": 21844,
+          "without_retrospective": 20663,
+          "aligned": {
+            "traces": 12,
+            "total": 853
+          },
+          "unaligned": {
+            "traces": 394,
+            "total": 20991
+          }
+        },
+        "periodic-127": {
+          "all": 16349,
+          "without_retrospective": 15203,
+          "aligned": {
+            "traces": 11,
+            "total": 627
+          },
+          "unaligned": {
+            "traces": 395,
+            "total": 15722
+          }
+        },
+        "periodic-128": {
+          "all": 4384,
+          "without_retrospective": 3459,
+          "aligned": {
+            "traces": 22,
+            "total": 175
+          },
+          "unaligned": {
+            "traces": 384,
+            "total": 4209
+          }
+        },
+        "periodic-129": {
+          "all": 11242,
+          "without_retrospective": 10317,
+          "aligned": {
+            "traces": 9,
+            "total": 363
+          },
+          "unaligned": {
+            "traces": 397,
+            "total": 10879
+          }
+        },
+        "periodic-255": {
+          "all": 10087,
+          "without_retrospective": 9162,
+          "aligned": {
+            "traces": 8,
+            "total": 318
+          },
+          "unaligned": {
+            "traces": 398,
+            "total": 9769
+          }
+        },
+        "periodic-256": {
+          "all": 3355,
+          "without_retrospective": 2430,
+          "aligned": {
+            "traces": 12,
+            "total": 36
+          },
+          "unaligned": {
+            "traces": 394,
+            "total": 3319
+          }
+        },
+        "periodic-257": {
+          "all": 6214,
+          "without_retrospective": 5289,
+          "aligned": {
+            "traces": 6,
+            "total": 134
+          },
+          "unaligned": {
+            "traces": 400,
+            "total": 6080
+          }
+        },
+        "periodic-511": {
+          "all": 6405,
+          "without_retrospective": 5480,
+          "aligned": {
+            "traces": 5,
+            "total": 141
+          },
+          "unaligned": {
+            "traces": 401,
+            "total": 6264
+          }
+        },
+        "periodic-512": {
+          "all": 3124,
+          "without_retrospective": 2199,
+          "aligned": {
+            "traces": 5,
+            "total": 6
+          },
+          "unaligned": {
+            "traces": 401,
+            "total": 3118
+          }
+        },
+        "periodic-513": {
+          "all": 3949,
+          "without_retrospective": 3024,
+          "aligned": {
+            "traces": 3,
+            "total": 34
+          },
+          "unaligned": {
+            "traces": 403,
+            "total": 3915
+          }
+        }
+      }
+    },
+    "alignment": {
+      "periodic-1": {
+        "informative_traces": 386,
+        "aligned_informative_traces": 386
+      },
+      "periodic-2": {
+        "informative_traces": 385,
+        "aligned_informative_traces": 133
+      },
+      "periodic-3": {
+        "informative_traces": 376,
+        "aligned_informative_traces": 108
+      },
+      "periodic-4": {
+        "informative_traces": 379,
+        "aligned_informative_traces": 106
+      },
+      "periodic-5": {
+        "informative_traces": 369,
+        "aligned_informative_traces": 57
+      },
+      "periodic-7": {
+        "informative_traces": 367,
+        "aligned_informative_traces": 36
+      },
+      "periodic-8": {
+        "informative_traces": 366,
+        "aligned_informative_traces": 82
+      },
+      "periodic-9": {
+        "informative_traces": 354,
+        "aligned_informative_traces": 33
+      },
+      "periodic-15": {
+        "informative_traces": 349,
+        "aligned_informative_traces": 24
+      },
+      "periodic-16": {
+        "informative_traces": 344,
+        "aligned_informative_traces": 61
+      },
+      "periodic-17": {
+        "informative_traces": 330,
+        "aligned_informative_traces": 21
+      },
+      "periodic-31": {
+        "informative_traces": 322,
+        "aligned_informative_traces": 15
+      },
+      "periodic-32": {
+        "informative_traces": 313,
+        "aligned_informative_traces": 43
+      },
+      "periodic-33": {
+        "informative_traces": 297,
+        "aligned_informative_traces": 12
+      },
+      "periodic-63": {
+        "informative_traces": 286,
+        "aligned_informative_traces": 12
+      },
+      "periodic-64": {
+        "informative_traces": 273,
+        "aligned_informative_traces": 28
+      },
+      "periodic-65": {
+        "informative_traces": 255,
+        "aligned_informative_traces": 9
+      },
+      "periodic-127": {
+        "informative_traces": 241,
+        "aligned_informative_traces": 9
+      },
+      "periodic-128": {
+        "informative_traces": 224,
+        "aligned_informative_traces": 16
+      },
+      "periodic-129": {
+        "informative_traces": 204,
+        "aligned_informative_traces": 6
+      },
+      "periodic-255": {
+        "informative_traces": 187,
+        "aligned_informative_traces": 6
+      },
+      "periodic-256": {
+        "informative_traces": 166,
+        "aligned_informative_traces": 7
+      },
+      "periodic-257": {
+        "informative_traces": 144,
+        "aligned_informative_traces": 3
+      },
+      "periodic-511": {
+        "informative_traces": 124,
+        "aligned_informative_traces": 3
+      },
+      "periodic-512": {
+        "informative_traces": 99,
+        "aligned_informative_traces": 1
+      },
+      "periodic-513": {
+        "informative_traces": 75,
+        "aligned_informative_traces": 0
+      }
+    },
+    "direct": [
+      [1, 2, 1],
+      [1, 3, 2],
+      [1, 4, 2],
+      [1, 5, 3],
+      [1, 7, 3],
+      [1, 8, 3],
+      [1, 9, 4],
+      [1, 15, 4],
+      [1, 16, 4],
+      [1, 17, 5],
+      [1, 31, 5],
+      [1, 32, 5],
+      [1, 33, 6],
+      [1, 63, 6],
+      [1, 64, 6],
+      [1, 65, 7],
+      [1, 127, 7],
+      [1, 128, 7],
+      [1, 129, 8],
+      [1, 255, 8],
+      [1, 256, 8],
+      [1, 257, 9],
+      [1, 511, 9],
+      [1, 512, 9],
+      [1, 513, 10],
+      [1, 1023, 10],
+      [1, 1024, 10],
+      [1, 1025, 11],
+      [2, 3, 1],
+      [2, 4, 1],
+      [2, 5, 2],
+      [2, 7, 2],
+      [2, 8, 2],
+      [2, 9, 3],
+      [2, 15, 3],
+      [2, 16, 3],
+      [2, 17, 4],
+      [2, 31, 4],
+      [2, 32, 4],
+      [2, 33, 5],
+      [2, 63, 5],
+      [2, 64, 5],
+      [2, 65, 6],
+      [2, 127, 6],
+      [2, 128, 6],
+      [2, 129, 7],
+      [2, 255, 7],
+      [2, 256, 7],
+      [2, 257, 8],
+      [2, 511, 8],
+      [2, 512, 8],
+      [2, 513, 9],
+      [2, 1023, 9],
+      [2, 1024, 9],
+      [2, 1025, 10],
+      [3, 4, 3],
+      [3, 5, 4],
+      [3, 7, 4],
+      [3, 8, 4],
+      [3, 9, 5],
+      [3, 15, 5],
+      [3, 16, 5],
+      [3, 17, 6],
+      [3, 31, 6],
+      [3, 32, 6],
+      [3, 33, 7],
+      [3, 63, 7],
+      [3, 64, 7],
+      [3, 65, 8],
+      [3, 127, 8],
+      [3, 128, 8],
+      [3, 129, 9],
+      [3, 255, 9],
+      [3, 256, 9],
+      [3, 257, 10],
+      [3, 511, 10],
+      [3, 512, 10],
+      [3, 513, 11],
+      [3, 1023, 11],
+      [3, 1024, 11],
+      [3, 1025, 12],
+      [4, 5, 1],
+      [4, 7, 1],
+      [4, 8, 1],
+      [4, 9, 2],
+      [4, 15, 2],
+      [4, 16, 2],
+      [4, 17, 3],
+      [4, 31, 3],
+      [4, 32, 3],
+      [4, 33, 4],
+      [4, 63, 4],
+      [4, 64, 4],
+      [4, 65, 5],
+      [4, 127, 5],
+      [4, 128, 5],
+      [4, 129, 6],
+      [4, 255, 6],
+      [4, 256, 6],
+      [4, 257, 7],
+      [4, 511, 7],
+      [4, 512, 7],
+      [4, 513, 8],
+      [4, 1023, 8],
+      [4, 1024, 8],
+      [4, 1025, 9],
+      [5, 7, 4],
+      [5, 8, 4],
+      [5, 9, 5],
+      [5, 15, 5],
+      [5, 16, 5],
+      [5, 17, 6],
+      [5, 31, 6],
+      [5, 32, 6],
+      [5, 33, 7],
+      [5, 63, 7],
+      [5, 64, 7],
+      [5, 65, 8],
+      [5, 127, 8],
+      [5, 128, 8],
+      [5, 129, 9],
+      [5, 255, 9],
+      [5, 256, 9],
+      [5, 257, 10],
+      [5, 511, 10],
+      [5, 512, 10],
+      [5, 513, 11],
+      [5, 1023, 11],
+      [5, 1024, 11],
+      [5, 1025, 12],
+      [7, 8, 4],
+      [7, 9, 5],
+      [7, 15, 5],
+      [7, 16, 5],
+      [7, 17, 6],
+      [7, 31, 6],
+      [7, 32, 6],
+      [7, 33, 7],
+      [7, 63, 7],
+      [7, 64, 7],
+      [7, 65, 8],
+      [7, 127, 8],
+      [7, 128, 8],
+      [7, 129, 9],
+      [7, 255, 9],
+      [7, 256, 9],
+      [7, 257, 10],
+      [7, 511, 10],
+      [7, 512, 10],
+      [7, 513, 11],
+      [7, 1023, 11],
+      [7, 1024, 11],
+      [7, 1025, 12],
+      [8, 9, 1],
+      [8, 15, 1],
+      [8, 16, 1],
+      [8, 17, 2],
+      [8, 31, 2],
+      [8, 32, 2],
+      [8, 33, 3],
+      [8, 63, 3],
+      [8, 64, 3],
+      [8, 65, 4],
+      [8, 127, 4],
+      [8, 128, 4],
+      [8, 129, 5],
+      [8, 255, 5],
+      [8, 256, 5],
+      [8, 257, 6],
+      [8, 511, 6],
+      [8, 512, 6],
+      [8, 513, 7],
+      [8, 1023, 7],
+      [8, 1024, 7],
+      [8, 1025, 8],
+      [9, 15, 5],
+      [9, 16, 5],
+      [9, 17, 6],
+      [9, 31, 6],
+      [9, 32, 6],
+      [9, 33, 7],
+      [9, 63, 7],
+      [9, 64, 7],
+      [9, 65, 8],
+      [9, 127, 8],
+      [9, 128, 8],
+      [9, 129, 9],
+      [9, 255, 9],
+      [9, 256, 9],
+      [9, 257, 10],
+      [9, 511, 10],
+      [9, 512, 10],
+      [9, 513, 11],
+      [9, 1023, 11],
+      [9, 1024, 11],
+      [9, 1025, 12],
+      [15, 16, 5],
+      [15, 17, 6],
+      [15, 31, 6],
+      [15, 32, 6],
+      [15, 33, 7],
+      [15, 63, 7],
+      [15, 64, 7],
+      [15, 65, 8],
+      [15, 127, 8],
+      [15, 128, 8],
+      [15, 129, 9],
+      [15, 255, 9],
+      [15, 256, 9],
+      [15, 257, 10],
+      [15, 511, 10],
+      [15, 512, 10],
+      [15, 513, 11],
+      [15, 1023, 11],
+      [15, 1024, 11],
+      [15, 1025, 12],
+      [16, 17, 1],
+      [16, 31, 1],
+      [16, 32, 1],
+      [16, 33, 2],
+      [16, 63, 2],
+      [16, 64, 2],
+      [16, 65, 3],
+      [16, 127, 3],
+      [16, 128, 3],
+      [16, 129, 4],
+      [16, 255, 4],
+      [16, 256, 4],
+      [16, 257, 5],
+      [16, 511, 5],
+      [16, 512, 5],
+      [16, 513, 6],
+      [16, 1023, 6],
+      [16, 1024, 6],
+      [16, 1025, 7],
+      [17, 31, 6],
+      [17, 32, 6],
+      [17, 33, 7],
+      [17, 63, 7],
+      [17, 64, 7],
+      [17, 65, 8],
+      [17, 127, 8],
+      [17, 128, 8],
+      [17, 129, 9],
+      [17, 255, 9],
+      [17, 256, 9],
+      [17, 257, 10],
+      [17, 511, 10],
+      [17, 512, 10],
+      [17, 513, 11],
+      [17, 1023, 11],
+      [17, 1024, 11],
+      [17, 1025, 12],
+      [31, 32, 6],
+      [31, 33, 7],
+      [31, 63, 7],
+      [31, 64, 7],
+      [31, 65, 8],
+      [31, 127, 8],
+      [31, 128, 8],
+      [31, 129, 9],
+      [31, 255, 9],
+      [31, 256, 9],
+      [31, 257, 10],
+      [31, 511, 10],
+      [31, 512, 10],
+      [31, 513, 11],
+      [31, 1023, 11],
+      [31, 1024, 11],
+      [31, 1025, 12],
+      [32, 33, 1],
+      [32, 63, 1],
+      [32, 64, 1],
+      [32, 65, 2],
+      [32, 127, 2],
+      [32, 128, 2],
+      [32, 129, 3],
+      [32, 255, 3],
+      [32, 256, 3],
+      [32, 257, 4],
+      [32, 511, 4],
+      [32, 512, 4],
+      [32, 513, 5],
+      [32, 1023, 5],
+      [32, 1024, 5],
+      [32, 1025, 6],
+      [33, 63, 7],
+      [33, 64, 7],
+      [33, 65, 8],
+      [33, 127, 8],
+      [33, 128, 8],
+      [33, 129, 9],
+      [33, 255, 9],
+      [33, 256, 9],
+      [33, 257, 10],
+      [33, 511, 10],
+      [33, 512, 10],
+      [33, 513, 11],
+      [33, 1023, 11],
+      [33, 1024, 11],
+      [33, 1025, 12],
+      [63, 64, 7],
+      [63, 65, 8],
+      [63, 127, 8],
+      [63, 128, 8],
+      [63, 129, 9],
+      [63, 255, 9],
+      [63, 256, 9],
+      [63, 257, 10],
+      [63, 511, 10],
+      [63, 512, 10],
+      [63, 513, 11],
+      [63, 1023, 11],
+      [63, 1024, 11],
+      [63, 1025, 12],
+      [64, 65, 1],
+      [64, 127, 1],
+      [64, 128, 1],
+      [64, 129, 2],
+      [64, 255, 2],
+      [64, 256, 2],
+      [64, 257, 3],
+      [64, 511, 3],
+      [64, 512, 3],
+      [64, 513, 4],
+      [64, 1023, 4],
+      [64, 1024, 4],
+      [64, 1025, 5],
+      [65, 127, 8],
+      [65, 128, 8],
+      [65, 129, 9],
+      [65, 255, 9],
+      [65, 256, 9],
+      [65, 257, 10],
+      [65, 511, 10],
+      [65, 512, 10],
+      [65, 513, 11],
+      [65, 1023, 11],
+      [65, 1024, 11],
+      [65, 1025, 12],
+      [127, 128, 8],
+      [127, 129, 9],
+      [127, 255, 9],
+      [127, 256, 9],
+      [127, 257, 10],
+      [127, 511, 10],
+      [127, 512, 10],
+      [127, 513, 11],
+      [127, 1023, 11],
+      [127, 1024, 11],
+      [127, 1025, 12],
+      [128, 129, 1],
+      [128, 255, 1],
+      [128, 256, 1],
+      [128, 257, 2],
+      [128, 511, 2],
+      [128, 512, 2],
+      [128, 513, 3],
+      [128, 1023, 3],
+      [128, 1024, 3],
+      [128, 1025, 4],
+      [129, 255, 9],
+      [129, 256, 9],
+      [129, 257, 10],
+      [129, 511, 10],
+      [129, 512, 10],
+      [129, 513, 11],
+      [129, 1023, 11],
+      [129, 1024, 11],
+      [129, 1025, 12],
+      [255, 256, 9],
+      [255, 257, 10],
+      [255, 511, 10],
+      [255, 512, 10],
+      [255, 513, 11],
+      [255, 1023, 11],
+      [255, 1024, 11],
+      [255, 1025, 12],
+      [256, 257, 1],
+      [256, 511, 1],
+      [256, 512, 1],
+      [256, 513, 2],
+      [256, 1023, 2],
+      [256, 1024, 2],
+      [256, 1025, 3],
+      [257, 511, 10],
+      [257, 512, 10],
+      [257, 513, 11],
+      [257, 1023, 11],
+      [257, 1024, 11],
+      [257, 1025, 12],
+      [511, 512, 10],
+      [511, 513, 11],
+      [511, 1023, 11],
+      [511, 1024, 11],
+      [511, 1025, 12],
+      [512, 513, 1],
+      [512, 1023, 1],
+      [512, 1024, 1],
+      [512, 1025, 2],
+      [513, 1023, 11],
+      [513, 1024, 11],
+      [513, 1025, 12],
+      [1023, 1024, 11],
+      [1023, 1025, 12],
+      [1024, 1025, 1]
+    ],
+    "break_even": {
+      "columns": ["finer", "coarser", "outcome_on_totals", "break_even_metadata_bytes", "traces_finer_dominates", "traces_equal", "traces_coarser_dominates", "traces_trade_off"],
+      "basis": "per-policy totals over all 406 traces; trace columns count the per-trace outcome",
+      "rows": [
+        ["periodic-1", "periodic-2", "coarser_dominates", null, 0, 31, 375, 0],
+        ["periodic-1", "periodic-3", "coarser_dominates", null, 0, 22, 384, 0],
+        ["periodic-1", "periodic-4", "coarser_dominates", null, 0, 29, 377, 0],
+        ["periodic-1", "periodic-5", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-7", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-8", "coarser_dominates", null, 0, 28, 378, 0],
+        ["periodic-1", "periodic-9", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-15", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-16", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-1", "periodic-17", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-31", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-32", "coarser_dominates", null, 0, 26, 380, 0],
+        ["periodic-1", "periodic-33", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-63", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-64", "coarser_dominates", null, 0, 25, 381, 0],
+        ["periodic-1", "periodic-65", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-127", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-128", "coarser_dominates", null, 0, 24, 382, 0],
+        ["periodic-1", "periodic-129", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-255", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-256", "coarser_dominates", null, 0, 23, 383, 0],
+        ["periodic-1", "periodic-257", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-511", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "periodic-512", "coarser_dominates", null, 0, 22, 384, 0],
+        ["periodic-1", "periodic-513", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-1", "direct", "coarser_dominates", null, 0, 20, 386, 0],
+        ["periodic-2", "periodic-3", "coarser_dominates", null, 6, 24, 352, 24],
+        ["periodic-2", "periodic-4", "coarser_dominates", null, 0, 31, 375, 0],
+        ["periodic-2", "periodic-5", "coarser_dominates", null, 2, 21, 373, 10],
+        ["periodic-2", "periodic-7", "coarser_dominates", null, 2, 21, 375, 8],
+        ["periodic-2", "periodic-8", "coarser_dominates", null, 0, 29, 377, 0],
+        ["periodic-2", "periodic-9", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-15", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-16", "coarser_dominates", null, 0, 28, 378, 0],
+        ["periodic-2", "periodic-17", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-31", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-32", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-2", "periodic-33", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-63", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-64", "coarser_dominates", null, 0, 26, 380, 0],
+        ["periodic-2", "periodic-65", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-127", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-128", "coarser_dominates", null, 0, 25, 381, 0],
+        ["periodic-2", "periodic-129", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-255", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-256", "coarser_dominates", null, 0, 24, 382, 0],
+        ["periodic-2", "periodic-257", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-511", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "periodic-512", "coarser_dominates", null, 0, 23, 383, 0],
+        ["periodic-2", "periodic-513", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-2", "direct", "coarser_dominates", null, 0, 21, 385, 0],
+        ["periodic-3", "periodic-4", "coarser_dominates", null, 9, 22, 374, 1],
+        ["periodic-3", "periodic-5", "coarser_dominates", null, 6, 33, 367, 0],
+        ["periodic-3", "periodic-7", "coarser_dominates", null, 7, 30, 369, 0],
+        ["periodic-3", "periodic-8", "coarser_dominates", null, 8, 22, 376, 0],
+        ["periodic-3", "periodic-9", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-15", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-16", "coarser_dominates", null, 7, 23, 376, 0],
+        ["periodic-3", "periodic-17", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-31", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-32", "coarser_dominates", null, 6, 24, 376, 0],
+        ["periodic-3", "periodic-33", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-63", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-64", "coarser_dominates", null, 5, 25, 376, 0],
+        ["periodic-3", "periodic-65", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-127", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-128", "coarser_dominates", null, 4, 26, 376, 0],
+        ["periodic-3", "periodic-129", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-255", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-256", "coarser_dominates", null, 3, 27, 376, 0],
+        ["periodic-3", "periodic-257", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-511", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "periodic-512", "coarser_dominates", null, 2, 28, 376, 0],
+        ["periodic-3", "periodic-513", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-3", "direct", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-4", "periodic-5", "trade_off", "774208/6115", 32, 26, 12, 336],
+        ["periodic-4", "periodic-7", "coarser_dominates", null, 15, 25, 272, 94],
+        ["periodic-4", "periodic-8", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-4", "periodic-9", "coarser_dominates", null, 2, 27, 317, 60],
+        ["periodic-4", "periodic-15", "coarser_dominates", null, 2, 27, 363, 14],
+        ["periodic-4", "periodic-16", "coarser_dominates", null, 0, 34, 372, 0],
+        ["periodic-4", "periodic-17", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-31", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-32", "coarser_dominates", null, 0, 33, 373, 0],
+        ["periodic-4", "periodic-33", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-63", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-64", "coarser_dominates", null, 0, 32, 374, 0],
+        ["periodic-4", "periodic-65", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-127", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-128", "coarser_dominates", null, 0, 31, 375, 0],
+        ["periodic-4", "periodic-129", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-255", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-256", "coarser_dominates", null, 0, 30, 376, 0],
+        ["periodic-4", "periodic-257", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-511", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "periodic-512", "coarser_dominates", null, 0, 29, 377, 0],
+        ["periodic-4", "periodic-513", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-4", "direct", "coarser_dominates", null, 0, 27, 379, 0],
+        ["periodic-5", "periodic-7", "coarser_dominates", null, 4, 49, 353, 0],
+        ["periodic-5", "periodic-8", "coarser_dominates", null, 9, 28, 369, 0],
+        ["periodic-5", "periodic-9", "coarser_dominates", null, 3, 37, 366, 0],
+        ["periodic-5", "periodic-15", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-16", "coarser_dominates", null, 7, 30, 369, 0],
+        ["periodic-5", "periodic-17", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-31", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-32", "coarser_dominates", null, 6, 31, 369, 0],
+        ["periodic-5", "periodic-33", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-63", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-64", "coarser_dominates", null, 5, 32, 369, 0],
+        ["periodic-5", "periodic-65", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-127", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-128", "coarser_dominates", null, 4, 33, 369, 0],
+        ["periodic-5", "periodic-129", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-255", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-256", "coarser_dominates", null, 3, 34, 369, 0],
+        ["periodic-5", "periodic-257", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-511", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "periodic-512", "coarser_dominates", null, 2, 35, 369, 0],
+        ["periodic-5", "periodic-513", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-5", "direct", "coarser_dominates", null, 0, 37, 369, 0],
+        ["periodic-7", "periodic-8", "coarser_dominates", null, 8, 31, 364, 3],
+        ["periodic-7", "periodic-9", "coarser_dominates", null, 18, 39, 349, 0],
+        ["periodic-7", "periodic-15", "coarser_dominates", null, 6, 39, 361, 0],
+        ["periodic-7", "periodic-16", "coarser_dominates", null, 7, 32, 367, 0],
+        ["periodic-7", "periodic-17", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-31", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-32", "coarser_dominates", null, 6, 33, 367, 0],
+        ["periodic-7", "periodic-33", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-63", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-64", "coarser_dominates", null, 5, 34, 367, 0],
+        ["periodic-7", "periodic-65", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-127", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-128", "coarser_dominates", null, 4, 35, 367, 0],
+        ["periodic-7", "periodic-129", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-255", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-256", "coarser_dominates", null, 3, 36, 367, 0],
+        ["periodic-7", "periodic-257", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-511", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "periodic-512", "coarser_dominates", null, 2, 37, 367, 0],
+        ["periodic-7", "periodic-513", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-7", "direct", "coarser_dominates", null, 0, 39, 367, 0],
+        ["periodic-8", "periodic-9", "trade_off", "35899/52", 78, 38, 14, 276],
+        ["periodic-8", "periodic-15", "coarser_dominates", null, 18, 38, 133, 217],
+        ["periodic-8", "periodic-16", "coarser_dominates", null, 0, 49, 357, 0],
+        ["periodic-8", "periodic-17", "coarser_dominates", null, 2, 40, 215, 149],
+        ["periodic-8", "periodic-31", "coarser_dominates", null, 2, 40, 344, 20],
+        ["periodic-8", "periodic-32", "coarser_dominates", null, 0, 46, 360, 0],
+        ["periodic-8", "periodic-33", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-63", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-64", "coarser_dominates", null, 0, 45, 361, 0],
+        ["periodic-8", "periodic-65", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-127", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-128", "coarser_dominates", null, 0, 44, 362, 0],
+        ["periodic-8", "periodic-129", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-255", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-256", "coarser_dominates", null, 0, 43, 363, 0],
+        ["periodic-8", "periodic-257", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-511", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "periodic-512", "coarser_dominates", null, 0, 42, 364, 0],
+        ["periodic-8", "periodic-513", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-8", "direct", "coarser_dominates", null, 0, 40, 366, 0],
+        ["periodic-9", "periodic-15", "coarser_dominates", null, 2, 64, 340, 0],
+        ["periodic-9", "periodic-16", "coarser_dominates", null, 8, 44, 354, 0],
+        ["periodic-9", "periodic-17", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-31", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-32", "coarser_dominates", null, 6, 46, 354, 0],
+        ["periodic-9", "periodic-33", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-63", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-64", "coarser_dominates", null, 5, 47, 354, 0],
+        ["periodic-9", "periodic-65", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-127", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-128", "coarser_dominates", null, 4, 48, 354, 0],
+        ["periodic-9", "periodic-129", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-255", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-256", "coarser_dominates", null, 3, 49, 354, 0],
+        ["periodic-9", "periodic-257", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-511", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "periodic-512", "coarser_dominates", null, 2, 50, 354, 0],
+        ["periodic-9", "periodic-513", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-9", "direct", "coarser_dominates", null, 0, 52, 354, 0],
+        ["periodic-15", "periodic-16", "coarser_dominates", null, 7, 50, 343, 6],
+        ["periodic-15", "periodic-17", "coarser_dominates", null, 36, 57, 313, 0],
+        ["periodic-15", "periodic-31", "coarser_dominates", null, 6, 57, 343, 0],
+        ["periodic-15", "periodic-32", "coarser_dominates", null, 6, 51, 349, 0],
+        ["periodic-15", "periodic-33", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-63", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-64", "coarser_dominates", null, 5, 52, 349, 0],
+        ["periodic-15", "periodic-65", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-127", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-128", "coarser_dominates", null, 4, 53, 349, 0],
+        ["periodic-15", "periodic-129", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-255", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-256", "coarser_dominates", null, 3, 54, 349, 0],
+        ["periodic-15", "periodic-257", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-511", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "periodic-512", "coarser_dominates", null, 2, 55, 349, 0],
+        ["periodic-15", "periodic-513", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-15", "direct", "coarser_dominates", null, 0, 57, 349, 0],
+        ["periodic-16", "periodic-17", "trade_off", "237984/83", 143, 60, 16, 187],
+        ["periodic-16", "periodic-31", "trade_off", "152704/3649", 21, 60, 27, 298],
+        ["periodic-16", "periodic-32", "coarser_dominates", null, 0, 70, 336, 0],
+        ["periodic-16", "periodic-33", "trade_off", "111616/3929", 2, 62, 53, 289],
+        ["periodic-16", "periodic-63", "coarser_dominates", null, 2, 62, 274, 68],
+        ["periodic-16", "periodic-64", "coarser_dominates", null, 0, 67, 339, 0],
+        ["periodic-16", "periodic-65", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "periodic-127", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "periodic-128", "coarser_dominates", null, 0, 66, 340, 0],
+        ["periodic-16", "periodic-129", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "periodic-255", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "periodic-256", "coarser_dominates", null, 0, 65, 341, 0],
+        ["periodic-16", "periodic-257", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "periodic-511", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "periodic-512", "coarser_dominates", null, 0, 64, 342, 0],
+        ["periodic-16", "periodic-513", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-16", "direct", "coarser_dominates", null, 0, 62, 344, 0],
+        ["periodic-17", "periodic-31", "coarser_dominates", null, 2, 94, 310, 0],
+        ["periodic-17", "periodic-32", "coarser_dominates", null, 7, 69, 330, 0],
+        ["periodic-17", "periodic-33", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-63", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-64", "coarser_dominates", null, 5, 71, 330, 0],
+        ["periodic-17", "periodic-65", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-127", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-128", "coarser_dominates", null, 4, 72, 330, 0],
+        ["periodic-17", "periodic-129", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-255", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-256", "coarser_dominates", null, 3, 73, 330, 0],
+        ["periodic-17", "periodic-257", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-511", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "periodic-512", "coarser_dominates", null, 2, 74, 330, 0],
+        ["periodic-17", "periodic-513", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-17", "direct", "coarser_dominates", null, 0, 76, 330, 0],
+        ["periodic-31", "periodic-32", "coarser_dominates", null, 6, 78, 312, 10],
+        ["periodic-31", "periodic-33", "coarser_dominates", null, 60, 84, 262, 0],
+        ["periodic-31", "periodic-63", "coarser_dominates", null, 6, 84, 316, 0],
+        ["periodic-31", "periodic-64", "coarser_dominates", null, 5, 79, 322, 0],
+        ["periodic-31", "periodic-65", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "periodic-127", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "periodic-128", "coarser_dominates", null, 4, 80, 322, 0],
+        ["periodic-31", "periodic-129", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "periodic-255", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "periodic-256", "coarser_dominates", null, 3, 81, 322, 0],
+        ["periodic-31", "periodic-257", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "periodic-511", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "periodic-512", "coarser_dominates", null, 2, 82, 322, 0],
+        ["periodic-31", "periodic-513", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-31", "direct", "coarser_dominates", null, 0, 84, 322, 0],
+        ["periodic-32", "periodic-33", "trade_off", "156712/17", 206, 91, 18, 91],
+        ["periodic-32", "periodic-63", "trade_off", "177728/1781", 24, 91, 29, 262],
+        ["periodic-32", "periodic-64", "coarser_dominates", null, 0, 100, 306, 0],
+        ["periodic-32", "periodic-65", "trade_off", "16384/221", 2, 93, 58, 253],
+        ["periodic-32", "periodic-127", "coarser_dominates", null, 2, 93, 228, 83],
+        ["periodic-32", "periodic-128", "coarser_dominates", null, 0, 97, 309, 0],
+        ["periodic-32", "periodic-129", "coarser_dominates", null, 0, 93, 313, 0],
+        ["periodic-32", "periodic-255", "coarser_dominates", null, 0, 93, 311, 2],
+        ["periodic-32", "periodic-256", "coarser_dominates", null, 0, 96, 310, 0],
+        ["periodic-32", "periodic-257", "coarser_dominates", null, 0, 93, 313, 0],
+        ["periodic-32", "periodic-511", "coarser_dominates", null, 0, 93, 313, 0],
+        ["periodic-32", "periodic-512", "coarser_dominates", null, 0, 95, 311, 0],
+        ["periodic-32", "periodic-513", "coarser_dominates", null, 0, 93, 313, 0],
+        ["periodic-32", "direct", "coarser_dominates", null, 0, 93, 313, 0],
+        ["periodic-33", "periodic-63", "coarser_dominates", null, 2, 133, 271, 0],
+        ["periodic-33", "periodic-64", "coarser_dominates", null, 6, 103, 297, 0],
+        ["periodic-33", "periodic-65", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "periodic-127", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "periodic-128", "coarser_dominates", null, 4, 105, 297, 0],
+        ["periodic-33", "periodic-129", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "periodic-255", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "periodic-256", "coarser_dominates", null, 3, 106, 297, 0],
+        ["periodic-33", "periodic-257", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "periodic-511", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "periodic-512", "coarser_dominates", null, 2, 107, 297, 0],
+        ["periodic-33", "periodic-513", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-33", "direct", "coarser_dominates", null, 0, 109, 297, 0],
+        ["periodic-63", "periodic-64", "coarser_dominates", null, 5, 115, 276, 10],
+        ["periodic-63", "periodic-65", "coarser_dominates", null, 60, 120, 226, 0],
+        ["periodic-63", "periodic-127", "coarser_dominates", null, 6, 120, 280, 0],
+        ["periodic-63", "periodic-128", "coarser_dominates", null, 4, 116, 286, 0],
+        ["periodic-63", "periodic-129", "coarser_dominates", null, 0, 120, 286, 0],
+        ["periodic-63", "periodic-255", "coarser_dominates", null, 0, 120, 286, 0],
+        ["periodic-63", "periodic-256", "coarser_dominates", null, 3, 117, 286, 0],
+        ["periodic-63", "periodic-257", "coarser_dominates", null, 0, 120, 286, 0],
+        ["periodic-63", "periodic-511", "coarser_dominates", null, 0, 120, 286, 0],
+        ["periodic-63", "periodic-512", "coarser_dominates", null, 2, 118, 286, 0],
+        ["periodic-63", "periodic-513", "coarser_dominates", null, 0, 120, 286, 0],
+        ["periodic-63", "direct", "coarser_dominates", null, 0, 120, 286, 0],
+        ["periodic-64", "periodic-65", "trade_off", "122304/19", 186, 131, 20, 69],
+        ["periodic-64", "periodic-127", "trade_off", "72512/415", 27, 131, 34, 214],
+        ["periodic-64", "periodic-128", "coarser_dominates", null, 0, 139, 267, 0],
+        ["periodic-64", "periodic-129", "trade_off", "17600/171", 2, 133, 69, 202],
+        ["periodic-64", "periodic-255", "trade_off", "10272/1331", 2, 133, 170, 101],
+        ["periodic-64", "periodic-256", "coarser_dominates", null, 0, 136, 270, 0],
+        ["periodic-64", "periodic-257", "coarser_dominates", null, 0, 133, 273, 0],
+        ["periodic-64", "periodic-511", "coarser_dominates", null, 0, 133, 271, 2],
+        ["periodic-64", "periodic-512", "coarser_dominates", null, 0, 135, 271, 0],
+        ["periodic-64", "periodic-513", "coarser_dominates", null, 0, 133, 273, 0],
+        ["periodic-64", "direct", "coarser_dominates", null, 0, 133, 273, 0],
+        ["periodic-65", "periodic-127", "coarser_dominates", null, 2, 181, 223, 0],
+        ["periodic-65", "periodic-128", "coarser_dominates", null, 5, 146, 255, 0],
+        ["periodic-65", "periodic-129", "coarser_dominates", null, 0, 151, 255, 0],
+        ["periodic-65", "periodic-255", "coarser_dominates", null, 0, 151, 255, 0],
+        ["periodic-65", "periodic-256", "coarser_dominates", null, 3, 148, 255, 0],
+        ["periodic-65", "periodic-257", "coarser_dominates", null, 0, 151, 255, 0],
+        ["periodic-65", "periodic-511", "coarser_dominates", null, 0, 151, 255, 0],
+        ["periodic-65", "periodic-512", "coarser_dominates", null, 2, 149, 255, 0],
+        ["periodic-65", "periodic-513", "coarser_dominates", null, 0, 151, 255, 0],
+        ["periodic-65", "direct", "coarser_dominates", null, 0, 151, 255, 0],
+        ["periodic-127", "periodic-128", "coarser_dominates", null, 4, 161, 235, 6],
+        ["periodic-127", "periodic-129", "coarser_dominates", null, 36, 165, 205, 0],
+        ["periodic-127", "periodic-255", "coarser_dominates", null, 6, 165, 235, 0],
+        ["periodic-127", "periodic-256", "coarser_dominates", null, 3, 162, 241, 0],
+        ["periodic-127", "periodic-257", "coarser_dominates", null, 0, 165, 241, 0],
+        ["periodic-127", "periodic-511", "coarser_dominates", null, 0, 165, 241, 0],
+        ["periodic-127", "periodic-512", "coarser_dominates", null, 2, 163, 241, 0],
+        ["periodic-127", "periodic-513", "coarser_dominates", null, 0, 165, 241, 0],
+        ["periodic-127", "direct", "coarser_dominates", null, 0, 165, 241, 0],
+        ["periodic-128", "periodic-129", "trade_off", "64384/21", 145, 180, 22, 59],
+        ["periodic-128", "periodic-255", "trade_off", "6114/23", 30, 180, 39, 157],
+        ["periodic-128", "periodic-256", "coarser_dominates", null, 0, 187, 219, 0],
+        ["periodic-128", "periodic-257", "trade_off", "9344/89", 2, 182, 80, 142],
+        ["periodic-128", "periodic-511", "trade_off", "1408/37", 2, 182, 106, 116],
+        ["periodic-128", "periodic-512", "coarser_dominates", null, 0, 184, 222, 0],
+        ["periodic-128", "periodic-513", "coarser_dominates", null, 0, 182, 218, 6],
+        ["periodic-128", "direct", "coarser_dominates", null, 0, 182, 224, 0],
+        ["periodic-129", "periodic-255", "coarser_dominates", null, 2, 238, 166, 0],
+        ["periodic-129", "periodic-256", "coarser_dominates", null, 4, 198, 204, 0],
+        ["periodic-129", "periodic-257", "coarser_dominates", null, 0, 202, 204, 0],
+        ["periodic-129", "periodic-511", "coarser_dominates", null, 0, 202, 204, 0],
+        ["periodic-129", "periodic-512", "coarser_dominates", null, 2, 200, 204, 0],
+        ["periodic-129", "periodic-513", "coarser_dominates", null, 0, 202, 204, 0],
+        ["periodic-129", "direct", "coarser_dominates", null, 0, 202, 204, 0],
+        ["periodic-255", "periodic-256", "coarser_dominates", null, 3, 216, 184, 3],
+        ["periodic-255", "periodic-257", "coarser_dominates", null, 18, 219, 169, 0],
+        ["periodic-255", "periodic-511", "coarser_dominates", null, 6, 219, 181, 0],
+        ["periodic-255", "periodic-512", "coarser_dominates", null, 2, 217, 187, 0],
+        ["periodic-255", "periodic-513", "coarser_dominates", null, 0, 219, 187, 0],
+        ["periodic-255", "direct", "coarser_dominates", null, 0, 219, 187, 0],
+        ["periodic-256", "periodic-257", "trade_off", "7208/5", 100, 238, 24, 44],
+        ["periodic-256", "periodic-511", "trade_off", "54368/155", 33, 238, 44, 91],
+        ["periodic-256", "periodic-512", "coarser_dominates", null, 0, 244, 162, 0],
+        ["periodic-256", "periodic-513", "trade_off", "6336/91", 2, 240, 91, 73],
+        ["periodic-256", "direct", "coarser_dominates", null, 0, 240, 166, 0],
+        ["periodic-257", "periodic-511", "coarser_dominates", null, 2, 304, 100, 0],
+        ["periodic-257", "periodic-512", "coarser_dominates", null, 3, 259, 144, 0],
+        ["periodic-257", "periodic-513", "coarser_dominates", null, 0, 262, 144, 0],
+        ["periodic-257", "direct", "coarser_dominates", null, 0, 262, 144, 0],
+        ["periodic-511", "periodic-512", "coarser_dominates", null, 2, 280, 123, 1],
+        ["periodic-511", "periodic-513", "coarser_dominates", null, 6, 282, 118, 0],
+        ["periodic-511", "direct", "coarser_dominates", null, 0, 282, 124, 0],
+        ["periodic-512", "periodic-513", "trade_off", "550", 51, 305, 26, 24],
+        ["periodic-512", "direct", "coarser_dominates", null, 0, 307, 99, 0],
+        ["periodic-513", "direct", "coarser_dominates", null, 0, 331, 75, 0]
+      ]
+    },
+    "route_table": {
+      "format": "csv",
+      "rows": 10962,
+      "bytes": 516293,
+      "sha256": "00c03a9269ce1e099fa72a76b6aa9bd6d37c2bab74b6a1f9aed2ebee272ab019",
+      "emitted_by": "--emit-routes PATH"
+    },
+    "vectors": {
+      "path": "scripts/experiment-tools/consistency-vectors.json",
+      "cases": 16,
+      "sha256": "ea6a4879b1a9309cd759632712f57bc0fe7b53694c8261fc4523b18c2bb58c01"
+    }
+  },
+  "checks": {
+    "oracle_accepts_every_hop": true,
+    "negative_fixtures_rejected": true,
+    "roots_match_inclusion_archive": true,
+    "rfc_examples": true,
+    "accounting": true,
+    "parent_regression": true,
+    "doubling_costs_one_hash": true,
+    "v_bound": true,
+    "reported_recomputed": true
+  }
+}

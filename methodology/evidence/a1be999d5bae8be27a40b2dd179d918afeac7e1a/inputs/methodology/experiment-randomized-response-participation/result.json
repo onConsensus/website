@@ -1,0 +1,3977 @@
+{
+ "experiment": "experiment-randomized-response-participation",
+ "schema_version": 1,
+ "protocol": {
+  "path": "methodology/experiment-randomized-response-participation/protocol/v1.json",
+  "sha256": "f16a2ff0c81568ecfa006b04099833810d6551066b4e30e8bcf92d294c5a00c0"
+ },
+ "seed_commit": "bbf1629dda0f99d9720488989edaeedd325bc278",
+ "registered_seed_commit": "bbf1629dda0f99d9720488989edaeedd325bc278",
+ "registered_seeds": true,
+ "model": {
+  "flip_probability": "1/4",
+  "estimate": "(Y/m - 1/4)/(1/2), unclipped; m = 0 is censored",
+  "interval": "estimate +/- 1.959964 sqrt(p(1 - p)/m)/(1/2), p = Y/m, unclipped",
+  "generator": "per (stratum, block) random.Random(first 8 bytes of SHA-256('<seed commit>/<stratum>/<block>')); per trial four getrandbits(N) draw masks, then two AND-ed getrandbits(N) flip masks; member i is bit i",
+  "analytic": "small stratum: exact Fractions over every (m1, m2); large strata: the registered decimal fallback at 50 significant digits inside a window of at least +/-12 sd, with the discarded mass exact",
+  "strata": {
+   "large-even": {
+    "sizes": [
+     2048,
+     2048
+    ],
+    "expected_responses": 2048,
+    "cells": [
+     "large-even-p08-08",
+     "large-even-p10-06",
+     "large-even-p12-04",
+     "large-even-p14-02",
+     "large-even-p06-10",
+     "large-even-p04-12",
+     "large-even-p02-14",
+     "large-even-p16-16",
+     "large-even-aligned-p14-02"
+    ]
+   },
+   "large-skewed": {
+    "sizes": [
+     1024,
+     3072
+    ],
+    "expected_responses": 2048,
+    "cells": [
+     "large-skewed-p08-08",
+     "large-skewed-p14-06",
+     "large-skewed-p02-10",
+     "large-skewed-p05-09",
+     "large-skewed-p11-07",
+     "large-skewed-p16-16",
+     "large-skewed-aligned-p14-06"
+    ]
+   },
+   "small": {
+    "sizes": [
+     32,
+     32
+    ],
+    "expected_responses": 8,
+    "cells": [
+     "small-p02-02",
+     "small-p03-01",
+     "small-p01-03",
+     "small-p16-16",
+     "small-aligned-p03-01"
+    ]
+   }
+  }
+ },
+ "blocks": {
+  "large-even-p08-08": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1975,
+    "sum_error": 1.2135258400589846,
+    "sum_cohort_sq": 0.7682892015984919,
+    "sum_respondent_sq": 0.7031354425591465
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1961,
+    "sum_error": -1.9446063059835816,
+    "sum_cohort_sq": 0.8010581994480633,
+    "sum_respondent_sq": 0.7351279424775348
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1968,
+    "sum_error": -0.2167477440021764,
+    "sum_cohort_sq": 0.8048237224829407,
+    "sum_respondent_sq": 0.7489237626143239
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1964,
+    "sum_error": 1.034553571755199,
+    "sum_cohort_sq": 0.7999487580233776,
+    "sum_respondent_sq": 0.7447471408137306
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1972,
+    "sum_error": 1.2427436042549027,
+    "sum_cohort_sq": 0.8115894436677237,
+    "sum_respondent_sq": 0.7476069030708821
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1974,
+    "sum_error": -1.4057620770538046,
+    "sum_cohort_sq": 0.7546112341030977,
+    "sum_respondent_sq": 0.6988961340203382
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1965,
+    "sum_error": -0.27590994931809953,
+    "sum_cohort_sq": 0.8352247623893395,
+    "sum_respondent_sq": 0.7649303584566706
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1970,
+    "sum_error": -0.26677714713306216,
+    "sum_cohort_sq": 0.7921627424292279,
+    "sum_respondent_sq": 0.7463317050106932
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1980,
+    "sum_error": -1.2297271125201654,
+    "sum_cohort_sq": 0.8093203710786716,
+    "sum_respondent_sq": 0.7401414643349815
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1972,
+    "sum_error": -0.6846869243949913,
+    "sum_cohort_sq": 0.7983663818531582,
+    "sum_respondent_sq": 0.7412619996032267
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1958,
+    "sum_error": -0.4931220072012886,
+    "sum_cohort_sq": 0.784749002871051,
+    "sum_respondent_sq": 0.7265919509040323
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1943,
+    "sum_error": 0.29141001371493463,
+    "sum_cohort_sq": 0.8669730147561798,
+    "sum_respondent_sq": 0.7923522025230781
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1979,
+    "sum_error": 1.541583688563006,
+    "sum_cohort_sq": 0.8010041794236772,
+    "sum_respondent_sq": 0.7272211203486139
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1946,
+    "sum_error": 0.3672159441257038,
+    "sum_cohort_sq": 0.8631962527925611,
+    "sum_respondent_sq": 0.7937683290943742
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1967,
+    "sum_error": -0.12713454983156974,
+    "sum_cohort_sq": 0.8105536017303578,
+    "sum_respondent_sq": 0.7327371086114244
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1966,
+    "sum_error": -0.656941967760492,
+    "sum_cohort_sq": 0.8105845536130668,
+    "sum_respondent_sq": 0.7360234121072297
+   }
+  ],
+  "large-even-p10-06": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1679,
+    "sum_error": 49.01587623343138,
+    "sum_cohort_sq": 1.9289336039898235,
+    "sum_respondent_sq": 0.6915994285118573
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1667,
+    "sum_error": 46.8631395230893,
+    "sum_cohort_sq": 1.9014582875639705,
+    "sum_respondent_sq": 0.7562473567730172
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1656,
+    "sum_error": 48.10348017757562,
+    "sum_cohort_sq": 1.9518821725594009,
+    "sum_respondent_sq": 0.7625614934806225
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1671,
+    "sum_error": 48.73812721600323,
+    "sum_cohort_sq": 1.9726442758630032,
+    "sum_respondent_sq": 0.7594763352182687
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1652,
+    "sum_error": 49.531534873149404,
+    "sum_cohort_sq": 2.0281901548647245,
+    "sum_respondent_sq": 0.7648192994252007
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1701,
+    "sum_error": 46.59720490859375,
+    "sum_cohort_sq": 1.8115174540554602,
+    "sum_respondent_sq": 0.7081101922564594
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1674,
+    "sum_error": 47.14794446178141,
+    "sum_cohort_sq": 1.913950245715061,
+    "sum_respondent_sq": 0.753402297174399
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1692,
+    "sum_error": 47.782561668553235,
+    "sum_cohort_sq": 1.8847605337573192,
+    "sum_respondent_sq": 0.70565811472575
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1679,
+    "sum_error": 46.67959297919914,
+    "sum_cohort_sq": 1.850026461585675,
+    "sum_respondent_sq": 0.711777670989675
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1689,
+    "sum_error": 46.735955349797436,
+    "sum_cohort_sq": 1.8801465227430774,
+    "sum_respondent_sq": 0.7481165569418409
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1691,
+    "sum_error": 48.2031285490787,
+    "sum_cohort_sq": 1.921922655803923,
+    "sum_respondent_sq": 0.7340526524131163
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1664,
+    "sum_error": 47.9427405294604,
+    "sum_cohort_sq": 1.9545869251774606,
+    "sum_respondent_sq": 0.7686514623608243
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1653,
+    "sum_error": 49.16472442319446,
+    "sum_cohort_sq": 1.9708298151413854,
+    "sum_respondent_sq": 0.7156898479280316
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1665,
+    "sum_error": 48.28870252615245,
+    "sum_cohort_sq": 1.9792227723361562,
+    "sum_respondent_sq": 0.7765595794187732
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1670,
+    "sum_error": 47.9338090058147,
+    "sum_cohort_sq": 1.9417088468615322,
+    "sum_respondent_sq": 0.7372313586046487
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1668,
+    "sum_error": 47.713740828197835,
+    "sum_cohort_sq": 1.9092162497974796,
+    "sum_respondent_sq": 0.7296515217824495
+   }
+  ],
+  "large-even-p12-04": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 756,
+    "sum_error": 97.54174181520476,
+    "sum_cohort_sq": 5.392309797489514,
+    "sum_respondent_sq": 0.692091901721031
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 817,
+    "sum_error": 95.76001360898348,
+    "sum_cohort_sq": 5.295845943880912,
+    "sum_respondent_sq": 0.7586042790139319
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 798,
+    "sum_error": 95.86867522151965,
+    "sum_cohort_sq": 5.298211263329186,
+    "sum_respondent_sq": 0.7566216310121832
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 772,
+    "sum_error": 96.74032244348614,
+    "sum_cohort_sq": 5.39109887156835,
+    "sum_respondent_sq": 0.7704511582196636
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 784,
+    "sum_error": 97.63008864223349,
+    "sum_cohort_sq": 5.49772054067602,
+    "sum_respondent_sq": 0.7848984212334327
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 817,
+    "sum_error": 95.03953668983789,
+    "sum_cohort_sq": 5.156523316117678,
+    "sum_respondent_sq": 0.7059612145644363
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 808,
+    "sum_error": 95.79134955738398,
+    "sum_cohort_sq": 5.294838506312042,
+    "sum_respondent_sq": 0.7442937649516068
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 786,
+    "sum_error": 96.10840565038198,
+    "sum_cohort_sq": 5.304667078232032,
+    "sum_respondent_sq": 0.7469302977424522
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 811,
+    "sum_error": 94.66812880790529,
+    "sum_cohort_sq": 5.122935851927178,
+    "sum_respondent_sq": 0.6935155921105439
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 831,
+    "sum_error": 95.45385564140354,
+    "sum_cohort_sq": 5.248128631089593,
+    "sum_respondent_sq": 0.7493655956853728
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 790,
+    "sum_error": 96.12767877035154,
+    "sum_cohort_sq": 5.294900818810327,
+    "sum_respondent_sq": 0.7485830053412206
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 768,
+    "sum_error": 96.2166982279213,
+    "sum_cohort_sq": 5.303379022768709,
+    "sum_respondent_sq": 0.7312693289078068
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 781,
+    "sum_error": 96.64297317093526,
+    "sum_cohort_sq": 5.3335217581185725,
+    "sum_respondent_sq": 0.7192358328366768
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 798,
+    "sum_error": 96.0684663816489,
+    "sum_cohort_sq": 5.304724433044586,
+    "sum_respondent_sq": 0.7465758702769003
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 804,
+    "sum_error": 96.24739658257137,
+    "sum_cohort_sq": 5.3240483252223685,
+    "sum_respondent_sq": 0.7269490747716391
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 828,
+    "sum_error": 95.33470394923609,
+    "sum_cohort_sq": 5.242815760366897,
+    "sum_respondent_sq": 0.7469240635615797
+   }
+  ],
+  "large-even-p14-02": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 122,
+    "sum_error": 145.20924646818364,
+    "sum_cohort_sq": 11.02603810430582,
+    "sum_respondent_sq": 0.7079805879805072
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 150,
+    "sum_error": 143.63282271870835,
+    "sum_cohort_sq": 10.879758128137695,
+    "sum_respondent_sq": 0.783718735376712
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 134,
+    "sum_error": 144.35229800363356,
+    "sum_cohort_sq": 10.961580007655074,
+    "sum_respondent_sq": 0.75367812654019
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 138,
+    "sum_error": 144.26198365667562,
+    "sum_cohort_sq": 10.932355440534035,
+    "sum_respondent_sq": 0.7403572086346443
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 124,
+    "sum_error": 145.87813231363072,
+    "sum_cohort_sq": 11.217124836013364,
+    "sum_respondent_sq": 0.7918620813133884
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 149,
+    "sum_error": 143.70966412688875,
+    "sum_cohort_sq": 10.829107894338021,
+    "sum_respondent_sq": 0.7192159610785367
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 131,
+    "sum_error": 144.0557750299511,
+    "sum_cohort_sq": 10.906069054597397,
+    "sum_respondent_sq": 0.7251960976979781
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 136,
+    "sum_error": 142.85583288207954,
+    "sum_cohort_sq": 10.757221962736123,
+    "sum_respondent_sq": 0.7613165933434833
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 139,
+    "sum_error": 143.43398457135564,
+    "sum_cohort_sq": 10.776510614022355,
+    "sum_respondent_sq": 0.7013893673671533
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 146,
+    "sum_error": 143.77295518453923,
+    "sum_cohort_sq": 10.90867572610564,
+    "sum_respondent_sq": 0.788368907489298
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 128,
+    "sum_error": 144.77145864781423,
+    "sum_cohort_sq": 10.997121978069954,
+    "sum_respondent_sq": 0.7434272611692986
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 125,
+    "sum_error": 144.5770681375301,
+    "sum_cohort_sq": 10.962389000880464,
+    "sum_respondent_sq": 0.722473860726205
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 136,
+    "sum_error": 144.10522492502434,
+    "sum_cohort_sq": 10.879383350904142,
+    "sum_respondent_sq": 0.6956628705452252
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 144,
+    "sum_error": 143.91042036298478,
+    "sum_cohort_sq": 10.879070270393854,
+    "sum_respondent_sq": 0.7284887157666377
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 131,
+    "sum_error": 144.51141325010798,
+    "sum_cohort_sq": 10.955780068704225,
+    "sum_respondent_sq": 0.7236632512742681
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 134,
+    "sum_error": 143.32352910330357,
+    "sum_cohort_sq": 10.81089370379238,
+    "sum_respondent_sq": 0.7445322977210899
+   }
+  ],
+  "large-even-p06-10": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1662,
+    "sum_error": -47.80622175925854,
+    "sum_cohort_sq": 1.902535365211878,
+    "sum_respondent_sq": 0.722847955463408
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1608,
+    "sum_error": -49.53173265174716,
+    "sum_cohort_sq": 1.9865234201850486,
+    "sum_respondent_sq": 0.7319568318454426
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1646,
+    "sum_error": -47.459935441823184,
+    "sum_cohort_sq": 1.9130883136000072,
+    "sum_respondent_sq": 0.7589258318275888
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1656,
+    "sum_error": -46.76190625702764,
+    "sum_cohort_sq": 1.8591348794038165,
+    "sum_respondent_sq": 0.7285763318656923
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1657,
+    "sum_error": -46.965597273731305,
+    "sum_cohort_sq": 1.8528520769349432,
+    "sum_respondent_sq": 0.7219961729489308
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1616,
+    "sum_error": -50.03598177919112,
+    "sum_cohort_sq": 1.9985091340950294,
+    "sum_respondent_sq": 0.7286372818447899
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1630,
+    "sum_error": -48.67399316511657,
+    "sum_cohort_sq": 1.9887974624777576,
+    "sum_respondent_sq": 0.7694457882516205
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1626,
+    "sum_error": -48.619608332279995,
+    "sum_cohort_sq": 1.957394250850919,
+    "sum_respondent_sq": 0.7597722851909624
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1601,
+    "sum_error": -49.70698915015642,
+    "sum_cohort_sq": 1.9984965676709578,
+    "sum_respondent_sq": 0.7295764145609591
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1625,
+    "sum_error": -48.78407808314361,
+    "sum_cohort_sq": 1.9468191445651635,
+    "sum_respondent_sq": 0.7268953430624301
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1650,
+    "sum_error": -47.584731403551245,
+    "sum_cohort_sq": 1.8829063110511777,
+    "sum_respondent_sq": 0.7301949293958214
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1625,
+    "sum_error": -47.50194003383276,
+    "sum_cohort_sq": 1.9624693443771901,
+    "sum_respondent_sq": 0.8051345723606055
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1632,
+    "sum_error": -46.38423482515518,
+    "sum_cohort_sq": 1.858786400263118,
+    "sum_respondent_sq": 0.7508354110363858
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1630,
+    "sum_error": -47.19610308375042,
+    "sum_cohort_sq": 1.9437754273595997,
+    "sum_respondent_sq": 0.7859194672485603
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1617,
+    "sum_error": -48.436210475866396,
+    "sum_cohort_sq": 1.9604379909327607,
+    "sum_respondent_sq": 0.7489939080326653
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1619,
+    "sum_error": -48.162151593731494,
+    "sum_cohort_sq": 1.9535719846090471,
+    "sum_respondent_sq": 0.7414289686915919
+   }
+  ],
+  "large-even-p04-12": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 726,
+    "sum_error": -96.35400459088069,
+    "sum_cohort_sq": 5.310512668178618,
+    "sum_respondent_sq": 0.7253586647200275
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 735,
+    "sum_error": -96.91270713986808,
+    "sum_cohort_sq": 5.384219036122644,
+    "sum_respondent_sq": 0.7557378770364165
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 730,
+    "sum_error": -96.30779172424569,
+    "sum_cohort_sq": 5.331337850353161,
+    "sum_respondent_sq": 0.7489962675047124
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 754,
+    "sum_error": -94.81293464588988,
+    "sum_cohort_sq": 5.181590317718504,
+    "sum_respondent_sq": 0.7427556059760717
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 745,
+    "sum_error": -95.12306483523548,
+    "sum_cohort_sq": 5.184217538452122,
+    "sum_respondent_sq": 0.7284131758724721
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 694,
+    "sum_error": -98.72027560835483,
+    "sum_cohort_sq": 5.537213890356511,
+    "sum_respondent_sq": 0.743807490714913
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 743,
+    "sum_error": -97.07283804726525,
+    "sum_cohort_sq": 5.405513578641121,
+    "sum_respondent_sq": 0.7618987760657335
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 730,
+    "sum_error": -96.4477319756272,
+    "sum_cohort_sq": 5.336836306657844,
+    "sum_respondent_sq": 0.7583427076066169
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 723,
+    "sum_error": -97.67535193533348,
+    "sum_cohort_sq": 5.429076777924376,
+    "sum_respondent_sq": 0.7231342972925346
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 751,
+    "sum_error": -95.75904254909209,
+    "sum_cohort_sq": 5.257553238736856,
+    "sum_respondent_sq": 0.7452430846555265
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 745,
+    "sum_error": -94.83106686705719,
+    "sum_cohort_sq": 5.1790005137992425,
+    "sum_respondent_sq": 0.7405968866761792
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 744,
+    "sum_error": -95.28336343543029,
+    "sum_cohort_sq": 5.271053552926748,
+    "sum_respondent_sq": 0.7884358851356379
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 783,
+    "sum_error": -94.52359251947604,
+    "sum_cohort_sq": 5.21704756535866,
+    "sum_respondent_sq": 0.7923287698283302
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 798,
+    "sum_error": -94.49222307017762,
+    "sum_cohort_sq": 5.194941051610068,
+    "sum_respondent_sq": 0.7769561164291914
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 753,
+    "sum_error": -95.96065311742906,
+    "sum_cohort_sq": 5.3040564491519,
+    "sum_respondent_sq": 0.7547418929230975
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 762,
+    "sum_error": -95.330543741718,
+    "sum_cohort_sq": 5.259211467360909,
+    "sum_respondent_sq": 0.7625582535687258
+   }
+  ],
+  "large-even-p02-14": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 112,
+    "sum_error": -144.84401372363888,
+    "sum_cohort_sq": 11.020965843016626,
+    "sum_respondent_sq": 0.7462670024763434
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 129,
+    "sum_error": -145.32386304852733,
+    "sum_cohort_sq": 11.107352307138836,
+    "sum_respondent_sq": 0.7672650852720831
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 120,
+    "sum_error": -144.74569297186173,
+    "sum_cohort_sq": 11.020739823809826,
+    "sum_respondent_sq": 0.7591998784878656
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 134,
+    "sum_error": -142.74513869565433,
+    "sum_cohort_sq": 10.713755823889956,
+    "sum_respondent_sq": 0.7308609566579889
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 118,
+    "sum_error": -143.67143372106017,
+    "sum_cohort_sq": 10.841463543050944,
+    "sum_respondent_sq": 0.7401743680525794
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 107,
+    "sum_error": -146.6522121639023,
+    "sum_cohort_sq": 11.290627625215905,
+    "sum_respondent_sq": 0.7614924822205846
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 107,
+    "sum_error": -144.62966739651043,
+    "sum_cohort_sq": 10.973724618158409,
+    "sum_respondent_sq": 0.7334148946059802
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 113,
+    "sum_error": -144.00459218892178,
+    "sum_cohort_sq": 10.898305602892698,
+    "sum_respondent_sq": 0.7571866195989431
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 105,
+    "sum_error": -144.87163625486878,
+    "sum_cohort_sq": 11.006327165163551,
+    "sum_respondent_sq": 0.7281006897683626
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 120,
+    "sum_error": -143.1496400586864,
+    "sum_cohort_sq": 10.78734829645247,
+    "sum_respondent_sq": 0.7574339369293444
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 135,
+    "sum_error": -143.2190652455385,
+    "sum_cohort_sq": 10.798934243307897,
+    "sum_respondent_sq": 0.7530324909800129
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 154,
+    "sum_error": -142.80693939310183,
+    "sum_cohort_sq": 10.766944962249235,
+    "sum_respondent_sq": 0.7785312284403224
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 133,
+    "sum_error": -143.01874714344564,
+    "sum_cohort_sq": 10.7816066140759,
+    "sum_respondent_sq": 0.7660714661672628
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 135,
+    "sum_error": -142.3121685653306,
+    "sum_cohort_sq": 10.678878319816313,
+    "sum_respondent_sq": 0.7561130915316507
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 119,
+    "sum_error": -144.17462739236694,
+    "sum_cohort_sq": 10.92505900771172,
+    "sum_respondent_sq": 0.7457747977593339
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 126,
+    "sum_error": -143.20033382026364,
+    "sum_cohort_sq": 10.799541484788087,
+    "sum_respondent_sq": 0.7595676668242901
+   }
+  ],
+  "large-even-p16-16": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1990,
+    "sum_error": 0.3896484375,
+    "sum_cohort_sq": 0.3541126251220703,
+    "sum_respondent_sq": 0.3541126251220703
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1977,
+    "sum_error": -0.7431640625,
+    "sum_cohort_sq": 0.3870086669921875,
+    "sum_respondent_sq": 0.3870086669921875
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1981,
+    "sum_error": -0.32373046875,
+    "sum_cohort_sq": 0.3731248378753662,
+    "sum_respondent_sq": 0.3731248378753662
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1982,
+    "sum_error": 0.39013671875,
+    "sum_cohort_sq": 0.36153578758239746,
+    "sum_respondent_sq": 0.36153578758239746
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1982,
+    "sum_error": 1.205078125,
+    "sum_cohort_sq": 0.37679243087768555,
+    "sum_respondent_sq": 0.37679243087768555
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1984,
+    "sum_error": -1.205078125,
+    "sum_cohort_sq": 0.3692750930786133,
+    "sum_respondent_sq": 0.3692750930786133
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1984,
+    "sum_error": -0.10693359375,
+    "sum_cohort_sq": 0.3625152111053467,
+    "sum_respondent_sq": 0.3625152111053467
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1971,
+    "sum_error": -0.15283203125,
+    "sum_cohort_sq": 0.3823721408843994,
+    "sum_respondent_sq": 0.3823721408843994
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 2002,
+    "sum_error": -0.4443359375,
+    "sum_cohort_sq": 0.34564828872680664,
+    "sum_respondent_sq": 0.34564828872680664
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1975,
+    "sum_error": 0.28759765625,
+    "sum_cohort_sq": 0.3792130947113037,
+    "sum_respondent_sq": 0.3792130947113037
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 2000,
+    "sum_error": -0.02685546875,
+    "sum_cohort_sq": 0.3546750545501709,
+    "sum_respondent_sq": 0.3546750545501709
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1971,
+    "sum_error": 0.75048828125,
+    "sum_cohort_sq": 0.3832523822784424,
+    "sum_respondent_sq": 0.3832523822784424
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1985,
+    "sum_error": 0.2451171875,
+    "sum_cohort_sq": 0.3690929412841797,
+    "sum_respondent_sq": 0.3690929412841797
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1987,
+    "sum_error": 0.35546875,
+    "sum_cohort_sq": 0.3739452362060547,
+    "sum_respondent_sq": 0.3739452362060547
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1989,
+    "sum_error": 0.13232421875,
+    "sum_cohort_sq": 0.36234307289123535,
+    "sum_respondent_sq": 0.36234307289123535
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1976,
+    "sum_error": 0.2119140625,
+    "sum_cohort_sq": 0.3709907531738281,
+    "sum_respondent_sq": 0.3709907531738281
+   }
+  ],
+  "large-even-aligned-p14-02": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1985,
+    "sum_error": 1.3109508987258252,
+    "sum_cohort_sq": 0.7492765613829907,
+    "sum_respondent_sq": 0.7175667250293354
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1963,
+    "sum_error": 0.06130661252736192,
+    "sum_cohort_sq": 0.8119233466182497,
+    "sum_respondent_sq": 0.7868894791680127
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": 1.0200875346686185,
+    "sum_cohort_sq": 0.7900929949988722,
+    "sum_respondent_sq": 0.7549955279756753
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1976,
+    "sum_error": -0.4792769039674345,
+    "sum_cohort_sq": 0.7948810871889145,
+    "sum_respondent_sq": 0.7665270193493046
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1965,
+    "sum_error": 1.368452671078687,
+    "sum_cohort_sq": 0.8084674411486271,
+    "sum_respondent_sq": 0.7785266166950731
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1981,
+    "sum_error": 0.9909931633713832,
+    "sum_cohort_sq": 0.7342574869002323,
+    "sum_respondent_sq": 0.7244304033176477
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1967,
+    "sum_error": -0.8260197222657419,
+    "sum_cohort_sq": 0.7703511678541144,
+    "sum_respondent_sq": 0.7426546883778656
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1960,
+    "sum_error": -0.861144524335269,
+    "sum_cohort_sq": 0.8051656954374388,
+    "sum_respondent_sq": 0.7735068723733205
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1983,
+    "sum_error": -0.9031001935018454,
+    "sum_cohort_sq": 0.7590832956072339,
+    "sum_respondent_sq": 0.7286136474519334
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1974,
+    "sum_error": -1.0295090208604465,
+    "sum_cohort_sq": 0.8062328378807737,
+    "sum_respondent_sq": 0.787325472256908
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1976,
+    "sum_error": 1.1573216072319696,
+    "sum_cohort_sq": 0.7636565553735426,
+    "sum_respondent_sq": 0.7413718659457372
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1967,
+    "sum_error": 1.0759161537957544,
+    "sum_cohort_sq": 0.7676243273691383,
+    "sum_respondent_sq": 0.7437667282717726
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1982,
+    "sum_error": 0.12278706438085268,
+    "sum_cohort_sq": 0.740680236425824,
+    "sum_respondent_sq": 0.6984180098596596
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1978,
+    "sum_error": 0.1470728893629525,
+    "sum_cohort_sq": 0.7639267348840824,
+    "sum_respondent_sq": 0.7294554137756377
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1980,
+    "sum_error": 0.5532575328700224,
+    "sum_cohort_sq": 0.7642145340137729,
+    "sum_respondent_sq": 0.7345962113383805
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1969,
+    "sum_error": 0.014786471848584493,
+    "sum_cohort_sq": 0.7643339052686907,
+    "sum_respondent_sq": 0.7392394456257759
+   }
+  ],
+  "large-skewed-p08-08": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1964,
+    "sum_error": -0.9864910326977575,
+    "sum_cohort_sq": 0.7977428938322577,
+    "sum_respondent_sq": 0.7501084889240945
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1944,
+    "sum_error": -2.3141280770689154,
+    "sum_cohort_sq": 0.8260038799816575,
+    "sum_respondent_sq": 0.7866008958702396
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1962,
+    "sum_error": 0.8224572334631706,
+    "sum_cohort_sq": 0.7943337125799358,
+    "sum_respondent_sq": 0.7453362276850748
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1960,
+    "sum_error": -0.3348764978297702,
+    "sum_cohort_sq": 0.8086150796797033,
+    "sum_respondent_sq": 0.7496208256552861
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1931,
+    "sum_error": -0.30944569387388,
+    "sum_cohort_sq": 0.8362741059157364,
+    "sum_respondent_sq": 0.7759536147845411
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1968,
+    "sum_error": -0.8567879514232621,
+    "sum_cohort_sq": 0.7601834843361569,
+    "sum_respondent_sq": 0.7192213297545401
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": -0.21672376996555753,
+    "sum_cohort_sq": 0.8076245321541168,
+    "sum_respondent_sq": 0.7560721492641178
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1939,
+    "sum_error": 0.8381340608502571,
+    "sum_cohort_sq": 0.8002806641566116,
+    "sum_respondent_sq": 0.7592690831656439
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1963,
+    "sum_error": -0.327243317207332,
+    "sum_cohort_sq": 0.8036645575849989,
+    "sum_respondent_sq": 0.7568094095303225
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": 0.9797759709308748,
+    "sum_cohort_sq": 0.8009044507187787,
+    "sum_respondent_sq": 0.7519395548483465
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1954,
+    "sum_error": 0.3426114475788378,
+    "sum_cohort_sq": 0.8318838396380129,
+    "sum_respondent_sq": 0.7814312845448049
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": -0.604066536340408,
+    "sum_cohort_sq": 0.8009303443838574,
+    "sum_respondent_sq": 0.7619524304966133
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1957,
+    "sum_error": 0.9166997768559966,
+    "sum_cohort_sq": 0.7680388120326392,
+    "sum_respondent_sq": 0.7304711561994199
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1967,
+    "sum_error": -0.15292876271827904,
+    "sum_cohort_sq": 0.7902259636971041,
+    "sum_respondent_sq": 0.7306284769112381
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1946,
+    "sum_error": 0.6181537882762516,
+    "sum_cohort_sq": 0.8362545241037904,
+    "sum_respondent_sq": 0.7857786026743643
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1969,
+    "sum_error": -0.641583372797515,
+    "sum_cohort_sq": 0.7945719084028883,
+    "sum_respondent_sq": 0.755038269850584
+   }
+  ],
+  "large-skewed-p14-06": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1251,
+    "sum_error": 71.13627495824932,
+    "sum_cohort_sq": 3.2720762470476834,
+    "sum_respondent_sq": 0.7617025247441298
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1265,
+    "sum_error": 70.8334951600126,
+    "sum_cohort_sq": 3.2534048643427136,
+    "sum_respondent_sq": 0.7707547150297607
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1261,
+    "sum_error": 71.14030685947844,
+    "sum_cohort_sq": 3.2729050644580795,
+    "sum_respondent_sq": 0.7621602334576677
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1254,
+    "sum_error": 72.94894188673936,
+    "sum_cohort_sq": 3.361377413142101,
+    "sum_respondent_sq": 0.7189255798961486
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1273,
+    "sum_error": 71.24756418624436,
+    "sum_cohort_sq": 3.2852493308444117,
+    "sum_respondent_sq": 0.777818998916699
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1246,
+    "sum_error": 71.99155601620251,
+    "sum_cohort_sq": 3.305760718420177,
+    "sum_respondent_sq": 0.7543156825678459
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1235,
+    "sum_error": 72.37983199145306,
+    "sum_cohort_sq": 3.376980243853061,
+    "sum_respondent_sq": 0.7872755692710063
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1250,
+    "sum_error": 72.53536812655571,
+    "sum_cohort_sq": 3.3589513552300776,
+    "sum_respondent_sq": 0.7525809235886533
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1247,
+    "sum_error": 72.33712516925819,
+    "sum_cohort_sq": 3.319787673268855,
+    "sum_respondent_sq": 0.729836732047638
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1218,
+    "sum_error": 73.38077706045553,
+    "sum_cohort_sq": 3.4151241866683355,
+    "sum_respondent_sq": 0.7524245730624404
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1241,
+    "sum_error": 72.54611863775906,
+    "sum_cohort_sq": 3.3876523187887577,
+    "sum_respondent_sq": 0.7800590591259262
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1253,
+    "sum_error": 72.21498445082213,
+    "sum_cohort_sq": 3.312296559682892,
+    "sum_respondent_sq": 0.7467213976124246
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1258,
+    "sum_error": 72.59554246586106,
+    "sum_cohort_sq": 3.3449477095544484,
+    "sum_respondent_sq": 0.7408389597762695
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1231,
+    "sum_error": 72.47638564562203,
+    "sum_cohort_sq": 3.32284600544325,
+    "sum_respondent_sq": 0.7282874356011007
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1223,
+    "sum_error": 73.1137399116782,
+    "sum_cohort_sq": 3.384213446633169,
+    "sum_respondent_sq": 0.7513680610911364
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1270,
+    "sum_error": 71.24058033741117,
+    "sum_cohort_sq": 3.259012267054311,
+    "sum_respondent_sq": 0.7576295319509708
+   }
+  ],
+  "large-skewed-p02-10": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1171,
+    "sum_error": -73.29156086413488,
+    "sum_cohort_sq": 3.4171736805334283,
+    "sum_respondent_sq": 0.7648887924875114
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1137,
+    "sum_error": -74.03105720106868,
+    "sum_cohort_sq": 3.4630987686812937,
+    "sum_respondent_sq": 0.7643017548117251
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1194,
+    "sum_error": -70.81135508410547,
+    "sum_cohort_sq": 3.211503270292219,
+    "sum_respondent_sq": 0.7326807053242682
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1192,
+    "sum_error": -72.00443818317837,
+    "sum_cohort_sq": 3.325631525494881,
+    "sum_respondent_sq": 0.7604472143618581
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1186,
+    "sum_error": -72.18683254453595,
+    "sum_cohort_sq": 3.361468783801154,
+    "sum_respondent_sq": 0.7833459998009378
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1178,
+    "sum_error": -72.66032008232992,
+    "sum_cohort_sq": 3.3709247937103957,
+    "sum_respondent_sq": 0.7541453854946948
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1194,
+    "sum_error": -72.1174902627437,
+    "sum_cohort_sq": 3.348204675892712,
+    "sum_respondent_sq": 0.7779414596222107
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1198,
+    "sum_error": -70.84611234539443,
+    "sum_cohort_sq": 3.234629161074186,
+    "sum_respondent_sq": 0.7348068802097645
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1162,
+    "sum_error": -73.11219493298226,
+    "sum_cohort_sq": 3.422656786254057,
+    "sum_respondent_sq": 0.7914323888136603
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1212,
+    "sum_error": -70.98847488919918,
+    "sum_cohort_sq": 3.2726882056554123,
+    "sum_respondent_sq": 0.7607811273118351
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1196,
+    "sum_error": -71.87588622366879,
+    "sum_cohort_sq": 3.3111466781185217,
+    "sum_respondent_sq": 0.7563611943863209
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1189,
+    "sum_error": -72.44299293720684,
+    "sum_cohort_sq": 3.3449413414123397,
+    "sum_respondent_sq": 0.7481428720134503
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1202,
+    "sum_error": -71.28101694910258,
+    "sum_cohort_sq": 3.2474383897106573,
+    "sum_respondent_sq": 0.7440235492544909
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1189,
+    "sum_error": -71.88607795946751,
+    "sum_cohort_sq": 3.2816372802075247,
+    "sum_respondent_sq": 0.7230782167387118
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1194,
+    "sum_error": -71.55352956308714,
+    "sum_cohort_sq": 3.294872947948213,
+    "sum_respondent_sq": 0.7637537410487122
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1181,
+    "sum_error": -72.12871642593782,
+    "sum_cohort_sq": 3.31599036050693,
+    "sum_respondent_sq": 0.7489415094716869
+   }
+  ],
+  "large-skewed-p05-09": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1755,
+    "sum_error": -37.06920697264005,
+    "sum_cohort_sq": 1.4817635582770878,
+    "sum_respondent_sq": 0.7616476566809517
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1754,
+    "sum_error": -38.332052810332634,
+    "sum_cohort_sq": 1.5184936036264258,
+    "sum_respondent_sq": 0.7774694692475492
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1785,
+    "sum_error": -35.55502000048945,
+    "sum_cohort_sq": 1.4109240031374708,
+    "sum_respondent_sq": 0.7398949855866203
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1755,
+    "sum_error": -36.34442516257617,
+    "sum_cohort_sq": 1.4500894544015877,
+    "sum_respondent_sq": 0.7554120627611913
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1763,
+    "sum_error": -36.0810403515229,
+    "sum_cohort_sq": 1.4682774792989122,
+    "sum_respondent_sq": 0.7776141297191393
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1774,
+    "sum_error": -36.44815014023687,
+    "sum_cohort_sq": 1.4201381747535171,
+    "sum_respondent_sq": 0.7334186610707241
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1759,
+    "sum_error": -36.191968152323824,
+    "sum_cohort_sq": 1.4418887353015513,
+    "sum_respondent_sq": 0.7600659215466532
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1786,
+    "sum_error": -34.92396610904478,
+    "sum_cohort_sq": 1.385087531971876,
+    "sum_respondent_sq": 0.7436030017372817
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1760,
+    "sum_error": -36.34142913135273,
+    "sum_cohort_sq": 1.4422770262164084,
+    "sum_respondent_sq": 0.7626519412040447
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1777,
+    "sum_error": -34.99349966038113,
+    "sum_cohort_sq": 1.4149265036232173,
+    "sum_respondent_sq": 0.7628593648498487
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1761,
+    "sum_error": -35.87726156160276,
+    "sum_cohort_sq": 1.4256232071630661,
+    "sum_respondent_sq": 0.7540494138576737
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1768,
+    "sum_error": -36.32472569050393,
+    "sum_cohort_sq": 1.448664777965673,
+    "sum_respondent_sq": 0.7693487324110241
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1767,
+    "sum_error": -35.56551876333114,
+    "sum_cohort_sq": 1.399570943092853,
+    "sum_respondent_sq": 0.7391982461383985
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1748,
+    "sum_error": -36.40248990183046,
+    "sum_cohort_sq": 1.4440830605356585,
+    "sum_respondent_sq": 0.7450889454725474
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1751,
+    "sum_error": -35.81772330886292,
+    "sum_cohort_sq": 1.4366242758451473,
+    "sum_respondent_sq": 0.759651030199495
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1752,
+    "sum_error": -36.37027370705971,
+    "sum_cohort_sq": 1.4504276509909362,
+    "sum_respondent_sq": 0.7712213463682263
+   }
+  ],
+  "large-skewed-p11-07": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1793,
+    "sum_error": 35.073331571313474,
+    "sum_cohort_sq": 1.41932220464483,
+    "sum_respondent_sq": 0.7689292162081409
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1793,
+    "sum_error": 34.74131201689168,
+    "sum_cohort_sq": 1.406310375272118,
+    "sum_respondent_sq": 0.7754962800303774
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1796,
+    "sum_error": 35.84478627123005,
+    "sum_cohort_sq": 1.4217971864754073,
+    "sum_respondent_sq": 0.7466666644971177
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1795,
+    "sum_error": 36.70600633442389,
+    "sum_cohort_sq": 1.4494342163999594,
+    "sum_respondent_sq": 0.7348405253603206
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1799,
+    "sum_error": 35.0089651387351,
+    "sum_cohort_sq": 1.4212155999687117,
+    "sum_respondent_sq": 0.7772816865993204
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1813,
+    "sum_error": 35.046243139039575,
+    "sum_cohort_sq": 1.3716201284126015,
+    "sum_respondent_sq": 0.7313954186516239
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1783,
+    "sum_error": 36.44284381811024,
+    "sum_cohort_sq": 1.4669514418018894,
+    "sum_respondent_sq": 0.7852994320552504
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1791,
+    "sum_error": 36.45623143437023,
+    "sum_cohort_sq": 1.4543772317139676,
+    "sum_respondent_sq": 0.7628292616496146
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1805,
+    "sum_error": 35.448049755558564,
+    "sum_cohort_sq": 1.381620636510452,
+    "sum_respondent_sq": 0.7292154265059577
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1783,
+    "sum_error": 37.023036782296124,
+    "sum_cohort_sq": 1.4810146041689713,
+    "sum_respondent_sq": 0.7633837597465722
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1770,
+    "sum_error": 36.78165082690312,
+    "sum_cohort_sq": 1.5001430953117147,
+    "sum_respondent_sq": 0.7917506260799126
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1792,
+    "sum_error": 35.69257490992892,
+    "sum_cohort_sq": 1.424195467742358,
+    "sum_respondent_sq": 0.7644856868357217
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1791,
+    "sum_error": 36.83901384721935,
+    "sum_cohort_sq": 1.444951794310637,
+    "sum_respondent_sq": 0.748298510618949
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1778,
+    "sum_error": 36.58518980389152,
+    "sum_cohort_sq": 1.412689388576256,
+    "sum_respondent_sq": 0.7258211249512704
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1786,
+    "sum_error": 36.43535428711852,
+    "sum_cohort_sq": 1.4657993735564383,
+    "sum_respondent_sq": 0.7808820402540573
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1800,
+    "sum_error": 35.07343511548277,
+    "sum_cohort_sq": 1.4005300452026748,
+    "sum_respondent_sq": 0.7606494822929541
+   }
+  ],
+  "large-skewed-p16-16": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1975,
+    "sum_error": -0.458984375,
+    "sum_cohort_sq": 0.3692512512207031,
+    "sum_respondent_sq": 0.3692512512207031
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": -1.20458984375,
+    "sum_cohort_sq": 0.3950541019439697,
+    "sum_respondent_sq": 0.3950541019439697
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1976,
+    "sum_error": -0.07861328125,
+    "sum_cohort_sq": 0.36899781227111816,
+    "sum_respondent_sq": 0.36899781227111816
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1961,
+    "sum_error": 0.1328125,
+    "sum_cohort_sq": 0.36444568634033203,
+    "sum_respondent_sq": 0.36444568634033203
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1962,
+    "sum_error": -0.5810546875,
+    "sum_cohort_sq": 0.38419532775878906,
+    "sum_respondent_sq": 0.38419532775878906
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1977,
+    "sum_error": 0.294921875,
+    "sum_cohort_sq": 0.37119245529174805,
+    "sum_respondent_sq": 0.37119245529174805
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1965,
+    "sum_error": -0.6171875,
+    "sum_cohort_sq": 0.4066190719604492,
+    "sum_respondent_sq": 0.4066190719604492
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1978,
+    "sum_error": 0.02197265625,
+    "sum_cohort_sq": 0.3689582347869873,
+    "sum_respondent_sq": 0.3689582347869873
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1960,
+    "sum_error": -0.037109375,
+    "sum_cohort_sq": 0.3822484016418457,
+    "sum_respondent_sq": 0.3822484016418457
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1964,
+    "sum_error": 0.76025390625,
+    "sum_cohort_sq": 0.38612961769104004,
+    "sum_respondent_sq": 0.38612961769104004
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1971,
+    "sum_error": 0.486328125,
+    "sum_cohort_sq": 0.37157297134399414,
+    "sum_respondent_sq": 0.37157297134399414
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1959,
+    "sum_error": -0.97705078125,
+    "sum_cohort_sq": 0.37952256202697754,
+    "sum_respondent_sq": 0.37952256202697754
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1967,
+    "sum_error": 1.5283203125,
+    "sum_cohort_sq": 0.37828540802001953,
+    "sum_respondent_sq": 0.37828540802001953
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1964,
+    "sum_error": 0.05224609375,
+    "sum_cohort_sq": 0.374896764755249,
+    "sum_respondent_sq": 0.374896764755249
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": 0.83740234375,
+    "sum_cohort_sq": 0.40057969093322754,
+    "sum_respondent_sq": 0.40057969093322754
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1954,
+    "sum_error": -0.4326171875,
+    "sum_cohort_sq": 0.40093135833740234,
+    "sum_respondent_sq": 0.40093135833740234
+   }
+  ],
+  "large-skewed-aligned-p14-06": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1947,
+    "sum_error": -1.1763807562569066,
+    "sum_cohort_sq": 0.8400090144495657,
+    "sum_respondent_sq": 0.7978145882526553
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1950,
+    "sum_error": -0.4932403158625566,
+    "sum_cohort_sq": 0.8135286279844121,
+    "sum_respondent_sq": 0.768367785557109
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1953,
+    "sum_error": -0.4685376996179373,
+    "sum_cohort_sq": 0.7952605200088613,
+    "sum_respondent_sq": 0.7508617544536147
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1978,
+    "sum_error": 0.3456720644963586,
+    "sum_cohort_sq": 0.7516396299007225,
+    "sum_respondent_sq": 0.7055399186407593
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1939,
+    "sum_error": -0.21676775229114228,
+    "sum_cohort_sq": 0.8186559144878849,
+    "sum_respondent_sq": 0.7781502689946195
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1961,
+    "sum_error": -0.3230877045795731,
+    "sum_cohort_sq": 0.7950612219132805,
+    "sum_respondent_sq": 0.76888353979773
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1953,
+    "sum_error": 0.0870866284719731,
+    "sum_cohort_sq": 0.8031848808186238,
+    "sum_respondent_sq": 0.7607286738659975
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1959,
+    "sum_error": 0.7171813181059395,
+    "sum_cohort_sq": 0.7941712336748215,
+    "sum_respondent_sq": 0.750446964872536
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1953,
+    "sum_error": 0.1766649003836787,
+    "sum_cohort_sq": 0.7830298023909606,
+    "sum_respondent_sq": 0.7422647899674579
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1968,
+    "sum_error": 0.3792415274920323,
+    "sum_cohort_sq": 0.8175896635652133,
+    "sum_respondent_sq": 0.7766267567861391
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1950,
+    "sum_error": -0.08307664527754371,
+    "sum_cohort_sq": 0.8283669576048972,
+    "sum_respondent_sq": 0.7814329257687794
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1952,
+    "sum_error": 0.018806553569083687,
+    "sum_cohort_sq": 0.8029355056597326,
+    "sum_respondent_sq": 0.7764029247325492
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1961,
+    "sum_error": 0.9295612335852897,
+    "sum_cohort_sq": 0.7925867912497783,
+    "sum_respondent_sq": 0.7493463435670661
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1982,
+    "sum_error": 0.3938661629098289,
+    "sum_cohort_sq": 0.7495526735410881,
+    "sum_respondent_sq": 0.7052292839030063
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1969,
+    "sum_error": 1.312313459098131,
+    "sum_cohort_sq": 0.7947767274601001,
+    "sum_respondent_sq": 0.7596371520664456
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1968,
+    "sum_error": -0.13383369898949915,
+    "sum_cohort_sq": 0.7896858175648496,
+    "sum_respondent_sq": 0.7586305925798252
+   }
+  ],
+  "small-p02-02": [
+   {
+    "block": 0,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1767,
+    "sum_error": -10.002596015096016,
+    "sum_cohort_sq": 258.36000495791393,
+    "sum_respondent_sq": 229.5458980909685
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1792,
+    "sum_error": -8.882856574110445,
+    "sum_cohort_sq": 248.91031717696777,
+    "sum_respondent_sq": 209.809310742692
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1784,
+    "sum_error": 12.24869427957663,
+    "sum_cohort_sq": 260.9964152558171,
+    "sum_respondent_sq": 223.33767082193478
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1780,
+    "sum_error": -1.4163472148766263,
+    "sum_cohort_sq": 249.874665214714,
+    "sum_respondent_sq": 219.3197535115428
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1802,
+    "sum_error": 5.317972550325492,
+    "sum_cohort_sq": 244.33619415415626,
+    "sum_respondent_sq": 212.36734460659008
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1785,
+    "sum_error": -2.2256303466055782,
+    "sum_cohort_sq": 249.8470000511936,
+    "sum_respondent_sq": 217.18750920474082
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1767,
+    "sum_error": -25.008842791195733,
+    "sum_cohort_sq": 262.65788484027064,
+    "sum_respondent_sq": 225.58933662704763
+   },
+   {
+    "block": 7,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1763,
+    "sum_error": -10.697719233381,
+    "sum_cohort_sq": 259.2031199303151,
+    "sum_respondent_sq": 221.16130662546843
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1795,
+    "sum_error": 0.4783401926590774,
+    "sum_cohort_sq": 258.8779859285869,
+    "sum_respondent_sq": 217.53226372227647
+   },
+   {
+    "block": 9,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1771,
+    "sum_error": 11.506262079423843,
+    "sum_cohort_sq": 262.12178012161405,
+    "sum_respondent_sq": 229.71089489726037
+   },
+   {
+    "block": 10,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1780,
+    "sum_error": -29.849925412135164,
+    "sum_cohort_sq": 246.18420866653815,
+    "sum_respondent_sq": 217.7894301583631
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1792,
+    "sum_error": 12.825219036209747,
+    "sum_cohort_sq": 253.87570449627162,
+    "sum_respondent_sq": 216.14953272342993
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1809,
+    "sum_error": 20.96169765047474,
+    "sum_cohort_sq": 245.34501233149265,
+    "sum_respondent_sq": 218.35731236002243
+   },
+   {
+    "block": 13,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1764,
+    "sum_error": 20.09573224977637,
+    "sum_cohort_sq": 264.45171247076354,
+    "sum_respondent_sq": 225.58897672087372
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1772,
+    "sum_error": -11.565253863783274,
+    "sum_cohort_sq": 255.96607096898344,
+    "sum_respondent_sq": 222.7172849646349
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1801,
+    "sum_error": -7.44015804456981,
+    "sum_cohort_sq": 250.67705468020654,
+    "sum_respondent_sq": 216.42145797049682
+   }
+  ],
+  "small-p03-01": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1802,
+    "sum_error": 88.8143428466958,
+    "sum_cohort_sq": 264.6440966938227,
+    "sum_respondent_sq": 225.41949951879465
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1798,
+    "sum_error": 68.00455835014658,
+    "sum_cohort_sq": 262.8727565702792,
+    "sum_respondent_sq": 221.746640108202
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1804,
+    "sum_error": 96.30302197802197,
+    "sum_cohort_sq": 261.46524923705215,
+    "sum_respondent_sq": 218.79025935892017
+   },
+   {
+    "block": 3,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1812,
+    "sum_error": 89.55812410628587,
+    "sum_cohort_sq": 263.5763026588722,
+    "sum_respondent_sq": 227.39543606963005
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1799,
+    "sum_error": 99.04660894660894,
+    "sum_cohort_sq": 265.9486796879937,
+    "sum_respondent_sq": 223.2739899569642
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1800,
+    "sum_error": 102.16382228882229,
+    "sum_cohort_sq": 258.067758363443,
+    "sum_respondent_sq": 211.81303212588162
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1795,
+    "sum_error": 84.47126354038119,
+    "sum_cohort_sq": 271.18920038758534,
+    "sum_respondent_sq": 228.46451590132367
+   },
+   {
+    "block": 7,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1793,
+    "sum_error": 94.06982989920296,
+    "sum_cohort_sq": 268.28983104786903,
+    "sum_respondent_sq": 223.793277121401
+   },
+   {
+    "block": 8,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1822,
+    "sum_error": 105.91209693084693,
+    "sum_cohort_sq": 260.46770663848736,
+    "sum_respondent_sq": 212.67650132418748
+   },
+   {
+    "block": 9,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1797,
+    "sum_error": 96.89157807062219,
+    "sum_cohort_sq": 262.7146441881124,
+    "sum_respondent_sq": 217.14327398772892
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1793,
+    "sum_error": 71.34934673169967,
+    "sum_cohort_sq": 269.9256235038719,
+    "sum_respondent_sq": 226.92527196764937
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1779,
+    "sum_error": 91.73150161671833,
+    "sum_cohort_sq": 274.8935032286871,
+    "sum_respondent_sq": 222.32034865293843
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1814,
+    "sum_error": 122.61860606713547,
+    "sum_cohort_sq": 268.56181984112703,
+    "sum_respondent_sq": 224.47304190517872
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1815,
+    "sum_error": 118.18219329689919,
+    "sum_cohort_sq": 277.46415706179585,
+    "sum_respondent_sq": 232.51310029909413
+   },
+   {
+    "block": 14,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1778,
+    "sum_error": 80.16663144861674,
+    "sum_cohort_sq": 276.8165318936722,
+    "sum_respondent_sq": 228.83315730903303
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1807,
+    "sum_error": 58.973894354699304,
+    "sum_cohort_sq": 249.35785312343532,
+    "sum_respondent_sq": 203.3658768989022
+   }
+  ],
+  "small-p01-03": [
+   {
+    "block": 0,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1752,
+    "sum_error": -105.28014138639139,
+    "sum_cohort_sq": 250.89776486817732,
+    "sum_respondent_sq": 222.06027588967316
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1743,
+    "sum_error": -96.38575363405084,
+    "sum_cohort_sq": 244.47577721408814,
+    "sum_respondent_sq": 213.6299254471972
+   },
+   {
+    "block": 2,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1770,
+    "sum_error": -72.80991726281974,
+    "sum_cohort_sq": 243.92185188742363,
+    "sum_respondent_sq": 220.26894036018376
+   },
+   {
+    "block": 3,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1764,
+    "sum_error": -96.20471387272858,
+    "sum_cohort_sq": 240.84193167177952,
+    "sum_respondent_sq": 209.70997682472878
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1762,
+    "sum_error": -97.95418192918193,
+    "sum_cohort_sq": 239.6972198057574,
+    "sum_respondent_sq": 213.6282065121623
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1734,
+    "sum_error": -96.9820427938075,
+    "sum_cohort_sq": 251.65416456400186,
+    "sum_respondent_sq": 225.526145334749
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1722,
+    "sum_error": -109.10661365638146,
+    "sum_cohort_sq": 264.2353379284278,
+    "sum_respondent_sq": 226.55031833051135
+   },
+   {
+    "block": 7,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1723,
+    "sum_error": -91.01752242855184,
+    "sum_cohort_sq": 263.3476641621862,
+    "sum_respondent_sq": 228.0610497032689
+   },
+   {
+    "block": 8,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1737,
+    "sum_error": -94.88953277115041,
+    "sum_cohort_sq": 253.89314460581602,
+    "sum_respondent_sq": 220.27104639562123
+   },
+   {
+    "block": 9,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1735,
+    "sum_error": -98.4359945201857,
+    "sum_cohort_sq": 245.43471975450336,
+    "sum_respondent_sq": 218.36971325794528
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1739,
+    "sum_error": -105.47705954176543,
+    "sum_cohort_sq": 245.91390363119183,
+    "sum_respondent_sq": 219.81495630428958
+   },
+   {
+    "block": 11,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1768,
+    "sum_error": -80.1197733939607,
+    "sum_cohort_sq": 248.99400790971086,
+    "sum_respondent_sq": 216.73727418478398
+   },
+   {
+    "block": 12,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1748,
+    "sum_error": -79.36074705523235,
+    "sum_cohort_sq": 250.7301613440334,
+    "sum_respondent_sq": 226.6930904019486
+   },
+   {
+    "block": 13,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1737,
+    "sum_error": -91.74268505187622,
+    "sum_cohort_sq": 262.1033735942909,
+    "sum_respondent_sq": 226.7558966059353
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1744,
+    "sum_error": -119.45574768368886,
+    "sum_cohort_sq": 237.8948953833867,
+    "sum_respondent_sq": 213.8609149350569
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1742,
+    "sum_error": -111.12850548144665,
+    "sum_cohort_sq": 258.42973460013326,
+    "sum_respondent_sq": 229.54948118257394
+   }
+  ],
+  "small-p16-16": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1958,
+    "sum_error": -6.75,
+    "sum_cohort_sq": 24.265625,
+    "sum_respondent_sq": 24.265625
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1962,
+    "sum_error": 3.65625,
+    "sum_cohort_sq": 23.9267578125,
+    "sum_respondent_sq": 23.9267578125
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1965,
+    "sum_error": 1.09375,
+    "sum_cohort_sq": 23.8935546875,
+    "sum_respondent_sq": 23.8935546875
+   },
+   {
+    "block": 3,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1970,
+    "sum_error": -1.0625,
+    "sum_cohort_sq": 23.599609375,
+    "sum_respondent_sq": 23.599609375
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": 1.59375,
+    "sum_cohort_sq": 23.3388671875,
+    "sum_respondent_sq": 23.3388671875
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1949,
+    "sum_error": -2.53125,
+    "sum_cohort_sq": 24.2529296875,
+    "sum_respondent_sq": 24.2529296875
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1953,
+    "sum_error": 1.125,
+    "sum_cohort_sq": 23.78125,
+    "sum_respondent_sq": 23.78125
+   },
+   {
+    "block": 7,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1945,
+    "sum_error": -9.78125,
+    "sum_cohort_sq": 24.4267578125,
+    "sum_respondent_sq": 24.4267578125
+   },
+   {
+    "block": 8,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1961,
+    "sum_error": 3.46875,
+    "sum_cohort_sq": 23.7099609375,
+    "sum_respondent_sq": 23.7099609375
+   },
+   {
+    "block": 9,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1945,
+    "sum_error": 1.0,
+    "sum_cohort_sq": 25.05859375,
+    "sum_respondent_sq": 25.05859375
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1966,
+    "sum_error": -1.78125,
+    "sum_cohort_sq": 22.7275390625,
+    "sum_respondent_sq": 22.7275390625
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1956,
+    "sum_error": 6.9375,
+    "sum_cohort_sq": 24.1484375,
+    "sum_respondent_sq": 24.1484375
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1965,
+    "sum_error": 8.46875,
+    "sum_cohort_sq": 23.9423828125,
+    "sum_respondent_sq": 23.9423828125
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1945,
+    "sum_error": -3.09375,
+    "sum_cohort_sq": 25.3642578125,
+    "sum_respondent_sq": 25.3642578125
+   },
+   {
+    "block": 14,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1958,
+    "sum_error": -8.78125,
+    "sum_cohort_sq": 23.3603515625,
+    "sum_respondent_sq": 23.3603515625
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1972,
+    "sum_error": -0.59375,
+    "sum_cohort_sq": 22.2314453125,
+    "sum_respondent_sq": 22.2314453125
+   }
+  ],
+  "small-aligned-p03-01": [
+   {
+    "block": 0,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1796,
+    "sum_error": -9.833519748225632,
+    "sum_cohort_sq": 245.41295133619622,
+    "sum_respondent_sq": 225.84694631828103
+   },
+   {
+    "block": 1,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1771,
+    "sum_error": -25.769830006594713,
+    "sum_cohort_sq": 255.73382622930262,
+    "sum_respondent_sq": 217.35806137326844
+   },
+   {
+    "block": 2,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1803,
+    "sum_error": -10.707856032856034,
+    "sum_cohort_sq": 243.75738374258864,
+    "sum_respondent_sq": 209.88772869674509
+   },
+   {
+    "block": 3,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1798,
+    "sum_error": -2.8011907618525274,
+    "sum_cohort_sq": 249.17539631151078,
+    "sum_respondent_sq": 224.920480446103
+   },
+   {
+    "block": 4,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1771,
+    "sum_error": -0.34279331779331734,
+    "sum_cohort_sq": 254.3110486045471,
+    "sum_respondent_sq": 223.7984591461286
+   },
+   {
+    "block": 5,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1770,
+    "sum_error": -3.6909174159174167,
+    "sum_cohort_sq": 251.21927279013536,
+    "sum_respondent_sq": 216.1760926612257
+   },
+   {
+    "block": 6,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1782,
+    "sum_error": -21.161487042369394,
+    "sum_cohort_sq": 257.50867700657756,
+    "sum_respondent_sq": 222.55313433218964
+   },
+   {
+    "block": 7,
+    "completed": 2046,
+    "censored": 2,
+    "covered": 1772,
+    "sum_error": 1.622618484886287,
+    "sum_cohort_sq": 264.3785859367979,
+    "sum_respondent_sq": 226.65627862784393
+   },
+   {
+    "block": 8,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1806,
+    "sum_error": -3.779075785325786,
+    "sum_cohort_sq": 239.12316793794642,
+    "sum_respondent_sq": 207.707846709323
+   },
+   {
+    "block": 9,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1802,
+    "sum_error": 5.077928158442863,
+    "sum_cohort_sq": 238.11614688872214,
+    "sum_respondent_sq": 202.93649491772103
+   },
+   {
+    "block": 10,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1783,
+    "sum_error": -18.059068219362338,
+    "sum_cohort_sq": 258.3000595063152,
+    "sum_respondent_sq": 224.37215252607132
+   },
+   {
+    "block": 11,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1774,
+    "sum_error": -7.261489052742923,
+    "sum_cohort_sq": 259.7355356612429,
+    "sum_respondent_sq": 226.0759883588782
+   },
+   {
+    "block": 12,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1791,
+    "sum_error": 21.415127356303827,
+    "sum_cohort_sq": 252.4796521968925,
+    "sum_respondent_sq": 222.06889348368637
+   },
+   {
+    "block": 13,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1773,
+    "sum_error": 8.865905989435403,
+    "sum_cohort_sq": 261.08268357223,
+    "sum_respondent_sq": 229.02529121552286
+   },
+   {
+    "block": 14,
+    "completed": 2047,
+    "censored": 1,
+    "covered": 1756,
+    "sum_error": -24.553909121923827,
+    "sum_cohort_sq": 260.49109629742225,
+    "sum_respondent_sq": 220.57811769284442
+   },
+   {
+    "block": 15,
+    "completed": 2048,
+    "censored": 0,
+    "covered": 1779,
+    "sum_error": -28.279709025065063,
+    "sum_cohort_sq": 244.62175325970787,
+    "sum_respondent_sq": 211.26495715759052
+   }
+  ]
+ },
+ "reported": {
+  "design": {
+   "cells": 21,
+   "trials_per_cell": 32768,
+   "blocks": 16,
+   "trials_per_block": 2048,
+   "cohorts": 98304,
+   "contrasts": 10,
+   "cell_trials": 688128
+  },
+  "h1": {
+   "contrasts": {
+    "large-even-p10-06": {
+     "against": "large-even-p08-08",
+     "difference": 0.02343911,
+     "half_width": 0.00016503,
+     "interval": [
+      0.02327407,
+      0.02360414
+     ],
+     "analytic_difference": 0.023442865482237184,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-even-p12-04": {
+     "against": "large-even-p08-08",
+     "difference": 0.04696199,
+     "half_width": 0.00022094,
+     "interval": [
+      0.04674104,
+      0.04718293
+     ],
+     "analytic_difference": 0.046883583592172796,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-even-p14-02": {
+     "against": "large-even-p08-08",
+     "difference": 0.07043372,
+     "half_width": 0.00032688,
+     "interval": [
+      0.07010684,
+      0.0707606
+     ],
+     "analytic_difference": 0.07032000892423299,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-even-p06-10": {
+     "against": "large-even-p08-08",
+     "difference": -0.02343753,
+     "half_width": 0.00021201,
+     "interval": [
+      -0.02364954,
+      -0.02322552
+     ],
+     "analytic_difference": -0.023442865482237184,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-even-p04-12": {
+     "against": "large-even-p08-08",
+     "difference": -0.04681387,
+     "half_width": 0.00037232,
+     "interval": [
+      -0.04718619,
+      -0.04644154
+     ],
+     "analytic_difference": -0.046883583592172796,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-even-p02-14": {
+     "against": "large-even-p08-08",
+     "difference": -0.07024412,
+     "half_width": 0.0004184,
+     "interval": [
+      -0.07066252,
+      -0.06982573
+     ],
+     "analytic_difference": -0.07032000892423299,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-skewed-p14-06": {
+     "against": "large-skewed-p08-08",
+     "difference": 0.03528885,
+     "half_width": 0.00029416,
+     "interval": [
+      0.03499469,
+      0.03558301
+     ],
+     "analytic_difference": 0.035167519232713385,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-skewed-p02-10": {
+     "against": "large-skewed-p08-08",
+     "difference": -0.03512548,
+     "half_width": 0.00013141,
+     "interval": [
+      -0.03525688,
+      -0.03499407
+     ],
+     "analytic_difference": -0.035158931840614006,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-skewed-p05-09": {
+     "against": "large-skewed-p08-08",
+     "difference": -0.01759071,
+     "half_width": 0.00010868,
+     "interval": [
+      -0.01769939,
+      -0.01748202
+     ],
+     "analytic_difference": -0.017581142749814368,
+     "verdict": "supported",
+     "precision_miss": false
+    },
+    "large-skewed-p11-07": {
+     "against": "large-skewed-p08-08",
+     "difference": 0.0176216,
+     "half_width": 0.00023352,
+     "interval": [
+      0.01738808,
+      0.01785511
+     ],
+     "analytic_difference": 0.01758328996657691,
+     "verdict": "supported",
+     "precision_miss": false
+    }
+   },
+   "supported": 10,
+   "refuted": 0,
+   "inconclusive": 0,
+   "precision_misses": 0,
+   "multiplier": 3.286039,
+   "minimum_meaningful_difference": 0.005
+  },
+  "h2": {
+   "cells": {
+    "large-even-p10-06": {
+     "coverage": 0.81698608,
+     "covered": 26771,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-even-p12-04": {
+     "coverage": 0.3890686,
+     "covered": 12749,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-even-p14-02": {
+     "coverage": 0.06613159,
+     "covered": 2167,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-even-p06-10": {
+     "coverage": 0.79650879,
+     "covered": 26100,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-even-p04-12": {
+     "coverage": 0.36364746,
+     "covered": 11916,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-even-p02-14": {
+     "coverage": 0.06002808,
+     "covered": 1967,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-skewed-p14-06": {
+     "coverage": 0.60961914,
+     "covered": 19976,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-skewed-p02-10": {
+     "coverage": 0.57907104,
+     "covered": 18975,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-skewed-p05-09": {
+     "coverage": 0.86105347,
+     "covered": 28215,
+     "completed": 32768,
+     "verdict": "supported"
+    },
+    "large-skewed-p11-07": {
+     "coverage": 0.87487793,
+     "covered": 28668,
+     "completed": 32768,
+     "verdict": "supported"
+    }
+   },
+   "supported": 10,
+   "refuted": 0,
+   "threshold": "9/10"
+  },
+  "cells": {
+   "bias": {
+    "large-even-p08-08": {
+     "simulated": -4.914e-05,
+     "standard_error": 0.00012266,
+     "analytic": -4e-51,
+     "analytic_decimal": "-0E-20",
+     "analytic_exact": null,
+     "analytic_tail": 1.9165749389581068e-34,
+     "response_sixteenths": [
+      8,
+      8
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uniform"
+    },
+    "large-even-p10-06": {
+     "simulated": 0.02338996,
+     "standard_error": 0.00011244,
+     "analytic": 0.023442865482237184,
+     "analytic_decimal": "0.02344286548223718418",
+     "analytic_exact": null,
+     "analytic_tail": 1.5836814180014656e-32,
+     "response_sixteenths": [
+      10,
+      6
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uneven"
+    },
+    "large-even-p12-04": {
+     "simulated": 0.04691284,
+     "standard_error": 9.764e-05,
+     "analytic": 0.046883583592172796,
+     "analytic_decimal": "0.04688358359217279542",
+     "analytic_exact": null,
+     "analytic_tail": 5.907656331303256e-32,
+     "response_sixteenths": [
+      12,
+      4
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uneven"
+    },
+    "large-even-p14-02": {
+     "simulated": 0.07038458,
+     "standard_error": 9.137e-05,
+     "analytic": 0.07032000892423299,
+     "analytic_decimal": "0.07032000892423298981",
+     "analytic_exact": null,
+     "analytic_tail": 9.183614337838757e-29,
+     "response_sixteenths": [
+      14,
+      2
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uneven"
+    },
+    "large-even-p06-10": {
+     "simulated": -0.02348668,
+     "standard_error": 0.00013193,
+     "analytic": -0.023442865482237184,
+     "analytic_decimal": "-0.02344286548223718418",
+     "analytic_exact": null,
+     "analytic_tail": 1.5836814180014656e-32,
+     "response_sixteenths": [
+      6,
+      10
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uneven"
+    },
+    "large-even-p04-12": {
+     "simulated": -0.04686301,
+     "standard_error": 0.00014655,
+     "analytic": -0.046883583592172796,
+     "analytic_decimal": "-0.04688358359217279542",
+     "analytic_exact": null,
+     "analytic_tail": 5.907656331303256e-32,
+     "response_sixteenths": [
+      4,
+      12
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uneven"
+    },
+    "large-even-p02-14": {
+     "simulated": -0.07029327,
+     "standard_error": 0.00014133,
+     "analytic": -0.07032000892423299,
+     "analytic_decimal": "-0.07032000892423298981",
+     "analytic_exact": null,
+     "analytic_tail": 9.183614337838757e-29,
+     "response_sixteenths": [
+      2,
+      14
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "uneven"
+    },
+    "large-even-p16-16": {
+     "simulated": 2.944e-05,
+     "standard_error": 7.002e-05,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": null,
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      16,
+      16
+     ],
+     "positives": [
+      512,
+      128
+     ],
+     "role": "complete"
+    },
+    "large-even-aligned-p14-02": {
+     "simulated": 0.00011364,
+     "standard_error": 0.0001051,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": null,
+     "analytic_tail": 9.183614337838757e-29,
+     "response_sixteenths": [
+      14,
+      2
+     ],
+     "positives": [
+      320,
+      320
+     ],
+     "role": "aligned"
+    },
+    "large-skewed-p08-08": {
+     "simulated": -6.795e-05,
+     "standard_error": 0.00010732,
+     "analytic": -4.51864370883298e-37,
+     "analytic_decimal": "-0E-20",
+     "analytic_exact": null,
+     "analytic_tail": 3.450974757394459e-34,
+     "response_sixteenths": [
+      8,
+      8
+     ],
+     "positives": [
+      256,
+      192
+     ],
+     "role": "uniform"
+    },
+    "large-skewed-p14-06": {
+     "simulated": 0.0352209,
+     "standard_error": 9.574e-05,
+     "analytic": 0.035167519232713385,
+     "analytic_decimal": "0.03516751923271338451",
+     "analytic_exact": null,
+     "analytic_tail": 1.4872524038186e-29,
+     "response_sixteenths": [
+      14,
+      6
+     ],
+     "positives": [
+      256,
+      192
+     ],
+     "role": "uneven"
+    },
+    "large-skewed-p02-10": {
+     "simulated": -0.03519342,
+     "standard_error": 0.00010985,
+     "analytic": -0.035158931840614006,
+     "analytic_decimal": "-0.03515893184061400490",
+     "analytic_exact": null,
+     "analytic_tail": 1.4872524038186e-29,
+     "response_sixteenths": [
+      2,
+      10
+     ],
+     "positives": [
+      256,
+      192
+     ],
+     "role": "uneven"
+    },
+    "large-skewed-p05-09": {
+     "simulated": -0.01765865,
+     "standard_error": 9.784e-05,
+     "analytic": -0.017581142749814368,
+     "analytic_decimal": "-0.01758114274981436932",
+     "analytic_exact": null,
+     "analytic_tail": 4.3837468588406245e-32,
+     "response_sixteenths": [
+      5,
+      9
+     ],
+     "positives": [
+      256,
+      192
+     ],
+     "role": "uneven"
+    },
+    "large-skewed-p11-07": {
+     "simulated": 0.01755365,
+     "standard_error": 9.649e-05,
+     "analytic": 0.01758328996657691,
+     "analytic_decimal": "0.01758328996657691142",
+     "analytic_exact": null,
+     "analytic_tail": 4.3837468588406245e-32,
+     "response_sixteenths": [
+      11,
+      7
+     ],
+     "positives": [
+      256,
+      192
+     ],
+     "role": "uneven"
+    },
+    "large-skewed-p16-16": {
+     "simulated": -8.33e-06,
+     "standard_error": 8.623e-05,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": null,
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      16,
+      16
+     ],
+     "positives": [
+      256,
+      192
+     ],
+     "role": "complete"
+    },
+    "large-skewed-aligned-p14-06": {
+     "simulated": 4.472e-05,
+     "standard_error": 7.356e-05,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": null,
+     "analytic_tail": 1.4872524038186e-29,
+     "response_sixteenths": [
+      14,
+      6
+     ],
+     "positives": [
+      112,
+      336
+     ],
+     "role": "aligned"
+    },
+    "small-p02-02": {
+     "simulated": -0.00072204,
+     "standard_error": 0.0018082,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": "0",
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      2,
+      2
+     ],
+     "positives": [
+      8,
+      2
+     ],
+     "role": "uniform"
+    },
+    "small-p03-01": {
+     "simulated": 0.04481587,
+     "standard_error": 0.0020722,
+     "analytic": 0.04742551366548127,
+     "analytic_decimal": "0.04742551366548127109",
+     "analytic_exact": "50819161018809887478882260028565733419803542866330378288632581443571782592814005219317683168/1071557419014286555618972895013669862235629447445638604756153284699135618569989559101621715263",
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      3,
+      1
+     ],
+     "positives": [
+      8,
+      2
+     ],
+     "role": "uneven"
+    },
+    "small-p01-03": {
+     "simulated": -0.04720961,
+     "standard_error": 0.0014897,
+     "analytic": -0.04742551366548127,
+     "analytic_decimal": "-0.04742551366548127109",
+     "analytic_exact": "-50819161018809887478882260028565733419803542866330378288632581443571782592814005219317683168/1071557419014286555618972895013669862235629447445638604756153284699135618569989559101621715263",
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      1,
+      3
+     ],
+     "positives": [
+      8,
+      2
+     ],
+     "role": "uneven"
+    },
+    "small-p16-16": {
+     "simulated": -0.00021458,
+     "standard_error": 0.00062015,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": "0",
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      16,
+      16
+     ],
+     "positives": [
+      8,
+      2
+     ],
+     "role": "complete"
+    },
+    "small-aligned-p03-01": {
+     "simulated": -0.00364017,
+     "standard_error": 0.00167309,
+     "analytic": 0.0,
+     "analytic_decimal": "0E-20",
+     "analytic_exact": "0",
+     "analytic_tail": 0.0,
+     "response_sixteenths": [
+      3,
+      1
+     ],
+     "positives": [
+      5,
+      5
+     ],
+     "role": "aligned"
+    }
+   },
+   "coverage": {
+    "large-even-p08-08": {
+     "covered": 31460,
+     "completed": 32768,
+     "rate": 0.96008301
+    },
+    "large-even-p10-06": {
+     "covered": 26771,
+     "completed": 32768,
+     "rate": 0.81698608
+    },
+    "large-even-p12-04": {
+     "covered": 12749,
+     "completed": 32768,
+     "rate": 0.3890686
+    },
+    "large-even-p14-02": {
+     "covered": 2167,
+     "completed": 32768,
+     "rate": 0.06613159
+    },
+    "large-even-p06-10": {
+     "covered": 26100,
+     "completed": 32768,
+     "rate": 0.79650879
+    },
+    "large-even-p04-12": {
+     "covered": 11916,
+     "completed": 32768,
+     "rate": 0.36364746
+    },
+    "large-even-p02-14": {
+     "covered": 1967,
+     "completed": 32768,
+     "rate": 0.06002808
+    },
+    "large-even-p16-16": {
+     "covered": 31736,
+     "completed": 32768,
+     "rate": 0.96850586
+    },
+    "large-even-aligned-p14-02": {
+     "covered": 31562,
+     "completed": 32768,
+     "rate": 0.9631958
+    },
+    "large-skewed-p08-08": {
+     "covered": 31292,
+     "completed": 32768,
+     "rate": 0.95495605
+    },
+    "large-skewed-p14-06": {
+     "covered": 19976,
+     "completed": 32768,
+     "rate": 0.60961914
+    },
+    "large-skewed-p02-10": {
+     "covered": 18975,
+     "completed": 32768,
+     "rate": 0.57907104
+    },
+    "large-skewed-p05-09": {
+     "covered": 28215,
+     "completed": 32768,
+     "rate": 0.86105347
+    },
+    "large-skewed-p11-07": {
+     "covered": 28668,
+     "completed": 32768,
+     "rate": 0.87487793
+    },
+    "large-skewed-p16-16": {
+     "covered": 31445,
+     "completed": 32768,
+     "rate": 0.95962524
+    },
+    "large-skewed-aligned-p14-06": {
+     "covered": 31343,
+     "completed": 32768,
+     "rate": 0.95651245
+    },
+    "small-p02-02": {
+     "covered": 28524,
+     "completed": 32762,
+     "rate": 0.87064282
+    },
+    "small-p03-01": {
+     "covered": 28808,
+     "completed": 32762,
+     "rate": 0.8793114
+    },
+    "small-p01-03": {
+     "covered": 27920,
+     "completed": 32755,
+     "rate": 0.85238895
+    },
+    "small-p16-16": {
+     "covered": 31326,
+     "completed": 32768,
+     "rate": 0.95599365
+    },
+    "small-aligned-p03-01": {
+     "covered": 28527,
+     "completed": 32762,
+     "rate": 0.87073439
+    }
+   },
+   "rmse_cohort": {
+    "large-even-p08-08": 0.01985087,
+    "large-even-p10-06": 0.03065896,
+    "large-even-p12-04": 0.05087302,
+    "large-even-p14-02": 0.07301221,
+    "large-even-p06-10": 0.03074102,
+    "large-even-p04-12": 0.05086633,
+    "large-even-p02-14": 0.07295628,
+    "large-even-p16-16": 0.01342511,
+    "large-even-aligned-p14-02": 0.01944839,
+    "large-skewed-p08-08": 0.0198086,
+    "large-skewed-p14-06": 0.04030545,
+    "large-skewed-p02-10": 0.04030221,
+    "large-skewed-p05-09": 0.02651585,
+    "large-skewed-p11-07": 0.0264485,
+    "large-skewed-p16-16": 0.01364717,
+    "large-skewed-aligned-p14-06": 0.01974109,
+    "small-p02-02": 0.35253472,
+    "small-p03-01": 0.36043641,
+    "small-p01-03": 0.34956264,
+    "small-p16-16": 0.1079749,
+    "small-aligned-p03-01": 0.35096243
+   },
+   "rmse_respondents": {
+    "large-even-p08-08": 0.01904055,
+    "large-even-p10-06": 0.01899547,
+    "large-even-p12-04": 0.0189944,
+    "large-even-p14-02": 0.01900167,
+    "large-even-p06-10": 0.01908965,
+    "large-even-p04-12": 0.01917591,
+    "large-even-p02-14": 0.01916889,
+    "large-even-p16-16": 0.01342511,
+    "large-even-aligned-p14-02": 0.01909504,
+    "large-skewed-p08-08": 0.01921322,
+    "large-skewed-p14-06": 0.01919452,
+    "large-skewed-p02-10": 0.01922341,
+    "large-skewed-p05-09": 0.01922668,
+    "large-skewed-p11-07": 0.01925367,
+    "large-skewed-p16-16": 0.01364717,
+    "large-skewed-aligned-p14-06": 0.01924031,
+    "small-p02-02": 0.32790312,
+    "small-p03-01": 0.3291278,
+    "small-p01-03": 0.32835227,
+    "small-p16-16": 0.1079749,
+    "small-aligned-p03-01": 0.32737405
+   },
+   "censored": {
+    "large-even-p08-08": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p10-06": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p12-04": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p14-02": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p06-10": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p04-12": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p02-14": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-p16-16": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-even-aligned-p14-02": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-p08-08": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-p14-06": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-p02-10": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-p05-09": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-p11-07": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-p16-16": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "large-skewed-aligned-p14-06": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "small-p02-02": {
+     "censored": 6,
+     "completed": 32762,
+     "trials": 32768
+    },
+    "small-p03-01": {
+     "censored": 6,
+     "completed": 32762,
+     "trials": 32768
+    },
+    "small-p01-03": {
+     "censored": 13,
+     "completed": 32755,
+     "trials": 32768
+    },
+    "small-p16-16": {
+     "censored": 0,
+     "completed": 32768,
+     "trials": 32768
+    },
+    "small-aligned-p03-01": {
+     "censored": 6,
+     "completed": 32762,
+     "trials": 32768
+    }
+   }
+  }
+ },
+ "checks": {
+  "complete_participation": true,
+  "small_stratum_exact": true,
+  "uniform_and_aligned_unbiased": true,
+  "simulation_matches_analytic": true,
+  "accounting": true,
+  "equal_expected_count": true,
+  "nested_respondents": true,
+  "analytic_tail_bound": true,
+  "seed_commit_constant": true,
+  "reported_recomputed": true
+ }
+}
