@@ -525,7 +525,7 @@ class DispatchRunTests(EditionTestCase):
                 with self.assertRaisesRegex(tool.EditionError, pattern):
                     tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
 
-    def test_a_malformed_receipt_attempt_blames_the_receipt(self):
+    def test_a_malformed_receipt_run_id_or_attempt_blames_the_receipt(self):
         receipt_path = self.root / self.manifest['edition']['source']['package'] / 'receipt.json'
         receipt = json.loads(receipt_path.read_text())
         for key, value in [('attempt', v) for v in ('x', None, 0, -1, '01')] + \

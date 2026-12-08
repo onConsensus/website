@@ -261,6 +261,16 @@ class AssembleRefusalTests(Case):
                          self.fixture.git('rev-parse', 'HEAD'), self.out(), main_ref='main', log=lines.append)
         self.assertIn('experiment_edition.py verify --for-release: warning: rule 5: checker drift', lines)
         self.assertIn('experiment_edition.py verify --for-release: passed', lines)
+        self.assertFalse([line for line in lines if 'x: verified' in line], lines)
+
+    def test_a_failing_verifier_reports_its_warnings_and_its_error(self):
+        self.fixture.write('scripts/experiment_edition.py',
+                           'import sys\nprint("warning: rule 5: checker drift")\nsys.exit("verify: refused")\n')
+        self.fixture.commit('stand-in verifier that warns and fails')
+        with self.assertRaises(release.ManifestError) as caught:
+            self.assemble()
+        self.assertIn('warning: rule 5: checker drift', str(caught.exception))
+        self.assertIn('verify: refused', str(caught.exception))
 
     def test_release_mode_needs_the_review(self):
         with self.assertRaisesRegex(release.ReviewError, 'methods-review.json is absent'):

@@ -188,7 +188,8 @@ def run_verifier(root, candidate, manifest):
         finally:
             subprocess.run(['git', 'worktree', 'remove', '--force', str(work)], cwd=root, capture_output=True)
     if checked.returncode:
-        raise ManifestError(f'experiment_edition.py verify: {checked.stderr.strip() or checked.stdout.strip()}')
+        output = '\n'.join(part for part in (checked.stdout.strip(), checked.stderr.strip()) if part)
+        raise ManifestError(f'experiment_edition.py verify: {output}')
     return [line for line in checked.stdout.splitlines() if line.startswith('warning:')]
 
 

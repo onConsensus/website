@@ -31,7 +31,7 @@ Fill in every section; write "none" rather than deleting one.
 
 - [ ] `python3 scripts/run_experiments.py --study <study>`: <!-- result -->
 - [ ] `python3 -I -m unittest discover -s scripts -p 'test_*.py'`: <!-- result -->
-- [ ] `python3 -I scripts/experiment_edition.py verify <manifest>` (when an edition is added or changed): <!-- result -->
+- [ ] `python3 -I scripts/experiment_edition.py verify <manifest>` (when an edition is added or changed), and `verify <manifest> --for-release` for a release candidate: <!-- result -->
 - [ ] `JEKYLL_ENV=production bundle exec jekyll build` (when the article or a template changes): <!-- result -->
 
 ## Evidence
