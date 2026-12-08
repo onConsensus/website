@@ -263,6 +263,14 @@
       "uses": {
         "body": 1
       }
+    },
+    "discordant-late": {
+      "type": "count",
+      "field": "reported.grid.discordant_keep_only",
+      "unit": "discordant pairs",
+      "uses": {
+        "body": 1
+      }
     }
   },
   "tables": {
