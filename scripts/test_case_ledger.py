@@ -578,7 +578,8 @@ class ApportionmentTiesTests(unittest.TestCase):
     digest = hashlib.sha256((ROOT / 'methodology/experiment-apportionment-ties/protocol/v1.json').read_bytes()).hexdigest()
 
     def test_sweep_plans_all_122_blocks_and_subgrid_the_30_public_ones(self):
-        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4,
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4, source_commit=head,
                                                  ref='refs/heads/main', protocol_sha256=self.digest))
         self.assertEqual(len(sweep['cases']), 122)
         self.assertEqual(sweep['class'], 'confirmatory')
@@ -590,6 +591,18 @@ class ApportionmentTiesTests(unittest.TestCase):
         self.assertLessEqual(sizes[-1] - sizes[0], 1)
         subgrid = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
         self.assertEqual([c['case_id'] for c in subgrid['cases']], [f'w30-n3-h{h:02d}' for h in range(30)])
+
+    def test_the_sweep_plan_records_the_freeze_commit_intake_checks(self):
+        # The last first-parent commit that touched the method's paths, which the go-ahead on #131 must quote.
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        paths = [f'methodology/experiment-apportionment-ties/{p}' for p in ('experiment.py', 'oracle.py', 'cases.py', 'protocol')]
+        expected = subprocess.check_output(['git', 'rev-list', '-1', '--first-parent', head, '--', *paths], cwd=ROOT, text=True).strip()
+        self.assertRegex(expected, '^[0-9a-f]{40}$')
+        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4, source_commit=head,
+                                                 ref='refs/heads/main', protocol_sha256=self.digest))
+        self.assertEqual(sweep['study_header'], {'freeze_commit': expected})
+        subgrid = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
+        self.assertIsNone(subgrid['study_header'])
 
     def test_both_profiles_keep_the_protocols_5_mib_ceiling(self):
         protocol = json.loads((ROOT / 'methodology/experiment-apportionment-ties/protocol/v1.json').read_text())
