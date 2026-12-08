@@ -140,7 +140,7 @@ These are implementation choices, not departures. Each is fixed in the code.
    constant. The comparison with the committed `result.json` is the runner's digest check, which every
    study already gets. The control is true on every command-line path: `--seed-commit` marks the run as
    a replication, which passes it by definition. For the D9 fresh-seed replication the record should mark
-   this control as not applicable rather than passed.
+   this control as not applicable, not as passed.
 9. **Case IDs.** The protocol's case-ID format describes the grid. Trials are not written one by one:
    `result.json` keeps per-block sums, and every reported number is computed from them.
    Control `reported_recomputed` reruns the same `summarise()` on a JSON round trip of the table, so it
