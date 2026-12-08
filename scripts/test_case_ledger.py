@@ -648,8 +648,8 @@ class ApportionmentTiesTests(unittest.TestCase):
 
     def test_command_runs_one_block_of_the_study(self):
         adapter = case_ledger.ApportionmentTies()
-        command = adapter.command(None, {'case_id': 'w31-n4-h07'}, None)
-        self.assertEqual(command[-2:], ['--block', 'w31-n4-h07'])
+        command = adapter.command(None, {'case_id': 'w31-n4-h03'}, None)
+        self.assertEqual(command[-2:], ['--block', 'w31-n4-h03'])
         self.assertTrue(command[2].endswith('methodology/experiment-apportionment-ties/experiment.py'))
         self.assertIn('-I', command)
 

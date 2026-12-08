@@ -1047,13 +1047,13 @@ def dispatch_verify(record_folder, repo=ROOT, ref=None):
     rule = next((r for r in CONFIRM_RULES if (run.get('display_title') or '').startswith(r.title)), None)
     if rule:
         require(receipt['class'] == 'confirmatory',
-                f'the run is a {rule.study}/{rule.profile} run, but its receipt says class {receipt["class"]!r}')
+                f'the run is for {rule.study}/{rule.profile}, but its receipt says class {receipt["class"]!r}')
         require((receipt.get('study'), receipt.get('profile')) == (rule.study, rule.profile),
-                f'the run is a {rule.study}/{rule.profile} run, but its receipt names '
+                f'the run is for {rule.study}/{rule.profile}, but its receipt names '
                 f'{receipt.get("study")}/{receipt.get("profile")}')
         expected = f'{rule.folder}/{rule.record_dir}/{run["id"]}'
         require(record_folder.resolve().as_posix().endswith('/' + expected),
-                f'a {rule.study}/{rule.profile} record belongs in {expected}/, not {record_folder}')
+                f'{rule.study}/{rule.profile} records belong in {expected}/, not {record_folder.resolve()}')
     if receipt['class'] == 'confirmatory':
         ref = main_ref(repo, ref)
         require(first_parent_of_main(run['head_sha'], repo, ref), f'D5: {run["head_sha"]} is not on the first-parent line of {ref}')

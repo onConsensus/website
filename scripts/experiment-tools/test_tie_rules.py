@@ -53,10 +53,20 @@ class TieRulesTests(unittest.TestCase):
 
     def test_every_vector_against_the_oracle(self):
         """Not circular: the committed vectors against oracle.py, which shares no code with experiment.py."""
-        cases = json.loads((HERE / "tie-vectors.json").read_text(encoding="utf-8"))["cases"]
+        document = json.loads((HERE / "tie-vectors.json").read_text(encoding="utf-8"))
+        cases = document["cases"]
         self.assertEqual(len(cases), 3 * len(tie_rules.VECTOR_CASES))
         for case in cases:
             weights, seats = tuple(case["weights"]), case["seats"]
+            with self.subTest(weights=weights, seats=seats, rule=case["rule"], fields="case"):
+                self.assertEqual(set(case), {"schema_version", "weights", "seats", "rule", "priority_order",
+                                             "group_indices", "methods"})
+                self.assertEqual(set(case["methods"]), set(oracle.TIE_SETS))
+                self.assertEqual(case["schema_version"], document["schema_version"])
+                self.assertEqual(case["schema_version"], 1)
+                # Indices in tie sets, tied groups and priority orders are positions in the weights as given.
+                self.assertEqual(case["group_indices"], "zero-based, in the input order")
+                self.assertIn(case["rule"], RULE)
             order = oracle.priority(RULE[case["rule"]], weights)
             self.assertEqual(case["priority_order"], list(order))
             for method, tie_set in oracle.TIE_SETS.items():
