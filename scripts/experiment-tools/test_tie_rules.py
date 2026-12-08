@@ -1,4 +1,5 @@
 import importlib.util
+from itertools import permutations
 import json
 from pathlib import Path
 import subprocess
@@ -66,10 +67,39 @@ class TieRulesTests(unittest.TestCase):
                         self.assertEqual(side["tie_set"], [list(m) for m in expected])
                         self.assertEqual(side["allocation"], list(oracle.select(expected, order)))
                         self.assertEqual(sum(side["allocation"]), size)
+                        self.assertEqual(side["tied_groups"], self.tied(expected))
+                with self.subTest(weights=weights, seats=seats, rule=case["rule"], method=method, fields="transition"):
+                    entry = case["methods"][method]
+                    expected = self.transition(weights, tie_set(weights, seats), tie_set(weights, seats + 1), RULE[case["rule"]])
+                    self.assertEqual(set(entry), {"before", "after", *expected})
+                    for key in ("before", "after"):
+                        self.assertEqual(set(entry[key]), {"allocation", "tie_set", "tied_groups"})
+                    self.assertEqual({k: entry[k] for k in expected}, expected)
+
+    @staticmethod
+    def tied(members):
+        """Groups whose seats differ between members of the tie set."""
+        return [i for i in range(len(members[0])) if len({m[i] for m in members}) > 1]
+
+    def transition(self, weights, before, after, chosen):
+        """Every per-transition field of a vector, from oracle.py alone."""
+        lost = lambda a, b: any(y < x for x, y in zip(a, b))
+        by_rule = {}
+        for rule in ("index", "high_index", "larger_weight", "smaller_weight"):
+            order = oracle.priority(rule, weights)
+            by_rule[rule] = lost(oracle.select(before, order), oracle.select(after, order))
+        ties = [t for t in (self.tied(before), self.tied(after)) if t]
+        stratum = "S0" if not ties else "S1" if all(len({weights[i] for i in t}) == 1 for t in ties) else "S2"
+        orders = list(permutations(range(len(weights))))
+        losing = sum(lost(oracle.select(before, o), oracle.select(after, o)) for o in orders)
+        return {"stratum": stratum, "loses_a_seat": by_rule[chosen], "loses_a_seat_by_rule": by_rule,
+                "priority_orders_losing": {"count": losing, "of": len(orders)},
+                "some_tie_resolution_loses": any(lost(a, b) for a in before for b in after)}
 
     def test_too_many_groups_is_refused_quickly(self):
-        with self.assertRaisesRegex(ValueError, "at most 8 groups"):
-            tie_rules.report((1,) * 12, 6)
+        for groups in (9, 12):
+            with self.subTest(groups=groups), self.assertRaisesRegex(ValueError, "at most 8 groups"):
+                tie_rules.report((1,) * groups, 6)
         self.assertEqual(tie_rules.report((1,) * 8, 4)["methods"]["hamilton"]["priority_orders_losing"]["of"], 40320)
 
     def test_bad_input_and_cli(self):

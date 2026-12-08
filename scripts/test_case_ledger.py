@@ -304,6 +304,24 @@ class ShardAndAggregateTests(Workspace):
                 else:
                     self.assertTrue(accounting['within_ceiling'])
 
+    def test_rule_6_uses_a_profiles_own_lower_ceiling(self):
+        # A selftest profile carrying compressed_ceiling (no apportionment-ties data): the aggregate must apply it,
+        # not the global CEILING. The ceiling equals the shard ZIP, so the aggregate's own ZIP pushes it over.
+        out, _ = self.run_shard(0)
+        path = self.zip_shard(out, 'bounded-4242-shard-0-1')
+        listing = self.tmp / 'artifacts.json'
+        listing.write_text(json.dumps({'artifacts': [{'name': 'bounded-4242-shard-0-1', 'size_in_bytes': path.stat().st_size,
+                                                      'digest': 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest()}]}))
+        extra = ('--zips', str(self.tmp / 'zips'), '--artifacts', str(listing))
+        _, code, accounting = self.aggregate([], extra=extra, name='agg-global')
+        self.assertEqual((code, accounting['within_ceiling']), (0, True), accounting['problems'])
+        lower = dataclasses.replace(case_ledger.ALLOWLIST[('selftest', 'clean')], compressed_ceiling=path.stat().st_size)
+        with mock.patch.dict(case_ledger.ALLOWLIST, {('selftest', 'clean'): lower}):
+            _, code, accounting = self.aggregate([], extra=extra, name='agg-lower')
+        self.assertEqual((code, accounting['within_ceiling']), (1, False))
+        self.assertTrue(any('rule 6: ' in p and f'ceiling of {path.stat().st_size}' in p for p in accounting['problems']),
+                        accounting['problems'])
+
     def test_a_timeout_may_be_replaced_but_a_deterministic_failure_may_not(self):
         for kind, expected in (('timeout', 0), ('exit', 1)):
             with self.subTest(kind):
@@ -578,7 +596,8 @@ class ApportionmentTiesTests(unittest.TestCase):
     digest = hashlib.sha256((ROOT / 'methodology/experiment-apportionment-ties/protocol/v1.json').read_bytes()).hexdigest()
 
     def test_sweep_plans_all_122_blocks_and_subgrid_the_30_public_ones(self):
-        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4,
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4, source_commit=head,
                                                  ref='refs/heads/main', protocol_sha256=self.digest))
         self.assertEqual(len(sweep['cases']), 122)
         self.assertEqual(sweep['class'], 'confirmatory')
@@ -590,6 +609,18 @@ class ApportionmentTiesTests(unittest.TestCase):
         self.assertLessEqual(sizes[-1] - sizes[0], 1)
         subgrid = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
         self.assertEqual([c['case_id'] for c in subgrid['cases']], [f'w30-n3-h{h:02d}' for h in range(30)])
+
+    def test_the_sweep_plan_records_the_freeze_commit_intake_checks(self):
+        # The last first-parent commit that touched the method's paths, which the go-ahead on #131 must quote.
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        paths = [f'methodology/experiment-apportionment-ties/{p}' for p in ('experiment.py', 'oracle.py', 'cases.py', 'protocol')]
+        expected = subprocess.check_output(['git', 'rev-list', '-1', '--first-parent', head, '--', *paths], cwd=ROOT, text=True).strip()
+        self.assertRegex(expected, '^[0-9a-f]{40}$')
+        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4, source_commit=head,
+                                                 ref='refs/heads/main', protocol_sha256=self.digest))
+        self.assertEqual(sweep['study_header'], {'freeze_commit': expected})
+        subgrid = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
+        self.assertIsNone(subgrid['study_header'])
 
     def test_both_profiles_keep_the_protocols_5_mib_ceiling(self):
         protocol = json.loads((ROOT / 'methodology/experiment-apportionment-ties/protocol/v1.json').read_text())

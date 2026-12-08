@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "study": "experiment-example",
+  "version": 1,
+  "status": "registered",
+  "class": "retrospective",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "The result file already existed when this protocol was written; see the study README.",
+  "decision": "Whether an operator may retire both outgoing members before the joint configuration commits.",
+  "question": "In how many maintenance cases does each retirement policy keep a joint majority?",
+  "hypothesis": "Keeping one outgoing member online keeps a joint majority in every case.",
+  "refuted_by": "Any case in which keeping the member online loses the joint majority.",
+  "null_result_statement": "Both policies kept a joint majority in the same number of cases.",
+  "estimand": "Number of maintenance cases with a joint majority, per policy.",
+  "unit": {
+    "experimental": "one maintenance case under one policy",
+    "paired": "one maintenance case"
+  },
+  "comparator": "Retiring both outgoing members before the handover.",
+  "oracle": {
+    "description": "Direct count of both roster intersections.",
+    "source": "The two rosters in the study input."
+  },
+  "inclusion": {
+    "kind": "exhaustive_grid",
+    "grid": {
+      "maintenance": [
+        "A",
+        "B",
+        "C",
+        "F",
+        "G"
+      ],
+      "policy": [
+        "retire",
+        "retain"
+      ]
+    },
+    "planned_cases": 10,
+    "case_id": "{maintenance}-{policy}",
+    "holdout": null,
+    "supporting_enumerations": [
+      {
+        "name": "validator reply sets",
+        "result_field": "snapshots",
+        "count": 128
+      }
+    ]
+  },
+  "seed_derivation": null,
+  "primary_metric": {
+    "name": "joint majority",
+    "result_field": "reported.retire_ready",
+    "denominator_field": "reported.paired_cases",
+    "planned_denominator": 5,
+    "unit": "maintenance cases",
+    "claims": [
+      "retire"
+    ]
+  },
+  "secondary_metrics": [],
+  "precision": {
+    "kind": "exact"
+  },
+  "stopping_rule": "Every planned case is computed once; there is no sampling.",
+  "missingness": {
+    "censored": "Not possible in a pure computation.",
+    "failed": "Blocks the edition.",
+    "missing": "Blocks the edition."
+  },
+  "exclusions": [],
+  "multiplicity": "None: one primary metric.",
+  "controls": [
+    {
+      "name": "known vector",
+      "kind": "negative",
+      "check": "invalid_bundle_rejected",
+      "independent_source": "RFC 8032 test vector"
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-example",
+    "runtimes": {
+      "python": "3.12.12"
+    },
+    "modules": []
+  },
+  "inputs": [
+    {
+      "path": "methodology/experiment-example/rosters.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source": "Written for this study",
+      "version": "1",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "retrieved": "2026-12-01",
+      "transformations": "none"
+    }
+  ],
+  "revision_to_cite": [
+    {
+      "subject": "example library",
+      "revision": "v1.0.0"
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-example/result.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 1,
+    "minutes_per_shard": 10,
+    "max_parallel": 1,
+    "compressed_mib": 25
+  },
+  "limits": [
+    "A model of one handover, not a live cluster."
+  ],
+  "narrowest_claim": "In five specified maintenance cases, retiring both members left a joint majority in 2 of 5.",
+  "downstream_example": {
+    "command": "python3 methodology/experiment-example/experiment.py --case C",
+    "path": "methodology/experiment-example/experiment.py"
+  },
+  "dates": {
+    "subject": null
+  },
+  "registered_by": "someone"
+}

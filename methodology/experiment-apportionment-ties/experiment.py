@@ -12,7 +12,7 @@ Two entry points:
                                        the global controls, and the full sweep's
                                        totals once its record is committed under
                                        sweep/<run_id>/
-  experiment.py --block w31-n4-h07     one block of the full sweep, as canonical
+  experiment.py --block w31-n4-h03     one block (a suite block here), as canonical
                                        JSON on stdout (used by bounded-dispatch.yml)
 
 Pure standard library. Quotas are compared as cross-multiplied integers. The
@@ -578,7 +578,8 @@ def observe():
         and (not sweep_tables or sweep_recomputed(sweep_tables[0], reported["sweep"])),
         "from_zero_no_loss": block_ok("from_zero_no_loss") and all(
             not any(line[m]["losses"].values()) and not line[m]["loss_under_every_order"]
-            and not line[m]["loss_under_some_order"] for line in [subgrid["from_zero"]] for m in METHODS),
+            and not line[m]["loss_under_some_order"] for m in METHODS
+            for line in [subgrid["from_zero"], reported["sweep"].get("from_zero")] if line is not None),
     }
     if not all(checks.values()):
         raise ValueError(f"a registered control failed: {checks}")
@@ -676,7 +677,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--output", type=Path, help="write the suite result here")
-    group.add_argument("--block", help="print one block of the sweep as canonical JSON, e.g. w31-n4-h07")
+    group.add_argument("--block", help="print one block as canonical JSON, e.g. the suite block w31-n4-h03; compute no other block before the dispatched sweep")
     args = parser.parse_args(argv)
     if args.block:
         try:

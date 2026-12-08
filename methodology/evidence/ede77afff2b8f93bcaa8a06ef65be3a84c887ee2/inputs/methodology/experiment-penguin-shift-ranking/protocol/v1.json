@@ -1,0 +1,2063 @@
+{
+  "schema_version": 1,
+  "study": "experiment-penguin-shift-ranking",
+  "version": 1,
+  "status": "registered",
+  "class": "confirmatory",
+  "data_exposure": "partly_scored",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "Registered before any code for this study exists: the registering pull request adds this file and nothing else. Already published: the parent study experiment-penguin-islands trained on 2007 and tested on 2008, and trained on 2007-2008 and tested on 2009 (111 of 114 correct for 1, 4 and 16 local steps in 2008; 117, 117 and 114 of 119 in 2009). Every 2008 and 2009 record has therefore been scored by a parent model; only the 109 complete 2007 records have never been a test record here, and 585 of this study's 803 held-out row evaluations are rows the parent scored (per-split counts in inclusion.cases). Planning pass for #123 (6 December 2026): the planner ran a timing prototype of all eleven splits (1.03 s) and states that it printed split sizes, wall time and three control verdicts but no outcome; the scratch files are deleted, so this cannot be audited. The review and the author of this file computed only data counts from the CSV (training, fit, validation and held-out rows by species, absent classes, exposure and the majority baseline, which is fixed by the fit rows before any model runs); no model was trained.",
+  "decision": "Whether a developer choosing the number of local steps for a small cross-site model can pick it on validation rows from the training sites, or must hold out a site or season to choose; and whether the parent's one observed loss (16 local steps, three records, 2009) is a property of the schedule or of one fold.",
+  "question": "On nine predetermined island and season splits of the Palmer penguin records, does the training schedule chosen on validation rows stay within two net held-out records of every other schedule, and are pooled and federated fits within two records of each other?",
+  "hypothesis": "H1: on each of the nine splits, no candidate beats the validation-selected candidate by three or more net held-out records. H2: pooled and each FedAvg candidate are tied (|D| <= 2) on every split, 27 comparisons.",
+  "refuted_by": "H1 on a split: some candidate has D >= 3 against the selected one. H2: any of the 27 pooled-versus-federated comparisons has |D| >= 3. The edition reports k / 9 and j / 27 with the split names, whatever they are, and for each split whether the selected candidate beats the majority baseline by three or more records.",
+  "null_result_statement": "On these nine splits the four schedules were within two held-out records of each other, so validation rows from the training sites neither helped nor hurt the choice.",
+  "estimand": "Data: the 342 complete rows of the parent's penguins.csv (the two rows with a missing feature excluded), loaded through the parent's load_data(), which enforces the CSV's SHA-256. Row ID: the 1-based data-row number in the CSV. Splits: the nine in inclusion.cases, defined by year and island predicates; the parent's two folds are rerun as retrospective controls S1 (2007 -> 2008) and S2 (2007-2008 -> 2009) with the parent's rule and are not counted. Validation rule: within each (island, year, species) cell of the training rows, in file order, every fifth row (positions 5, 10, ...) is a validation row and the rest are fit rows; no randomness. Preprocessing: z-scores of the four features from fit rows only, computed as per-island counts, sums and sums of squares that are then added. Clients are the training islands. Candidates, each 32 full-batch gradient steps per client at rate 0.3 from zero weights on the parent's 15-parameter softmax model: pooled; FedAvg with 4 local steps (8 rounds), 16 (2 rounds) and 32 (1 round). FedAvg with 1 local step is a control, not a candidate. Selection: highest validation macro recall over species that have validation rows; then lowest validation mean log loss rounded to 8 places; then the fixed order pooled, fedavg-32, fedavg-16, fedavg-4; the result records which key decided. A held-out row is scored when its species has at least one fit row; rows of a species absent from training are tabulated with the species each candidate assigned them and do not enter the comparison. Primary: macro recall over scored species per candidate and split, published as exact per-species correct / support. Paired comparison: for candidates A and B on a split, D = (scored rows A gets right and B wrong) - (rows B gets right and A wrong); they differ when |D| >= 3 and are tied otherwise; a pair whose macro-recall difference has a sign other than D's is listed as metric_discordant. Secondary: worst-island macro recall on the three season splits (undefined on single-island held-out blocks and reported as such); the majority baseline (the most frequent species among fit rows, ties in species order Adelie, Chinstrap, Gentoo) on scored rows.",
+  "unit": {
+    "experimental": "one held-out evaluation: a candidate's predictions on a split's scored held-out rows",
+    "paired": "the held-out record within a split, scored by every candidate; the 2 x 2 table of each candidate pair is over the same rows"
+  },
+  "comparator": "The validation-selected candidate on each split (H1); the pooled fit on the same split (H2); the majority baseline as a floor.",
+  "oracle": {
+    "description": "No closed form exists for a trained model, so five partial oracles: (a) from zero weights every probability is exactly 1/3, so the first gradient times each feature scale is rational; it is computed with fractions.Fraction and compared with the float step; (b) a finite-difference check of the gradient against a separately written loss function; (c) confusion counts recomputed from the emitted prediction table by a function that shares no code with the evaluator; (d) the parent's published counts on S1 and S2; (e) FedAvg with one local step equals the pooled fit within 1e-12 on every split. None checks the trained weights after 32 steps against an outside implementation; the article says so.",
+    "source": "methodology/experiment-penguin-shift-ranking/experiment.py checks (a) to (e); methodology/experiment-penguin-islands/result.json",
+    "independent_because": "Each check uses a different route to the same quantity: exact rational arithmetic, numerical differentiation of a separately written loss, a recount from the prediction table, the parent's committed result, and the algebraic identity of one-step FedAvg with pooled descent."
+  },
+  "inclusion": {
+    "kind": "fixed_cases",
+    "grid": null,
+    "planned_cases": 36,
+    "case_id": "{split}-{candidate}: 9 splits x 4 candidates (pooled, fedavg-4, fedavg-16, fedavg-32). Pair ID: the split.",
+    "holdout": null,
+    "supporting_enumerations": [
+      {
+        "name": "complete rows",
+        "result_field": "reported.data.complete_rows",
+        "count": 342
+      },
+      {
+        "name": "held-out row evaluations per candidate over the nine splits",
+        "result_field": "reported.data.held_out_rows",
+        "count": 803
+      },
+      {
+        "name": "scored held-out rows per candidate",
+        "result_field": "reported.data.scored_rows",
+        "count": 545
+      },
+      {
+        "name": "held-out rows of a species absent from training",
+        "result_field": "reported.data.absent_class_rows",
+        "count": 258
+      },
+      {
+        "name": "held-out rows already scored by the parent",
+        "result_field": "reported.data.rows_already_scored",
+        "count": 585
+      },
+      {
+        "name": "fit rows over the nine splits",
+        "result_field": "reported.data.fit_rows",
+        "count": 1387
+      },
+      {
+        "name": "validation rows over the nine splits",
+        "result_field": "reported.data.validation_rows",
+        "count": 313
+      },
+      {
+        "name": "candidate pairs with a discordant-record table (6 per split)",
+        "result_field": "reported.pairs.count",
+        "count": 54
+      },
+      {
+        "name": "example-gradient visits: 32 x fit rows x 5 trainings (pooled; FedAvg 1, 4, 16, 32 local steps) over the nine splits (1,387 fit rows) and S1, S2 (109 and 223 rows, all training rows fit)",
+        "result_field": "reported.budget.example_gradient_visits",
+        "count": 275040
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "S3-pooled",
+        "pair_id": "S3",
+        "split": "S3",
+        "description": "S3 (season shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007
+            ]
+          },
+          "held_out": {
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 109,
+            "fit_rows": 89,
+            "validation_rows": 20,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 40,
+              "Chinstrap": 21,
+              "Gentoo": 28
+            },
+            "held_out_rows": 119,
+            "held_out_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 24,
+              "Gentoo": 43
+            },
+            "scored_rows": 119,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 119,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 52
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 2848
+        }
+      },
+      {
+        "case_id": "S3-fedavg-4",
+        "pair_id": "S3",
+        "split": "S3",
+        "description": "S3 (season shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007
+            ]
+          },
+          "held_out": {
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 109,
+            "fit_rows": 89,
+            "validation_rows": 20,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 40,
+              "Chinstrap": 21,
+              "Gentoo": 28
+            },
+            "held_out_rows": 119,
+            "held_out_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 24,
+              "Gentoo": 43
+            },
+            "scored_rows": 119,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 119,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 52
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 2848,
+          "payload_bytes": 5760
+        }
+      },
+      {
+        "case_id": "S3-fedavg-16",
+        "pair_id": "S3",
+        "split": "S3",
+        "description": "S3 (season shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007
+            ]
+          },
+          "held_out": {
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 109,
+            "fit_rows": 89,
+            "validation_rows": 20,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 40,
+              "Chinstrap": 21,
+              "Gentoo": 28
+            },
+            "held_out_rows": 119,
+            "held_out_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 24,
+              "Gentoo": 43
+            },
+            "scored_rows": 119,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 119,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 52
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 2848,
+          "payload_bytes": 1440
+        }
+      },
+      {
+        "case_id": "S3-fedavg-32",
+        "pair_id": "S3",
+        "split": "S3",
+        "description": "S3 (season shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007
+            ]
+          },
+          "held_out": {
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 109,
+            "fit_rows": 89,
+            "validation_rows": 20,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 40,
+              "Chinstrap": 21,
+              "Gentoo": 28
+            },
+            "held_out_rows": 119,
+            "held_out_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 24,
+              "Gentoo": 43
+            },
+            "scored_rows": 119,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 119,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 52
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 2848,
+          "payload_bytes": 720
+        }
+      },
+      {
+        "case_id": "S4-pooled",
+        "pair_id": "S4",
+        "split": "S4",
+        "description": "S4 (season shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2008,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2007
+            ]
+          },
+          "expected": {
+            "training_rows": 233,
+            "fit_rows": 190,
+            "validation_rows": 43,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 83,
+              "Chinstrap": 35,
+              "Gentoo": 72
+            },
+            "held_out_rows": 109,
+            "held_out_by_species": {
+              "Adelie": 49,
+              "Chinstrap": 26,
+              "Gentoo": 34
+            },
+            "scored_rows": 109,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 0,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 49
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 6080
+        }
+      },
+      {
+        "case_id": "S4-fedavg-4",
+        "pair_id": "S4",
+        "split": "S4",
+        "description": "S4 (season shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2008,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2007
+            ]
+          },
+          "expected": {
+            "training_rows": 233,
+            "fit_rows": 190,
+            "validation_rows": 43,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 83,
+              "Chinstrap": 35,
+              "Gentoo": 72
+            },
+            "held_out_rows": 109,
+            "held_out_by_species": {
+              "Adelie": 49,
+              "Chinstrap": 26,
+              "Gentoo": 34
+            },
+            "scored_rows": 109,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 0,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 49
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 6080,
+          "payload_bytes": 5760
+        }
+      },
+      {
+        "case_id": "S4-fedavg-16",
+        "pair_id": "S4",
+        "split": "S4",
+        "description": "S4 (season shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2008,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2007
+            ]
+          },
+          "expected": {
+            "training_rows": 233,
+            "fit_rows": 190,
+            "validation_rows": 43,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 83,
+              "Chinstrap": 35,
+              "Gentoo": 72
+            },
+            "held_out_rows": 109,
+            "held_out_by_species": {
+              "Adelie": 49,
+              "Chinstrap": 26,
+              "Gentoo": 34
+            },
+            "scored_rows": 109,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 0,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 49
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 6080,
+          "payload_bytes": 1440
+        }
+      },
+      {
+        "case_id": "S4-fedavg-32",
+        "pair_id": "S4",
+        "split": "S4",
+        "description": "S4 (season shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2008,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2007
+            ]
+          },
+          "expected": {
+            "training_rows": 233,
+            "fit_rows": 190,
+            "validation_rows": 43,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 83,
+              "Chinstrap": 35,
+              "Gentoo": 72
+            },
+            "held_out_rows": 109,
+            "held_out_by_species": {
+              "Adelie": 49,
+              "Chinstrap": 26,
+              "Gentoo": 34
+            },
+            "scored_rows": 109,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 0,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 49
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 6080,
+          "payload_bytes": 720
+        }
+      },
+      {
+        "case_id": "S5-pooled",
+        "pair_id": "S5",
+        "split": "S5",
+        "description": "S5 (season shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2008
+            ]
+          },
+          "expected": {
+            "training_rows": 228,
+            "fit_rows": 186,
+            "validation_rows": 42,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 82,
+              "Chinstrap": 41,
+              "Gentoo": 63
+            },
+            "held_out_rows": 114,
+            "held_out_by_species": {
+              "Adelie": 50,
+              "Chinstrap": 18,
+              "Gentoo": 46
+            },
+            "scored_rows": 114,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 114,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 50
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 5952
+        }
+      },
+      {
+        "case_id": "S5-fedavg-4",
+        "pair_id": "S5",
+        "split": "S5",
+        "description": "S5 (season shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2008
+            ]
+          },
+          "expected": {
+            "training_rows": 228,
+            "fit_rows": 186,
+            "validation_rows": 42,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 82,
+              "Chinstrap": 41,
+              "Gentoo": 63
+            },
+            "held_out_rows": 114,
+            "held_out_by_species": {
+              "Adelie": 50,
+              "Chinstrap": 18,
+              "Gentoo": 46
+            },
+            "scored_rows": 114,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 114,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 50
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 5952,
+          "payload_bytes": 5760
+        }
+      },
+      {
+        "case_id": "S5-fedavg-16",
+        "pair_id": "S5",
+        "split": "S5",
+        "description": "S5 (season shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2008
+            ]
+          },
+          "expected": {
+            "training_rows": 228,
+            "fit_rows": 186,
+            "validation_rows": 42,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 82,
+              "Chinstrap": 41,
+              "Gentoo": 63
+            },
+            "held_out_rows": 114,
+            "held_out_by_species": {
+              "Adelie": 50,
+              "Chinstrap": 18,
+              "Gentoo": 46
+            },
+            "scored_rows": 114,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 114,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 50
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 5952,
+          "payload_bytes": 1440
+        }
+      },
+      {
+        "case_id": "S5-fedavg-32",
+        "pair_id": "S5",
+        "split": "S5",
+        "description": "S5 (season shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "season",
+          "train": {
+            "years": [
+              2007,
+              2009
+            ]
+          },
+          "held_out": {
+            "years": [
+              2008
+            ]
+          },
+          "expected": {
+            "training_rows": 228,
+            "fit_rows": 186,
+            "validation_rows": 42,
+            "clients": 3,
+            "fit_by_species": {
+              "Adelie": 82,
+              "Chinstrap": 41,
+              "Gentoo": 63
+            },
+            "held_out_rows": 114,
+            "held_out_by_species": {
+              "Adelie": 50,
+              "Chinstrap": 18,
+              "Gentoo": 46
+            },
+            "scored_rows": 114,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 114,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 50
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 5952,
+          "payload_bytes": 720
+        }
+      },
+      {
+        "case_id": "S6-pooled",
+        "pair_id": "S6",
+        "split": "S6",
+        "description": "S6 (island shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ]
+          },
+          "expected": {
+            "training_rows": 175,
+            "fit_rows": 143,
+            "validation_rows": 32,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 87,
+              "Chinstrap": 56,
+              "Gentoo": 0
+            },
+            "held_out_rows": 167,
+            "held_out_by_species": {
+              "Adelie": 44,
+              "Chinstrap": 0,
+              "Gentoo": 123
+            },
+            "scored_rows": 44,
+            "absent_class_rows": 123,
+            "rows_already_scored_by_parent": 123,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 44
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 4576
+        }
+      },
+      {
+        "case_id": "S6-fedavg-4",
+        "pair_id": "S6",
+        "split": "S6",
+        "description": "S6 (island shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ]
+          },
+          "expected": {
+            "training_rows": 175,
+            "fit_rows": 143,
+            "validation_rows": 32,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 87,
+              "Chinstrap": 56,
+              "Gentoo": 0
+            },
+            "held_out_rows": 167,
+            "held_out_by_species": {
+              "Adelie": 44,
+              "Chinstrap": 0,
+              "Gentoo": 123
+            },
+            "scored_rows": 44,
+            "absent_class_rows": 123,
+            "rows_already_scored_by_parent": 123,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 44
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 4576,
+          "payload_bytes": 3840
+        }
+      },
+      {
+        "case_id": "S6-fedavg-16",
+        "pair_id": "S6",
+        "split": "S6",
+        "description": "S6 (island shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ]
+          },
+          "expected": {
+            "training_rows": 175,
+            "fit_rows": 143,
+            "validation_rows": 32,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 87,
+              "Chinstrap": 56,
+              "Gentoo": 0
+            },
+            "held_out_rows": 167,
+            "held_out_by_species": {
+              "Adelie": 44,
+              "Chinstrap": 0,
+              "Gentoo": 123
+            },
+            "scored_rows": 44,
+            "absent_class_rows": 123,
+            "rows_already_scored_by_parent": 123,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 44
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 4576,
+          "payload_bytes": 960
+        }
+      },
+      {
+        "case_id": "S6-fedavg-32",
+        "pair_id": "S6",
+        "split": "S6",
+        "description": "S6 (island shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ]
+          },
+          "expected": {
+            "training_rows": 175,
+            "fit_rows": 143,
+            "validation_rows": 32,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 87,
+              "Chinstrap": 56,
+              "Gentoo": 0
+            },
+            "held_out_rows": 167,
+            "held_out_by_species": {
+              "Adelie": 44,
+              "Chinstrap": 0,
+              "Gentoo": 123
+            },
+            "scored_rows": 44,
+            "absent_class_rows": 123,
+            "rows_already_scored_by_parent": 123,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 44
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 4576,
+          "payload_bytes": 480
+        }
+      },
+      {
+        "case_id": "S7-pooled",
+        "pair_id": "S7",
+        "split": "S7",
+        "description": "S7 (island shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ]
+          },
+          "expected": {
+            "training_rows": 218,
+            "fit_rows": 178,
+            "validation_rows": 40,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 78,
+              "Chinstrap": 0,
+              "Gentoo": 100
+            },
+            "held_out_rows": 124,
+            "held_out_by_species": {
+              "Adelie": 56,
+              "Chinstrap": 68,
+              "Gentoo": 0
+            },
+            "scored_rows": 56,
+            "absent_class_rows": 68,
+            "rows_already_scored_by_parent": 78,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 5696
+        }
+      },
+      {
+        "case_id": "S7-fedavg-4",
+        "pair_id": "S7",
+        "split": "S7",
+        "description": "S7 (island shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ]
+          },
+          "expected": {
+            "training_rows": 218,
+            "fit_rows": 178,
+            "validation_rows": 40,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 78,
+              "Chinstrap": 0,
+              "Gentoo": 100
+            },
+            "held_out_rows": 124,
+            "held_out_by_species": {
+              "Adelie": 56,
+              "Chinstrap": 68,
+              "Gentoo": 0
+            },
+            "scored_rows": 56,
+            "absent_class_rows": 68,
+            "rows_already_scored_by_parent": 78,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 5696,
+          "payload_bytes": 3840
+        }
+      },
+      {
+        "case_id": "S7-fedavg-16",
+        "pair_id": "S7",
+        "split": "S7",
+        "description": "S7 (island shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ]
+          },
+          "expected": {
+            "training_rows": 218,
+            "fit_rows": 178,
+            "validation_rows": 40,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 78,
+              "Chinstrap": 0,
+              "Gentoo": 100
+            },
+            "held_out_rows": 124,
+            "held_out_by_species": {
+              "Adelie": 56,
+              "Chinstrap": 68,
+              "Gentoo": 0
+            },
+            "scored_rows": 56,
+            "absent_class_rows": 68,
+            "rows_already_scored_by_parent": 78,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 5696,
+          "payload_bytes": 960
+        }
+      },
+      {
+        "case_id": "S7-fedavg-32",
+        "pair_id": "S7",
+        "split": "S7",
+        "description": "S7 (island shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ]
+          },
+          "expected": {
+            "training_rows": 218,
+            "fit_rows": 178,
+            "validation_rows": 40,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 78,
+              "Chinstrap": 0,
+              "Gentoo": 100
+            },
+            "held_out_rows": 124,
+            "held_out_by_species": {
+              "Adelie": 56,
+              "Chinstrap": 68,
+              "Gentoo": 0
+            },
+            "scored_rows": 56,
+            "absent_class_rows": 68,
+            "rows_already_scored_by_parent": 78,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 5696,
+          "payload_bytes": 480
+        }
+      },
+      {
+        "case_id": "S8-pooled",
+        "pair_id": "S8",
+        "split": "S8",
+        "description": "S8 (island shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ]
+          },
+          "expected": {
+            "training_rows": 291,
+            "fit_rows": 237,
+            "validation_rows": 54,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 81,
+              "Chinstrap": 56,
+              "Gentoo": 100
+            },
+            "held_out_rows": 51,
+            "held_out_by_species": {
+              "Adelie": 51,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 51,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 32,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 7584
+        }
+      },
+      {
+        "case_id": "S8-fedavg-4",
+        "pair_id": "S8",
+        "split": "S8",
+        "description": "S8 (island shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ]
+          },
+          "expected": {
+            "training_rows": 291,
+            "fit_rows": 237,
+            "validation_rows": 54,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 81,
+              "Chinstrap": 56,
+              "Gentoo": 100
+            },
+            "held_out_rows": 51,
+            "held_out_by_species": {
+              "Adelie": 51,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 51,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 32,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 7584,
+          "payload_bytes": 3840
+        }
+      },
+      {
+        "case_id": "S8-fedavg-16",
+        "pair_id": "S8",
+        "split": "S8",
+        "description": "S8 (island shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ]
+          },
+          "expected": {
+            "training_rows": 291,
+            "fit_rows": 237,
+            "validation_rows": 54,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 81,
+              "Chinstrap": 56,
+              "Gentoo": 100
+            },
+            "held_out_rows": 51,
+            "held_out_by_species": {
+              "Adelie": 51,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 51,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 32,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 7584,
+          "payload_bytes": 960
+        }
+      },
+      {
+        "case_id": "S8-fedavg-32",
+        "pair_id": "S8",
+        "split": "S8",
+        "description": "S8 (island shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "island",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ]
+          },
+          "expected": {
+            "training_rows": 291,
+            "fit_rows": 237,
+            "validation_rows": 54,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 81,
+              "Chinstrap": 56,
+              "Gentoo": 100
+            },
+            "held_out_rows": 51,
+            "held_out_by_species": {
+              "Adelie": 51,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 51,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 32,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 7584,
+          "payload_bytes": 480
+        }
+      },
+      {
+        "case_id": "S9-pooled",
+        "pair_id": "S9",
+        "split": "S9",
+        "description": "S9 (island and season shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 115,
+            "fit_rows": 94,
+            "validation_rows": 21,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 58,
+              "Chinstrap": 36,
+              "Gentoo": 0
+            },
+            "held_out_rows": 59,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 43
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 43,
+            "rows_already_scored_by_parent": 59,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 16
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 3008
+        }
+      },
+      {
+        "case_id": "S9-fedavg-4",
+        "pair_id": "S9",
+        "split": "S9",
+        "description": "S9 (island and season shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 115,
+            "fit_rows": 94,
+            "validation_rows": 21,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 58,
+              "Chinstrap": 36,
+              "Gentoo": 0
+            },
+            "held_out_rows": 59,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 43
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 43,
+            "rows_already_scored_by_parent": 59,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 16
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 3008,
+          "payload_bytes": 3840
+        }
+      },
+      {
+        "case_id": "S9-fedavg-16",
+        "pair_id": "S9",
+        "split": "S9",
+        "description": "S9 (island and season shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 115,
+            "fit_rows": 94,
+            "validation_rows": 21,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 58,
+              "Chinstrap": 36,
+              "Gentoo": 0
+            },
+            "held_out_rows": 59,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 43
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 43,
+            "rows_already_scored_by_parent": 59,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 16
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 3008,
+          "payload_bytes": 960
+        }
+      },
+      {
+        "case_id": "S9-fedavg-32",
+        "pair_id": "S9",
+        "split": "S9",
+        "description": "S9 (island and season shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Dream",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Biscoe"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 115,
+            "fit_rows": 94,
+            "validation_rows": 21,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 58,
+              "Chinstrap": 36,
+              "Gentoo": 0
+            },
+            "held_out_rows": 59,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 43
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 43,
+            "rows_already_scored_by_parent": 59,
+            "majority_baseline": {
+              "predicts": "Adelie",
+              "correct_on_scored": 16
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 3008,
+          "payload_bytes": 480
+        }
+      },
+      {
+        "case_id": "S10-pooled",
+        "pair_id": "S10",
+        "split": "S10",
+        "description": "S10 (island and season shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 143,
+            "fit_rows": 117,
+            "validation_rows": 26,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 0,
+              "Gentoo": 65
+            },
+            "held_out_rows": 44,
+            "held_out_by_species": {
+              "Adelie": 20,
+              "Chinstrap": 24,
+              "Gentoo": 0
+            },
+            "scored_rows": 20,
+            "absent_class_rows": 24,
+            "rows_already_scored_by_parent": 44,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 3744
+        }
+      },
+      {
+        "case_id": "S10-fedavg-4",
+        "pair_id": "S10",
+        "split": "S10",
+        "description": "S10 (island and season shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 143,
+            "fit_rows": 117,
+            "validation_rows": 26,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 0,
+              "Gentoo": 65
+            },
+            "held_out_rows": 44,
+            "held_out_by_species": {
+              "Adelie": 20,
+              "Chinstrap": 24,
+              "Gentoo": 0
+            },
+            "scored_rows": 20,
+            "absent_class_rows": 24,
+            "rows_already_scored_by_parent": 44,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 3744,
+          "payload_bytes": 3840
+        }
+      },
+      {
+        "case_id": "S10-fedavg-16",
+        "pair_id": "S10",
+        "split": "S10",
+        "description": "S10 (island and season shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 143,
+            "fit_rows": 117,
+            "validation_rows": 26,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 0,
+              "Gentoo": 65
+            },
+            "held_out_rows": 44,
+            "held_out_by_species": {
+              "Adelie": 20,
+              "Chinstrap": 24,
+              "Gentoo": 0
+            },
+            "scored_rows": 20,
+            "absent_class_rows": 24,
+            "rows_already_scored_by_parent": 44,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 3744,
+          "payload_bytes": 960
+        }
+      },
+      {
+        "case_id": "S10-fedavg-32",
+        "pair_id": "S10",
+        "split": "S10",
+        "description": "S10 (island and season shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Torgersen"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Dream"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 143,
+            "fit_rows": 117,
+            "validation_rows": 26,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 0,
+              "Gentoo": 65
+            },
+            "held_out_rows": 44,
+            "held_out_by_species": {
+              "Adelie": 20,
+              "Chinstrap": 24,
+              "Gentoo": 0
+            },
+            "scored_rows": 20,
+            "absent_class_rows": 24,
+            "rows_already_scored_by_parent": 44,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 3744,
+          "payload_bytes": 480
+        }
+      },
+      {
+        "case_id": "S11-pooled",
+        "pair_id": "S11",
+        "split": "S11",
+        "description": "S11 (island and season shift), pooled gradient descent, 32 full-batch steps",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 188,
+            "fit_rows": 153,
+            "validation_rows": 35,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 36,
+              "Gentoo": 65
+            },
+            "held_out_rows": 16,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 16,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "pooled",
+          "example_gradient_visits": 4896
+        }
+      },
+      {
+        "case_id": "S11-fedavg-4",
+        "pair_id": "S11",
+        "split": "S11",
+        "description": "S11 (island and season shift), FedAvg, 4 local steps per round, 8 rounds",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 188,
+            "fit_rows": 153,
+            "validation_rows": 35,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 36,
+              "Gentoo": 65
+            },
+            "held_out_rows": 16,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 16,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-4",
+          "example_gradient_visits": 4896,
+          "payload_bytes": 3840
+        }
+      },
+      {
+        "case_id": "S11-fedavg-16",
+        "pair_id": "S11",
+        "split": "S11",
+        "description": "S11 (island and season shift), FedAvg, 16 local steps per round, 2 rounds",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 188,
+            "fit_rows": 153,
+            "validation_rows": 35,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 36,
+              "Gentoo": 65
+            },
+            "held_out_rows": 16,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 16,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-16",
+          "example_gradient_visits": 4896,
+          "payload_bytes": 960
+        }
+      },
+      {
+        "case_id": "S11-fedavg-32",
+        "pair_id": "S11",
+        "split": "S11",
+        "description": "S11 (island and season shift), FedAvg, 32 local steps, 1 round (one-shot averaging)",
+        "params": {
+          "shift": "island and season",
+          "train": {
+            "islands": [
+              "Biscoe",
+              "Dream"
+            ],
+            "years": [
+              2007,
+              2008
+            ]
+          },
+          "held_out": {
+            "islands": [
+              "Torgersen"
+            ],
+            "years": [
+              2009
+            ]
+          },
+          "expected": {
+            "training_rows": 188,
+            "fit_rows": 153,
+            "validation_rows": 35,
+            "clients": 2,
+            "fit_by_species": {
+              "Adelie": 52,
+              "Chinstrap": 36,
+              "Gentoo": 65
+            },
+            "held_out_rows": 16,
+            "held_out_by_species": {
+              "Adelie": 16,
+              "Chinstrap": 0,
+              "Gentoo": 0
+            },
+            "scored_rows": 16,
+            "absent_class_rows": 0,
+            "rows_already_scored_by_parent": 16,
+            "majority_baseline": {
+              "predicts": "Gentoo",
+              "correct_on_scored": 0
+            }
+          },
+          "candidate": "fedavg-32",
+          "example_gradient_visits": 4896,
+          "payload_bytes": 480
+        }
+      }
+    ]
+  },
+  "seed_derivation": null,
+  "primary_metric": {
+    "name": "splits on which no candidate beats the validation-selected candidate by three or more net held-out records (H1)",
+    "result_field": "reported.h1.splits_holding",
+    "denominator_field": "reported.h1.splits",
+    "planned_denominator": 9,
+    "unit": "splits",
+    "claims": [
+      "selection-holds-splits"
+    ]
+  },
+  "secondary_metrics": [
+    {
+      "name": "pooled-versus-federated comparisons within the tie band |D| <= 2 (H2)",
+      "result_field": "reported.h2.tied_comparisons",
+      "denominator_field": "reported.h2.comparisons",
+      "planned_denominator": 27,
+      "unit": "comparisons",
+      "claims": [
+        "pooled-federated-ties"
+      ]
+    },
+    {
+      "name": "macro recall over scored species, per candidate and split, as per-species correct / support",
+      "result_field": "reported.evaluations",
+      "denominator_field": "reported.data.scored_rows",
+      "planned_denominator": 545,
+      "unit": "scored held-out rows per candidate",
+      "claims": []
+    },
+    {
+      "name": "worst-island macro recall on the three season splits",
+      "result_field": "reported.worst_island",
+      "denominator_field": "reported.worst_island.splits",
+      "planned_denominator": 3,
+      "unit": "splits",
+      "claims": []
+    },
+    {
+      "name": "splits on which the selected candidate beats the majority baseline by three or more records",
+      "result_field": "reported.baseline.beaten",
+      "denominator_field": "reported.h1.splits",
+      "planned_denominator": 9,
+      "unit": "splits",
+      "claims": []
+    }
+  ],
+  "precision": {
+    "kind": "exact"
+  },
+  "stopping_rule": "Fixed: every split, candidate and control runs once in the reproduce job of each relevant pull request and of the main push. No split, candidate or row is added or dropped under protocol v1. Results are reported whatever they show.",
+  "missingness": {
+    "censored": "None: every scored row gets a prediction from every candidate.",
+    "failed": "A non-finite weight or a failed control fails the run and blocks the edition; nothing is dropped.",
+    "missing": "A planned case without a result, or a split whose counts differ from inclusion.cases, fails control split_integrity and blocks the edition."
+  },
+  "exclusions": [
+    {
+      "id": "missing_feature",
+      "rule": "The two CSV rows with NA in a model feature are excluded by the parent's load_data(), as in the parent study. No other row is excluded; rows of a species absent from training are counted in their own table, not dropped."
+    }
+  ],
+  "multiplicity": "No test statistic, p-value or interval is computed across splits or islands: three islands and three seasons are the whole set studied, not a sample, and the nine splits share records. The 9 H1 verdicts and 27 H2 comparisons are all reported with split names as exact counts; none is selected and no adjustment applies.",
+  "controls": [
+    {
+      "name": "data_pin_and_parent_regression",
+      "kind": "positive",
+      "check": "the CSV's SHA-256 matches through the parent's load_data(); on S1 and S2 the correct counts for 1, 4 and 16 local steps equal the parent's committed result.json (111, 111, 111 of 114; 117, 117, 114 of 119)",
+      "independent_source": "methodology/experiment-penguin-islands/result.json"
+    },
+    {
+      "name": "split_integrity",
+      "kind": "positive",
+      "check": "fit, validation and held-out row IDs are pairwise disjoint in every split, and every expected count in inclusion.cases equals the count from the CSV",
+      "independent_source": "this protocol's inclusion.cases"
+    },
+    {
+      "name": "federated_moments",
+      "kind": "positive",
+      "check": "per-island sufficient statistics add up to the pooled means and scales of the fit rows",
+      "independent_source": null
+    },
+    {
+      "name": "one_step_fedavg_equals_pooled",
+      "kind": "oracle",
+      "check": "FedAvg with 1 local step equals the pooled fit within 1e-12 on all eleven splits",
+      "independent_source": "algebraic identity"
+    },
+    {
+      "name": "exact_first_step",
+      "kind": "oracle",
+      "check": "the first gradient step from zero weights equals its exact rational value",
+      "independent_source": "fractions.Fraction"
+    },
+    {
+      "name": "finite_difference_gradient",
+      "kind": "oracle",
+      "check": "the analytic gradient matches a finite-difference gradient of a separately written loss",
+      "independent_source": "separately written loss function"
+    },
+    {
+      "name": "confusion_recount",
+      "kind": "oracle",
+      "check": "every confusion table equals an independent recount from the prediction table, and island counts reconcile with pooled counts",
+      "independent_source": "prediction table"
+    },
+    {
+      "name": "equal_budget",
+      "kind": "positive",
+      "check": "every candidate records 32 x fit rows example-gradient visits, and payload bytes equal 15 x 8 x 2 x clients x rounds for the split's client count",
+      "independent_source": null
+    },
+    {
+      "name": "majority_baseline",
+      "kind": "positive",
+      "check": "the majority baseline recomputed by a separate function equals inclusion.cases; on S1 and S2 every parent schedule beats it by at least three records; all weights are finite",
+      "independent_source": "this protocol's inclusion.cases"
+    },
+    {
+      "name": "exposure_labels",
+      "kind": "positive",
+      "check": "the rows already scored by the parent, recomputed from the parent's two folds, equal inclusion.cases (585 of 803)",
+      "independent_source": "methodology/experiment-penguin-islands/experiment.py folds"
+    },
+    {
+      "name": "reported_recomputed",
+      "kind": "positive",
+      "check": "every number in reported equals the value recomputed from the prediction table in the same run",
+      "independent_source": null
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-penguin-shift-ranking",
+    "runtimes": {
+      "python": "3.12.12"
+    },
+    "modules": []
+  },
+  "inputs": [
+    {
+      "path": "methodology/experiment-penguin-islands/penguins.csv",
+      "sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93",
+      "source": "Palmer Penguins (Horst, Hill and Gorman), allisonhorst/palmerpenguins inst/extdata/penguins.csv; measurements by Kristen Gorman and Palmer Station Antarctica LTER; attribution as in methodology/experiment-penguin-islands/DATA-SOURCE.md",
+      "version": "source revision 8957207b78d6ccd1b4654a9dd9c9041b657478ab",
+      "license": "CC0 1.0 Universal",
+      "redistributable": true,
+      "retrieved": "2026-12-06",
+      "transformations": "read unmodified through the parent's load_data(), which drops the two rows with a missing feature"
+    },
+    {
+      "path": "methodology/experiment-penguin-islands/experiment.py",
+      "sha256": "2458d7d76da97006d4a930d706b963fd59bd5741d8bae25fcc596b325cd9a24e",
+      "source": "Repository source of the parent study experiment-penguin-islands",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "load_data() and the model functions loaded by path; no code is copied"
+    },
+    {
+      "path": "methodology/experiment-penguin-islands/result.json",
+      "sha256": "b30ebfe113c5b3213cee52f98dd8465cabeb1022f4dee38f8886c393beb42977",
+      "source": "Committed result of the parent study",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "fold counts read as is for the parent regression"
+    }
+  ],
+  "revision_to_cite": [
+    {
+      "subject": "this protocol",
+      "revision": "the commit that registers methodology/experiment-penguin-shift-ranking/protocol/v1.json on main, and the file's SHA-256"
+    },
+    {
+      "subject": "implementation",
+      "revision": "the merge commit of the implementation pull request (D11)"
+    },
+    {
+      "subject": "data",
+      "revision": "allisonhorst/palmerpenguins revision 8957207b78d6ccd1b4654a9dd9c9041b657478ab, CSV SHA-256 f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93"
+    },
+    {
+      "subject": "parent study",
+      "revision": "the blobs of methodology/experiment-penguin-islands/ in the evidence package the edition pins"
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-penguin-shift-ranking/result.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 1,
+    "minutes_per_shard": 10,
+    "max_parallel": 1,
+    "compressed_mib": 1
+  },
+  "limits": [
+    "Three islands and three seasons, the whole set studied. No interval, p-value or population statement is made across islands, seasons or splits; the claim's domain is these records.",
+    "In six of the nine splits (S6 to S11) the only scored species is Adelie, so macro recall there is Adelie recall on 16 to 56 records. On S6 and S9 the majority baseline already gets every scored row right (44 of 44, 16 of 16): no model can beat it there, only tie or do worse.",
+    "258 of 803 held-out rows (32%) belong to a species absent from training and cannot be classified correctly by any candidate; they are tabulated, not compared.",
+    "585 of 803 held-out row evaluations are rows an earlier analysis here already scored (data_exposure partly_scored); per-split exposure is in inclusion.cases.",
+    "Island splits have two training clients, season splits three; payload bytes follow the client count.",
+    "On a 16-record block two records are 12.5 points; the three-record band is in records, not percentage points.",
+    "No outside implementation checks the trained weights after 32 steps; the oracles are partial. Records may not be independent draws (the source study sampled breeding pairs; recalled, not re-read).",
+    "Suite budget (K13): the study runs in the reproduce job with a target of 15 s per pass (estimated 2 to 5 s). A measured time above that needs a v2 protocol before any result is used.",
+    "Registration order: the overview placed this registration after the first edition (K14); it is registered earlier on the owner's instruction. The implementation (D11) still does not merge before C9's intake (#130)."
+  ],
+  "narrowest_claim": "On nine predetermined island and season splits of 342 Palmer Archipelago penguin records, no other training schedule beat the one chosen on validation rows by three or more held-out records on k of 9 splits, and pooled and federated fits were within two records in j of 27 comparisons. Six splits could score Adelie penguins only, on two of those always answering Adelie was already perfect, and 258 held-out records belonged to a species absent from training. These are counts for three islands and three seasons, most of them records an earlier analysis here had already scored; they do not estimate accuracy on other islands, seasons or datasets.",
+  "downstream_example": {
+    "command": "python3 scripts/experiment-tools/split_audit.py --data methodology/experiment-penguin-islands/penguins.csv --splits methodology/experiment-penguin-shift-ranking/protocol/v1.json --label species --groups island,year",
+    "path": "scripts/experiment-tools/split_audit.py"
+  },
+  "dates": {
+    "subject": "2007 to 2009 nesting seasons (field measurements)"
+  }
+}

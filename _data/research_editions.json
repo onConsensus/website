@@ -44,7 +44,7 @@
     }
   },
   "experiment-validator-return": {
-    "edition_digest": "d9546dc0ea9a117b411d2aafe24dd4ca657b3a85ba1d011fc7b35b9bb5e16a1f",
+    "edition_digest": "22c205a305e0fba7eb2dce281e17825e4a5ba32e2b43e9addeba6c3a902c689c",
     "latest": "1.0",
     "package": "/methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
     "status": "candidate",
@@ -53,7 +53,7 @@
       "1.0": {
         "article_sha256": "0149172a6d8c18106a5fc98283de2eacd292e9a3d649d78fe4802cc4baf6fa9f",
         "class": "confirmatory",
-        "edition_digest": "d9546dc0ea9a117b411d2aafe24dd4ca657b3a85ba1d011fc7b35b9bb5e16a1f",
+        "edition_digest": "22c205a305e0fba7eb2dce281e17825e4a5ba32e2b43e9addeba6c3a902c689c",
         "package": "/methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
         "path": "/methodology/editions/experiment-validator-return/v1.0/edition.json",
         "published_at": null,

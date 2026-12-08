@@ -16,9 +16,12 @@ digest-covered section; `edition_digest` is the SHA-256 of its canonical JSON
 never changes the digest.
 
 `build` derives every field from the repository, the package, its receipt and
-the committed Actions record of the primary run (provenance/runs/<id>.json,
-written by scripts/collect_run_record.py). Nothing is typed by hand, and the
-same inputs give byte-identical output.
+the committed Actions records in the edition's provenance/runs/<id>.json
+(written by scripts/collect_run_record.py): the primary run's, and one for each
+registered dispatch given with --dispatch ROLE RUN_ID NOTE. The only
+hand-typed inputs are the --dispatch NOTE, the --deviation text and the
+--supersedes NOTICE; verify checks that a note is present, not what it says.
+The same inputs give byte-identical output.
 
 `verify` applies the rules of the #126 plan ("What experiment_edition.py
 verify rejects", 1 to 9) plus the K4 and K9 additions and the slip rule of
@@ -225,16 +228,52 @@ def edition_digest(manifest):
 # ---------------------------------------------------------------- build
 
 def primary_run(root, receipt, provenance):
-    """runs[] entry and dates for the run that archived the package, from the committed Actions record."""
-    run_id, attempt = str(receipt['run_id']), int(receipt['attempt'])
+    """runs[] entry and dates for the run that archived the package, from the committed Actions record.
+
+    The record must be the record of that run (its run_id and the id of every attempt listed), only artifacts
+    whose workflow_run is that run are listed, and a malformed record is an EditionError, never a traceback.
+    """
+    run_id, attempt = str(receipt.get('run_id')), str(receipt.get('attempt'))
+    if not RUN_ID.fullmatch(run_id) or not ATTEMPT_KEY.fullmatch(attempt):
+        raise EditionError(f'the package receipt names run {receipt.get("run_id")!r} attempt '
+                           f'{receipt.get("attempt")!r}, which is not a run id and attempt number')
+    attempt = int(attempt)
     path = Path(provenance) / 'runs' / f'{run_id}.json'
     if not path.is_file():
         raise EditionError(f'{path} is absent: save the Actions record of run {run_id} first with '
                            f'scripts/collect_run_record.py {run_id} --repository OWNER/REPO --out {provenance}')
-    record = read_json(path)
-    found = (record.get('attempts') or {}).get(str(attempt))
-    if not found:
-        raise EditionError(f'{path} has no attempt {attempt}')
+    try:
+        record = read_json(path)
+    except ValueError as error:
+        raise EditionError(f'{path} is not JSON: {error}') from None
+    try:
+        return _primary_entries(path, record, receipt, run_id, attempt)
+    except EditionError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise EditionError(f'{path} is not a well-formed Actions record: {type(error).__name__}: {error}') from None
+
+
+def _primary_entries(path, record, receipt, run_id, attempt):
+    if not isinstance(record, dict):
+        raise EditionError(f'{path} is not a JSON object')
+    if str(record.get('run_id')) != run_id:
+        raise EditionError(f'{path} is the record of run {record.get("run_id")!r}, not run {run_id}')
+    attempts = record.get('attempts')
+    if not isinstance(attempts, dict):
+        raise EditionError(f'{path} records no attempt')
+    bad = sorted(str(key) for key in attempts if not ATTEMPT_KEY.fullmatch(str(key)))
+    if bad:
+        raise EditionError(f'{path} has attempt key(s) {bad} that are not attempt numbers')
+    for key, found in attempts.items():
+        if not isinstance(found, dict):
+            raise EditionError(f'{path}: attempt {key} is not an object')
+        if str(found.get('id')) != run_id:
+            raise EditionError(f'{path}: attempt {key} is of run {found.get("id")!r}, not run {run_id}')
+    for n in range(1, attempt + 1):
+        if str(n) not in attempts:
+            raise EditionError(f'{path} has no attempt {n}')
+    found = attempts[str(attempt)]
     jobs = (record.get('jobs') or {}).get(str(attempt)) or []
     labels = sorted({label for job in jobs if job.get('name') == 'reproduce' for label in job.get('labels') or []})
     host = {'kind': 'github_hosted', **({'runner': labels[0]} if len(labels) == 1 else {})}
@@ -248,23 +287,102 @@ def primary_run(root, receipt, provenance):
              'source_commit': receipt['source_commit'], 'started_at': started, 'completed_at': completed,
              'conclusion': found.get('conclusion'), 'role': 'primary', 'receipt_sha256': None,
              'artifacts': [], 'note': ''}
+    artifacts_in = record.get('artifacts') or []
+    if not isinstance(artifacts_in, list) or not all(isinstance(a, dict) for a in artifacts_in):
+        raise EditionError(f'{path}: artifacts is not a list of objects')
     artifacts = [{'name': a['name'], 'id': a['id'], 'zip_sha256': (a.get('digest') or '').removeprefix('sha256:') or None,
                   'bytes': a['size_in_bytes'], 'expires_at': a['expires_at']}
-                 for a in record.get('artifacts') or [] if (a.get('workflow_run') or {}).get('id') in (None, int(run_id))]
+                 for a in artifacts_in if str((a.get('workflow_run') or {}).get('id')) == run_id]
     entry['artifacts'] = [a for a in artifacts if a['zip_sha256']]
     earlier = [{**entry, 'attempt': n, 'role': 'failed_attempt', 'receipt_sha256': None, 'artifacts': [],
-                'event': record['attempts'][str(n)].get('event'),
-                'actor': (record['attempts'][str(n)].get('actor') or {}).get('login'),
-                'started_at': record['attempts'][str(n)].get('run_started_at'),
-                'completed_at': record['attempts'][str(n)].get('updated_at'),
-                'conclusion': record['attempts'][str(n)].get('conclusion'),
+                'event': attempts[str(n)].get('event'),
+                'actor': (attempts[str(n)].get('actor') or {}).get('login'),
+                'started_at': attempts[str(n)].get('run_started_at'),
+                'completed_at': attempts[str(n)].get('updated_at'),
+                'conclusion': attempts[str(n)].get('conclusion'),
                 'note': f'attempt {n} of run {run_id}; the package was archived by attempt {attempt}'}
                for n in range(1, attempt)]
     return earlier, entry
 
 
+# Roles of registered dispatches (#130): the runs of a bounded-dispatch profile under the protocol, listed beside
+# the primary run that archived the package. Each needs a note and its own committed Actions record.
+DISPATCH_ROLES = ('grid', 'confirmation')
+
+
+ATTEMPT_KEY = RUN_ID = re.compile(r'[1-9][0-9]*')
+
+
+def dispatch_runs(provenance, role, run_id, note):
+    """runs[] entries, one per attempt, for a registered dispatch, from its committed Actions record.
+
+    The record must be the record of run_id (its run_id and every attempt's id), and only artifacts whose
+    workflow_run is that run are listed. Any malformed record is an EditionError, never a traceback.
+    """
+    if role not in DISPATCH_ROLES:
+        raise EditionError(f'dispatch role {role!r} is not one of {list(DISPATCH_ROLES)}')
+    if not RUN_ID.fullmatch(str(run_id)):
+        raise EditionError(f'dispatch run id {run_id!r} is not a GitHub Actions run id')
+    if not (note or '').strip():
+        raise EditionError(f'dispatch run {run_id} ({role}) needs a note')
+    path = Path(provenance) / 'runs' / f'{run_id}.json'
+    if not path.is_file():
+        raise EditionError(f'{path} is absent: save the Actions record of run {run_id} first with '
+                           f'scripts/collect_run_record.py {run_id} --repository OWNER/REPO --out {provenance}')
+    try:
+        record = read_json(path)
+    except ValueError as error:
+        raise EditionError(f'{path} is not JSON: {error}') from None
+    try:
+        return _dispatch_entries(path, record, role, str(run_id), note.strip())
+    except EditionError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise EditionError(f'{path} is not a well-formed Actions record: {type(error).__name__}: {error}') from None
+
+
+def _dispatch_entries(path, record, role, run_id, note):
+    if not isinstance(record, dict):
+        raise EditionError(f'{path} is not a JSON object')
+    if str(record.get('run_id')) != run_id:
+        raise EditionError(f'{path} is the record of run {record.get("run_id")!r}, not run {run_id}')
+    attempts = record.get('attempts')
+    if not isinstance(attempts, dict) or not attempts:
+        raise EditionError(f'{path} records no attempt')
+    bad = sorted(str(key) for key in attempts if not ATTEMPT_KEY.fullmatch(str(key)))
+    if bad:
+        raise EditionError(f'{path} has attempt key(s) {bad} that are not attempt numbers')
+    artifacts_in = record.get('artifacts') or []
+    if not isinstance(artifacts_in, list) or not all(isinstance(a, dict) for a in artifacts_in):
+        raise EditionError(f'{path}: artifacts is not a list of objects')
+    for artifact in artifacts_in:
+        missing = [k for k in ('name', 'id', 'size_in_bytes', 'expires_at')
+                   if str((artifact.get('workflow_run') or {}).get('id')) == run_id and k not in artifact]
+        if missing:
+            raise EditionError(f'{path}: an artifact of run {run_id} lacks {missing}')
+    entries = []
+    for number in sorted(int(key) for key in attempts):
+        found = attempts[str(number)]
+        if not isinstance(found, dict):
+            raise EditionError(f'{path}: attempt {number} is not an object')
+        if str(found.get('id')) != run_id:
+            raise EditionError(f'{path}: attempt {number} is of run {found.get("id")!r}, not run {run_id}')
+        artifacts = [{'name': a['name'], 'id': a['id'], 'zip_sha256': a['digest'].removeprefix('sha256:'),
+                      'bytes': a['size_in_bytes'], 'expires_at': a['expires_at']}
+                     for a in artifacts_in
+                     if str((a.get('workflow_run') or {}).get('id')) == run_id and a.get('digest')
+                     and str(a.get('name', '')).endswith(f'-{number}')]
+        entries.append({'run_id': run_id, 'attempt': number, 'event': found.get('event'),
+                        'actor': (found.get('actor') or {}).get('login'), 'host': {'kind': 'github_hosted'},
+                        'workflow_sha': found.get('head_sha'), 'source_commit': found.get('head_sha'),
+                        'started_at': found.get('run_started_at'), 'completed_at': found.get('updated_at'),
+                        'conclusion': found.get('conclusion'), 'role': role, 'receipt_sha256': None,
+                        'artifacts': artifacts, 'note': note})
+    return entries
+
+
 def build(root, study, version, source, rehearsal=False, protocol_version=None, provenance=None,
-          supersedes=None, deviations=(), raw_data=(), case_ledger=None):
+          supersedes=None, deviations=(), raw_data=(), case_ledger=None, dispatches=()):
     """The manifest for one edition, derived from the repository at its current state."""
     root = Path(root)
     if not release_tools.STUDY.fullmatch(study) or not release_tools.VERSION.fullmatch(version):
@@ -272,7 +390,11 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
     if not release_tools.HEX40.fullmatch(source or ''):
         raise EditionError(f'source must be a full 40-hex commit, got {source!r}')
     folder = release_tools.edition_folder(study, version)
-    provenance = Path(provenance) if provenance else root / folder / 'provenance'
+    own = root / folder / 'provenance'
+    provenance = Path(provenance) if provenance else own
+    if dispatches and provenance.resolve() != own.resolve():
+        raise EditionError(f'--dispatch reads Actions records from the edition\'s own {folder}/provenance/, which '
+                           f'verify checks; save them there instead of {provenance}')
     package = f'methodology/evidence/{source}'
     receipt_path = root / package / 'receipt.json'
     if not receipt_path.is_file():
@@ -357,7 +479,8 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
         'source': {'commit': source, 'package': package,
                    'package_manifest_sha256': sha256((root / package / 'manifest.json').read_bytes()),
                    'archive_commit': archive_commit},
-        'runs': earlier + [run],
+        'runs': earlier + [run] + [entry for role, run_id, note in dispatches
+                                   for entry in dispatch_runs(provenance, role, run_id, note)],
         'case_ledger': ledger,
         'raw_data': [{'path': p, 'sha256': sha256((root / p).read_bytes()), 'bytes': (root / p).stat().st_size}
                      for p in sorted(raw_data)],
@@ -408,8 +531,12 @@ def manifest_history(root, relative):
     return found
 
 
-def verify(root, relative):
-    """(problems, warnings) for one manifest. An empty problem list means the edition verifies."""
+def verify(root, relative, for_release=False):
+    """(problems, warnings) for one manifest. An empty problem list means the edition verifies.
+
+    for_release: check a candidate as the release gate must, applying the rules of a released edition where they
+    are stricter than a candidate's (rule 8: a ledger run with no confirmation entry is then a problem).
+    """
     root = Path(root)
     problems, warnings = [], []
     match = MANIFEST_PATH.fullmatch(relative)
@@ -518,6 +645,10 @@ def verify(root, relative):
 
     # Rule 8: runs.
     problems += run_rules(edition)
+    found_problems, found_warnings = dispatch_rules(root, edition, Path(relative).parent / 'provenance',
+                                                    section if section is not None or not for_release else 'release')
+    problems += found_problems
+    warnings += found_warnings
 
     # Rule 9: the release section, rehearsal and slip rules.
     problems += release_rules(root, edition, digest, section, version,
@@ -647,7 +778,13 @@ def case_rules(root, edition, protocol, result):
         if not ledger['path'] or not path.is_file() or sha256(path.read_bytes()) != ledger['sha256']:
             problems.append('rule 6: the case ledger file is absent or differs from case_ledger.sha256')
         else:
-            rows = ledger_rows(root, ledger['path'])
+            try:
+                rows = ledger_rows(root, ledger['path'])
+            except EditionError as error:
+                rows, _ = [], problems.append(f'rule 6: {error}')
+            if any(not isinstance(row, dict) for row in rows):
+                problems.append(f'rule 6: {ledger["path"]} has rows that are not JSON objects')
+                rows = [row for row in rows if isinstance(row, dict)]
             if len(rows) != ledger['planned']:
                 problems.append(f'rule 6: the case ledger has {len(rows)} rows; planned is {ledger["planned"]}')
             ids = [row.get('case_id') for row in rows]
@@ -687,6 +824,83 @@ def case_rules(root, edition, protocol, result):
     return problems
 
 
+def ledger_runs_of(root, ledger):
+    """(run ids named by the pinned case ledger's rows, problems). Rows are read only when the file matches
+    case_ledger.sha256 (rule 6 reports a mismatch); a row that is not a JSON object is a problem."""
+    if ledger['kind'] != 'file' or not ledger['path']:
+        return set(), []
+    path = Path(root) / ledger['path']
+    if not path.is_file() or sha256(path.read_bytes()) != ledger['sha256']:
+        return set(), []
+    try:
+        rows = ledger_rows(root, ledger['path'])
+    except EditionError as error:
+        return set(), [f'rule 8: {error}']
+    bad = [number for number, row in enumerate(rows, 1) if not isinstance(row, dict)]
+    if bad:
+        return set(), [f'rule 8: {ledger["path"]}: row(s) {bad[:5]} are not JSON objects']
+    runs, malformed = set(), []
+    for number, row in enumerate(rows, 1):
+        value = row.get('run_id')
+        if value is None:
+            continue
+        text = str(value) if type(value) is int else value
+        if not isinstance(text, str) or not RUN_ID.fullmatch(text):
+            malformed.append(number)
+        else:
+            runs.add(text)
+    if malformed:
+        return set(), [f'rule 8: {ledger["path"]}: row(s) {malformed[:5]} have a run_id that is not a GitHub Actions '
+                       'run id (digits, no sign, space or leading zero)']
+    return runs, []
+
+
+def dispatch_rules(root, edition, provenance, released=None):
+    """Rule 8 for registered dispatches: each grid or confirmation entry must match its source.
+
+    (a) When the pinned case ledger's rows name runs, the confirmation runs are exactly those runs, and no ledger
+        run is listed under another role. Only an unreleased edition with no dispatch entry at all (a candidate
+        built before these roles existed) is let off with a warning when it lists no confirmation run.
+    (b) Every dispatch entry needs its Actions record in the edition's provenance/runs/, and must equal what
+        build derives from it.
+    """
+    problems, warnings = [], []
+    dispatched = [run for run in edition['runs'] if run['role'] in DISPATCH_ROLES]
+    ledger = edition['case_ledger']
+    ledger_runs, found = ledger_runs_of(root, ledger)
+    problems += found
+    confirmations = {run['run_id'] for run in dispatched if run['role'] == 'confirmation'}
+    if ledger_runs:
+        others = sorted({(run['role'], run['run_id']) for run in edition['runs']
+                         if run['role'] != 'confirmation' and run['run_id'] in ledger_runs})
+        for role, run_id in others:
+            problems.append(f'rule 8: run {run_id} of the pinned case ledger is listed as {role}, not confirmation')
+        if not confirmations:
+            message = (f'rule 8: the pinned case ledger {ledger["path"]} names run(s) '
+                       f'{", ".join(sorted(ledger_runs))}, but runs[] has no confirmation entry; rebuild with '
+                       '--dispatch confirmation')
+            # Only a candidate built before the dispatch roles existed (no dispatch entry at all) is let off.
+            (warnings if not dispatched and released is None else problems).append(message)
+        elif confirmations != ledger_runs:
+            problems.append(f'rule 8: the confirmation runs ({", ".join(sorted(confirmations))}) are not the runs of '
+                            f'the pinned case ledger {ledger["path"]} ({", ".join(sorted(ledger_runs))})')
+    for role, run_id in sorted({(run['role'], run['run_id']) for run in dispatched}):
+        listed = [run for run in dispatched if (run['role'], run['run_id']) == (role, run_id)]
+        if not (Path(root) / provenance / 'runs' / f'{run_id}.json').is_file():
+            problems.append(f'rule 8: {role} run {run_id} has no committed Actions record under {provenance}/runs/; '
+                            f'save it with scripts/collect_run_record.py {run_id} and rebuild')
+            continue
+        try:
+            derived = dispatch_runs(Path(root) / provenance, role, run_id, listed[0]['note'])
+        except EditionError as error:
+            problems.append(f'rule 8: {role} run {run_id}: {error}')
+            continue
+        if listed != derived:
+            problems.append(f'rule 8: the {role} entries of run {run_id} differ from what its committed Actions '
+                            f'record gives; rebuild the candidate')
+    return problems, warnings
+
+
 def run_rules(edition):
     problems = []
     attempts = {}
@@ -695,6 +909,10 @@ def run_rules(edition):
             attempts.setdefault(run['run_id'], set()).add(run['attempt'])
         if run['role'] != 'primary' and not run['note'].strip():
             problems.append(f'rule 8: run {run["run_id"]} attempt {run["attempt"]} ({run["role"]}) needs a note')
+    listed = [(run['run_id'], run['attempt']) for run in edition['runs'] if run['run_id'] is not None]
+    for run_id, attempt in sorted({item for item in listed if listed.count(item) > 1}):
+        roles = sorted(run['role'] for run in edition['runs'] if (run['run_id'], run['attempt']) == (run_id, attempt))
+        problems.append(f'rule 8: run {run_id} attempt {attempt} is listed more than once ({", ".join(roles)})')
     for run_id, numbers in sorted(attempts.items()):
         if numbers != set(range(1, max(numbers) + 1)):
             problems.append(f'rule 8: run {run_id} lists attempt(s) {sorted(numbers)} without every predecessor')
@@ -860,13 +1078,19 @@ def main(argv=None):
     make.add_argument('--source', required=True, help='the 40-hex commit whose package the edition pins')
     make.add_argument('--rehearsal', action='store_true')
     make.add_argument('--protocol-version', type=int)
-    make.add_argument('--provenance', help='folder holding runs/<id>.json (default: the edition folder)')
+    make.add_argument('--provenance', help='folder holding runs/<id>.json (default: the edition\'s own provenance/ '
+                      'subfolder; with --dispatch only that folder is accepted)')
     make.add_argument('--supersedes', nargs=3, metavar=('VERSION', 'KIND', 'NOTICE'))
     make.add_argument('--deviation', nargs=2, action='append', default=[], metavar=('FROM_PROTOCOL', 'REASON'))
     make.add_argument('--raw-data', action='append', default=[])
     make.add_argument('--case-ledger')
+    make.add_argument('--dispatch', nargs=3, action='append', default=[], metavar=('ROLE', 'RUN_ID', 'NOTE'),
+                      help=f'a registered dispatch run to list in runs[]; ROLE is one of {list(DISPATCH_ROLES)}; '
+                           'save its Actions record with collect_run_record.py first')
     check = commands.add_parser('verify', help='check one manifest; exit 1 on any problem')
     check.add_argument('manifest')
+    check.add_argument('--for-release', action='store_true',
+                       help='apply the rules of a released edition to a candidate, as the release gate does')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
     show.add_argument('manifest')
     show.add_argument('--check', action='store_true', help='exit 1 unless the stored digest matches')
@@ -889,7 +1113,7 @@ def main(argv=None):
                               'notice': notice}
             manifest = build(root, arguments.study, arguments.version, arguments.source, arguments.rehearsal,
                              arguments.protocol_version, arguments.provenance, supersedes, arguments.deviation,
-                             arguments.raw_data, arguments.case_ledger)
+                             arguments.raw_data, arguments.case_ledger, arguments.dispatch)
             target = root / manifest_path(arguments.study, arguments.version)
             if target.is_file() and read_json(target)['release'] is not None:
                 raise EditionError(f'{target.relative_to(root)} is released; a change needs a new version')
@@ -898,7 +1122,7 @@ def main(argv=None):
             write_index(root)
             print(f'{target.relative_to(root)}: edition_digest {manifest["edition_digest"]}')
         elif arguments.command == 'verify':
-            problems, warnings = verify(root, relative(arguments.manifest))
+            problems, warnings = verify(root, relative(arguments.manifest), arguments.for_release)
             for warning in warnings:
                 print(f'warning: {warning}')
             for problem in problems:
