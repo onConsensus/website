@@ -19,8 +19,13 @@
   background: var(--paper);
   transition: border-color var(--motion-fast) var(--ease-standard);
 
+  // The input drops its own outline (it sits inside this box), so the box
+  // carries the site's shared 2px focus ring, like every other masthead
+  // control. A border-colour change on a 1px hairline alone was too faint.
   &:focus-within {
     border-color: var(--accent);
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
   }
 }
 
