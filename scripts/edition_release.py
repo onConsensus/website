@@ -172,14 +172,16 @@ def git(root, *args, binary=False):
 
 
 def run_verifier(root, candidate, manifest):
-    """experiment_edition.py verify (A11b) at the candidate. It reads the repository's history (the protocol's
-    commits, people.json at the release), so it runs in a detached git worktree of the candidate, not in the
-    exported Tree, which has no .git."""
+    """experiment_edition.py verify --for-release (A11b) at the candidate. It reads the repository's history (the
+    protocol's commits, people.json at the release), so it runs in a detached git worktree of the candidate, not
+    in the exported Tree, which has no .git. --for-release applies a released edition's rules (rule 8), so a
+    candidate that verifies only with a warning is refused here, not after it has been tagged."""
     with tempfile.TemporaryDirectory(prefix='edition-verify-') as temporary:
         work = Path(temporary) / 'candidate'
         git(root, 'worktree', 'add', '--detach', '--quiet', str(work), candidate)
         try:
-            checked = subprocess.run([sys.executable, '-I', 'scripts/experiment_edition.py', 'verify', manifest],
+            checked = subprocess.run([sys.executable, '-I', 'scripts/experiment_edition.py', 'verify', manifest,
+                                      '--for-release'],
                                      cwd=work, capture_output=True, text=True)
         finally:
             subprocess.run(['git', 'worktree', 'remove', '--force', str(work)], cwd=root, capture_output=True)

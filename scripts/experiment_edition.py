@@ -18,9 +18,10 @@ never changes the digest.
 `build` derives every field from the repository, the package, its receipt and
 the committed Actions records in the edition's provenance/runs/<id>.json
 (written by scripts/collect_run_record.py): the primary run's, and one for each
-registered dispatch given with --dispatch ROLE RUN_ID NOTE. The only hand-typed
-inputs are the --dispatch NOTE, the --deviation text and the --supersedes
-NOTICE; verify checks that a note is present, not what it says. The same inputs give byte-identical output.
+registered dispatch given with --dispatch ROLE RUN_ID NOTE. The only
+hand-typed inputs are the --dispatch NOTE, the --deviation text and the
+--supersedes NOTICE; verify checks that a note is present, not what it says.
+The same inputs give byte-identical output.
 
 `verify` applies the rules of the #126 plan ("What experiment_edition.py
 verify rejects", 1 to 9) plus the K4 and K9 additions and the slip rule of
@@ -232,7 +233,11 @@ def primary_run(root, receipt, provenance):
     The record must be the record of that run (its run_id and the id of every attempt listed), only artifacts
     whose workflow_run is that run are listed, and a malformed record is an EditionError, never a traceback.
     """
-    run_id, attempt = str(receipt['run_id']), int(receipt['attempt'])
+    run_id, attempt = str(receipt.get('run_id')), str(receipt.get('attempt'))
+    if not RUN_ID.fullmatch(run_id) or not ATTEMPT_KEY.fullmatch(attempt):
+        raise EditionError(f'the package receipt names run {receipt.get("run_id")!r} attempt '
+                           f'{receipt.get("attempt")!r}, which is not a run id and attempt number')
+    attempt = int(attempt)
     path = Path(provenance) / 'runs' / f'{run_id}.json'
     if not path.is_file():
         raise EditionError(f'{path} is absent: save the Actions record of run {run_id} first with '
@@ -257,14 +262,17 @@ def _primary_entries(path, record, receipt, run_id, attempt):
     attempts = record.get('attempts')
     if not isinstance(attempts, dict):
         raise EditionError(f'{path} records no attempt')
-    for n in range(1, attempt + 1):
-        found = attempts.get(str(n))
-        if not found:
-            raise EditionError(f'{path} has no attempt {n}')
+    bad = sorted(str(key) for key in attempts if not ATTEMPT_KEY.fullmatch(str(key)))
+    if bad:
+        raise EditionError(f'{path} has attempt key(s) {bad} that are not attempt numbers')
+    for key, found in attempts.items():
         if not isinstance(found, dict):
-            raise EditionError(f'{path}: attempt {n} is not an object')
+            raise EditionError(f'{path}: attempt {key} is not an object')
         if str(found.get('id')) != run_id:
-            raise EditionError(f'{path}: attempt {n} is of run {found.get("id")!r}, not run {run_id}')
+            raise EditionError(f'{path}: attempt {key} is of run {found.get("id")!r}, not run {run_id}')
+    for n in range(1, attempt + 1):
+        if str(n) not in attempts:
+            raise EditionError(f'{path} has no attempt {n}')
     found = attempts[str(attempt)]
     jobs = (record.get('jobs') or {}).get(str(attempt)) or []
     labels = sorted({label for job in jobs if job.get('name') == 'reproduce' for label in job.get('labels') or []})
@@ -523,8 +531,12 @@ def manifest_history(root, relative):
     return found
 
 
-def verify(root, relative):
-    """(problems, warnings) for one manifest. An empty problem list means the edition verifies."""
+def verify(root, relative, for_release=False):
+    """(problems, warnings) for one manifest. An empty problem list means the edition verifies.
+
+    for_release: check a candidate as the release gate must, applying the rules of a released edition where they
+    are stricter than a candidate's (rule 8: a ledger run with no confirmation entry is then a problem).
+    """
     root = Path(root)
     problems, warnings = [], []
     match = MANIFEST_PATH.fullmatch(relative)
@@ -633,7 +645,8 @@ def verify(root, relative):
 
     # Rule 8: runs.
     problems += run_rules(edition)
-    found_problems, found_warnings = dispatch_rules(root, edition, Path(relative).parent / 'provenance', section)
+    found_problems, found_warnings = dispatch_rules(root, edition, Path(relative).parent / 'provenance',
+                                                    section if section is not None or not for_release else 'release')
     problems += found_problems
     warnings += found_warnings
 
@@ -832,7 +845,7 @@ def ledger_runs_of(root, ledger):
         if value is None:
             continue
         text = str(value) if type(value) is int else value
-        if not isinstance(text, str) or not re.fullmatch(r'[1-9][0-9]*', text):
+        if not isinstance(text, str) or not RUN_ID.fullmatch(text):
             malformed.append(number)
         else:
             runs.add(text)
@@ -1076,6 +1089,8 @@ def main(argv=None):
                            'save its Actions record with collect_run_record.py first')
     check = commands.add_parser('verify', help='check one manifest; exit 1 on any problem')
     check.add_argument('manifest')
+    check.add_argument('--for-release', action='store_true',
+                       help='apply the rules of a released edition to a candidate, as the release gate does')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
     show.add_argument('manifest')
     show.add_argument('--check', action='store_true', help='exit 1 unless the stored digest matches')
@@ -1107,7 +1122,7 @@ def main(argv=None):
             write_index(root)
             print(f'{target.relative_to(root)}: edition_digest {manifest["edition_digest"]}')
         elif arguments.command == 'verify':
-            problems, warnings = verify(root, relative(arguments.manifest))
+            problems, warnings = verify(root, relative(arguments.manifest), arguments.for_release)
             for warning in warnings:
                 print(f'warning: {warning}')
             for problem in problems:

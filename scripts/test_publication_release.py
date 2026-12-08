@@ -244,6 +244,14 @@ class AssembleRefusalTests(Case):
         worktrees = self.fixture.git('worktree', 'list', '--porcelain')
         self.assertEqual(1, worktrees.count('worktree '), worktrees)
 
+    def test_the_edition_verifier_is_run_for_release(self):
+        # The release gate checks a candidate under a released edition's rules (rule 8), so a candidate that
+        # verifies only with a warning is refused before it is tagged.
+        self.fixture.write('scripts/experiment_edition.py',
+                           'import sys\nsys.exit(0 if "--for-release" in sys.argv else "verify: not run for release")\n')
+        self.fixture.commit('stand-in verifier that needs --for-release')
+        self.assemble()
+
     def test_release_mode_needs_the_review(self):
         with self.assertRaisesRegex(release.ReviewError, 'methods-review.json is absent'):
             self.assemble('release')

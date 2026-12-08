@@ -492,6 +492,51 @@ class DispatchRunTests(EditionTestCase):
             with self.assertRaisesRegex(tool.EditionError, 'attempt 1 is of run 999, not run 1'):
                 tool.build(self.root, STUDY, VERSION, self.fixture.source)
 
+    def test_the_release_gate_refuses_a_ledger_run_with_no_confirmation_entry(self):
+        ledger = self.ledger(['12'] * 5)
+        self.build_ledger(ledger, [])
+        warnings = self.passes()  # a candidate: only a warning
+        self.assertTrue(any('has no confirmation entry' in w for w in warnings), warnings)
+        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertTrue(any('has no confirmation entry' in p for p in problems), problems)
+        cli = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts/experiment_edition.py'), '--root', str(self.root),
+                              'verify', MANIFEST, '--for-release'], capture_output=True, text=True)
+        self.assertEqual(1, cli.returncode, cli.stdout + cli.stderr)
+        self.assertIn('has no confirmation entry', cli.stdout + cli.stderr)
+
+    def test_a_primary_attempt_without_an_id_is_refused(self):
+        path = self.root / FOLDER / 'provenance/runs/1.json'
+        record = json.loads(path.read_text())
+        del record['attempts']['1']['id']
+        path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(tool.EditionError, 'attempt 1 is of run None, not run 1'):
+            tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
+
+    def test_every_primary_attempt_key_and_id_is_checked(self):
+        path = self.root / FOLDER / 'provenance/runs/1.json'
+        good = json.loads(path.read_text())
+        for label, attempts, pattern in (
+                ('later foreign attempt', {**good['attempts'], '2': {**good['attempts']['1'], 'id': 999}},
+                 'attempt 2 is of run 999, not run 1'),
+                ('junk key', {**good['attempts'], 'junk': good['attempts']['1']},
+                 r"attempt key\(s\) \['junk'\] that are not attempt numbers")):
+            with self.subTest(label):
+                path.write_text(json.dumps({**good, 'attempts': attempts}))
+                with self.assertRaisesRegex(tool.EditionError, pattern):
+                    tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
+
+    def test_a_malformed_receipt_attempt_blames_the_receipt(self):
+        receipt_path = self.root / self.manifest['edition']['source']['package'] / 'receipt.json'
+        receipt = json.loads(receipt_path.read_text())
+        for value in ('x', None, 0, -1, '01'):
+            with self.subTest(value=value):
+                changed = {**receipt, 'attempt': value}
+                with patch.object(tool, 'read_json', side_effect=lambda p: changed if Path(p) == receipt_path
+                                  else json.loads(Path(p).read_text())):
+                    with self.assertRaisesRegex(tool.EditionError, 'the package receipt names run .* which is not a '
+                                                                   'run id and attempt number'):
+                        tool.build(self.root, STUDY, VERSION, self.fixture.source)
+
     def test_the_committed_editions_still_verify(self):
         for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):
             with self.subTest(manifest.relative_to(ROOT).as_posix()):
