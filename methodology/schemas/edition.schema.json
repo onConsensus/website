@@ -283,7 +283,9 @@
                   "primary",
                   "failed_attempt",
                   "superseded_attempt",
-                  "replication"
+                  "replication",
+                  "grid",
+                  "confirmation"
                 ]
               },
               "receipt_sha256": {
@@ -379,7 +381,9 @@
                     "enum": [
                       "failed_attempt",
                       "superseded_attempt",
-                      "replication"
+                      "replication",
+                      "grid",
+                      "confirmation"
                     ]
                   },
                   "note": {

@@ -201,6 +201,72 @@ class BuildAndDigestTests(EditionTestCase):
         self.assertNotEqual('0' * 64, stored)
 
 
+class DispatchRunTests(EditionTestCase):
+    """Registered dispatches (#130): grid and confirmation runs listed beside the primary run."""
+
+    def dispatch_record(self, run_id, attempts=1):
+        record = {'schema_version': 1, 'repository': 'fixture/repository', 'run_id': str(run_id),
+                  'collected_at': '2026-12-01T01:05:00Z',
+                  'run': {'id': run_id, 'run_attempt': attempts, 'head_sha': self.fixture.source,
+                          'event': 'workflow_dispatch', 'conclusion': 'success'},
+                  'attempts': {str(n): {'id': run_id, 'run_attempt': n, 'head_sha': self.fixture.source,
+                                        'event': 'workflow_dispatch',
+                                        'conclusion': 'success' if n == attempts else 'failure',
+                                        'actor': {'login': 'rehearsal-fixture'},
+                                        'run_started_at': f'2026-12-01T01:00:1{n}Z',
+                                        'updated_at': f'2026-12-01T01:00:2{n}Z'} for n in range(1, attempts + 1)},
+                  'jobs': {str(n): [{'name': 'plan', 'labels': ['ubuntu-24.04']}] for n in range(1, attempts + 1)},
+                  'artifacts': [{'id': 90 + n, 'name': f'bounded-{run_id}-aggregate-{n}', 'size_in_bytes': 10 + n,
+                                 'digest': f'sha256:{n:064x}', 'expires_at': '2026-12-15T00:00:00Z',
+                                 'workflow_run': {'id': run_id}} for n in range(1, attempts + 1)],
+                  'approvals': []}
+        self.fixture.write(f'{FOLDER}/provenance/runs/{run_id}.json', fixture_module.release.pretty(record))
+
+    def build_with(self, dispatches):
+        return tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, dispatches=dispatches)
+
+    def test_grid_and_confirmation_runs_are_listed_and_verify(self):
+        self.dispatch_record(11)
+        self.dispatch_record(12, attempts=2)
+        manifest = self.build_with([('grid', '11', 'grid rehearsal on the canonical block'),
+                                    ('confirmation', '12', 'held-out confirmation')])
+        runs = manifest['edition']['runs']
+        self.assertEqual([('1', 1, 'primary'), ('11', 1, 'grid'), ('12', 1, 'confirmation'), ('12', 2, 'confirmation')],
+                         [(r['run_id'], r['attempt'], r['role']) for r in runs])
+        self.assertEqual(['bounded-12-aggregate-2'], [a['name'] for a in runs[3]['artifacts']])
+        self.assertEqual(('failure', 'success'), (runs[2]['conclusion'], runs[3]['conclusion']))
+        self.assertEqual('held-out confirmation', runs[2]['note'])
+        # The primary run still dates the edition.
+        self.assertEqual(manifest['edition']['dates']['run_started_at'], runs[0]['started_at'])
+        self.manifest = manifest
+        self.save(manifest)
+        self.passes()
+
+    def test_dispatch_needs_a_known_role_a_note_and_its_record(self):
+        self.dispatch_record(11)
+        with self.assertRaisesRegex(tool.EditionError, "dispatch role 'rehearsal' is not one of"):
+            self.build_with([('rehearsal', '11', 'x')])
+        with self.assertRaisesRegex(tool.EditionError, r'dispatch run 11 \(grid\) needs a note'):
+            self.build_with([('grid', '11', '  ')])
+        with self.assertRaisesRegex(tool.EditionError, 'collect_run_record.py 13'):
+            self.build_with([('confirmation', '13', 'x')])
+        with self.assertRaisesRegex(tool.EditionError, 'is not a GitHub Actions run id'):
+            self.build_with([('grid', 'run-11', 'x')])
+
+    def test_a_dispatch_run_without_a_note_fails_verify(self):
+        self.dispatch_record(11)
+        manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.manifest = manifest
+        self.mutate(lambda m: m['edition']['runs'][1].update(note=''))
+        self.fails(r'rule 1: .*runs|rule 8: run 11 attempt 1 \(grid\) needs a note')
+
+    def test_the_committed_editions_still_verify(self):
+        for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):
+            with self.subTest(manifest.relative_to(ROOT).as_posix()):
+                problems, _ = tool.verify(ROOT, manifest.relative_to(ROOT).as_posix())
+                self.assertEqual([], problems)
+
+
 class IndexTests(EditionTestCase):
     def test_index_is_derived_and_checked(self):
         index = json.loads((self.root / tool.INDEX).read_text())

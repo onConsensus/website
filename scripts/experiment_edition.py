@@ -263,8 +263,46 @@ def primary_run(root, receipt, provenance):
     return earlier, entry
 
 
+# Roles of registered dispatches (#130): the runs of a bounded-dispatch profile under the protocol, listed beside
+# the primary run that archived the package. Each needs a note and its own committed Actions record.
+DISPATCH_ROLES = ('grid', 'confirmation')
+
+
+def dispatch_runs(provenance, role, run_id, note):
+    """runs[] entries, one per attempt, for a registered dispatch, from its committed Actions record."""
+    if role not in DISPATCH_ROLES:
+        raise EditionError(f'dispatch role {role!r} is not one of {list(DISPATCH_ROLES)}')
+    if not re.fullmatch(r'[0-9]+', str(run_id)):
+        raise EditionError(f'dispatch run id {run_id!r} is not a GitHub Actions run id')
+    if not (note or '').strip():
+        raise EditionError(f'dispatch run {run_id} ({role}) needs a note')
+    path = Path(provenance) / 'runs' / f'{run_id}.json'
+    if not path.is_file():
+        raise EditionError(f'{path} is absent: save the Actions record of run {run_id} first with '
+                           f'scripts/collect_run_record.py {run_id} --repository OWNER/REPO --out {provenance}')
+    record = read_json(path)
+    attempts = record.get('attempts') or {}
+    if not attempts:
+        raise EditionError(f'{path} records no attempt')
+    entries = []
+    for number in sorted(int(n) for n in attempts):
+        found = attempts[str(number)]
+        artifacts = [{'name': a['name'], 'id': a['id'], 'zip_sha256': (a.get('digest') or '').removeprefix('sha256:'),
+                      'bytes': a['size_in_bytes'], 'expires_at': a['expires_at']}
+                     for a in record.get('artifacts') or []
+                     if (a.get('workflow_run') or {}).get('id') in (None, int(run_id)) and a.get('digest')
+                     and a['name'].endswith(f'-{number}')]
+        entries.append({'run_id': str(run_id), 'attempt': number, 'event': found.get('event'),
+                        'actor': (found.get('actor') or {}).get('login'), 'host': {'kind': 'github_hosted'},
+                        'workflow_sha': found.get('head_sha'), 'source_commit': found.get('head_sha'),
+                        'started_at': found.get('run_started_at'), 'completed_at': found.get('updated_at'),
+                        'conclusion': found.get('conclusion'), 'role': role, 'receipt_sha256': None,
+                        'artifacts': artifacts, 'note': note.strip()})
+    return entries
+
+
 def build(root, study, version, source, rehearsal=False, protocol_version=None, provenance=None,
-          supersedes=None, deviations=(), raw_data=(), case_ledger=None):
+          supersedes=None, deviations=(), raw_data=(), case_ledger=None, dispatches=()):
     """The manifest for one edition, derived from the repository at its current state."""
     root = Path(root)
     if not release_tools.STUDY.fullmatch(study) or not release_tools.VERSION.fullmatch(version):
@@ -357,7 +395,8 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
         'source': {'commit': source, 'package': package,
                    'package_manifest_sha256': sha256((root / package / 'manifest.json').read_bytes()),
                    'archive_commit': archive_commit},
-        'runs': earlier + [run],
+        'runs': earlier + [run] + [entry for role, run_id, note in dispatches
+                                   for entry in dispatch_runs(provenance, role, run_id, note)],
         'case_ledger': ledger,
         'raw_data': [{'path': p, 'sha256': sha256((root / p).read_bytes()), 'bytes': (root / p).stat().st_size}
                      for p in sorted(raw_data)],
@@ -865,6 +904,9 @@ def main(argv=None):
     make.add_argument('--deviation', nargs=2, action='append', default=[], metavar=('FROM_PROTOCOL', 'REASON'))
     make.add_argument('--raw-data', action='append', default=[])
     make.add_argument('--case-ledger')
+    make.add_argument('--dispatch', nargs=3, action='append', default=[], metavar=('ROLE', 'RUN_ID', 'NOTE'),
+                      help=f'a registered dispatch run to list in runs[]; ROLE is one of {list(DISPATCH_ROLES)}; '
+                           'save its Actions record with collect_run_record.py first')
     check = commands.add_parser('verify', help='check one manifest; exit 1 on any problem')
     check.add_argument('manifest')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
@@ -889,7 +931,7 @@ def main(argv=None):
                               'notice': notice}
             manifest = build(root, arguments.study, arguments.version, arguments.source, arguments.rehearsal,
                              arguments.protocol_version, arguments.provenance, supersedes, arguments.deviation,
-                             arguments.raw_data, arguments.case_ledger)
+                             arguments.raw_data, arguments.case_ledger, arguments.dispatch)
             target = root / manifest_path(arguments.study, arguments.version)
             if target.is_file() and read_json(target)['release'] is not None:
                 raise EditionError(f'{target.relative_to(root)} is released; a change needs a new version')

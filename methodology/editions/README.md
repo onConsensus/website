@@ -43,6 +43,10 @@ Run from the repository root with Python 3.12 or later and no packages.
 python3 scripts/collect_run_record.py RUN_ID --repository onConsensus/website \
   --out methodology/editions/STUDY/vM.m/provenance
 python3 -I scripts/experiment_edition.py build --study STUDY --version M.m --source SHA [--rehearsal]
+# A registered dispatch (role grid or confirmation) is listed beside the primary run; save its record first:
+python3 scripts/collect_run_record.py DISPATCH_RUN_ID --repository onConsensus/website \
+  --out methodology/editions/STUDY/vM.m/provenance
+python3 -I scripts/experiment_edition.py build ... --dispatch confirmation DISPATCH_RUN_ID 'NOTE'
 
 python3 -I scripts/experiment_edition.py verify methodology/editions/STUDY/vM.m/edition.json
 python3 -I scripts/experiment_edition.py digest methodology/editions/STUDY/vM.m/edition.json --check
