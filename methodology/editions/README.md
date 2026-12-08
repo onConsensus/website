@@ -129,12 +129,11 @@ The numbers follow the #126 plan.
        from that record;
      - when the rows of the pinned case ledger name runs: confirmation runs
        that are not exactly those runs, or one of those runs listed under
-       another role. If the ledger names runs and the edition lists no
-       confirmation run at all, `verify` only warns, so a candidate built
-       before these roles existed (validator-return v1.0) keeps verifying
-       until it is rebuilt with `--dispatch confirmation`. This applies only to an
-       unreleased edition with no dispatch entry at all; any other edition
-       without its confirmation run fails;
+       another role. An unreleased edition with no dispatch entry at all (a
+       candidate built before these roles existed) that lists no confirmation
+       run only gets a warning, until it is rebuilt with
+       `--dispatch confirmation`; any other edition without its confirmation
+       run fails;
      - a dispatch record that is not the record of that run (its `run_id` or
        an attempt's `id`), or that is malformed, and a ledger `run_id` that is
        not a GitHub Actions run id.
