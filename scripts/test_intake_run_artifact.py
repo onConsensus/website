@@ -1085,7 +1085,7 @@ class ConfirmRuleTableTests(unittest.TestCase):
         run = {'display_title': 'bounded apportionment-ties/sweep shards=4 ' + 'd' * 64}
         self.assertEqual(intake.confirm_rule(run).issue, 131)
         self.assertEqual(intake.confirm_rule(run, {'study': 'apportionment-ties', 'profile': 'sweep'}).issue, 131)
-        with self.assertRaisesRegex(intake.IntakeError, 'not a validator-return/confirm run'):
+        with self.assertRaisesRegex(intake.IntakeError, 'but the plan is for validator-return/confirm'):
             intake.confirm_rule(run, {'study': 'validator-return', 'profile': 'confirm'})
         with self.assertRaisesRegex(intake.IntakeError, 'no confirm rules for selftest/clean'):
             intake.confirm_rule(run, {'study': 'selftest', 'profile': 'clean'})
@@ -1193,7 +1193,7 @@ class SweepConfirmRuleTests(ConfirmRuleTests):
     def test_a_plan_of_another_study_is_refused(self):
         self.plan['study'] = 'validator-return'
         self.plan['profile'] = 'confirm'
-        with self.assertRaisesRegex(intake.IntakeError, 'not a validator-return/confirm run'):
+        with self.assertRaisesRegex(intake.IntakeError, 'but the plan is for validator-return/confirm'):
             self.checks()
 
 
@@ -1227,12 +1227,15 @@ class SweepRecordVerifyTests(unittest.TestCase):
             'body': f'Sweep go-ahead: protocol {self.digest}, freeze commit {self.freeze}.'}))
 
         # D5 (first-parent line of main) is checked elsewhere; here it holds by construction.
-        # Kept so one test can stop just these two and run against the real git checks.
-        self.patchers = [mock.patch.object(intake, 'main_ref', lambda repo, ref: 'refs/heads/main'),
-                         mock.patch.object(intake, 'first_parent_of_main', lambda head, repo, ref: True)]
-        for patch in self.patchers:
-            patch.start()
+        # Kept so one test can stop just these two and run against the real git checks. The cleanup is registered
+        # first and a patcher is listed only once started, so a failed start() leaks nothing.
+        self.real = (intake.main_ref, intake.first_parent_of_main)
+        self.patchers = []
         self.addCleanup(self.stop_patchers)
+        for patch in (mock.patch.object(intake, 'main_ref', lambda repo, ref: 'refs/heads/main'),
+                      mock.patch.object(intake, 'first_parent_of_main', lambda head, repo, ref: True)):
+            patch.start()
+            self.patchers.append(patch)
 
     def stop_patchers(self):
         while self.patchers:
@@ -1257,7 +1260,8 @@ class SweepRecordVerifyTests(unittest.TestCase):
 
     def test_a_receipt_of_another_study_is_refused(self):
         self.edit_json('receipt.json', study='validator-return', profile='confirm')
-        with self.assertRaisesRegex(intake.IntakeError, 'its receipt names validator-return/confirm'):
+        with self.assertRaisesRegex(intake.IntakeError,
+                                    'the run is for apportionment-ties/sweep, but its receipt names validator-return/confirm'):
             intake.dispatch_verify(self.out, ROOT, None)
 
     def test_a_sweep_run_whose_receipt_is_not_confirmatory_is_refused(self):
@@ -1267,7 +1271,8 @@ class SweepRecordVerifyTests(unittest.TestCase):
                        issue_url='https://api.github.com/repos/onConsensus/website/issues/130',
                        performed_via_github_app={'id': 1, 'slug': 'claude'})
         self.edit_json('provenance/freeze-commit.json', committer={'login': 'someone'})
-        with self.assertRaisesRegex(intake.IntakeError, "its receipt says class 'regression'"):
+        with self.assertRaisesRegex(intake.IntakeError,
+                                    "the run is for apportionment-ties/sweep, but its receipt says class 'regression'"):
             intake.dispatch_verify(self.out, ROOT, None)
 
     def test_a_record_outside_the_rules_folder_is_refused(self):
@@ -1290,7 +1295,16 @@ class SweepRecordVerifyTests(unittest.TestCase):
         record = ROOT / 'methodology/experiment-validator-return/confirmation/47952445659'
         if not record.is_dir():
             self.skipTest('no committed validator-return confirmation record in this checkout')
+        # A patch this class did not start must survive, which rules out mock.patch.stopall().
+        other = mock.patch.object(intake, 'OWNER_LOGIN', 'someone-else')
+        other.start()
+        self.addCleanup(other.stop)
         self.stop_patchers()
+        self.assertEqual(self.patchers, [])
+        self.assertIs(intake.main_ref, self.real[0])
+        self.assertIs(intake.first_parent_of_main, self.real[1])
+        self.assertEqual(intake.OWNER_LOGIN, 'someone-else')
+        other.stop()
         lines = intake.dispatch_verify(record, ROOT, None)
         self.assertTrue(lines[0].endswith('run 47952445659, 1088 cases, accounting complete'), lines)
         self.assertEqual([line.split(':')[0] for line in lines[1:]], ['D6', 'D7', 'D8'])

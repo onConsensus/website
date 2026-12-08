@@ -54,6 +54,7 @@ class TieRulesTests(unittest.TestCase):
     def test_every_vector_against_the_oracle(self):
         """Not circular: the committed vectors against oracle.py, which shares no code with experiment.py."""
         document = json.loads((HERE / "tie-vectors.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(document), {"schema_version", "source", "cases"})
         cases = document["cases"]
         self.assertEqual(len(cases), 3 * len(tie_rules.VECTOR_CASES))
         for case in cases:
