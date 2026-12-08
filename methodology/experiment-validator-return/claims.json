@@ -241,6 +241,36 @@
       "uses": {
         "body": 1
       }
+    },
+    "h0-verdict": {
+      "type": "boolean",
+      "field": "reported.hypotheses.H0_no_delay_applies_at_first_jm_tick.holds",
+      "labels": {
+        "true": "H0 holds",
+        "false": "H0 is refuted"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h3-verdict": {
+      "type": "boolean",
+      "field": "reported.hypotheses.H3_keep_applies_in_every_pair.holds",
+      "labels": {
+        "true": "H3 holds",
+        "false": "H3 is refuted"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "discordant-late": {
+      "type": "count",
+      "field": "reported.grid.discordant_keep_only",
+      "unit": "discordant pairs",
+      "uses": {
+        "body": 1
+      }
     }
   },
   "tables": {

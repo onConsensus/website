@@ -1,6 +1,6 @@
 ---
 title: "How Long Must a Retiring Validator Stay Online?"
-subtitle: "An etcd Raft model of a validator handover checks, for every planned schedule, when the outgoing voter can safely go offline."
+subtitle: "An etcd Raft model of a validator handover checks, for every planned schedule, when taking the outgoing voter offline early still lets the exit be applied in time."
 author: guillaume-lauzier
 slug: experiment-validator-return
 date: 2026-12-07 00:00:00 +0000
@@ -17,14 +17,16 @@ C10a draft for #130. The prose in this file was drafted by a Claude session on
 author's text. Every result number sits in a data-result span or a bound table
 and is checked against methodology/experiment-validator-return/result.json by
 verify_article: edit the claims.json binding, never the number.
-One clause of the registered narrowest sentence is reworded (see the note in
-that section); the owner decides whether the wording deviation stands.
+Two parts of the registered narrowest sentence are reworded (see the note in
+that section); the owner decides whether the wording deviations stand.
 TO DRAW: the threshold figure, whose data table is already bound.
+TO CHECK: in the threshold section, whether the traces support a hop-by-hop
+explanation of the threshold step.
 -->
 
 A council has signed off on replacing validators D and E with F and G. The joint configuration is applied, D is already gone, and one more member is about to go down for scheduled maintenance. The operator wants to retire E now, before the exit from joint consensus has been applied. Does the handover still finish in time? If E is taken offline, how soon must it come back?
 
-An earlier [trace of the same handover](https://github.com/onConsensus/website/tree/main/methodology/experiment-raft-handover-trace) followed one maintenance window at a time. This study asks the operator's question over a whole grid of schedules, fixed in a [registered protocol](https://github.com/onConsensus/website/blob/main/methodology/experiment-validator-return/protocol/v1.json) before any code existed. The grid crosses five maintenance choices, E's return tick (1 to 24, or never) and a uniform message delay of 0 to 3 logical ticks. Each schedule runs twice: once with E taken offline at once, and once with E kept serving. The two runs of a pair start from the same state.
+An earlier [trace of the same handover](https://github.com/onConsensus/website/tree/0517e22b26fad380998ef2ef622c9a781b975615/methodology/experiment-raft-handover-trace) followed one maintenance window at a time. This study asks the operator's question over a whole grid of schedules, fixed in a [registered protocol](https://github.com/onConsensus/website/blob/0517e22b26fad380998ef2ef622c9a781b975615/methodology/experiment-validator-return/protocol/v1.json) before any code existed. The grid crosses five maintenance choices, E's return tick (1 to 24, or never) and a uniform message delay of 0 to 3 logical ticks. Each schedule pairs a run with E taken offline at once against a run with E kept serving. The keep runs do not depend on E's return tick, so one keep run serves the 25 pairs that share a maintenance member and a delay. Both runs of a pair start from the same state.
 
 ## Two rosters, one exit
 
@@ -32,7 +34,7 @@ The model runs seven instances of the etcd Raft v3.6.0 state machine. All seven 
 
 ## Registered narrowest claim
 
-Protocol v1 fixed this sentence before the code was frozen. Its values are bound to the canonical grid in `result.json`. One clause is reworded. The registered sentence counts the pairs in which the exit was still unapplied with E online, but the result reports that arm as applied pairs, so the clause states those instead (noted as a wording deviation for the owner).
+Protocol v1 fixed this sentence before the code was frozen. Its values are bound to the canonical grid in `result.json`. Two parts are reworded, as wording deviations for the owner to accept or reject. First, the registered sentence gives Y, the pairs in which the exit was still unapplied at tick 24 with E online. In this grid no pair was left unapplied with E online, but `result.json` reports that arm only as applied pairs (`keep_censored` lists keep runs, not pairs), so the clause states the applied pairs instead. Second, the registered closing "X, Y and Z count cells of a chosen grid" becomes "These counts are cells of a chosen grid", since Y no longer appears.
 
 In an in-process model of one seven-node handover on etcd Raft v3.6.0 (voters ABCDE to ABCFG, D offline, one further member in maintenance, every message delayed by the same 0 to 3 logical ticks), taking outgoing validator E offline at once left the exit from joint consensus unapplied at logical tick 24 in <span data-result="validator-return:ret-unapplied">120 of the 500 enumerated schedule pairs</span>, while keeping E online applied it by then in <span data-result="validator-return:keep_applied_by_tick_24">500 of 500 schedule pairs</span> (<span data-result="validator-return:keep-runs">20 distinct runs</span>). The policies differed in <span data-result="validator-return:discordant_pairs">120 pairs</span>, all with a shared voter in maintenance and E back later than tick r\*(d). The same outcomes held in <span data-result="validator-return:heldout_agreeing_pairs">1,000 further pairs</span> on two delivery orders fixed only after the code was frozen. These counts are cells of a chosen grid. They are not frequencies, and they do not measure wall-clock availability.
 
@@ -48,7 +50,7 @@ With E taken offline at once, the exit was applied by logical tick 24 in <span d
 
 The difference runs in one direction only. Keeping E online never cost the handover a pair, and taking E offline never rescued one. When the maintenance member was F or G, the two policies agreed in every pair: <span data-result="validator-return:h1-verdict">H1 holds</span>. With D, E and an incoming-only voter offline, A, B and C still form a majority of the outgoing roster, so E's absence does not matter. When the maintenance member was A, B or C, only two outgoing voters remained online. The exit could then commit only after E came back.
 
-For an operator, the safe default is to keep the outgoing validator serving until the exit has been applied. Taking it offline early is safe only while the outgoing roster keeps a majority without it, which here means while no shared voter is also down.
+Within this grid, taking E offline at once prevented application by tick 24 only when a shared voter was in maintenance and E was not back by r\*(d). With a shared voter in maintenance and E back by r\*(d), the exit was still applied in time. Of the 300 pairs with A, B or C in maintenance, the <span data-result="validator-return:discordant-late">120 discordant pairs</span> are exactly the ones where E was not back by r\*(d), including those where E never returned. Keeping E online applied the exit in every pair: <span data-result="validator-return:h3-verdict">H3 holds</span>. These are statements about this seven-node model and its logical ticks. The protocol leaves other cluster sizes and rosters, and any measure of availability in operation, outside the claim.
 
 ## Return-tick threshold by message delay
 
@@ -66,15 +68,21 @@ Each cell is r\*(d): the latest return tick of E at which the exit was still app
   <figcaption>TO DRAW: r*(d) against message delay, one series per shared voter, from the bound thresholds table above.</figcaption>
 </figure>
 
-The registered shape held: <span data-result="validator-return:h2-verdict">H2 holds</span>. For each delay there is a single threshold, shared by A, B and C. E applied the exit in time when it returned at or before that tick, and never when it returned later. Longer delays left E less time: the threshold fell with every added tick of message delay. TO CHECK (author): whether the traces support a hop-by-hop explanation of the step size before the edition offers one.
+The registered shape held: <span data-result="validator-return:h2-verdict">H2 holds</span>. For each delay there is a single threshold, shared by A, B and C. The exit was applied in time when E returned at or before that tick, and never when it returned later. Longer delays left E less time: the threshold fell with every added tick of message delay. TO CHECK (author): whether the traces support a hop-by-hop explanation of the step size before the edition offers one.
 
-The recorded traces show where the arms part. In pair `g-A-r07-d3` (A in maintenance, E back at tick 7, a delay of 3), the first event that differs is the leader's append carrying the exit entry to E. It was delivered when E stayed online and dropped when E was offline. From then on E's log, and with it the outgoing majority, lagged behind the keep run's. Every discordant pair's first divergent event and first diverging stored or applied index is in `reported.discordant_pairs`. The transition map, one row for each return tick and delay with the shared and incoming-only voters that applied the exit, is in `reported.transition_map`.
+The values were not unexpected. The #130 planning comment of 6 December 2026, written from the library source before registration and without any run, expected thresholds near 24, 18 to 20, 12 to 16 and 6 to 12 for delays 0 to 3. That expectation was not a registered hypothesis. The measured thresholds match 24 at no delay, and fall at the lower end of each range for delays 1 to 3.
+
+The recorded traces show where the arms part. In pair `g-A-r07-d3` (A in maintenance, E back at tick 7, a delay of 3), the first event that differs is the leader's append carrying the exit entry to E. It was delivered when E stayed online and dropped when E was offline. From then on E's log, and with it the outgoing majority, lagged behind the keep run's. Every discordant pair's first divergent event and first diverging stored or applied index is in `reported.discordant_pairs`. The transition map in `reported.transition_map` has one row for each return tick and delay. It lists the maintenance members (shared, and incoming-only) whose ret runs applied the exit by tick 24, with each run's first applied tick.
+
+## Cells observed before registration
+
+The protocol requires the article to mark what earlier work had already seen. Two rows of the transition map, delay 0 with E back at tick 5 and delay 0 with E never back, correspond to the ten fixed cases of the [earlier trace](https://github.com/onConsensus/website/tree/0517e22b26fad380998ef2ef622c9a781b975615/methodology/experiment-raft-handover-trace). Three of the discordant pairs, `g-A-rnv-d0`, `g-B-rnv-d0` and `g-C-rnv-d0`, sit in those rows. The council-handover pilot's seed 0 reference and hosted run 47663300311 cut availability before the joint entry. Hosted run 47662885144 started in the joint configuration and proposed only the exit, with E never returning and no delay, so it is the closest relative of the delay 0, never-back cells. Both hosted runs used delivery seeds 1 to 3, not the canonical order. The council-handover study's 128 validator reply sets are also listed. Every other cell was first run by this study's harness, written after registration. With no delay, the exit was applied at exactly the first tick at which both majorities were available: <span data-result="validator-return:h0-verdict">H0 holds</span>.
 
 ## Held-out delivery orders
 
 The registered confirmation ran the same grid on two delivery orders, blocks h1 and h2, whose seeds derive from the freeze commit `d922461`. It was dispatched once, after the owner's go-ahead, as run 47952445659; its record is in `methodology/experiment-validator-return/confirmation/47952445659/`. <span data-result="validator-return:heldout-agreeing-ratio">1,000 of 1,000 held-out schedule pairs</span> had the same outcome as their canonical pair: <span data-result="validator-return:h4-verdict">H4 holds</span>.
 
-The confirmation is a robustness check of the grid result. It varies only the order in which simultaneous messages are delivered, using orders that did not exist when the code was frozen, and the applied or unapplied outcome of every pair did not depend on it. It does not test uneven or per-link delays, message loss, leader changes or other cluster shapes. Those would need a study of their own.
+The confirmation is a robustness check of the grid result. It varies only the order in which simultaneous messages are delivered, on two orders fixed only after the code was frozen. On both, every pair's applied or unapplied outcome matched its canonical twin. It does not test uneven or per-link delays, message loss, leader changes or other cluster shapes. Those would need a study of their own.
 
 ## Reproduce
 
