@@ -185,6 +185,40 @@
         "template": "{value}"
       },
       "uses": {}
+    },
+    "heldout_agreeing_pairs": {
+      "type": "count",
+      "field": "reported.confirmation.agreeing_pairs",
+      "unit": "further pairs",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "heldout-agreeing-ratio": {
+      "type": "ratio",
+      "field": "reported.confirmation.agreeing_pairs",
+      "denominator": "reported.confirmation.planned_pairs",
+      "unit": "held-out schedule pairs",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h4-verdict": {
+      "type": "boolean",
+      "field": "reported.hypotheses.H4_held_out_orders_agree.holds",
+      "labels": {
+        "true": "H4 holds",
+        "false": "H4 is refuted"
+      },
+      "uses": {
+        "body": 1
+      }
     }
   },
   "tables": {

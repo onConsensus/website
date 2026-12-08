@@ -19,8 +19,8 @@ verify_article; edit the claims.json binding, never the number. Slots:
   TO WRITE      prose for the author
   TO FILL       a value that does not exist yet (see the note in each slot)
   TO DRAW       a figure whose data table is already bound
-The held-out clause stays open until C9's confirm run is collected and
-result.json is regenerated (reported.confirmation.agreeing_pairs is null now).
+The held-out clause is bound to reported.confirmation.agreeing_pairs from the
+C9 confirm run (run 47952445659); H4 held, so it takes the registered first variant.
 -->
 
 ## TO WRITE: opening
@@ -29,7 +29,7 @@ result.json is regenerated (reported.confirmation.agreeing_pairs is null now).
 
 Protocol v1 (`methodology/experiment-validator-return/protocol/v1.json`) fixed this sentence before the code was frozen. The values below are bound to the canonical grid in `result.json`.
 
-In an in-process model of one seven-node handover on etcd Raft v3.6.0 (voters ABCDE to ABCFG, D offline, one further member in maintenance, every message delayed by the same 0 to 3 logical ticks), taking outgoing validator E offline at once left the exit from joint consensus unapplied at logical tick 24 in <span data-result="validator-return:ret-unapplied">120 of the 500 enumerated schedule pairs</span>, against **[TO FILL: Y]** of 500 when E stayed online (<span data-result="validator-return:keep-runs">20 distinct runs</span>). The policies differed in <span data-result="validator-return:discordant_pairs">120 pairs</span>, all with a shared voter in maintenance and E back later than tick r\*(d). **[TO FILL AFTER C9: either "The same outcomes held in 1,000 further pairs on two delivery orders fixed only after the code was frozen." or, if H4 fails, "On two further delivery orders, N of 1,000 pairs had a different outcome," followed by the cells.]** X, Y and Z count cells of a chosen grid. They are not frequencies, and they do not measure wall-clock availability.
+In an in-process model of one seven-node handover on etcd Raft v3.6.0 (voters ABCDE to ABCFG, D offline, one further member in maintenance, every message delayed by the same 0 to 3 logical ticks), taking outgoing validator E offline at once left the exit from joint consensus unapplied at logical tick 24 in <span data-result="validator-return:ret-unapplied">120 of the 500 enumerated schedule pairs</span>, against **[TO FILL: Y]** of 500 when E stayed online (<span data-result="validator-return:keep-runs">20 distinct runs</span>). The policies differed in <span data-result="validator-return:discordant_pairs">120 pairs</span>, all with a shared voter in maintenance and E back later than tick r\*(d). The same outcomes held in <span data-result="validator-return:heldout_agreeing_pairs">1,000 further pairs</span> on two delivery orders fixed only after the code was frozen. X, Y and Z count cells of a chosen grid. They are not frequencies, and they do not measure wall-clock availability.
 
 <!--
 [TO FILL: Y] has no exact result field yet. reported.grid.keep_censored counts
@@ -69,7 +69,9 @@ TO WRITE: the transition map (`reported.transition_map`, 100 rows) and the first
 
 ## Held-out delivery orders
 
-**[TO FILL AFTER C9.]** The registered confirmation runs 1,000 further pairs on two delivery orders derived from the freeze commit. Bind `reported.confirmation.agreeing_pairs` (registered claim `heldout_agreeing_pairs`) once the confirmation folder is committed and `result.json` regenerated.
+The registered confirmation ran the same grid on two delivery orders, blocks h1 and h2, whose seeds derive from the freeze commit `d922461`. It was dispatched once, after the owner's go-ahead, as run 47952445659; its record is in `methodology/experiment-validator-return/confirmation/47952445659/`. <span data-result="validator-return:heldout-agreeing-ratio">1,000 of 1,000 held-out schedule pairs</span> had the same outcome as their canonical pair: <span data-result="validator-return:h4-verdict">H4 holds</span>.
+
+TO WRITE: what the confirmation does and does not add (it is a robustness check of the grid result, owner decision 8).
 
 ## Reproduce
 
