@@ -12,12 +12,12 @@ on:
     inputs:
       study:
         type: choice
-        options: [selftest, council-handover-pilot, validator-return]
+        options: [selftest, council-handover-pilot, validator-return, apportionment-ties]
         default: selftest
       profile:
-        description: 'selftest: clean or faults. council-handover-pilot: reference or explore. validator-return: grid, or confirm (needs protocol_sha256, main only)'
+        description: 'selftest: clean or faults. council-handover-pilot: reference or explore. validator-return: grid, or confirm (needs protocol_sha256, main only). apportionment-ties: subgrid, or sweep (needs protocol_sha256, main only)'
         type: choice
-        options: [clean, faults, reference, explore, grid, confirm]
+        options: [clean, faults, reference, explore, grid, confirm, subgrid, sweep]
         default: clean
       shards:
         description: '1 is the serial run'
