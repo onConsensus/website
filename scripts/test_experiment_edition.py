@@ -525,12 +525,13 @@ class DispatchRunTests(EditionTestCase):
                 with self.assertRaisesRegex(tool.EditionError, pattern):
                     tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
 
-    def test_a_malformed_receipt_attempt_blames_the_receipt(self):
+    def test_a_malformed_receipt_run_id_or_attempt_blames_the_receipt(self):
         receipt_path = self.root / self.manifest['edition']['source']['package'] / 'receipt.json'
         receipt = json.loads(receipt_path.read_text())
-        for value in ('x', None, 0, -1, '01'):
-            with self.subTest(value=value):
-                changed = {**receipt, 'attempt': value}
+        for key, value in [('attempt', v) for v in ('x', None, 0, -1, '01')] + \
+                          [('run_id', v) for v in ('x', None, 0, '01', -5, '1.0')]:
+            with self.subTest(key=key, value=value):
+                changed = {**receipt, key: value}
                 with patch.object(tool, 'read_json', side_effect=lambda p: changed if Path(p) == receipt_path
                                   else json.loads(Path(p).read_text())):
                     with self.assertRaisesRegex(tool.EditionError, 'the package receipt names run .* which is not a '

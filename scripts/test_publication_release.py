@@ -245,12 +245,32 @@ class AssembleRefusalTests(Case):
         self.assertEqual(1, worktrees.count('worktree '), worktrees)
 
     def test_the_edition_verifier_is_run_for_release(self):
-        # The release gate checks a candidate under a released edition's rules (rule 8), so a candidate that
-        # verifies only with a warning is refused before it is tagged.
+        # The release gate checks a candidate with --for-release, so rule 8's "no confirmation entry" warning is a
+        # problem there and the candidate is refused before it is tagged; other warnings still pass.
         self.fixture.write('scripts/experiment_edition.py',
                            'import sys\nsys.exit(0 if "--for-release" in sys.argv else "verify: not run for release")\n')
         self.fixture.commit('stand-in verifier that needs --for-release')
         self.assemble()
+
+    def test_the_edition_verifiers_warnings_reach_the_assemble_log(self):
+        self.fixture.write('scripts/experiment_edition.py',
+                           'import sys\nprint("warning: rule 5: checker drift")\nprint("x: verified")\n')
+        self.fixture.commit('stand-in verifier that warns')
+        lines = []
+        release.assemble(self.fixture.root, build_fixture.STUDY, build_fixture.VERSION,
+                         self.fixture.git('rev-parse', 'HEAD'), self.out(), main_ref='main', log=lines.append)
+        self.assertIn('experiment_edition.py verify --for-release: warning: rule 5: checker drift', lines)
+        self.assertIn('experiment_edition.py verify --for-release: passed', lines)
+        self.assertFalse([line for line in lines if 'x: verified' in line], lines)
+
+    def test_a_failing_verifier_reports_its_warnings_and_its_error(self):
+        self.fixture.write('scripts/experiment_edition.py',
+                           'import sys\nprint("warning: rule 5: checker drift")\nsys.exit("verify: refused")\n')
+        self.fixture.commit('stand-in verifier that warns and fails')
+        with self.assertRaises(release.ManifestError) as caught:
+            self.assemble()
+        self.assertIn('warning: rule 5: checker drift', str(caught.exception))
+        self.assertIn('verify: refused', str(caught.exception))
 
     def test_release_mode_needs_the_review(self):
         with self.assertRaisesRegex(release.ReviewError, 'methods-review.json is absent'):

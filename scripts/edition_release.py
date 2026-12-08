@@ -172,10 +172,12 @@ def git(root, *args, binary=False):
 
 
 def run_verifier(root, candidate, manifest):
-    """experiment_edition.py verify --for-release (A11b) at the candidate. It reads the repository's history (the
-    protocol's commits, people.json at the release), so it runs in a detached git worktree of the candidate, not
-    in the exported Tree, which has no .git. --for-release applies a released edition's rules (rule 8), so a
-    candidate that verifies only with a warning is refused here, not after it has been tagged."""
+    """experiment_edition.py verify --for-release (A11b) at the candidate; returns its warning lines.
+
+    It reads the repository's history (the protocol's commits, people.json at the release), so it runs in a
+    detached git worktree of the candidate, not in the exported Tree, which has no .git. --for-release turns rule
+    8's "no confirmation entry" warning into a problem, so such a candidate is refused here, not after it has been
+    tagged. Other warnings, such as rule 5's checker drift, still pass and are returned for the log."""
     with tempfile.TemporaryDirectory(prefix='edition-verify-') as temporary:
         work = Path(temporary) / 'candidate'
         git(root, 'worktree', 'add', '--detach', '--quiet', str(work), candidate)
@@ -186,7 +188,9 @@ def run_verifier(root, candidate, manifest):
         finally:
             subprocess.run(['git', 'worktree', 'remove', '--force', str(work)], cwd=root, capture_output=True)
     if checked.returncode:
-        raise ManifestError(f'experiment_edition.py verify: {checked.stderr.strip() or checked.stdout.strip()}')
+        output = '\n'.join(part for part in (checked.stdout.strip(), checked.stderr.strip()) if part)
+        raise ManifestError(f'experiment_edition.py verify: {output}')
+    return [line for line in checked.stdout.splitlines() if line.startswith('warning:')]
 
 
 def check_ref(root, candidate, main_ref):
@@ -431,8 +435,9 @@ def assemble(root, study, version, candidate, out, mode='dry-run', main_ref='ori
         edition = manifest['edition']
         verifier = tree.path / 'scripts/experiment_edition.py'
         if verifier.is_file():  # A11b, once merged: its rules apply as well as these
-            run_verifier(root, candidate, f'{folder}/edition.json')
-            log('experiment_edition.py verify: passed')
+            for warning in run_verifier(root, candidate, f'{folder}/edition.json'):
+                log(f'experiment_edition.py verify --for-release: {warning}')
+            log('experiment_edition.py verify --for-release: passed')
         else:
             log('experiment_edition.py is not in the candidate (A11b); applied this tool\'s checks only')
         result = check_package(tree, edition)

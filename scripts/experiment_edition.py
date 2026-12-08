@@ -2,7 +2,7 @@
 """Build, verify, digest, index and release research editions (A11b, #126). Standard library only.
 
     experiment_edition.py build --study S --version M.m --source SHA [--rehearsal] [options]
-    experiment_edition.py verify MANIFEST
+    experiment_edition.py verify MANIFEST [--for-release]
     experiment_edition.py digest MANIFEST [--check]
     experiment_edition.py index [--check]
     experiment_edition.py release MANIFEST --record DIR
@@ -1090,7 +1090,8 @@ def main(argv=None):
     check = commands.add_parser('verify', help='check one manifest; exit 1 on any problem')
     check.add_argument('manifest')
     check.add_argument('--for-release', action='store_true',
-                       help='apply the rules of a released edition to a candidate, as the release gate does')
+                       help='check a candidate as the release gate does: rule 8\'s "no confirmation entry" '
+                            'warning becomes a problem; other warnings (rule 5) stay warnings')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
     show.add_argument('manifest')
     show.add_argument('--check', action='store_true', help='exit 1 unless the stored digest matches')
