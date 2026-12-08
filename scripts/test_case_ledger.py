@@ -319,7 +319,7 @@ class ShardAndAggregateTests(Workspace):
         with mock.patch.dict(case_ledger.ALLOWLIST, {('selftest', 'clean'): lower}):
             _, code, accounting = self.aggregate([], extra=extra, name='agg-lower')
         self.assertEqual((code, accounting['within_ceiling']), (1, False))
-        self.assertTrue(any(f'rule 6: ' in p and f'ceiling of {path.stat().st_size}' in p for p in accounting['problems']),
+        self.assertTrue(any('rule 6: ' in p and f'ceiling of {path.stat().st_size}' in p for p in accounting['problems']),
                         accounting['problems'])
 
     def test_a_timeout_may_be_replaced_but_a_deterministic_failure_may_not(self):

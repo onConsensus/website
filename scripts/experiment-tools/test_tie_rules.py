@@ -69,8 +69,12 @@ class TieRulesTests(unittest.TestCase):
                         self.assertEqual(sum(side["allocation"]), size)
                         self.assertEqual(side["tied_groups"], self.tied(expected))
                 with self.subTest(weights=weights, seats=seats, rule=case["rule"], method=method, fields="transition"):
-                    self.assertEqual(case["methods"][method], {**case["methods"][method], **self.transition(
-                        weights, tie_set(weights, seats), tie_set(weights, seats + 1), RULE[case["rule"]])})
+                    entry = case["methods"][method]
+                    expected = self.transition(weights, tie_set(weights, seats), tie_set(weights, seats + 1), RULE[case["rule"]])
+                    self.assertEqual(set(entry), {"before", "after", *expected})
+                    for key in ("before", "after"):
+                        self.assertEqual(set(entry[key]), {"allocation", "tie_set", "tied_groups"})
+                    self.assertEqual({k: entry[k] for k in expected}, expected)
 
     @staticmethod
     def tied(members):
