@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import warnings
 import zipfile
 from pathlib import Path
@@ -1045,6 +1046,248 @@ class ConfirmRuleTests(unittest.TestCase):
         self.edit('runs.json', total_count=3)
         with self.assertRaisesRegex(intake.IntakeError, 'partial'):
             self.checks()
+
+
+class ConfirmRuleTableTests(unittest.TestCase):
+    """The rules are per study and profile. validator-return/confirm keeps exactly the values that were constants."""
+
+    def test_validator_return_keeps_its_rule(self):
+        rule = intake.CONFIRM_RULES[0]
+        self.assertEqual((rule.study, rule.profile, rule.folder, rule.issue, rule.prefix, rule.record_dir, rule.title),
+                         ('validator-return', 'confirm', 'methodology/experiment-validator-return', 130, 'C9 go-ahead',
+                          'confirmation', 'bounded validator-return/confirm '))
+        self.assertEqual((intake.CONFIRM_TITLE, intake.STUDY_FOLDER, intake.GO_AHEAD_PREFIX),
+                         ('bounded validator-return/confirm ', 'methodology/experiment-validator-return', 'C9 go-ahead'))
+        plan = {'study': 'validator-return', 'profile': 'confirm', 'class': 'confirmatory'}
+        self.assertEqual(intake.default_record_folder(plan, {'id': 7}, ROOT),
+                         ROOT / 'methodology/experiment-validator-return/confirmation/7')
+
+    def test_every_rule_is_a_confirmatory_profile_with_its_protocol(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import case_ledger
+        for rule in intake.CONFIRM_RULES:
+            with self.subTest(rule.study):
+                profile = case_ledger.ALLOWLIST[(rule.study, rule.profile)]
+                self.assertEqual((profile.klass, profile.protocol, profile.main_only),
+                                 ('confirmatory', f'{rule.folder}/protocol/v1.json', True))
+        confirmatory = {key for key, profile in case_ledger.ALLOWLIST.items() if profile.klass == 'confirmatory'}
+        self.assertEqual(confirmatory, {(r.study, r.profile) for r in intake.CONFIRM_RULES})
+
+    def test_apportionment_ties_sweep_records_under_sweep(self):
+        plan = {'study': 'apportionment-ties', 'profile': 'sweep', 'class': 'confirmatory'}
+        self.assertEqual(intake.default_record_folder(plan, {'id': 7}, ROOT),
+                         ROOT / 'methodology/experiment-apportionment-ties/sweep/7')
+        for other in ({**plan, 'profile': 'subgrid', 'class': 'regression'}, {**plan, 'study': 'selftest'}):
+            with self.subTest(other), self.assertRaisesRegex(intake.IntakeError, 'needs --out'):
+                intake.default_record_folder(other, {'id': 7}, ROOT)
+
+    def test_a_run_name_and_plan_must_agree(self):
+        run = {'display_title': 'bounded apportionment-ties/sweep shards=4 ' + 'd' * 64}
+        self.assertEqual(intake.confirm_rule(run).issue, 131)
+        self.assertEqual(intake.confirm_rule(run, {'study': 'apportionment-ties', 'profile': 'sweep'}).issue, 131)
+        with self.assertRaisesRegex(intake.IntakeError, 'not a validator-return/confirm run'):
+            intake.confirm_rule(run, {'study': 'validator-return', 'profile': 'confirm'})
+        with self.assertRaisesRegex(intake.IntakeError, 'no confirm rules for selftest/clean'):
+            intake.confirm_rule(run, {'study': 'selftest', 'profile': 'clean'})
+        with self.assertRaisesRegex(intake.IntakeError, 'no confirm rules for a run named'):
+            intake.confirm_rule({'display_title': 'bounded apportionment-ties/subgrid shards=2 '})
+
+
+class SweepConfirmRuleTests(ConfirmRuleTests):
+    """D6 to D8 for apportionment-ties/sweep on fabricated API records: the same guards as validator-return's,
+    on #131 with "Sweep go-ahead". It re-runs the ConfirmRuleTests cases against the sweep; the cases whose bodies
+    begin "C9 go-ahead" are overridden below, so each guard is exercised with a "Sweep go-ahead" body."""
+
+    def setUp(self):
+        super().setUp()
+        self.run = {'id': 9, 'created_at': '2026-12-08T10:00:00Z',
+                    'display_title': f'bounded apportionment-ties/sweep shards=4 {self.digest}'}
+        self.plan = {'study': 'apportionment-ties', 'profile': 'sweep', 'study_header': {'freeze_commit': self.freeze},
+                     'protocol': {'sha256': self.digest}}
+        self.edit('go-ahead.json', issue_url='https://api.github.com/repos/onConsensus/website/issues/131',
+                  body=f'Sweep go-ahead: protocol {self.digest}, freeze commit {self.freeze}.')
+        self.write('runs.json', {'total_count': 1, 'workflow_runs': [self.run]})
+
+    def test_d7_leading_blank_lines_and_spaces_are_ignored(self):
+        self.edit('go-ahead.json', body=f'\n  \n  Sweep go-ahead\nprotocol {self.digest}, freeze commit {self.freeze}')
+        self.assertIn('begins "Sweep go-ahead"', self.checks()['D7'])
+
+    def test_d7_go_ahead(self):
+        good = f'Sweep go-ahead: protocol {self.digest}, freeze commit {self.freeze}.'
+        footer = f'{good}\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_'
+        for change, message in (({'body': f'Go ahead, freeze commit {self.freeze}.'}, 'protocol digest'),
+                                ({'body': f'Sweep go-ahead: protocol {self.digest}.'}, 'freeze commit'),
+                                ({'user': {'login': 'someone'}}, 'by someone'),
+                                ({'created_at': '2026-12-08T11:00:00Z'}, 'predate'),
+                                ({'updated_at': '2026-12-08T10:30:00Z'}, 'edited after'),
+                                ({'issue_url': 'https://api.github.com/repos/onConsensus/website/issues/129'}, 'not on #131'),
+                                ({'performed_via_github_app': {'id': 1236702, 'slug': 'claude', 'name': 'Claude'}}, 'GitHub App'),
+                                ({'body': footer}, 'footer'),
+                                ({'body': f'Go ahead: protocol {self.digest}, freeze commit {self.freeze}.'}, 'first line'),
+                                ({'body': f'Status report.\n{good}'}, 'first line')):
+            with self.subTest(change):
+                self.setUp()
+                self.edit('go-ahead.json', **change)
+                with self.assertRaisesRegex(intake.IntakeError, f'D7: .*{message}'):
+                    self.checks()
+
+    def test_d7_the_footer_guard_itself_refuses_a_sweep_go_ahead(self):
+        # The body's first line is a valid "Sweep go-ahead", so only the footer guard can refuse it.
+        self.edit('go-ahead.json', body=f'Sweep go-ahead: protocol {self.digest}, freeze commit {self.freeze}.\n\n'
+                                        f'---\n_Generated by [Claude Code](https://claude.ai/code)_')
+        with self.assertRaisesRegex(intake.IntakeError, 'D7: the go-ahead comment carries a session'):
+            self.checks()
+        with mock.patch.object(intake, 'SESSION_FOOTER', 'a string that never matches'):
+            self.assertIn('D7', self.checks())
+
+    def test_a_go_ahead_quoting_an_older_freeze_commit_is_refused_once_the_freeze_moves(self):
+        # A method file changed after the go-ahead: the plan's freeze commit moved, so a fresh go-ahead is needed.
+        moved = 'e' * 40
+        self.plan['study_header'] = {'freeze_commit': moved}
+        self.edit('freeze-commit.json', sha=moved)
+        with self.assertRaisesRegex(intake.IntakeError, 'D7: the go-ahead comment does not quote the freeze commit'):
+            self.checks()
+        self.edit('go-ahead.json', body=f'Sweep go-ahead: protocol {self.digest}, freeze commit {moved}.')
+        self.assertIn('D7', self.checks())
+
+    def test_d8_a_run_created_in_the_same_second_with_a_lower_id_is_earlier(self):
+        same = {**self.run, 'id': 8}
+        later = {**self.run, 'id': 10}
+        self.write('runs.json', {'total_count': 3, 'workflow_runs': [self.run, same, later]})
+        for other in (8, 10):
+            self.write(f'earlier/{other}.jobs.json', {'jobs': [{'name': 'shard (0)', 'started_at': '2026-12-08T10:00:30Z'}]})
+        with self.assertRaisesRegex(intake.IntakeError, 'D8: earlier confirm run 8 started a shard'):
+            self.checks()
+        # Seen from run 8, run 9 (same second, higher ID) and run 10 are not earlier.
+        self.run = same
+        self.assertIn('0 earlier confirm run', self.checks()['D8'])
+
+    def test_good_records_name_131(self):
+        checks = self.checks()
+        self.assertIn('on #131', checks['D7'])
+
+    def test_d7_refuses_the_other_studys_issue_or_prefix(self):
+        for change, message in (({'issue_url': 'https://api.github.com/repos/onConsensus/website/issues/130'}, 'not on #131'),
+                                ({'body': f'C9 go-ahead: protocol {self.digest}, freeze commit {self.freeze}.'},
+                                 'does not begin with "Sweep go-ahead"')):
+            with self.subTest(change):
+                self.setUp()
+                self.edit('go-ahead.json', **change)
+                with self.assertRaisesRegex(intake.IntakeError, f'D7: .*{message}'):
+                    self.checks()
+
+    def test_d8_counts_only_earlier_runs_of_this_study_and_profile(self):
+        def earlier(run_id, title):
+            return {'id': run_id, 'created_at': '2026-12-08T09:30:00Z', 'display_title': title}
+        others = [earlier(5, f'bounded validator-return/confirm shards=4 {self.digest}'),
+                  earlier(6, f'bounded apportionment-ties/subgrid shards=2 '),
+                  earlier(7, f'bounded apportionment-ties/sweep shards=4 {"e" * 64}')]
+        self.write('runs.json', {'total_count': 4, 'workflow_runs': [self.run, *others]})
+        self.assertIn('0 earlier confirm run', self.checks()['D8'])
+        replication = earlier(8, f'bounded apportionment-ties/sweep shards=4 {self.digest}')
+        self.write('runs.json', {'total_count': 5, 'workflow_runs': [self.run, *others, replication]})
+        self.write('earlier/8.jobs.json', {'jobs': [{'name': 'shard (2)', 'started_at': '2026-12-08T09:31:00Z'}]})
+        with self.assertRaisesRegex(intake.IntakeError, 'D8: earlier confirm run 8 started a shard'):
+            self.checks()
+
+    def test_a_plan_of_another_study_is_refused(self):
+        self.plan['study'] = 'validator-return'
+        self.plan['profile'] = 'confirm'
+        with self.assertRaisesRegex(intake.IntakeError, 'not a validator-return/confirm run'):
+            self.checks()
+
+
+class SweepRecordVerifyTests(unittest.TestCase):
+    """dispatch-verify re-applies the sweep's D6 to D8 offline, from a synthetic committed record (no block is computed)."""
+    digest, freeze = 'd' * 64, 'f' * 40
+
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.work)
+        self.out = self.work / 'methodology/experiment-apportionment-ties/sweep/9'
+        (self.out / 'provenance').mkdir(parents=True)
+        run = {'id': 9, 'head_sha': DISPATCH_HEAD, 'created_at': '2026-12-08T10:00:00Z',
+               'display_title': f'bounded apportionment-ties/sweep shards=4 {self.digest}'}
+        rows = [{'case_id': f'w30-n3-h{h:02d}', 'status': 'completed', 'output_sha256': f'{h:064x}'} for h in range(3)]
+        self.put('ledger.jsonl', ''.join(json.dumps(r) + '\n' for r in rows))
+        self.put('outcomes.jsonl', ''.join(json.dumps({'case_id': r['case_id'], 'status': 'completed',
+                                                        'trace_sha256': r['output_sha256']}) + '\n' for r in rows))
+        self.put('accounting.json', json.dumps({'complete': True, 'plan_sha256': 'p' * 64, 'planned': 3}))
+        self.put('receipt.json', json.dumps({'run_id': 9, 'head_sha': DISPATCH_HEAD, 'study': 'apportionment-ties',
+                                             'profile': 'sweep', 'class': 'confirmatory', 'plan_sha256': 'p' * 64,
+                                             'protocol': {'path': 'methodology/experiment-apportionment-ties/protocol/v1.json',
+                                                          'sha256': self.digest}, 'freeze_commit': self.freeze}))
+        self.put('provenance/run.json', json.dumps(run))
+        self.put('provenance/runs.json', json.dumps({'total_count': 1, 'workflow_runs': [run]}))
+        self.put('provenance/freeze-commit.json', json.dumps({'sha': self.freeze, 'committer': {'login': 'web-flow'},
+                                                              'commit': {'verification': {'verified': True}}}))
+        self.put('provenance/go-ahead.json', json.dumps({
+            'id': 1, 'user': {'login': intake.OWNER_LOGIN}, 'created_at': '2026-12-08T09:00:00Z',
+            'issue_url': 'https://api.github.com/repos/onConsensus/website/issues/131', 'performed_via_github_app': None,
+            'body': f'Sweep go-ahead: protocol {self.digest}, freeze commit {self.freeze}.'}))
+
+        # D5 (first-parent line of main) is checked elsewhere; here it holds by construction.
+        for patch in (mock.patch.object(intake, 'main_ref', lambda repo, ref: 'refs/heads/main'),
+                      mock.patch.object(intake, 'first_parent_of_main', lambda head, repo, ref: True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def put(self, name, text):
+        (self.out / name).write_text(text)
+
+    def test_a_good_record_verifies_and_a_go_ahead_on_130_does_not(self):
+        lines = intake.dispatch_verify(self.out, ROOT, None)
+        self.assertTrue(any(line.startswith('D7: ') and 'on #131' in line for line in lines), lines)
+        go_ahead = json.loads((self.out / 'provenance/go-ahead.json').read_text())
+        go_ahead['issue_url'] = go_ahead['issue_url'].replace('/131', '/130')
+        self.put('provenance/go-ahead.json', json.dumps(go_ahead))
+        with self.assertRaisesRegex(intake.IntakeError, 'D7: the go-ahead comment is not on #131'):
+            intake.dispatch_verify(self.out, ROOT, None)
+
+    def edit_json(self, name, **changes):
+        data = json.loads((self.out / name).read_text())
+        data.update(changes)
+        self.put(name, json.dumps(data))
+
+    def test_a_receipt_of_another_study_is_refused(self):
+        self.edit_json('receipt.json', study='validator-return', profile='confirm')
+        with self.assertRaisesRegex(intake.IntakeError, 'its receipt names validator-return/confirm'):
+            intake.dispatch_verify(self.out, ROOT, None)
+
+    def test_a_sweep_run_whose_receipt_is_not_confirmatory_is_refused(self):
+        # Even with every go-ahead guard broken, a receipt claiming another class must not skip D6 to D8.
+        self.edit_json('receipt.json', **{'class': 'regression'})
+        self.edit_json('provenance/go-ahead.json', user={'login': 'someone'}, created_at='2026-12-08T11:00:00Z',
+                       issue_url='https://api.github.com/repos/onConsensus/website/issues/130',
+                       performed_via_github_app={'id': 1, 'slug': 'claude'})
+        self.edit_json('provenance/freeze-commit.json', committer={'login': 'someone'})
+        with self.assertRaisesRegex(intake.IntakeError, "its receipt says class 'regression'"):
+            intake.dispatch_verify(self.out, ROOT, None)
+
+    def test_a_record_outside_the_rules_folder_is_refused(self):
+        for place in ('methodology/experiment-validator-return/confirmation/9', 'elsewhere/sweep/9', 'sweep/9'):
+            with self.subTest(place):
+                moved = self.work / 'moved' / place
+                shutil.copytree(self.out, moved)
+                with self.assertRaisesRegex(intake.IntakeError, 'belongs in methodology/experiment-apportionment-ties/sweep/9/'):
+                    intake.dispatch_verify(moved, ROOT, None)
+
+    def test_a_validator_return_record_placed_under_the_sweep_is_refused(self):
+        run = json.loads((self.out / 'provenance/run.json').read_text())
+        run['display_title'] = f'bounded validator-return/confirm shards=4 {self.digest}'
+        self.put('provenance/run.json', json.dumps(run))
+        self.edit_json('receipt.json', study='validator-return', profile='confirm')
+        with self.assertRaisesRegex(intake.IntakeError, 'belongs in methodology/experiment-validator-return/confirmation/9/'):
+            intake.dispatch_verify(self.out, ROOT, None)
+
+    def test_the_committed_validator_return_record_still_verifies(self):
+        record = ROOT / 'methodology/experiment-validator-return/confirmation/47952445659'
+        if not record.is_dir():
+            self.skipTest('no committed validator-return confirmation record in this checkout')
+        mock.patch.stopall()
+        lines = intake.dispatch_verify(record, ROOT, None)
+        self.assertTrue(lines[0].endswith('run 47952445659, 1088 cases, accounting complete'), lines)
+        self.assertEqual([line.split(':')[0] for line in lines[1:]], ['D6', 'D7', 'D8'])
 
 
 class GoAheadFixtureTests(unittest.TestCase):

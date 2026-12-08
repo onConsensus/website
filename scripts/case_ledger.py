@@ -279,8 +279,18 @@ class ApportionmentTies:
         spec.loader.exec_module(module)
         return module
 
+    # The method's paths. The sweep's freeze commit is the last first-parent commit of the source commit that
+    # touched one of them; the owner's go-ahead on #131 quotes it, and intake checks it (D6, D7).
+    FROZEN = ('experiment.py', 'oracle.py', 'cases.py', 'protocol')
+    header = None
+
+    def freeze_commit(self, source_commit):
+        paths = [str((self.folder / path).relative_to(ROOT)) for path in self.FROZEN]
+        return git('rev-list', '-1', '--first-parent', source_commit, '--', *paths)
+
     def plan(self, profile, args):
         cases = self.module('cases')
+        self.header = {'freeze_commit': self.freeze_commit(args.source_commit)} if profile == 'sweep' else None
         blocks = cases.subgrid() if profile == 'subgrid' else cases.blocks()
         planned = []
         for total, groups, house in blocks:
