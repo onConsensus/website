@@ -23,7 +23,7 @@
         "sign": "always"
       },
       "uses": {},
-      "domain": "Simulated bias of the randomized-response estimate against the whole cohort's rate when group 1 responds with probability 14/16 and group 2 with 2/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every cell, per protocol v1; mean over 32,768 seeded trials conditional on at least one response; standard error from 16 block means in reported.cells.bias"
+      "domain": "Simulated bias of the randomized-response estimate against the whole cohort's rate when group 1 responds with probability 14/16 and group 2 with 2/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every participation and aligned cell, per protocol v1; mean over 32,768 seeded trials conditional on at least one response; standard error from 16 block means in reported.cells.bias; a per-cell secondary outcome, unadjusted for multiplicity (only the 10 H1 contrasts carry simultaneous 95% Bonferroni intervals)"
     },
     "analytic-bias-large-even-p14-02": {
       "type": "percent",
@@ -38,7 +38,7 @@
         "sign": "always"
       },
       "uses": {},
-      "domain": "Expected bias of the randomized-response estimate against the whole cohort's rate when group 1 responds with probability 14/16 and group 2 with 2/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every cell, per protocol v1; analytic.py's decimal fallback at 50 significant digits, conditional on at least one response; no sampling error"
+      "domain": "Expected bias of the randomized-response estimate against the whole cohort's rate when group 1 responds with probability 14/16 and group 2 with 2/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every participation and aligned cell, per protocol v1; analytic.py's registered decimal fallback at 50 significant digits (the protocol's 'exact expectation' Y is this decimal value, not a rational), conditional on at least one response; no sampling error"
     },
     "bias-large-even-uniform": {
       "type": "percent",
@@ -53,7 +53,7 @@
         "sign": "always"
       },
       "uses": {},
-      "domain": "Simulated bias of the randomized-response estimate against the whole cohort's rate when both groups respond with probability 8/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every cell, per protocol v1; mean over 32,768 seeded trials conditional on at least one response; standard error from 16 block means in reported.cells.bias"
+      "domain": "Simulated bias of the randomized-response estimate against the whole cohort's rate when both groups respond with probability 8/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every participation and aligned cell, per protocol v1; mean over 32,768 seeded trials conditional on at least one response; standard error from 16 block means in reported.cells.bias; a per-cell secondary outcome, unadjusted for multiplicity (only the 10 H1 contrasts carry simultaneous 95% Bonferroni intervals)"
     }
   }
 }

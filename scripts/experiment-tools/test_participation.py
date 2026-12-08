@@ -6,14 +6,19 @@ experiment.py uses only when it writes result.json.
 """
 
 from fractions import Fraction as F
+import dataclasses
 import hashlib
 import importlib.util
 import json
+import math
 from pathlib import Path
+import random
+import statistics
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import participation
 from privacy import plan as privacy_plan
@@ -232,6 +237,353 @@ class SizingToolTests(unittest.TestCase):
                      ("--flip", "0.25", "--groups", "4-0.25,4:0.25", "--response", "1,1", "--target-rmse-pp", "2")):
             self.assertEqual(self.cli(*args).returncode, 2, args)
 
+
+# ---- Independent recount and decision rules (review of #248, items 3 and 4) ----
+
+PROTOCOL_TEXT = (STUDY / "protocol" / "v1.json").read_text(encoding="utf-8")
+
+
+def _noise(block, scale):
+    """A fixed, non-constant pattern over the 16 blocks with mean 0."""
+    return scale * ((block * 7) % 5 - 2)
+
+
+def hand_built_table(blocks=16, completed=100):
+    """A per-block table for all 21 cells with chosen block means, written without the simulator.
+
+    large-even contrasts: p10-06 supported (+2 points, tight), p12-04 refuted (0, tight), p14-02 inconclusive
+    (+0.5 points, wide) and a precision miss. Coverage: p10-06 95 of 100 (H2 refuted), p06-10 exactly 90 of
+    100 (refuted at the boundary), every other cell 80 (supported). Small cells carry 2 censored trials.
+    """
+    shift = {"large-even-p10-06": (0.02, 0.0001), "large-even-p12-04": (0.0, 0.0001),
+             "large-even-p14-02": (0.005, 0.002)}
+    covered = {"large-even-p10-06": 95, "large-even-p06-10": 90}
+    table = {}
+    for stratum in METHOD.STRATA:
+        for cell in stratum.cells:
+            key = f"{stratum.name}-{cell.name}"
+            done = completed - 2 if stratum.name == "small" else completed
+            rows = []
+            for b in range(blocks):
+                base = 0.001 * (b % 4 - 1.5)
+                if cell.role == "uneven":
+                    offset, scale = shift.get(key, (0.03, 0.0001))
+                    mean = base + offset + _noise(b, scale)
+                else:
+                    mean = base
+                rows.append({"block": b, "completed": done, "censored": completed - done,
+                             "covered": covered.get(key, 80) * done // completed,
+                             "sum_error": mean * done, "sum_cohort_sq": (mean * mean + 0.0004) * done,
+                             "sum_respondent_sq": 0.0003 * done})
+            table[key] = rows
+    return table
+
+
+def hand_built_analytic():
+    out = {}
+    for stratum in METHOD.STRATA:
+        for cell in stratum.cells:
+            value = F(0) if cell.role != "uneven" else F(cell.response[0] - cell.response[1], 400)
+            out[f"{stratum.name}-{cell.name}"] = {"exact": value, "value": value, "tail": F(0)}
+    return out
+
+
+def recount(table, analytic, trials, blocks):
+    """Every reported number, from the protocol's definitions, without summarise() or its helpers."""
+    out = {"bias": {}, "coverage": {}, "rmse_cohort": {}, "rmse_respondents": {}, "censored": {},
+           "contrasts": {}, "h2": {}}
+    means = {key: [r["sum_error"] / r["completed"] for r in rows] for key, rows in table.items()}
+    for key, rows in table.items():
+        completed = sum(r["completed"] for r in rows)
+        out["bias"][key] = (float(sum(F(r["sum_error"]) for r in rows)) / completed,
+                            statistics.stdev(means[key]) / math.sqrt(blocks))
+        out["coverage"][key] = sum(r["covered"] for r in rows) / completed
+        out["rmse_cohort"][key] = math.sqrt(float(sum(F(r["sum_cohort_sq"]) for r in rows)) / completed)
+        out["rmse_respondents"][key] = math.sqrt(float(sum(F(r["sum_respondent_sq"]) for r in rows)) / completed)
+        out["censored"][key] = (sum(r["censored"] for r in rows), completed, trials * blocks)
+    for stratum in METHOD.STRATA:
+        if stratum.name == "small":
+            continue
+        uniform = f"{stratum.name}-p08-08"
+        for cell in stratum.cells:
+            if cell.role != "uneven":
+                continue
+            key = f"{stratum.name}-{cell.name}"
+            d = [a - b for a, b in zip(means[key], means[uniform])]
+            mean = statistics.fmean(d)
+            half = 3.286039 * statistics.stdev(d) / math.sqrt(blocks)   # protocol: t(15), Bonferroni over 10
+            low, high = mean - half, mean + half
+            if low > 0.005 or high < -0.005:                              # wholly outside [-0.5, +0.5] points
+                verdict = "supported"
+            elif low >= -0.005 and high <= 0.005:                         # wholly inside
+                verdict = "refuted"
+            else:
+                verdict = "inconclusive"
+            out["contrasts"][key] = (mean, half, verdict, half > 0.001)
+            covered = sum(r["covered"] for r in table[key])
+            completed = sum(r["completed"] for r in table[key])
+            out["h2"][key] = "supported" if covered * 10 < 9 * completed else "refuted"  # fewer than 90%
+    return out
+
+
+def mismatches(reported, counted):
+    """Differences between summarise() output and the independent recount (8-place rounding allowed)."""
+    close = lambda a, b: abs(a - b) <= 6e-9
+    wrong = []
+    cells = reported["cells"]
+    for key, (bias, se) in counted["bias"].items():
+        if not (close(cells["bias"][key]["simulated"], bias) and close(cells["bias"][key]["standard_error"], se)):
+            wrong.append(f"bias {key}")
+        if not close(cells["coverage"][key]["rate"], counted["coverage"][key]):
+            wrong.append(f"coverage {key}")
+        for name in ("rmse_cohort", "rmse_respondents"):
+            if not close(cells[name][key], counted[name][key]):
+                wrong.append(f"{name} {key}")
+        c = cells["censored"][key]
+        if (c["censored"], c["completed"], c["trials"]) != counted["censored"][key]:
+            wrong.append(f"censored {key}")
+    contrasts = reported["h1"]["contrasts"]
+    if set(contrasts) != set(counted["contrasts"]):
+        wrong.append("contrast set")
+    for key, (mean, half, verdict, miss) in counted["contrasts"].items():
+        c = contrasts.get(key, {})
+        if not (close(c.get("difference", 1e9), mean) and close(c.get("half_width", 1e9), half)
+                and c.get("verdict") == verdict and c.get("precision_miss") == miss):
+            wrong.append(f"h1 {key}")
+        if reported["h2"]["cells"][key]["verdict"] != counted["h2"][key]:
+            wrong.append(f"h2 {key}")
+    verdicts = [v[2] for v in counted["contrasts"].values()]
+    for name in ("supported", "refuted", "inconclusive"):
+        if reported["h1"][name] != verdicts.count(name):
+            wrong.append(f"h1 {name} count")
+    for name in ("supported", "refuted"):
+        if reported["h2"][name] != list(counted["h2"].values()).count(name):
+            wrong.append(f"h2 {name} count")
+    return wrong
+
+
+class RecountAndDecisionRuleTests(unittest.TestCase):
+    TRIALS, BLOCKS = 100, 16
+
+    def setUp(self):
+        self.table = hand_built_table(self.BLOCKS, self.TRIALS)
+        self.analytic = hand_built_analytic()
+        self.reported = METHOD.summarise(self.table, self.analytic, self.TRIALS, self.BLOCKS)
+        self.counted = recount(self.table, self.analytic, self.TRIALS, self.BLOCKS)
+
+    def test_summarise_agrees_with_the_independent_recount(self):
+        self.assertEqual(mismatches(self.reported, self.counted), [])
+
+    def test_all_three_h1_verdicts_and_both_h2_verdicts_are_reached(self):
+        contrasts = self.reported["h1"]["contrasts"]
+        self.assertEqual(contrasts["large-even-p10-06"]["verdict"], "supported")
+        self.assertEqual(contrasts["large-even-p12-04"]["verdict"], "refuted")
+        self.assertEqual(contrasts["large-even-p14-02"]["verdict"], "inconclusive")
+        self.assertTrue(contrasts["large-even-p14-02"]["precision_miss"])
+        self.assertFalse(contrasts["large-even-p10-06"]["precision_miss"])
+        h2 = self.reported["h2"]["cells"]
+        self.assertEqual(h2["large-even-p10-06"]["verdict"], "refuted")
+        self.assertEqual(h2["large-even-p06-10"]["verdict"], "refuted")   # exactly 90%: "90% or more" refutes
+        self.assertEqual(h2["large-even-p02-14"]["verdict"], "supported")
+        self.assertEqual((self.reported["h1"]["supported"], self.reported["h1"]["refuted"],
+                          self.reported["h1"]["inconclusive"]), (8, 1, 1))
+
+    def test_the_recount_catches_changed_reported_numbers(self):
+        for change in ("bias", "coverage", "h2"):
+            with self.subTest(change):
+                reported = json.loads(json.dumps(self.reported))
+                if change == "bias":
+                    for value in reported["cells"]["bias"].values():
+                        value["simulated"] += 0.5
+                elif change == "coverage":
+                    for value in reported["cells"]["coverage"].values():
+                        value["rate"] = 1 - value["rate"]
+                else:
+                    cell = reported["h2"]["cells"]["large-even-p10-06"]
+                    cell["verdict"] = "supported" if cell["verdict"] == "refuted" else "refuted"
+                self.assertNotEqual(mismatches(reported, self.counted), [])
+
+    def test_changed_decision_constants_are_caught_by_the_recount(self):
+        for name, value in (("T_MULTIPLIER", 2.131450), ("MINIMUM_DIFFERENCE", 0.008),
+                            ("TARGET_HALF_WIDTH", 0.003), ("COVERAGE_THRESHOLD", F(19, 20))):
+            with self.subTest(name), mock.patch.object(METHOD, name, value):
+                reported = METHOD.summarise(self.table, self.analytic, self.TRIALS, self.BLOCKS)
+                self.assertNotEqual(mismatches(reported, self.counted), [])
+
+    def test_the_in_run_recount_control_guards_determinism_only(self):
+        # reported_recomputed reruns summarise() itself, so a wrong summarise() still passes it.
+        reparsed = json.loads(json.dumps(self.table))
+        with mock.patch.object(METHOD, "T_MULTIPLIER", 2.131450):
+            wrong = METHOD.summarise(self.table, self.analytic, self.TRIALS, self.BLOCKS)
+            self.assertEqual(METHOD.summarise(reparsed, self.analytic, self.TRIALS, self.BLOCKS), wrong)
+        self.assertNotEqual(mismatches(wrong, self.counted), [])
+
+    def test_registered_constants_match_the_protocol_text(self):
+        pins = (("1.959964", METHOD.Z95, 1.959964), ("3.286039", METHOD.T_MULTIPLIER, 3.286039),
+                ("at least 0.5 percentage points", METHOD.MINIMUM_DIFFERENCE, 0.005),
+                ("a half-width above 0.1 is reported as a precision miss", METHOD.TARGET_HALF_WIDTH, 0.001),
+                ("coverage is 90% or more", METHOD.COVERAGE_THRESHOLD, F(9, 10)),
+                ("within 5 standard errors", METHOD.TOLERANCE_SE, 5),
+                ("within 8% of 3/(4N)", METHOD.MSE_TOLERANCE, F(8, 100)),
+                ("below 1e-12", METHOD.TAIL_LIMIT, F(1, 10 ** 12)),
+                ("+/-12 standard deviations", ANALYTIC.WINDOW_SDS, 12),
+                ("16 blocks x 2,048", METHOD.BLOCKS * METHOD.TRIALS, 16 * 2048),
+                ("flip probability 1/4", F(1, 2 ** METHOD.FLIP_MASKS), F(1, 4)))
+        for text, constant, value in pins:
+            with self.subTest(text):
+                self.assertIn(text, PROTOCOL_TEXT)
+                self.assertEqual(constant, value)
+        self.assertEqual(METHOD.DRAW_MASKS, 4)
+
+
+# ---- Simulator formulas, seeds and controls 6 to 8 (review items 4, 6 and 7) ----
+
+def reference_simulation(stratum, seed_commit, blocks, trials):
+    """Member-by-member simulation from the protocol's text, sharing no code with simulate()."""
+    n1, n2 = stratum.sizes
+    size = n1 + n2
+    out = {cell.name: [] for cell in stratum.cells}
+    for block in range(blocks):
+        seed = int.from_bytes(hashlib.sha256(f"{seed_commit}/{stratum.name}/{block}".encode()).digest()[:8], "big")
+        rng = random.Random(seed)
+        acc = {cell.name: {"completed": 0, "censored": 0, "covered": 0, "e": [], "c": [], "r": []}
+               for cell in stratum.cells}
+        for _ in range(trials):
+            masks = [rng.getrandbits(size) for _ in range(4)]
+            flips = rng.getrandbits(size) & rng.getrandbits(size)
+            draws = [sum(((masks[k] >> i) & 1) << k for k in range(4)) for i in range(size)]
+            for cell in stratum.cells:
+                m = yes = held = 0
+                for i in range(size):
+                    group = 0 if i < n1 else 1
+                    if draws[i] >= cell.response[group]:
+                        continue
+                    true = (i < cell.positives[0]) if group == 0 else (i - n1 < cell.positives[1])
+                    m += 1
+                    held += true
+                    yes += true ^ ((flips >> i) & 1)
+                a = acc[cell.name]
+                if m == 0:
+                    a["censored"] += 1
+                    continue
+                estimate = (F(yes, m) - F(1, 4)) / F(1, 2)
+                error = float(estimate - F(sum(cell.positives), size))
+                p = yes / m
+                a["completed"] += 1
+                a["covered"] += abs(error) <= 1.959964 * math.sqrt(p * (1 - p) / m) / 0.5
+                a["e"].append(error)
+                a["c"].append(error * error)
+                respondent = float(estimate - F(held, m))
+                a["r"].append(respondent * respondent)
+        for cell in stratum.cells:
+            a = acc[cell.name]
+            exact_sum = lambda values: float(sum(map(F, values), F(0)))
+            out[cell.name].append({"block": block, "completed": a["completed"], "censored": a["censored"],
+                                   "covered": a["covered"], "sum_error": exact_sum(a["e"]),
+                                   "sum_cohort_sq": exact_sum(a["c"]), "sum_respondent_sq": exact_sum(a["r"])})
+    return out
+
+
+TINY = METHOD.Stratum("tiny", (5, 3), 4, True, (
+    METHOD.Cell("p08-08", (8, 8), (2, 1), "uniform"),
+    METHOD.Cell("p12-04", (12, 4), (2, 1), "uneven"),
+    METHOD.Cell("p03-01", (3, 1), (4, 0), "uneven"),
+    METHOD.Cell("p16-16", (16, 16), (2, 1), "complete")))
+
+
+class SimulatorAndControlTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.run16 = dev_run(trials=16)
+
+    def test_simulate_matches_a_member_by_member_reference(self):
+        settings = METHOD.Settings(seed_commit=DEV, blocks=2, trials=300, replication=True)
+        table, nested = METHOD.simulate(TINY, settings)
+        self.assertTrue(nested)
+        self.assertEqual(table, reference_simulation(TINY, DEV, 2, 300))
+        self.assertGreater(sum(r["censored"] for r in table["p03-01"]), 0)
+
+    def test_block_seed_follows_the_protocol_text(self):
+        for stratum, block in (("small", 0), ("large-even", 15)):
+            text = f"{DEV}/{stratum}/{block}".encode("utf-8")
+            self.assertEqual(METHOD.block_seed(DEV, stratum, block),
+                             int.from_bytes(hashlib.sha256(text).digest()[:8], "big"))
+        self.assertIn("int.from_bytes(SHA-256(UTF-8 of '<registering commit>/<stratum>/<block>')[:8], 'big')",
+                      PROTOCOL_TEXT)
+
+    def _controls_with(self, strata=None, analytic=None):
+        r = self.run16
+        values = dict(analytic or {})
+        base = {}
+        for stratum in METHOD.STRATA:
+            for name, value in METHOD.analytic_values(stratum).items():
+                base[f"{stratum.name}-{name}"] = value
+        base.update(values)
+        settings = METHOD.Settings(seed_commit=DEV, trials=16, replication=True)
+        with mock.patch.object(METHOD, "STRATA", strata or METHOD.STRATA):
+            return METHOD.controls(r["blocks"], base, r["reported"], True, settings)
+
+    def test_a_changed_cell_or_aligned_cohort_fails_equal_expected_count(self):
+        self.assertTrue(self._controls_with()["equal_expected_count"])
+        large_even = METHOD.STRATA[0]
+
+        def changed(name, **fields):
+            cells = tuple(dataclasses.replace(c, **fields) if c.name == name else c for c in large_even.cells)
+            return (dataclasses.replace(large_even, cells=cells),) + METHOD.STRATA[1:]
+
+        self.assertFalse(self._controls_with(changed("p10-06", response=(10, 7)))["equal_expected_count"])
+        self.assertFalse(self._controls_with(changed("aligned-p14-02", positives=(320, 321)))["equal_expected_count"])
+
+    def test_a_reversed_comparator_fails_nested_respondents(self):
+        original = METHOD.below
+        reversed_ = lambda masks, threshold, everyone: everyone & ~original(masks, threshold, everyone)
+        settings = METHOD.Settings(seed_commit=DEV, blocks=1, trials=8, replication=True)
+        self.assertTrue(METHOD.simulate(METHOD.STRATA[2], settings)[1])
+        with mock.patch.object(METHOD, "below", reversed_):
+            self.assertFalse(METHOD.simulate(METHOD.STRATA[2], settings)[1])
+
+    def test_a_narrow_window_fails_the_tail_bound(self):
+        with mock.patch.object(ANALYTIC, "WINDOW_SDS", 6):
+            narrow = _analytic_values(METHOD.STRATA[0])
+        self.assertTrue(any(v["tail"] >= METHOD.TAIL_LIMIT for v in narrow.values()))
+        analytic = {f"large-even-{name}": value for name, value in narrow.items()}
+        self.assertTrue(self._controls_with()["analytic_tail_bound"])
+        self.assertFalse(self._controls_with(analytic=analytic)["analytic_tail_bound"])
+
+
+# ---- The sizing tool against the study (review items 5 and 8) ----
+
+class SizingToolAgainstStudyTests(unittest.TestCase):
+    def test_the_tool_reproduces_every_registered_cell(self):
+        for stratum in METHOD.STRATA:
+            values = METHOD.analytic_values(stratum)
+            (n1, n2) = stratum.sizes
+            for cell in stratum.cells:
+                with self.subTest(f"{stratum.name}-{cell.name}"):
+                    t1, t2 = cell.positives
+                    result = participation.plan(F(1, 4), [(n1, F(t1, n1)), (n2, F(t2, n2))],
+                                                [F(cell.response[0], 16), F(cell.response[1], 16)], F(2))
+                    study = F(values[cell.name]["value"])
+                    self.assertLess(abs(F(result["analytic_bias"]) - study), F(1, 10 ** 26))
+                    self.assertAlmostEqual(result["analytic_bias_pp"], float(study) * 100, places=12)
+                    self.assertEqual(result["analytic_method"] == "exact", stratum.exact)
+
+    def test_the_tool_checks_response_probabilities_itself(self):
+        lenient = lambda response: tuple(F(value) for value in response)
+        with mock.patch.object(participation.ANALYTIC, "_check", lenient):
+            for bad in (F(0), F(17, 16)):
+                with self.assertRaisesRegex(ValueError, r"\(0, 1\]"):
+                    participation.plan(F(1, 4), [(4, F(1, 4)), (4, F(1, 4))], [bad, F(1, 2)], F(2))
+
+    def test_responses_needed_rounds_up(self):
+        groups = [(2048, F(1, 4)), (2048, F(1, 16))]
+        variance = F(3, 16) / F(1, 2) ** 2                    # f(1 - f)/(1 - 2f)^2 = 3/4 at f = 1/4
+        self.assertEqual(participation.plan(F(1, 4), groups, [F(1), F(1)], F(2))["responses_needed"], 1875)
+        self.assertEqual(variance / F(2, 100) ** 2, 1875)    # whole: ceil and floor agree here
+        needed = participation.plan(F(1, 4), groups, [F(1), F(1)], F(3))["responses_needed"]
+        self.assertEqual(needed, 834)                         # 3/4 / (3/100)^2 = 833.3..., rounded up
+        self.assertLessEqual(variance / needed, F(3, 100) ** 2)
+        self.assertGreater(variance / (needed - 1), F(3, 100) ** 2)
 
 if __name__ == "__main__":
     unittest.main()
