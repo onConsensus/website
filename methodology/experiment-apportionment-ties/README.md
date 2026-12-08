@@ -111,7 +111,7 @@ and the dispatch refuses a block with a false one.
 | A changed derived total: losses by rule, an order count, a cell's `rule_classes_equal`, the 0 → 1 line, H1, a witness or the overlap-free totals | `reported_recomputed` |
 | A loss from zero seats | `from_zero_no_loss` |
 | A method priority order that differs from the rule's definition | `oracle_tie_sets_and_rule_choice` (the oracle builds its own) |
-| A sweep ledger with a duplicated row | `grid_counts` |
+| A sweep ledger with a duplicated row | `grid_counts`. `case_ledger.py aggregate` writes one row per planned block, so on a dispatched record this fails only together with `ledger_complete`. It is a cross-check for a hand-edited record or one from the wrong profile |
 | A changed count in `result.json` | `run_experiments.py`: "recomputed SHA-256 … differs" |
 
 ## Run it
@@ -162,4 +162,4 @@ The protocol's `limits` apply in full. In particular:
 - on 8 December 2026, review agents of a coordinating session ran the full sweep locally on head `2379657`, and
   at least one computed H1. Nothing was dispatched, and the outputs were deleted. The verdict was not passed on
   to the owner. The owner disclosed this on #131. The sweep record and the article's statement of prior
-  exploration list it.
+  exploration will list it.

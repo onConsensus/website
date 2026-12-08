@@ -578,7 +578,8 @@ def observe():
         and (not sweep_tables or sweep_recomputed(sweep_tables[0], reported["sweep"])),
         "from_zero_no_loss": block_ok("from_zero_no_loss") and all(
             not any(line[m]["losses"].values()) and not line[m]["loss_under_every_order"]
-            and not line[m]["loss_under_some_order"] for line in [subgrid["from_zero"]] for m in METHODS),
+            and not line[m]["loss_under_some_order"] for m in METHODS
+            for line in [subgrid["from_zero"], reported["sweep"].get("from_zero")] if line is not None),
     }
     if not all(checks.values()):
         raise ValueError(f"a registered control failed: {checks}")
