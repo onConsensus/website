@@ -327,10 +327,12 @@
     letter-spacing: var(--tracking-mono);
   }
 
+  // Same shared 2px ring as the masthead search and every other control.
+  // The .search__row gap (--space-2xs) leaves room for ring + offset.
   &:focus {
-    outline: none;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
     border-color: var(--accent);
-    box-shadow: inset 0 -2px 0 var(--accent);
   }
 
   &::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
