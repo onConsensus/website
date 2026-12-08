@@ -1,0 +1,327 @@
+{
+  "schema_version": 2,
+  "study": "experiment-validator-return",
+  "article_slug": "experiment-validator-return",
+  "prefix": "validator-return",
+  "status": "bound",
+  "primary": [
+    "ret_applied_by_tick_24",
+    "keep_applied_by_tick_24"
+  ],
+  "claims": {
+    "ret_applied_by_tick_24": {
+      "type": "ratio",
+      "field": "reported.grid.ret_applied",
+      "denominator": "reported.grid.planned_pairs",
+      "unit": "schedule pairs",
+      "uses": {
+        "body": 1
+      },
+      "domain": "500 enumerated schedule pairs of the canonical grid (maintenance on A, B, C, F or G with D offline; E's return tick 1 to 24 or never; every message delayed by the same 0 to 3 logical ticks; canonical delivery order), each observed at logical tick 24 in an in-process seven-node etcd Raft v3.6.0 model, with E taken offline at once"
+    },
+    "keep_applied_by_tick_24": {
+      "type": "ratio",
+      "field": "reported.grid.keep_applied",
+      "denominator": "reported.grid.planned_pairs",
+      "unit": "schedule pairs",
+      "uses": {
+        "body": 1
+      },
+      "domain": "500 enumerated schedule pairs of the canonical grid (maintenance on A, B, C, F or G with D offline; E's return tick 1 to 24 or never; every message delayed by the same 0 to 3 logical ticks; canonical delivery order), each observed at logical tick 24 in an in-process seven-node etcd Raft v3.6.0 model, with E kept online"
+    },
+    "ret-unapplied": {
+      "type": "ratio",
+      "field": "reported.grid.ret_censored",
+      "denominator": "reported.grid.planned_pairs",
+      "unit": "schedule pairs",
+      "display": {
+        "template": "{value} of the {denominator} enumerated {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "ret-unapplied-excerpt": {
+      "type": "ratio",
+      "field": "reported.grid.ret_censored",
+      "denominator": "reported.grid.planned_pairs",
+      "unit": "schedule pairs",
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "keep-runs": {
+      "type": "count",
+      "field": "reported.grid.keep_distinct_runs",
+      "unit": "distinct runs",
+      "uses": {
+        "body": 1
+      }
+    },
+    "discordant_pairs": {
+      "type": "count",
+      "field": "reported.grid.discordant_keep_only",
+      "unit": "pairs",
+      "uses": {
+        "body": 1
+      }
+    },
+    "only-keep": {
+      "type": "count",
+      "field": "reported.grid.discordant_keep_only",
+      "unit": "pairs",
+      "uses": {}
+    },
+    "only-ret": {
+      "type": "count",
+      "field": "reported.grid.discordant_ret_only",
+      "unit": "pairs",
+      "uses": {}
+    },
+    "threshold-d0-a": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.0.A",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d0-b": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.0.B",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d0-c": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.0.C",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d1-a": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.1.A",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d1-b": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.1.B",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d1-c": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.1.C",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d2-a": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.2.A",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d2-b": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.2.B",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d2-c": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.2.C",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d3-a": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.3.A",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d3-b": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.3.B",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "threshold-d3-c": {
+      "type": "count",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.thresholds_by_delay.3.C",
+      "unit": "logical ticks",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "heldout_agreeing_pairs": {
+      "type": "count",
+      "field": "reported.confirmation.agreeing_pairs",
+      "unit": "further pairs",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "heldout-agreeing-ratio": {
+      "type": "ratio",
+      "field": "reported.confirmation.agreeing_pairs",
+      "denominator": "reported.confirmation.planned_pairs",
+      "unit": "held-out schedule pairs",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h4-verdict": {
+      "type": "boolean",
+      "field": "reported.hypotheses.H4_held_out_orders_agree.holds",
+      "labels": {
+        "true": "H4 holds",
+        "false": "H4 is refuted"
+      },
+      "uses": {
+        "body": 1
+      }
+    }
+  },
+  "tables": {
+    "arms": {
+      "header": [
+        "Policy for outgoing validator E",
+        "Exit applied by logical tick 24",
+        "Pairs in which only this policy applied it"
+      ],
+      "rows": [
+        [
+          "Taken offline at once",
+          {
+            "claim": "ret_applied_by_tick_24"
+          },
+          {
+            "claim": "only-ret"
+          }
+        ],
+        [
+          "Kept online",
+          {
+            "claim": "keep_applied_by_tick_24"
+          },
+          {
+            "claim": "only-keep"
+          }
+        ]
+      ]
+    },
+    "thresholds": {
+      "header": [
+        "Message delay (logical ticks)",
+        "A in maintenance",
+        "B in maintenance",
+        "C in maintenance"
+      ],
+      "rows": [
+        [
+          "0",
+          {
+            "claim": "threshold-d0-a"
+          },
+          {
+            "claim": "threshold-d0-b"
+          },
+          {
+            "claim": "threshold-d0-c"
+          }
+        ],
+        [
+          "1",
+          {
+            "claim": "threshold-d1-a"
+          },
+          {
+            "claim": "threshold-d1-b"
+          },
+          {
+            "claim": "threshold-d1-c"
+          }
+        ],
+        [
+          "2",
+          {
+            "claim": "threshold-d2-a"
+          },
+          {
+            "claim": "threshold-d2-b"
+          },
+          {
+            "claim": "threshold-d2-c"
+          }
+        ],
+        [
+          "3",
+          {
+            "claim": "threshold-d3-a"
+          },
+          {
+            "claim": "threshold-d3-b"
+          },
+          {
+            "claim": "threshold-d3-c"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {
+    "thresholds": {
+      "data_table": "thresholds"
+    }
+  },
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": [
+      {
+        "text": "24",
+        "reason": "The registered observation limit (logical tick 24), a design input, not a result."
+      }
+    ]
+  }
+}
