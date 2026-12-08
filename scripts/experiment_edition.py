@@ -557,6 +557,9 @@ def verify(root, relative):
 
     # Rule 8: runs.
     problems += run_rules(edition)
+    found_problems, found_warnings = dispatch_rules(root, edition, Path(relative).parent / 'provenance')
+    problems += found_problems
+    warnings += found_warnings
 
     # Rule 9: the release section, rehearsal and slip rules.
     problems += release_rules(root, edition, digest, section, version,
@@ -724,6 +727,39 @@ def case_rules(root, edition, protocol, result):
                 problems.append(f'rule 6: primary claim {name} uses denominator {field}, not the protocol\'s '
                                 f'{metric["denominator_field"]}')
     return problems
+
+
+def dispatch_rules(root, edition, provenance):
+    """Rule 8 for registered dispatches: each grid or confirmation entry must match its source.
+
+    (a) A confirmation run must be the run of the case ledger the edition pins, when its rows name one.
+    (b) When the run's Actions record is committed in the edition folder, its entries must equal what build derives.
+    """
+    problems, warnings = [], []
+    dispatched = [run for run in edition['runs'] if run['role'] in DISPATCH_ROLES]
+    ledger = edition['case_ledger']
+    ledger_runs = set()
+    if ledger['kind'] == 'file' and ledger['path'] and (Path(root) / ledger['path']).is_file():
+        ledger_runs = {str(row['run_id']) for row in ledger_rows(root, ledger['path']) if row.get('run_id') is not None}
+    for run_id in sorted({run['run_id'] for run in dispatched if run['role'] == 'confirmation'}):
+        if ledger_runs and run_id not in ledger_runs:
+            problems.append(f'rule 8: confirmation run {run_id} is not the run of the pinned case ledger '
+                            f'{ledger["path"]} ({", ".join(sorted(ledger_runs))})')
+    for role, run_id in sorted({(run['role'], run['run_id']) for run in dispatched}):
+        listed = [run for run in dispatched if (run['role'], run['run_id']) == (role, run_id)]
+        if not (Path(root) / provenance / 'runs' / f'{run_id}.json').is_file():
+            warnings.append(f'rule 8: {role} run {run_id} has no committed Actions record under {provenance}/runs/; '
+                            'its entries are not checked against it')
+            continue
+        try:
+            derived = dispatch_runs(Path(root) / provenance, role, run_id, listed[0]['note'])
+        except EditionError as error:
+            problems.append(f'rule 8: {role} run {run_id}: {error}')
+            continue
+        if listed != derived:
+            problems.append(f'rule 8: the {role} entries of run {run_id} differ from what its committed Actions '
+                            f'record gives; rebuild the candidate')
+    return problems, warnings
 
 
 def run_rules(edition):

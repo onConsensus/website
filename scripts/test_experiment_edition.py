@@ -260,6 +260,41 @@ class DispatchRunTests(EditionTestCase):
         self.mutate(lambda m: m['edition']['runs'][1].update(note=''))
         self.fails(r'rule 1: .*runs|rule 8: run 11 attempt 1 \(grid\) needs a note')
 
+    def test_a_hand_edited_dispatch_entry_fails_verify(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        self.passes()
+        self.mutate(lambda m: m['edition']['runs'][1]['artifacts'][0].update(zip_sha256='f' * 64))
+        self.fails(r'rule 8: the grid entries of run 11 differ from what its committed Actions record gives')
+        self.mutate(lambda m: m['edition']['runs'][1].update(source_commit='0' * 40))
+        self.fails(r'rule 8: the grid entries of run 11 differ')
+
+    def test_a_dispatch_without_its_record_is_a_warning(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        (self.root / FOLDER / 'provenance/runs/11.json').unlink()
+        warnings = self.passes()
+        self.assertTrue(any('grid run 11 has no committed Actions record' in w for w in warnings), warnings)
+
+    def test_a_confirmation_run_must_be_the_pinned_ledgers_run(self):
+        ledger = 'methodology/fixture-ledger.jsonl'
+        rows = [{'case_id': c, 'status': 'completed', 'run_id': '12'} for c in 'ABCDE']
+        self.fixture.write(ledger, ''.join(json.dumps(r) + '\n' for r in rows))
+        self.dispatch_record(12)
+        self.dispatch_record(13)
+        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger=ledger,
+                              dispatches=[('confirmation', '12', 'held-out confirmation')])
+        self.manifest = manifest
+        self.save(manifest)
+        self.passes()
+        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger=ledger,
+                              dispatches=[('confirmation', '13', 'held-out confirmation')])
+        self.manifest = manifest
+        self.save(manifest)
+        self.fails(r'rule 8: confirmation run 13 is not the run of the pinned case ledger methodology/fixture-ledger.jsonl \(12\)')
+
     def test_the_committed_editions_still_verify(self):
         for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):
             with self.subTest(manifest.relative_to(ROOT).as_posix()):
