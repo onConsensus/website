@@ -928,7 +928,8 @@ def confirm_checks(folder, run, plan, approver):
     require(runs.get('total_count') == len(runs['workflow_runs']), 'D8: runs.json is a partial listing')
     earlier = [r for r in runs['workflow_runs'] if r['display_title'].startswith(rule.title)
                and plan['protocol']['sha256'] in r['display_title'] and r['id'] != run['id']
-               and utc(r['created_at'], 'run') < utc(run['created_at'], 'run')]
+               # Created in the same second: the lower run ID (GitHub assigns them in order) is the earlier run.
+               and (utc(r['created_at'], 'run'), int(r['id'])) < (utc(run['created_at'], 'run'), int(run['id']))]
     for other in earlier:
         jobs = load_json(Path(folder) / 'earlier' / f'{other["id"]}.jobs.json')['jobs']
         started = [job['name'] for job in jobs if job['name'].startswith('shard') and job.get('started_at')]
@@ -1041,6 +1042,18 @@ def dispatch_verify(record_folder, repo=ROOT, ref=None):
     require(len(outcomes) == len(ledger) and all(ledger[o['case_id']]['output_sha256'] == o['trace_sha256'] for o in outcomes),
             'outcomes and ledger disagree')
     lines = [f'{record_folder}: run {run["id"]}, {len(ledger)} cases, accounting complete']
+    # A run named as a confirmatory study/profile is held to that rule, whatever its receipt claims: the receipt
+    # must say confirmatory and name the same study and profile, and the record must sit in the rule's folder.
+    rule = next((r for r in CONFIRM_RULES if (run.get('display_title') or '').startswith(r.title)), None)
+    if rule:
+        require(receipt['class'] == 'confirmatory',
+                f'the run is a {rule.study}/{rule.profile} run, but its receipt says class {receipt["class"]!r}')
+        require((receipt.get('study'), receipt.get('profile')) == (rule.study, rule.profile),
+                f'the run is a {rule.study}/{rule.profile} run, but its receipt names '
+                f'{receipt.get("study")}/{receipt.get("profile")}')
+        expected = f'{rule.folder}/{rule.record_dir}/{run["id"]}'
+        require(record_folder.resolve().as_posix().endswith('/' + expected),
+                f'a {rule.study}/{rule.profile} record belongs in {expected}/, not {record_folder}')
     if receipt['class'] == 'confirmatory':
         ref = main_ref(repo, ref)
         require(first_parent_of_main(run['head_sha'], repo, ref), f'D5: {run["head_sha"]} is not on the first-parent line of {ref}')
