@@ -270,30 +270,98 @@ class DispatchRunTests(EditionTestCase):
         self.mutate(lambda m: m['edition']['runs'][1].update(source_commit='0' * 40))
         self.fails(r'rule 8: the grid entries of run 11 differ')
 
-    def test_a_dispatch_without_its_record_is_a_warning(self):
+    def test_a_dispatch_without_its_record_fails_verify(self):
         self.dispatch_record(11)
         self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
         self.save(self.manifest)
         (self.root / FOLDER / 'provenance/runs/11.json').unlink()
-        warnings = self.passes()
-        self.assertTrue(any('grid run 11 has no committed Actions record' in w for w in warnings), warnings)
+        self.fails(r'rule 8: grid run 11 has no committed Actions record')
+
+    def test_a_malformed_attempt_key_is_a_rule_8_problem(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        path = self.root / FOLDER / 'provenance/runs/11.json'
+        record = json.loads(path.read_text())
+        record['attempts']['one'] = record['attempts'].pop('1')
+        path.write_text(json.dumps(record))
+        self.fails(r'rule 8: grid run 11: .*attempt key that is not a number')
+
+    def test_the_same_attempt_cannot_be_listed_twice(self):
+        primary = self.manifest['edition']['runs'][0]
+        self.mutate(lambda m: m['edition']['runs'].append({**primary, 'role': 'grid', 'note': 'x'}))
+        self.fails(r'rule 8: run 1 attempt 1 is listed more than once \(grid, primary\)')
+        self.dispatch_record(12)
+        manifest = self.build_with([('grid', '12', 'g'), ('confirmation', '12', 'c')])
+        self.manifest = manifest
+        self.save(manifest)
+        self.fails(r'rule 8: run 12 attempt 1 is listed more than once \(confirmation, grid\)')
+
+    def ledger(self, run_ids):
+        path = 'methodology/fixture-ledger.jsonl'
+        rows = [{'case_id': c, 'status': 'completed', 'run_id': r} for c, r in zip('ABCDE', run_ids)]
+        self.fixture.write(path, ''.join(json.dumps(r) + '\n' for r in rows))
+        return path
+
+    def build_ledger(self, ledger, dispatches):
+        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger=ledger,
+                              dispatches=dispatches)
+        self.manifest = manifest
+        self.save(manifest)
+        return manifest
 
     def test_a_confirmation_run_must_be_the_pinned_ledgers_run(self):
-        ledger = 'methodology/fixture-ledger.jsonl'
-        rows = [{'case_id': c, 'status': 'completed', 'run_id': '12'} for c in 'ABCDE']
-        self.fixture.write(ledger, ''.join(json.dumps(r) + '\n' for r in rows))
-        self.dispatch_record(12)
-        self.dispatch_record(13)
-        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger=ledger,
-                              dispatches=[('confirmation', '12', 'held-out confirmation')])
-        self.manifest = manifest
-        self.save(manifest)
+        ledger = self.ledger(['12'] * 5)
+        for run_id in ('12', '13', '77'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('confirmation', '12', 'held-out confirmation')])
         self.passes()
-        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger=ledger,
-                              dispatches=[('confirmation', '13', 'held-out confirmation')])
-        self.manifest = manifest
-        self.save(manifest)
-        self.fails(r'rule 8: confirmation run 13 is not the run of the pinned case ledger methodology/fixture-ledger.jsonl \(12\)')
+        self.build_ledger(ledger, [('confirmation', '13', 'held-out confirmation')])
+        self.fails(r'rule 8: the confirmation runs \(13\) are not the runs of the pinned case ledger '
+                   r'methodology/fixture-ledger.jsonl \(12\)')
+
+    def test_the_ledger_run_cannot_hide_under_another_role(self):
+        ledger = self.ledger(['12'] * 5)
+        for run_id in ('12', '13'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('grid', '12', 'g')])
+        self.fails(r'rule 8: run 12 of the pinned case ledger is listed as grid, not confirmation')
+        self.build_ledger(ledger, [('grid', '13', 'g'), ('grid', '12', 'g')])
+        self.fails(r'rule 8: run 12 of the pinned case ledger is listed as grid')
+
+    def test_a_mixed_ledger_needs_every_run_as_a_confirmation(self):
+        ledger = self.ledger(['12'] * 4 + ['77'])
+        for run_id in ('12', '77'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('confirmation', '77', 'c')])
+        self.fails(r'rule 8: the confirmation runs \(77\) are not the runs of the pinned case ledger .* \(12, 77\)')
+        self.build_ledger(ledger, [('confirmation', '12', 'c'), ('confirmation', '77', 'c')])
+        self.passes()
+
+    def test_a_ledger_run_without_any_confirmation_entry_only_warns(self):
+        ledger = self.ledger(['12'] * 5)
+        self.build_ledger(ledger, [])
+        warnings = self.passes()
+        self.assertTrue(any('names run(s) 12, but runs[] has no confirmation entry' in w for w in warnings), warnings)
+
+    def test_a_tampered_ledger_is_reported_not_raised(self):
+        ledger = self.ledger(['12'] * 5)
+        self.dispatch_record(12)
+        self.build_ledger(ledger, [('confirmation', '12', 'c')])
+        path = self.root / ledger
+        clean = path.read_text()
+        for tampered, pattern in (('garbage\n', 'rule 6: the case ledger file is absent or differs'),
+                                  ('[1, 2]\n', 'rule 6: the case ledger file is absent or differs')):
+            with self.subTest(tampered=tampered):
+                path.write_text(clean + tampered)
+                self.fails(pattern)
+        # The same rows with the digest updated: still a clean report, never an exception.
+        for tampered, pattern in (('garbage\n', r'rule 6: .*not JSON'),
+                                  ('[1, 2]\n', r'rule (6|8): .*not JSON objects')):
+            with self.subTest(tampered=tampered, digest='updated'):
+                path.write_text(clean + tampered)
+                self.mutate(lambda m: m['edition']['case_ledger'].update(sha256=sha256(path.read_text())))
+                self.fails(pattern)
 
     def test_the_committed_editions_still_verify(self):
         for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):

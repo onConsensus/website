@@ -284,8 +284,12 @@ def dispatch_runs(provenance, role, run_id, note):
     attempts = record.get('attempts') or {}
     if not attempts:
         raise EditionError(f'{path} records no attempt')
+    try:
+        numbers = sorted(int(n) for n in attempts)
+    except (TypeError, ValueError):
+        raise EditionError(f'{path} has an attempt key that is not a number: {sorted(map(str, attempts))}') from None
     entries = []
-    for number in sorted(int(n) for n in attempts):
+    for number in numbers:
         found = attempts[str(number)]
         artifacts = [{'name': a['name'], 'id': a['id'], 'zip_sha256': (a.get('digest') or '').removeprefix('sha256:'),
                       'bytes': a['size_in_bytes'], 'expires_at': a['expires_at']}
@@ -689,7 +693,13 @@ def case_rules(root, edition, protocol, result):
         if not ledger['path'] or not path.is_file() or sha256(path.read_bytes()) != ledger['sha256']:
             problems.append('rule 6: the case ledger file is absent or differs from case_ledger.sha256')
         else:
-            rows = ledger_rows(root, ledger['path'])
+            try:
+                rows = ledger_rows(root, ledger['path'])
+            except EditionError as error:
+                rows, _ = [], problems.append(f'rule 6: {error}')
+            if any(not isinstance(row, dict) for row in rows):
+                problems.append(f'rule 6: {ledger["path"]} has rows that are not JSON objects')
+                rows = [row for row in rows if isinstance(row, dict)]
             if len(rows) != ledger['planned']:
                 problems.append(f'rule 6: the case ledger has {len(rows)} rows; planned is {ledger["planned"]}')
             ids = [row.get('case_id') for row in rows]
@@ -729,27 +739,56 @@ def case_rules(root, edition, protocol, result):
     return problems
 
 
+def ledger_runs_of(root, ledger):
+    """(run ids named by the pinned case ledger's rows, problems). Rows are read only when the file matches
+    case_ledger.sha256 (rule 6 reports a mismatch); a row that is not a JSON object is a problem."""
+    if ledger['kind'] != 'file' or not ledger['path']:
+        return set(), []
+    path = Path(root) / ledger['path']
+    if not path.is_file() or sha256(path.read_bytes()) != ledger['sha256']:
+        return set(), []
+    try:
+        rows = ledger_rows(root, ledger['path'])
+    except EditionError as error:
+        return set(), [f'rule 8: {error}']
+    bad = [number for number, row in enumerate(rows, 1) if not isinstance(row, dict)]
+    if bad:
+        return set(), [f'rule 8: {ledger["path"]}: row(s) {bad[:5]} are not JSON objects']
+    return {str(row['run_id']) for row in rows if row.get('run_id') is not None}, []
+
+
 def dispatch_rules(root, edition, provenance):
     """Rule 8 for registered dispatches: each grid or confirmation entry must match its source.
 
-    (a) A confirmation run must be the run of the case ledger the edition pins, when its rows name one.
-    (b) When the run's Actions record is committed in the edition folder, its entries must equal what build derives.
+    (a) When the pinned case ledger's rows name runs, the confirmation runs are exactly those runs, and no ledger
+        run is listed under another role. An edition with no confirmation entry at all only warns, so a candidate
+        built before these roles existed still verifies until it is rebuilt.
+    (b) Every dispatch entry needs its Actions record in the edition's provenance/runs/, and must equal what
+        build derives from it.
     """
     problems, warnings = [], []
     dispatched = [run for run in edition['runs'] if run['role'] in DISPATCH_ROLES]
     ledger = edition['case_ledger']
-    ledger_runs = set()
-    if ledger['kind'] == 'file' and ledger['path'] and (Path(root) / ledger['path']).is_file():
-        ledger_runs = {str(row['run_id']) for row in ledger_rows(root, ledger['path']) if row.get('run_id') is not None}
-    for run_id in sorted({run['run_id'] for run in dispatched if run['role'] == 'confirmation'}):
-        if ledger_runs and run_id not in ledger_runs:
-            problems.append(f'rule 8: confirmation run {run_id} is not the run of the pinned case ledger '
-                            f'{ledger["path"]} ({", ".join(sorted(ledger_runs))})')
+    ledger_runs, found = ledger_runs_of(root, ledger)
+    problems += found
+    confirmations = {run['run_id'] for run in dispatched if run['role'] == 'confirmation'}
+    if ledger_runs:
+        others = sorted({(run['role'], run['run_id']) for run in edition['runs']
+                         if run['role'] != 'confirmation' and run['run_id'] in ledger_runs})
+        for role, run_id in others:
+            problems.append(f'rule 8: run {run_id} of the pinned case ledger is listed as {role}, not confirmation')
+        if not confirmations:
+            warnings.append(f'rule 8: the pinned case ledger {ledger["path"]} names run(s) '
+                            f'{", ".join(sorted(ledger_runs))}, but runs[] has no confirmation entry; rebuild with '
+                            '--dispatch confirmation')
+        elif confirmations != ledger_runs:
+            problems.append(f'rule 8: the confirmation runs ({", ".join(sorted(confirmations))}) are not the runs of '
+                            f'the pinned case ledger {ledger["path"]} ({", ".join(sorted(ledger_runs))})')
     for role, run_id in sorted({(run['role'], run['run_id']) for run in dispatched}):
         listed = [run for run in dispatched if (run['role'], run['run_id']) == (role, run_id)]
         if not (Path(root) / provenance / 'runs' / f'{run_id}.json').is_file():
-            warnings.append(f'rule 8: {role} run {run_id} has no committed Actions record under {provenance}/runs/; '
-                            'its entries are not checked against it')
+            problems.append(f'rule 8: {role} run {run_id} has no committed Actions record under {provenance}/runs/; '
+                            f'save it with scripts/collect_run_record.py {run_id} and rebuild')
             continue
         try:
             derived = dispatch_runs(Path(root) / provenance, role, run_id, listed[0]['note'])
@@ -770,6 +809,10 @@ def run_rules(edition):
             attempts.setdefault(run['run_id'], set()).add(run['attempt'])
         if run['role'] != 'primary' and not run['note'].strip():
             problems.append(f'rule 8: run {run["run_id"]} attempt {run["attempt"]} ({run["role"]}) needs a note')
+    listed = [(run['run_id'], run['attempt']) for run in edition['runs'] if run['run_id'] is not None]
+    for run_id, attempt in sorted({item for item in listed if listed.count(item) > 1}):
+        roles = sorted(run['role'] for run in edition['runs'] if (run['run_id'], run['attempt']) == (run_id, attempt))
+        problems.append(f'rule 8: run {run_id} attempt {attempt} is listed more than once ({", ".join(roles)})')
     for run_id, numbers in sorted(attempts.items()):
         if numbers != set(range(1, max(numbers) + 1)):
             problems.append(f'rule 8: run {run_id} lists attempt(s) {sorted(numbers)} without every predecessor')
