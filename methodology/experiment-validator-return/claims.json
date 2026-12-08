@@ -25,7 +25,7 @@
       "denominator": "reported.grid.planned_pairs",
       "unit": "schedule pairs",
       "uses": {
-        "body": 1
+        "body": 2
       },
       "domain": "500 enumerated schedule pairs of the canonical grid (maintenance on A, B, C, F or G with D offline; E's return tick 1 to 24 or never; every message delayed by the same 0 to 3 logical ticks; canonical delivery order), each observed at logical tick 24 in an in-process seven-node etcd Raft v3.6.0 model, with E kept online"
     },
@@ -215,6 +215,28 @@
       "labels": {
         "true": "H4 holds",
         "false": "H4 is refuted"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h1-verdict": {
+      "type": "boolean",
+      "field": "reported.hypotheses.H1_incoming_only_maintenance_never_differs.holds",
+      "labels": {
+        "true": "H1 holds",
+        "false": "H1 is refuted"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h2-verdict": {
+      "type": "boolean",
+      "field": "reported.hypotheses.H2_shared_member_threshold_per_delay.holds",
+      "labels": {
+        "true": "H2 holds",
+        "false": "H2 is refuted"
       },
       "uses": {
         "body": 1
