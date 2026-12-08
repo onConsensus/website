@@ -49,6 +49,8 @@ python3 scripts/collect_run_record.py DISPATCH_RUN_ID --repository onConsensus/w
 python3 -I scripts/experiment_edition.py build ... --dispatch confirmation DISPATCH_RUN_ID 'NOTE'
 
 python3 -I scripts/experiment_edition.py verify methodology/editions/STUDY/vM.m/edition.json
+# As the release gate checks a candidate (edition_release.py runs this before tagging):
+python3 -I scripts/experiment_edition.py verify methodology/editions/STUDY/vM.m/edition.json --for-release
 python3 -I scripts/experiment_edition.py digest methodology/editions/STUDY/vM.m/edition.json --check
 python3 -I scripts/experiment_edition.py index --check
 
@@ -133,7 +135,9 @@ The numbers follow the #126 plan.
        candidate built before these roles existed) that lists no confirmation
        run only gets a warning, until it is rebuilt with
        `--dispatch confirmation`; any other edition without its confirmation
-       run fails;
+       run fails. `verify --for-release`, which the release gate runs, turns
+       that warning into a failure, so such a candidate cannot be released.
+       Other warnings, such as rule 5's checker drift, are not affected;
      - a dispatch record that is not the record of that run (its `run_id` or
        an attempt's `id`), or that is malformed, and a ledger `run_id` that is
        not a GitHub Actions run id.
