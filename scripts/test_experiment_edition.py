@@ -285,7 +285,7 @@ class DispatchRunTests(EditionTestCase):
         record = json.loads(path.read_text())
         record['attempts']['one'] = record['attempts'].pop('1')
         path.write_text(json.dumps(record))
-        self.fails(r'rule 8: grid run 11: .*attempt key that is not a number')
+        self.fails(r"rule 8: grid run 11: .*attempt key\(s\) \['one'\] that are not attempt numbers")
 
     def test_the_same_attempt_cannot_be_listed_twice(self):
         primary = self.manifest['edition']['runs'][0]
@@ -362,6 +362,87 @@ class DispatchRunTests(EditionTestCase):
                 path.write_text(clean + tampered)
                 self.mutate(lambda m: m['edition']['case_ledger'].update(sha256=sha256(path.read_text())))
                 self.fails(pattern)
+
+    def test_a_ledger_run_missing_from_confirmation_fails_once_any_dispatch_is_listed(self):
+        ledger = self.ledger(['12'] * 5)
+        for run_id in ('12', '13'):
+            self.dispatch_record(run_id)
+        self.build_ledger(ledger, [('grid', '13', 'g')])
+        self.fails(r'rule 8: the pinned case ledger .* names run\(s\) 12, but runs\[\] has no confirmation entry')
+
+    def test_ledger_run_ids_must_be_actions_run_ids(self):
+        for value in ('012', ' 12', 12.0, [12], '+12', True):
+            with self.subTest(value=value):
+                path = 'methodology/fixture-ledger.jsonl'
+                rows = [{'case_id': c, 'status': 'completed', 'run_id': value} for c in 'ABCDE']
+                self.fixture.write(path, ''.join(json.dumps(r) + '\n' for r in rows))
+                self.dispatch_record(12)
+                self.build_ledger(path, [('grid', '12', 'g')])
+                self.fails(r'rule 8: methodology/fixture-ledger.jsonl: row\(s\) \[1, 2, 3, 4, 5\] have a run_id that is '
+                           r'not a GitHub Actions run id')
+        ledger = self.ledger([12] * 5)  # an integer run id is accepted
+        self.build_ledger(ledger, [('confirmation', '12', 'c')])
+        self.passes()
+
+    def test_a_record_must_be_the_record_of_its_run(self):
+        self.dispatch_record(13)
+        source = self.root / FOLDER / 'provenance/runs/13.json'
+        (self.root / FOLDER / 'provenance/runs/12.json').write_text(source.read_text())
+        with self.assertRaisesRegex(tool.EditionError, "is the record of run '13', not run 12"):
+            self.build_with([('grid', '12', 'g')])
+        record = json.loads(source.read_text())
+        record['run_id'] = '12'
+        (self.root / FOLDER / 'provenance/runs/12.json').write_text(json.dumps(record))
+        with self.assertRaisesRegex(tool.EditionError, 'attempt 1 is of run 13, not run 12'):
+            self.build_with([('grid', '12', 'g')])
+
+    def test_artifacts_of_another_or_no_run_are_not_listed(self):
+        self.dispatch_record(11)
+        path = self.root / FOLDER / 'provenance/runs/11.json'
+        record = json.loads(path.read_text())
+        record['artifacts'] += [{**record['artifacts'][0], 'id': 70, 'workflow_run': None},
+                                {**record['artifacts'][0], 'id': 71, 'workflow_run': {'id': 13}}]
+        path.write_text(json.dumps(record))
+        [entry] = self.build_with([('grid', '11', 'g')])['edition']['runs'][1:]
+        self.assertEqual([91], [a['id'] for a in entry['artifacts']])
+
+    def test_malformed_dispatch_records_are_rule_8_problems_not_tracebacks(self):
+        self.dispatch_record(11)
+        self.manifest = self.build_with([('grid', '11', 'grid rehearsal')])
+        self.save(self.manifest)
+        path = self.root / FOLDER / 'provenance/runs/11.json'
+        good = json.loads(path.read_text())
+        def attempts(value):
+            return {**good, 'attempts': value}
+        for label, text in (
+                ('key 01', json.dumps(attempts({'01': good['attempts']['1']}))),
+                ('key space', json.dumps(attempts({' 1': good['attempts']['1']}))),
+                ('key plus', json.dumps(attempts({'+1': good['attempts']['1']}))),
+                ('attempts list', json.dumps(attempts([good['attempts']['1']]))),
+                ('attempt string', json.dumps(attempts({'1': 'x'}))),
+                ('record list', json.dumps([good])),
+                ('invalid json', '{not json'),
+                ('artifact without name', json.dumps({**good, 'artifacts': [
+                    {k: v for k, v in good['artifacts'][0].items() if k != 'name'}]}))):
+            with self.subTest(label):
+                path.write_text(text)
+                self.fails(r'rule 8: grid run 11: ')
+
+    def test_build_reads_dispatch_records_only_from_the_editions_own_folder(self):
+        elsewhere = Path(self.temporary.name) / 'elsewhere'
+        (elsewhere / 'runs').mkdir(parents=True)
+        shutil.copy(self.root / FOLDER / 'provenance/runs/1.json', elsewhere / 'runs/1.json')
+        with self.assertRaisesRegex(tool.EditionError, "--dispatch reads Actions records from the edition's own"):
+            tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, provenance=elsewhere,
+                       dispatches=[('grid', '11', 'g')])
+
+    def test_the_primary_record_must_be_the_record_of_its_run(self):
+        path = self.root / FOLDER / 'provenance/runs/1.json'
+        record = json.loads(path.read_text())
+        record['run_id'] = '2'
+        path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(tool.EditionError, "is the record of run '2', not run 1"):
+            tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
 
     def test_the_committed_editions_still_verify(self):
         for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):
