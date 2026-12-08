@@ -1,0 +1,169 @@
+{
+  "edition": {
+    "analysis": {
+      "command": "python3 scripts/run_experiments.py --study experiment-validator-return",
+      "controls": 10,
+      "controls_passed": 10,
+      "result": {
+        "path": "results/experiment-validator-return.json",
+        "sha256": "d8dbe90a26e26c23682d1176cbc95251b385c0415e67d38671b4e2044263e67b"
+      },
+      "scripts": [
+        {
+          "path": "methodology/experiment-validator-return/cases.py",
+          "sha256": "850c71902bf6d17a987ac320686bfe913f64f6e6ecee1eb35a1552feea5b8be9"
+        },
+        {
+          "path": "methodology/experiment-validator-return/experiment.py",
+          "sha256": "0a5adcdff007afe9d4a05df352c4c63c424b4283e7e2b9ed16739cd6450e32f6"
+        },
+        {
+          "path": "methodology/experiment-validator-return/go.mod",
+          "sha256": "11de9c8035d5449dcaaa0212d9d85057211db358c2f3e1640c8b4f76f2135c0f"
+        },
+        {
+          "path": "methodology/experiment-validator-return/go.sum",
+          "sha256": "b086ca3092d0577dcc3a7f174c141bafbec3dd366d23280714363bf5c236fb3c"
+        },
+        {
+          "path": "methodology/experiment-validator-return/main.go",
+          "sha256": "c86e3aef2feaf8df249280e6cc448e258781f400a36b722c3c6450273838ea3d"
+        },
+        {
+          "path": "methodology/experiment-validator-return/oracle.py",
+          "sha256": "ca78b8b30bcf1e01ee21f08e79d42ac51cb2c640890ebd690ad48694da3ecbe4"
+        }
+      ]
+    },
+    "article": {
+      "bindings": 14,
+      "claims_sha256": "71d9d4a452fa56cf58e20711d1d7c064cdb817c8ca67e7291d755544ac709eaf",
+      "primary": [
+        {
+          "claim": "ret_applied_by_tick_24",
+          "expected": "380 of 500 schedule pairs",
+          "field": "reported.grid.ret_applied"
+        },
+        {
+          "claim": "keep_applied_by_tick_24",
+          "expected": "500 of 500 schedule pairs",
+          "field": "reported.grid.keep_applied"
+        }
+      ],
+      "sha256": "0149172a6d8c18106a5fc98283de2eacd292e9a3d649d78fe4802cc4baf6fa9f",
+      "slug": "experiment-validator-return",
+      "source_path": "_drafts/experiment-validator-return.md",
+      "status": "bound",
+      "unmarked_body_numerals": 74
+    },
+    "case_ledger": {
+      "censored": 240,
+      "completed": 848,
+      "excluded": [],
+      "failed": 0,
+      "kind": "file",
+      "missing": 0,
+      "path": "methodology/experiment-validator-return/confirmation/47952445659/ledger.jsonl",
+      "planned": 1088,
+      "result_denominator": 500,
+      "result_denominator_field": "reported.grid.planned_pairs",
+      "sha256": "2bff0bcfe6f2153535dfd92b0f8a8de7b2c869b3f01835fba769da9bbfa1c7d6"
+    },
+    "class": "confirmatory",
+    "dates": {
+      "run_completed_at": "2026-12-08T13:32:43Z",
+      "run_started_at": "2026-12-08T13:29:31Z",
+      "subject": null
+    },
+    "deviations": [
+      {
+        "from_protocol": "narrowest_claim",
+        "reason": "The article's registered sentence rewords two parts. The Y clause (keep-arm pairs unapplied at tick 24) has no pair-level result field, so it states the bound primary claim keep_applied_by_tick_24 instead; 'X, Y and Z count cells of a chosen grid' becomes 'These counts are cells of a chosen grid'. Pending the owner's decision whether the wording deviation stands."
+      }
+    ],
+    "figures": [
+      {
+        "data_table": "thresholds",
+        "name": "thresholds",
+        "path": null,
+        "sha256": null
+      }
+    ],
+    "protocol": {
+      "path": "methodology/experiment-validator-return/protocol/v1.json",
+      "registration": {
+        "commit": "ddf3ffc9d9e3f693fa5246966d39ac078c7b8f01",
+        "committed_at": "2026-12-07T00:17:59Z",
+        "package": "methodology/evidence/ddf3ffc9d9e3f693fa5246966d39ac078c7b8f01",
+        "run_id": "47721466446"
+      },
+      "sha256": "5c9b8ecffb4348d481ae56c6ea5ad718a22dbdb9df7d76e3758f0acefcb1d275",
+      "version": 1
+    },
+    "raw_data": [],
+    "rehearsal": false,
+    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d --study experiment-validator-return",
+    "runs": [
+      {
+        "actor": "guillaumelauzier",
+        "artifacts": [
+          {
+            "bytes": 11863,
+            "expires_at": "2026-12-22T13:31:58Z",
+            "id": 16173175695,
+            "name": "rendered-claims-48070710494-1",
+            "zip_sha256": "11393e360e9417314b216dd7492b49f15e8680ee9d9c9d30a021cb21de4e0c2d"
+          },
+          {
+            "bytes": 5547,
+            "expires_at": "2026-12-22T13:30:58Z",
+            "id": 16173175443,
+            "name": "developer-scenarios-48070710494-1",
+            "zip_sha256": "1d84202e76114ef9d88e6a113667d1d0d47ae4e0406bfb55c39fdab6c3264b6f"
+          },
+          {
+            "bytes": 116074,
+            "expires_at": "2026-12-22T13:31:13Z",
+            "id": 16170879970,
+            "name": "experiment-results-48070710494-1",
+            "zip_sha256": "9b9329de53a9bb75bc4e6d603ee1a5788b8ed8a48ad240d8647c38243905e30b"
+          },
+          {
+            "bytes": 19255,
+            "expires_at": "2026-12-22T13:30:23Z",
+            "id": 16170639397,
+            "name": "pilot-regression-48070710494-1",
+            "zip_sha256": "461cbbf1df9f075bafc960a053fd7fc094b6d81453506c3c1255ff61ccf57665"
+          }
+        ],
+        "attempt": 1,
+        "completed_at": "2026-12-08T13:32:43Z",
+        "conclusion": "success",
+        "event": "push",
+        "host": {
+          "kind": "github_hosted",
+          "runner": "ubuntu-24.04"
+        },
+        "note": "",
+        "receipt_sha256": "1dabad5abae64e3d10efd089e8c0c02c9bf8fe03425c3765d3deb88701d8d4ca",
+        "role": "primary",
+        "run_id": "48070710494",
+        "source_commit": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+        "started_at": "2026-12-08T13:29:31Z",
+        "workflow_sha": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d"
+      }
+    ],
+    "source": {
+      "archive_commit": "46b7e8a05ddd92d7c54921a49679a9d13a2b2b41",
+      "commit": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+      "package": "methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+      "package_manifest_sha256": "92ab44860091ef82ee468a678636b2c5011de6abdd81308e6e5a276e3ffb6c48"
+    },
+    "study": "experiment-validator-return",
+    "supersedes": null,
+    "version": "1.0"
+  },
+  "edition_digest": "d9546dc0ea9a117b411d2aafe24dd4ca657b3a85ba1d011fc7b35b9bb5e16a1f",
+  "release": null,
+  "schema_version": 1
+}
