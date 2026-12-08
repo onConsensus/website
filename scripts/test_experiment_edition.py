@@ -444,6 +444,54 @@ class DispatchRunTests(EditionTestCase):
         with self.assertRaisesRegex(tool.EditionError, "is the record of run '2', not run 1"):
             tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
 
+    def test_run_id_zero_is_not_a_run_id(self):
+        with self.assertRaisesRegex(tool.EditionError, "dispatch run id '0' is not a GitHub Actions run id"):
+            self.build_with([('grid', '0', 'g')])
+        self.mutate(lambda m: m['edition']['runs'][0].update(run_id='0'))
+        self.fails(r'rule 1: ')
+
+    def test_the_primary_record_is_checked_like_a_dispatch_record(self):
+        path = self.root / FOLDER / 'provenance/runs/1.json'
+        good = json.loads(path.read_text())
+        def build():
+            return tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True)
+        record = copy.deepcopy(good)
+        record['attempts']['1']['id'] = 999
+        path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(tool.EditionError, 'attempt 1 is of run 999, not run 1'):
+            build()
+        record = copy.deepcopy(good)
+        record['artifacts'] = [{'id': 5, 'name': 'orphan-1', 'size_in_bytes': 1, 'digest': 'sha256:' + 'a' * 64,
+                                'expires_at': '2026-12-15T00:00:00Z', 'workflow_run': None},
+                               {'id': 6, 'name': 'foreign-1', 'size_in_bytes': 1, 'digest': 'sha256:' + 'b' * 64,
+                                'expires_at': '2026-12-15T00:00:00Z', 'workflow_run': {'id': 2}},
+                               {'id': 7, 'name': 'own-1', 'size_in_bytes': 1, 'digest': 'sha256:' + 'c' * 64,
+                                'expires_at': '2026-12-15T00:00:00Z', 'workflow_run': {'id': 1}}]
+        path.write_text(json.dumps(record))
+        self.assertEqual([7], [a['id'] for a in build()['edition']['runs'][0]['artifacts']])
+        for label, text in (('record list', json.dumps([good])),
+                            ('attempt string', json.dumps({**good, 'attempts': {'1': 'x'}})),
+                            ('attempts list', json.dumps({**good, 'attempts': [good['attempts']['1']]})),
+                            ('invalid json', '{not json')):
+            with self.subTest(label):
+                path.write_text(text)
+                with self.assertRaises(tool.EditionError):
+                    build()
+
+    def test_earlier_primary_attempts_must_be_of_the_same_run(self):
+        self.fixture.provenance(attempts=2)
+        path = self.root / FOLDER / 'provenance/runs/1.json'
+        record = json.loads(path.read_text())
+        record['attempts']['1']['id'] = 999
+        path.write_text(json.dumps(record))
+        receipt_path = self.root / self.manifest['edition']['source']['package'] / 'receipt.json'
+        receipt = json.loads(receipt_path.read_text())
+        receipt['attempt'] = '2'
+        with patch.object(tool, 'read_json', side_effect=lambda p: receipt if Path(p) == receipt_path
+                          else json.loads(Path(p).read_text())):
+            with self.assertRaisesRegex(tool.EditionError, 'attempt 1 is of run 999, not run 1'):
+                tool.build(self.root, STUDY, VERSION, self.fixture.source)
+
     def test_the_committed_editions_still_verify(self):
         for manifest in sorted(ROOT.glob('methodology/editions/*/v*/edition.json')):
             with self.subTest(manifest.relative_to(ROOT).as_posix()):

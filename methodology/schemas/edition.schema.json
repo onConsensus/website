@@ -208,7 +208,7 @@
                   },
                   {
                     "type": "string",
-                    "pattern": "^[0-9]+$",
+                    "pattern": "^[1-9][0-9]*$",
                     "description": "GitHub Actions run id"
                   }
                 ]
@@ -354,7 +354,7 @@
                   },
                   "run_id": {
                     "type": "string",
-                    "pattern": "^[0-9]+$",
+                    "pattern": "^[1-9][0-9]*$",
                     "description": "GitHub Actions run id"
                   },
                   "role": {
@@ -374,7 +374,7 @@
                   },
                   "run_id": {
                     "type": "string",
-                    "pattern": "^[0-9]+$",
+                    "pattern": "^[1-9][0-9]*$",
                     "description": "GitHub Actions run id"
                   },
                   "role": {

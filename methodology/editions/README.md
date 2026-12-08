@@ -137,10 +137,10 @@ The numbers follow the #126 plan.
      - a dispatch record that is not the record of that run (its `run_id` or
        an attempt's `id`), or that is malformed, and a ledger `run_id` that is
        not a GitHub Actions run id.
-
-`build --dispatch` reads records only from the edition's own `provenance/`
-folder, the one `verify` checks. Its NOTE and the `--deviation` text are the
-only hand-typed inputs; `verify` checks that a note is present, not what it says.
+   - `build --dispatch` reads records only from the edition's own
+     `provenance/` folder, the one `verify` checks. The --dispatch NOTE, the
+     `--deviation` text and the `--supersedes` NOTICE are the only hand-typed
+     inputs; `verify` checks that a note is present, not what it says.
 9. **Release:**
    - a decision citing another digest;
    - an approver or methods reviewer who is an author. The one exception is
