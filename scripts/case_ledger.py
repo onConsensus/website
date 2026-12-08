@@ -265,6 +265,75 @@ class ValidatorReturn:
         return summary
 
 
+class ApportionmentTies:
+    """methodology/experiment-apportionment-ties (#131). One case is one block: every ordered profile of a cell at
+    one house size. sweep runs all 122 blocks once under protocol v1; subgrid rehearses the 30 blocks of cell
+    w30-n3, whose block digests are already public in result.json."""
+    name = 'apportionment-ties'
+    folder = ROOT / 'methodology/experiment-apportionment-ties'
+
+    def module(self, name):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(f'apportionment_ties_{name}', self.folder / f'{name}.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def plan(self, profile, args):
+        cases = self.module('cases')
+        blocks = cases.subgrid() if profile == 'subgrid' else cases.blocks()
+        planned = []
+        for total, groups, house in blocks:
+            case_id = cases.case_id(total, groups, house)
+            planned.append({'case_id': case_id, 'pair_id': None, 'seed': None,
+                            'params': {'total': total, 'groups': groups, 'house_before': house}, 'output': f'{case_id}.json'})
+        return planned
+
+    def prepare(self, workdir):
+        return None
+
+    def command(self, context, case, ticks):
+        return [sys.executable, '-I', str(self.folder / 'experiment.py'), '--block', case['case_id']]
+
+    def classify(self, case, raw):
+        try:
+            table = json.loads(raw)
+        except ValueError as error:
+            return 'failed', 'invalid_output', f'not JSON: {error}'
+        p = case['params']
+        if (table.get('case_id'), table.get('total'), table.get('groups'), table.get('house_before')) != \
+                (case['case_id'], p['total'], p['groups'], p['house_before']):
+            return 'failed', 'invalid_output', 'the block output names another block'
+        if raw != canonical(table):
+            return 'failed', 'invalid_output', 'the block output is not canonical JSON'
+        failed = sorted(name for name, ok in table.get('checks', {}).items() if ok is not True)
+        if failed or not table.get('checks'):
+            return 'failed', 'control', f'block controls failed: {failed}'
+        return 'completed', None, ''
+
+    def summarize(self, plan, outputs):
+        experiment = self.module('experiment')
+        tables, rows = [], []
+        for case in plan['cases']:
+            raw = (outputs / case['output']).read_bytes()
+            table = json.loads(raw)
+            tables.append(table)
+            # outcomes carry each block's table, so the committed record holds every count the totals are made of
+            rows.append({'case_id': case['case_id'], 'status': 'completed', 'trace_sha256': sha256(raw), 'table': table})
+        checks = {'every_block_control_passed': all(all(t['checks'].values()) for t in tables),
+                  'outputs_are_canonical': all(sha256(experiment.canonical(t)) == r['trace_sha256'] for t, r in zip(tables, rows))}
+        summary = {'schema_version': 1, 'study': 'experiment-apportionment-ties', 'profile': plan['profile'],
+                   'outcomes': rows, 'checks': checks, 'reported': experiment.summarise(tables)}
+        if plan['profile'] == 'subgrid':
+            committed = json.loads((self.folder / 'result.json').read_text())['reported']['suite_blocks']
+            checks['block_digests_equal_result_json'] = all(committed[r['case_id']] == r['trace_sha256'] for r in rows)
+        else:
+            summary['hypothesis'] = experiment.hypothesis(summary['reported'], tables)
+        if not all(checks.values()):
+            raise ValueError(f'apportionment-ties control failed: {checks}')
+        return summary
+
+
 @dataclass(frozen=True)
 class Profile:
     study: object
@@ -277,7 +346,7 @@ class Profile:
     pilot_arguments: bool
 
 
-SELFTEST, PILOT, VALIDATOR_RETURN = Selftest(), CouncilPilot(), ValidatorReturn()
+SELFTEST, PILOT, VALIDATOR_RETURN, APPORTIONMENT_TIES = Selftest(), CouncilPilot(), ValidatorReturn(), ApportionmentTies()
 ALLOWLIST = {
     ('selftest', 'clean'): Profile(SELFTEST, 'none', None, False, 12, 2, 512, False),
     ('selftest', 'faults'): Profile(SELFTEST, 'none', None, False, 12, 2, 512, False),
@@ -287,6 +356,10 @@ ALLOWLIST = {
     ('validator-return', 'grid'): Profile(VALIDATOR_RETURN, 'regression', None, False, 544, 30, 8192, False),
     ('validator-return', 'confirm'): Profile(VALIDATOR_RETURN, 'confirmatory',
                                              'methodology/experiment-validator-return/protocol/v1.json', True, 1088, 30, 8192, False),
+    # #131: rehearsal on cell w30-n3 (block digests already public), then the one registered sweep of all 122 blocks.
+    ('apportionment-ties', 'subgrid'): Profile(APPORTIONMENT_TIES, 'regression', None, False, 30, 120, 4096, False),
+    ('apportionment-ties', 'sweep'): Profile(APPORTIONMENT_TIES, 'confirmatory',
+                                             'methodology/experiment-apportionment-ties/protocol/v1.json', True, 122, 120, 4096, False),
 }
 
 

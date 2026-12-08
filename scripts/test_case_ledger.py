@@ -572,6 +572,82 @@ class ValidatorReturnTests(unittest.TestCase):
         self.assertEqual(adapter.classify(control, json.dumps(clean).encode())[0], 'completed')
 
 
+class ApportionmentTiesTests(unittest.TestCase):
+    """The #131 profiles. The sweep's outcomes are produced only by the one registered dispatch; here the adapter is
+    exercised on cell w30-n3, whose block digests result.json already publishes."""
+    digest = hashlib.sha256((ROOT / 'methodology/experiment-apportionment-ties/protocol/v1.json').read_bytes()).hexdigest()
+
+    def test_sweep_plans_all_122_blocks_and_subgrid_the_30_public_ones(self):
+        sweep = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='sweep', shards=4,
+                                                 ref='refs/heads/main', protocol_sha256=self.digest))
+        self.assertEqual(len(sweep['cases']), 122)
+        self.assertEqual(sweep['class'], 'confirmatory')
+        self.assertEqual(sweep['protocol'], {'path': 'methodology/experiment-apportionment-ties/protocol/v1.json',
+                                             'sha256': self.digest})
+        self.assertEqual(sweep['cases'][0]['case_id'], 'w30-n3-h00')
+        self.assertEqual(sweep['cases'][-1]['case_id'], 'w31-n4-h30')
+        sizes = sorted(sum(c['shard'] == k for c in sweep['cases']) for k in range(4))
+        self.assertLessEqual(sizes[-1] - sizes[0], 1)
+        subgrid = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
+        self.assertEqual([c['case_id'] for c in subgrid['cases']], [f'w30-n3-h{h:02d}' for h in range(30)])
+
+    def test_sweep_is_refused_without_digest_off_main_or_with_a_wrong_digest(self):
+        for label, args in (('no digest', plan_args(study='apportionment-ties', profile='sweep', ref='refs/heads/main')),
+                            ('wrong digest', plan_args(study='apportionment-ties', profile='sweep', ref='refs/heads/main',
+                                                       protocol_sha256='0' * 64)),
+                            ('topic ref', plan_args(study='apportionment-ties', profile='sweep', protocol_sha256=self.digest))):
+            with self.subTest(label), self.assertRaises(ValueError):
+                case_ledger.build_plan(args)
+        with self.assertRaisesRegex(ValueError, 'takes no protocol digest'):
+            case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', protocol_sha256=self.digest))
+
+    def test_command_runs_one_block_of_the_study(self):
+        adapter = case_ledger.ApportionmentTies()
+        command = adapter.command(None, {'case_id': 'w31-n4-h07'}, None)
+        self.assertEqual(command[-2:], ['--block', 'w31-n4-h07'])
+        self.assertTrue(command[2].endswith('methodology/experiment-apportionment-ties/experiment.py'))
+        self.assertIn('-I', command)
+
+    def block(self, case_id='w30-n3-h05'):
+        adapter = case_ledger.ApportionmentTies()
+        experiment = adapter.module('experiment')
+        table = experiment.compute_block(*adapter.module('cases').parse(case_id))
+        case = {'case_id': case_id, 'output': f'{case_id}.json',
+                'params': {'total': table['total'], 'groups': table['groups'], 'house_before': table['house_before']}}
+        return adapter, experiment, table, case
+
+    def test_classification(self):
+        adapter, experiment, table, case = self.block()
+        self.assertEqual(adapter.classify(case, experiment.canonical(table)), ('completed', None, ''))
+        self.assertEqual(adapter.classify(case, b'oops')[:2], ('failed', 'invalid_output'))
+        self.assertEqual(adapter.classify(case, json.dumps(table, indent=1).encode())[:2], ('failed', 'invalid_output'))
+        other = {**case, 'case_id': 'w30-n3-h06', 'params': {**case['params'], 'house_before': 6}}
+        self.assertEqual(adapter.classify(other, experiment.canonical(table))[:2], ('failed', 'invalid_output'))
+        broken = json.loads(json.dumps(table))
+        broken['checks']['hamilton_period'] = False
+        self.assertEqual(adapter.classify(case, experiment.canonical(broken))[:2], ('failed', 'control'))
+
+    def test_subgrid_summary_matches_result_json_and_refuses_a_changed_block(self):
+        adapter = case_ledger.ApportionmentTies()
+        experiment, cases = adapter.module('experiment'), adapter.module('cases')
+        plan = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid'))
+        with tempfile.TemporaryDirectory() as folder:
+            outputs = Path(folder)
+            for total, groups, house in cases.subgrid():
+                table = experiment.compute_block(total, groups, house)
+                (outputs / f'{table["case_id"]}.json').write_bytes(experiment.canonical(table))
+            summary = adapter.summarize(plan, outputs)
+            self.assertTrue(all(summary['checks'].values()))
+            self.assertEqual(len(summary['outcomes']), 30)
+            committed = json.loads((ROOT / 'methodology/experiment-apportionment-ties/result.json').read_text())
+            self.assertEqual(summary['reported']['hamilton'], committed['reported']['subgrid']['hamilton'])
+            changed = json.loads((outputs / 'w30-n3-h07.json').read_text())
+            changed['hamilton']['strata']['S0']['losses']['index'] += 1
+            (outputs / 'w30-n3-h07.json').write_bytes(experiment.canonical(changed))
+            with self.assertRaisesRegex(ValueError, 'block_digests_equal_result_json'):
+                adapter.summarize(plan, outputs)
+
+
 def tearDownModule():
     if Workspace.cache is not None:
         shutil.rmtree(Workspace.cache[0], ignore_errors=True)

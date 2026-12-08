@@ -23,6 +23,7 @@ STUDIES = (
     "experiment-federated-sum-encoding",
     "experiment-randomized-response",
     "experiment-apportionment",
+    "experiment-apportionment-ties",
     "experiment-council-voting-power",
     "experiment-dnssec-rollover-cache",
     "experiment-merkle-inclusion",
