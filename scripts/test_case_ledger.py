@@ -591,6 +591,20 @@ class ApportionmentTiesTests(unittest.TestCase):
         subgrid = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
         self.assertEqual([c['case_id'] for c in subgrid['cases']], [f'w30-n3-h{h:02d}' for h in range(30)])
 
+    def test_both_profiles_keep_the_protocols_5_mib_ceiling(self):
+        protocol = json.loads((ROOT / 'methodology/experiment-apportionment-ties/protocol/v1.json').read_text())
+        limit = protocol['compute_ceiling']['compressed_mib'] * 1024 * 1024
+        for profile in ('subgrid', 'sweep'):
+            with self.subTest(profile=profile):
+                self.assertEqual(case_ledger.ceiling(case_ledger.ALLOWLIST[('apportionment-ties', profile)])['compressed_bytes'], limit)
+        plan = case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
+        self.assertEqual(plan['ceiling']['compressed_bytes'], limit)
+        self.assertEqual(case_ledger.ceiling(case_ledger.ALLOWLIST[('selftest', 'clean')]), case_ledger.CEILING)
+        too_big = dataclasses.replace(case_ledger.ALLOWLIST[('apportionment-ties', 'subgrid')], compressed_estimate=limit // 29)
+        with mock.patch.dict(case_ledger.ALLOWLIST, {('apportionment-ties', 'subgrid'): too_big}), \
+                self.assertRaisesRegex(ValueError, f'exceed the ceiling of {limit}'):
+            case_ledger.build_plan(plan_args(study='apportionment-ties', profile='subgrid', shards=2))
+
     def test_sweep_is_refused_without_digest_off_main_or_with_a_wrong_digest(self):
         for label, args in (('no digest', plan_args(study='apportionment-ties', profile='sweep', ref='refs/heads/main')),
                             ('wrong digest', plan_args(study='apportionment-ties', profile='sweep', ref='refs/heads/main',

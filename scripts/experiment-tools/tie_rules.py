@@ -29,6 +29,7 @@ _spec = importlib.util.spec_from_file_location("apportionment_ties_method",
 METHOD = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(METHOD)
 
+MAX_GROUPS = 8   # the order count enumerates the induced orders of the tied groups: 8! = 40,320 at most
 NAMES = {"index": "index", "low-index": "index", "high-index": "high_index",
          "larger-weight": "larger_weight", "smaller-weight": "smaller_weight"}
 VECTOR_CASES = (((1, 4, 25), 10), ((6, 6, 2), 10), ((2, 6, 22), 7), ((1, 1, 28), 14), ((1, 1, 1), 1),
@@ -49,6 +50,9 @@ def report(weights, seats, rule="index"):
     weights = tuple(weights)
     if len(weights) < 2 or any(type(w) is not int or w < 1 for w in weights):
         raise ValueError("Supply at least two groups, each with a positive integer weight.")
+    if len(weights) > MAX_GROUPS:
+        raise ValueError(f"Supply at most {MAX_GROUPS} groups: counting the priority orders that lose a seat "
+                         f"enumerates the orders of the tied groups, which grows as n!.")
     if type(seats) is not int or seats < 0:
         raise ValueError("The starting council size must be a non-negative integer.")
     if rule not in NAMES:

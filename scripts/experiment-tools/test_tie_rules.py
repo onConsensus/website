@@ -1,3 +1,4 @@
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -7,6 +8,11 @@ import unittest
 import tie_rules
 
 HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("tie_rules_oracle_under_test",
+                                               HERE.parents[1] / "methodology/experiment-apportionment-ties/oracle.py")
+oracle = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(oracle)
+RULE = {"index": "index", "larger-weight": "larger_weight", "smaller-weight": "smaller_weight"}
 
 
 class TieRulesTests(unittest.TestCase):
@@ -43,6 +49,28 @@ class TieRulesTests(unittest.TestCase):
     def test_vectors_file_equals_the_library(self):
         self.assertEqual((HERE / "tie-vectors.json").read_text(encoding="utf-8"), tie_rules.vectors_text())
         self.assertEqual(json.loads(tie_rules.vectors_text()), tie_rules.vectors())
+
+    def test_every_vector_against_the_oracle(self):
+        """Not circular: the committed vectors against oracle.py, which shares no code with experiment.py."""
+        cases = json.loads((HERE / "tie-vectors.json").read_text(encoding="utf-8"))["cases"]
+        self.assertEqual(len(cases), 3 * len(tie_rules.VECTOR_CASES))
+        for case in cases:
+            weights, seats = tuple(case["weights"]), case["seats"]
+            order = oracle.priority(RULE[case["rule"]], weights)
+            self.assertEqual(case["priority_order"], list(order))
+            for method, tie_set in oracle.TIE_SETS.items():
+                for key, size in (("before", seats), ("after", seats + 1)):
+                    with self.subTest(weights=weights, seats=size, rule=case["rule"], method=method):
+                        expected = tie_set(weights, size)
+                        side = case["methods"][method][key]
+                        self.assertEqual(side["tie_set"], [list(m) for m in expected])
+                        self.assertEqual(side["allocation"], list(oracle.select(expected, order)))
+                        self.assertEqual(sum(side["allocation"]), size)
+
+    def test_too_many_groups_is_refused_quickly(self):
+        with self.assertRaisesRegex(ValueError, "at most 8 groups"):
+            tie_rules.report((1,) * 12, 6)
+        self.assertEqual(tie_rules.report((1,) * 8, 4)["methods"]["hamilton"]["priority_orders_losing"]["of"], 40320)
 
     def test_bad_input_and_cli(self):
         for weights, seats, rule in (((), 2, "index"), ((1, 0), 2, "index"), ((5,), 2, "index"), ((1.5, 2), 2, "index"),

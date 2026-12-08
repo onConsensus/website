@@ -15,7 +15,8 @@ pairwise as w_i * a_j <= w_j * (a_i + 1).
 
 A rule with priority order (p_1, ..., p_n) selects, among the members of a tie set,
 the one whose seats read in priority order are lexicographically largest: equal
-values go to the group earlier in the order.
+values go to the group earlier in the order. The oracle builds each rule's priority
+order itself from the protocol's definitions, by pairwise comparison rather than sorting.
 """
 from itertools import combinations
 
@@ -60,6 +61,20 @@ def jefferson_set(weights, house):
         if all(weights[i] * a[j] <= weights[j] * (a[i] + 1) for i in range(n) for j in range(n) if a[j] > 0):
             members.append(tuple(a))
     return sorted(members)
+
+
+def priority(rule, weights):
+    """A rule's priority order, from its definition: group i precedes group j when it ranks higher."""
+    n = len(weights)
+    before = {
+        "index": lambda i, j: i < j,
+        "high_index": lambda i, j: i > j,
+        "larger_weight": lambda i, j: weights[i] > weights[j] or (weights[i] == weights[j] and i < j),
+        "smaller_weight": lambda i, j: weights[i] < weights[j] or (weights[i] == weights[j] and i < j),
+    }[rule]
+    # Place of group i = how many groups precede it; the relation is a strict total order on the groups.
+    place = {i: sum(before(j, i) for j in range(n) if j != i) for i in range(n)}
+    return tuple(sorted(range(n), key=place.__getitem__))
 
 
 def select(members, priority):
