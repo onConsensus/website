@@ -526,7 +526,12 @@ def table_comparisons(table):
 
 
 def table_comparisons_match(reported, table):
-    direct, h2, columns, rows, lengths = table_comparisons(table)
+    return comparisons_match(reported, table_comparisons(table))
+
+
+def comparisons_match(reported, expected):
+    """Compare reported with the output of table_comparisons(); split out so the tests can reuse one recount."""
+    direct, h2, columns, rows, lengths = expected
     # The per-trace direct lengths are the protocol's comparator; sums alone would miss values moved between traces.
     if reported["direct"] != lengths:
         return False

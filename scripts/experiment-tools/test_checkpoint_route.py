@@ -254,6 +254,58 @@ class CheckpointRouteTests(unittest.TestCase):
                     for metric in ("hashes", "checkpoints", "verifier_hashes"):
                         self.assertEqual(changed["totals"][metric], reported["totals"][metric])
 
+    def test_every_value_the_third_path_compares_is_checked(self):
+        """Change each compared leaf in turn: per-trace direct lengths, direct totals, every leaf of every H2
+        block, every break-even column label and every break-even cell. Each change must fail the match."""
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        expected = METHOD.table_comparisons(METHOD.route_table(routes))
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.comparisons_match(reported, expected))
+
+        def leaves(value, path):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    yield from leaves(child, path + [key])
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    yield from leaves(child, path + [index])
+            else:
+                yield path
+
+        def changed(value, path):
+            if isinstance(value, bool):
+                return not value
+            if isinstance(value, int):
+                return value + 1
+            if value is None:
+                # An M* cell or a verdict that is absent: give it a value of the type its neighbours carry.
+                return True if path[-1] == "holds" else "1"
+            if path[:2] == ["break_even", "rows"] and path[-1] in (3, 5):
+                return METHOD.ratio(METHOD.Fraction(value) + 1)
+            return value + "-changed"
+
+        paths = list(leaves(reported["direct"], ["direct"]))
+        paths += [["totals", metric, "direct", scope] for metric in ("hashes", "checkpoints", "verifier_hashes")
+                  for scope in ("all", "without_retrospective")]
+        paths += list(leaves(reported["h2"], ["h2"]))
+        paths += list(leaves(reported["break_even"]["columns"], ["break_even", "columns"]))
+        paths += list(leaves(reported["break_even"]["rows"], ["break_even", "rows"]))
+        rows, columns = reported["break_even"]["rows"], reported["break_even"]["columns"]
+        self.assertEqual(sum(path[:2] == ["break_even", "rows"] for path in paths), len(rows) * len(columns))
+
+        missed = []
+        for path in paths:
+            parent = reported
+            for key in path[:-1]:
+                parent = parent[key]
+            original = parent[path[-1]]
+            parent[path[-1]] = changed(original, path)
+            if METHOD.comparisons_match(reported, expected):
+                missed.append(path)
+            parent[path[-1]] = original
+        self.assertTrue(METHOD.comparisons_match(reported, expected))
+        self.assertEqual(missed, [])
+
     def test_the_third_recount_path_takes_the_hash_size_from_hashlib(self):
         routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
         table = METHOD.route_table(routes)

@@ -56,16 +56,18 @@ over all traces and without the retrospective ones:
   policy's total.
 - `table_comparisons()`, written apart from both, recomputes the 406 per-trace direct lengths
   (`reported.direct`), the direct policy's totals, every H2 block (hash sums, trace counts, verdicts and empty
-  markers, overall and in both stratum splits) and the whole break-even table: its column labels, the outcome
-  and M\* on totals, and the per-trace outcome counts. It takes the hash size from `hashlib`, not from
-  `DIGEST_BYTES`.
+  markers, overall and in both stratum splits) and the break-even rows and column labels: the outcome and M\*
+  on totals, and the per-trace outcome counts. The break-even `basis` text is compared by the first path only.
+  It takes the hash size from `hashlib`, not from `DIGEST_BYTES`.
 
 So a fault shared by `summarise()` and `reported` fails the second or third path in every section except
-`grid`, `alignment` and the per-policy totals of `totals`, which the second path and control `accounting`
-cover. `route_table` and `vectors` hold the SHA-256 of the emitted table and fixture; the run recomputes them
-from the bytes it writes, and no second path checks them. The tests inject faults into each section the third
-path covers, including equal and trade-off swapped in one scope, finer and coarser dominance swapped, M\* at 33
-bytes per hash and direct lengths moved between traces, and check that each fails.
+`grid` and `alignment`, which control `accounting` checks against the protocol's planned counts, and the
+break-even `basis` text. `route_table` and `vectors` hold the SHA-256 of the emitted table and fixture; the
+run recomputes them from the bytes it writes, and no second path checks them. One test changes, in turn, every
+value the third path compares (each per-trace direct length, each direct total, every leaf of every H2 block, every break-even column
+label and every break-even cell) and checks that each change fails. Others inject whole faults, such as equal
+and trade-off swapped in one scope, finer and coarser dominance swapped, M\* at 33 bytes per hash and direct
+lengths moved between traces.
 
 It runs in the `reproduce` job of every relevant pull request and of the main push. A pass takes about
 1 s on a laptop. No bounded dispatch is needed.
