@@ -122,9 +122,9 @@ The numbers follow the #126 plan.
      article and so cannot land in the same pull request as the edit. For a
      released edition it is also a warning: it is held to its package, and
      the publication gate restores the approved bytes, pinned figures
-     included. The gate's restore fails closed rather than write a figure
+     included. The gate's restore fails closed instead of writing a figure
      path that is not a normalised path under `images/experiments/`, or
-     write through a symlink at, or on the way to, any path it restores
+     writing through a symlink at, or on the way to, any path it restores
      (the article and its `.ots` proof, `methodology/<study>/` files and
      figures).
    - For a candidate, a difference in today's checker output is a warning.
