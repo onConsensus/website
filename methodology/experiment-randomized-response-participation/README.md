@@ -151,7 +151,12 @@ These are implementation choices, not departures. Each is fixed in the code.
    analytic values, without calling `summarise()`, it rebuilds the whole `reported` tree: the design
    block, every per-cell field (simulated and analytic bias, the analytic decimal, exact form and tail,
    coverage counts and rate, both RMSEs, censored counts) and every contrast and H2 field and count. A
-   test requires the two trees to have the same fields and compares them field by field.
+   test requires the two trees to have the same fields and compares them field by field: simulated values
+   must equal the recount rounded to 8 places, and the analytic decimal must be the value rounded half to
+   even at 20 places. The table is built so that no two cells are interchangeable (distinct block means for
+   the uniform, aligned and complete cells, a respondent sum of squares per cell, completed trials that vary
+   by block, analytic values that do not terminate), so a value read from the wrong cell, pooled the wrong
+   way or rounded differently changes the output.
 10. **Sizing tool.** `participation.py` covers two groups, as the analytic model does. It adds the
     variance with privacy.py's convention, `f(1 − f)/((1 − 2f)² m)` per expected response, so complete
     participation reproduces `privacy.plan()`'s 1,875 reports for a 2-point target at f = 1/4. It does not
