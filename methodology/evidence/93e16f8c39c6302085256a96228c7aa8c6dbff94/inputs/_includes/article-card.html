@@ -1,0 +1,100 @@
+{%- comment -%}
+  article-card.html — single card include with three variants.
+
+  Parameters:
+    post     — the post object (required).
+    variant  — "lead" | "standard" | "dispatch". Defaults to "standard".
+               If omitted and post.section == "dispatches", auto-selects
+               "dispatch".
+    show_excerpt — bool, default false. Standard cards stay tight; lead
+                   cards show an excerpt when there is no subtitle; dispatches show their excerpt
+                   as the body line.
+{%- endcomment -%}
+
+{%- assign post     = include.post -%}
+{%- assign variant  = include.variant | default: "standard" -%}
+{%- if include.variant == nil and post.section == "dispatches" -%}
+  {%- assign variant = "dispatch" -%}
+{%- endif -%}
+
+{%- assign show_excerpt = include.show_excerpt | default: false -%}
+{%- if variant == "lead" and post.subtitle == nil -%}{%- assign show_excerpt = true -%}{%- endif -%}
+{%- if variant == "dispatch" -%}{%- assign show_excerpt = true -%}{%- endif -%}
+
+{%- assign section = site.data.sections | where: "slug", post.section | first -%}
+{%- assign author  = site.authors  | where: "slug", post.author  | first -%}
+{%- assign card_art = site.data.article_images[post.slug] -%}
+{%- assign card_image = card_art.src | default: post.featured_image -%}
+
+{%- assign card_class = "card card--" | append: variant -%}
+
+<article class="{{ card_class }}{% if card_image %} card--illustrated{% endif %}">
+
+  {%- comment -%}
+    Card thumbnail. `width`/`height` are intrinsic-aspect attributes the
+    browser uses to compute aspect-ratio before CSS arrives — they do not
+    fight the `aspect-ratio` rule on `.card__media`, which is what the user
+    actually sees. Decorative `alt=""` because the headline directly below
+    is the accessible name; the card is wrapped in `<article>` and the
+    image link is `aria-hidden`/`tabindex="-1"`.
+  {%- endcomment -%}
+  {%- if card_image -%}
+    <a class="card__media{% if card_art %} card__media--illustration{% endif %}" href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true">
+      <img src="{{ card_image | relative_url }}"
+           {% if card_art.thumbnail %}srcset="{% if card_art.small %}{{ card_art.small | relative_url }} 320w, {% endif %}{{ card_art.thumbnail | relative_url }} 640w, {{ card_art.src | relative_url }} {{ card_art.width }}w"
+           sizes="{% if variant == 'lead' %}(min-width: 48em) 24rem, 95vw{% elsif variant == 'dispatch' %}(min-width: 48em) 16rem, 95vw{% else %}(min-width: 80em) 38rem, (min-width: 48em) 45vw, 95vw{% endif %}"{% endif %}
+           alt=""
+           width="{{ card_art.width | default: 1280 }}"
+           height="{{ card_art.height | default: 800 }}"
+           loading="{% if variant == 'lead' %}eager{% else %}lazy{% endif %}"
+           {% if variant == 'lead' %}fetchpriority="high"{% endif %}
+           decoding="async">
+    </a>
+  {%- endif -%}
+
+  <div class="card__body">
+    {%- if section -%}
+      <a class="card__kicker" href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">
+        {{ section.title }}
+      </a>
+    {%- endif -%}
+
+    {%- if include.sealed -%}
+      <p class="card__availability">Sealed preview{% if post.embargo_until %} · Embargo date <time datetime="{{ post.embargo_until | date_to_xmlschema }}">{{ post.embargo_until | date: "%-d %b %Y" }}</time>{% endif %}{% if post.embargo_block %} · Block {{ post.embargo_block }}{% endif %}</p>
+    {%- endif -%}
+
+    <h3 class="card__title">
+      <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+    </h3>
+
+    {%- if variant == "lead" and post.subtitle -%}
+      <p class="card__deck">{{ post.subtitle }}</p>
+    {%- endif -%}
+
+    {%- if variant == 'standard' and include.sealed != true and show_excerpt != true and post.subtitle -%}
+      <p class="card__description">{{ post.subtitle | escape }}</p>
+    {%- endif -%}
+    {%- comment -%} A lead with a deck does not repeat it as an excerpt (audit #36). {%- endcomment -%}
+    {%- if variant == "lead" and post.subtitle -%}{%- assign show_excerpt = false -%}{%- endif -%}
+    {%- if show_excerpt and post.excerpt and include.sealed != true -%}
+      <p class="card__excerpt">{{ post.excerpt | strip_html | normalize_whitespace }}</p>
+    {%- endif -%}
+
+    {%- if variant == 'lead' -%}
+      {%- assign revision = site.data.research_revisions[post.slug] -%}
+      <p class="lead-status">{% if revision.status == 'draft' %}Draft revision in review{% endif %}{% if post.corrections.size > 0 %}{% if revision.status == 'draft' %} · {% endif %}Corrected {{ post.corrections.size }}×{% endif %}</p>
+    {%- endif -%}
+    <div class="card__meta">
+      {%- if author -%}
+        <a href="{{ author.url | relative_url }}">{{ author.name }}</a>
+      {%- endif -%}
+      <time datetime="{{ post.date | date_to_xmlschema }}">
+        {{ post.date | date: "%-d %b %Y" }}
+      </time>
+      {%- if post.block_height -%}
+        <span class="card__block-height">▸ #{{ post.block_height }}</span>
+      {%- endif -%}
+    </div>
+  </div>
+
+</article>
