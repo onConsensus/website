@@ -45,11 +45,21 @@ case by case:
 `V` has one implementation only. It is bounded by control `v_bound` and anchored by the hand-worked
 counts in control `rfc_examples`.
 
-**Recount.** Control `reported_recomputed` rebuilds `reported` from the CSV route table in two ways. It runs
-`summarise()` on the parsed rows. It also runs `table_totals()`, a separate single pass over the table that
-recomputes every per-policy stratum total and trace count and the H1 counts, over all traces and without the
-retrospective ones. It then checks that the aligned and unaligned totals add up to each policy's total. A fault
-shared by `summarise()` and `reported` still fails the second path.
+**Recount.** Control `reported_recomputed` rebuilds `reported` from the CSV route table in three ways, each
+over all traces and without the retrospective ones:
+
+- It runs `summarise()` on the parsed rows.
+- `table_totals()`, a separate single pass over the table, recomputes each periodic policy's stratum totals and
+  trace counts and the H1 counts. The control then checks that the aligned and unaligned totals add up to each
+  policy's total.
+- `table_comparisons()`, written apart from both, recomputes the direct policy's totals, every H2 block (hash
+  sums, trace counts and verdicts, overall and in both stratum splits) and the whole break-even table: the
+  outcome and M\* on totals, and the per-trace outcome counts. It takes the hash size from `hashlib`, not
+  from `DIGEST_BYTES`.
+
+A fault shared by `summarise()` and `reported` still fails the second or third path. The tests inject the
+faults that an earlier review found the controls missed (equal and trade-off swapped in one scope, finer and
+coarser dominance swapped, M\* at 33 bytes per hash) and check that each now fails.
 
 It runs in the `reproduce` job of every relevant pull request and of the main push. A pass takes about
 1 s on a laptop. No bounded dispatch is needed.
@@ -60,7 +70,7 @@ It runs in the `reproduce` job of every relevant pull request and of the main pu
 |---|---|
 | `experiment.py` | The method. `--output` writes `result.json` and runs both verifiers. `--emit-routes PATH` writes the 10,962-row route table as CSV. `--emit-vectors PATH` writes the consistency fixture. It loads the parents' `experiment.py` by path. Before running, it checks every parent file the protocol pins against its SHA-256. |
 | `verifier.py` | RFC 9162 section 2.1.4.2 verification with a hash count. Shares no code with the generator or with the Go verifier. |
-| `result.json` | The digest-checked result. `reported.grid` holds the counts. `reported.h1` holds the primary metric: informative periodic routes cheaper than, equal to and dearer than direct. `reported.h2.j1` to `j9` hold the nine paired comparisons, by stratum and `without_retrospective`. `reported.totals` holds H, C and V per policy, overall, by alignment stratum, and each of these again `without_retrospective`. `reported.alignment` holds the informative and aligned trace counts per period. `reported.direct` holds the 406 direct lengths. `reported.break_even` holds the break-even table. `reported.route_table` holds the route table's SHA-256. `reported.vectors` holds the fixture's SHA-256. `fixtures` names, for each vector, the parent study's fixture of the same kind (`parent_fixture`). |
+| `result.json` | The digest-checked result. `reported.grid` holds the counts. `reported.h1` holds the primary metric: informative periodic routes cheaper than, equal to and dearer than direct, and again `without_retrospective`. `reported.h2.j1` to `j9` hold the nine paired comparisons, by stratum and `without_retrospective`. `reported.totals` holds H, C and V per policy, overall, by alignment stratum, and each of these again `without_retrospective`. `reported.alignment` holds the informative and aligned trace counts per period. `reported.direct` holds the 406 direct lengths. `reported.break_even` holds the break-even table: outcome and M\* on totals in both scopes, and the per-trace outcome counts in both scopes. `reported.route_table` holds the route table's SHA-256. `reported.vectors` holds the fixture's SHA-256. `fixtures` names, for each vector, the parent study's fixture of the same kind (`parent_fixture`). |
 | `claims.json` | `bound` to the draft `_drafts/experiment-checkpoint-cadence.md` (D6). It defines the protocol's primary claim, `cheaper-than-direct`, the article's result markers and three bound tables: per-period totals (`periods`), the H2 comparisons (`h2`) and the break-even trade-offs on totals (`break_even`). |
 
 The fixture [`consistency-vectors.json`](../../scripts/experiment-tools/consistency-vectors.json) holds 16

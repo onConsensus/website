@@ -137,6 +137,69 @@ class CheckpointRouteTests(unittest.TestCase):
                         self.assertTrue(METHOD.recount(changed, table))
                     self.assertFalse(METHOD.recount(changed, table))
 
+    def test_direct_totals_h2_and_break_even_are_checked_apart_from_summarise(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.table_comparisons_match(reported, table))
+        columns = reported["break_even"]["columns"]
+        rows = reported["break_even"]["rows"]
+        trade = next(i for i, row in enumerate(rows) if row[columns.index("outcome_on_totals")] == "trade_off")
+        mixed = next(i for i, row in enumerate(rows)
+                     if row[columns.index("traces_equal_without_retrospective")]
+                     and row[columns.index("traces_trade_off_without_retrospective")])
+        dominated = next(i for i, row in enumerate(rows)
+                         if row[columns.index("traces_finer_dominates")] != row[columns.index("traces_coarser_dominates")])
+
+        def swap(row, left, right):
+            row[columns.index(left)], row[columns.index(right)] = row[columns.index(right)], row[columns.index(left)]
+
+        mutations = {
+            # The faults the review of #254 injected into summarise(), which all 9 controls passed.
+            "equal and trade_off swapped, one scope": lambda r: swap(
+                r["break_even"]["rows"][mixed], "traces_equal_without_retrospective",
+                "traces_trade_off_without_retrospective"),
+            "finer and coarser dominance swapped": lambda r: swap(
+                r["break_even"]["rows"][dominated], "traces_finer_dominates", "traces_coarser_dominates"),
+            "M* at 33 bytes per hash": lambda r: r["break_even"]["rows"][trade].__setitem__(
+                columns.index("break_even_metadata_bytes"), METHOD.ratio(
+                    METHOD.Fraction(r["break_even"]["rows"][trade][columns.index("break_even_metadata_bytes")])
+                    * 33 / 32)),
+            "direct total": lambda r: r["totals"]["hashes"]["direct"].__setitem__(
+                "all", r["totals"]["hashes"]["direct"]["all"] + 1),
+            "direct total, without retrospective": lambda r: r["totals"]["verifier_hashes"]["direct"].__setitem__(
+                "without_retrospective", r["totals"]["verifier_hashes"]["direct"]["without_retrospective"] + 1),
+            "h2 stratum hashes": lambda r: r["h2"]["j4"]["strata"]["aligned"]["hashes"].__setitem__(
+                0, r["h2"]["j4"]["strata"]["aligned"]["hashes"][0] + 1),
+            "h2 verdict, without retrospective": lambda r: r["h2"]["j1"]["without_retrospective"].__setitem__(
+                "holds", True),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                mutate(changed)
+                self.assertNotEqual(changed, reported)
+                self.assertFalse(METHOD.table_comparisons_match(changed, table))
+                # A summarise() with the same fault passes the first two paths; the third still fails.
+                faulty = copy.deepcopy(changed)
+                del faulty["grid"]["distinct_hops"]
+                with mock.patch.object(METHOD, "summarise", lambda rows, faulty=faulty: copy.deepcopy(faulty)):
+                    self.assertTrue(METHOD.table_totals_match(changed, table))
+                    with mock.patch.object(METHOD, "table_comparisons_match", lambda *args: True):
+                        self.assertTrue(METHOD.recount(changed, table))
+                    self.assertFalse(METHOD.recount(changed, table))
+
+    def test_the_third_recount_path_takes_the_hash_size_from_hashlib(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        with mock.patch.object(METHOD, "DIGEST_BYTES", 33):
+            result = METHOD.summarise([{"a": r["a"], "b": r["b"], "policy": r["policy"], "H": r["H"], "C": r["C"],
+                                        "V": r["V"]} for r in routes])
+            faulty = copy.deepcopy(RESULT["reported"])
+            faulty["break_even"] = result["break_even"]
+            self.assertNotEqual(faulty["break_even"], RESULT["reported"]["break_even"])
+            self.assertFalse(METHOD.table_comparisons_match(faulty, table))
+
     def test_every_stratum_denominator_matches_the_definitions(self):
         reported = copy.deepcopy(RESULT["reported"])
         self.assertTrue(METHOD.strata_match(reported))
