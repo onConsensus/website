@@ -27,7 +27,7 @@ An [earlier study](https://onconsensus.com/experiment-checkpoint-consistency/) a
 
 ## The grid
 
-We built one synthetic log of 1,025 entries the way RFC 9162 specifies, with SHA-256.[^definition] A client's journey, a trace, starts at one size and ends at a larger one, both taken from the sizes at or next to a power of two, from 1 to 1,025. That gives <span data-result="checkpoint-cadence:pairs">406 pairs of start and end sizes</span>. Each trace is served under 27 policies: one direct proof, or a proof to every checkpoint published at a period of k entries, for 26 periods from 1 (every update) to 513. In all, the grid holds <span data-result="checkpoint-cadence:routes">10,962 routes</span>. Of the periodic ones, <span data-result="checkpoint-cadence:degenerate">3,341 periodic routes</span> have no published checkpoint strictly inside the trace, so they are the direct proof under another name. The remaining routes are the informative ones, and the longest needs <span data-result="checkpoint-cadence:longest-route">1,024 proofs</span>.
+We built one synthetic log of 1,025 entries the way RFC 9162 specifies, with SHA-256.[^definition] A client's journey, a trace, starts at a size a and ends at a larger size b, both taken from the sizes at or next to a power of two, from 1 to 1,025. That gives <span data-result="checkpoint-cadence:pairs">406 pairs of start and end sizes</span>. Each trace is served under 27 policies: one direct proof, or a proof to every checkpoint published at a period of k entries, for 26 periods from 1 (every update) to 513. In all, the grid holds <span data-result="checkpoint-cadence:routes">10,962 routes</span>. Of the periodic ones, <span data-result="checkpoint-cadence:degenerate">3,341 periodic routes</span> have no published checkpoint strictly inside the trace, so they are the direct proof under another name. The remaining routes are the informative ones, and the longest needs <span data-result="checkpoint-cadence:longest-route">1,024 proofs</span>.
 
 Every one of the <span data-result="checkpoint-cadence:distinct-hops">3,641 distinct proofs</span> on these routes was checked by two verifiers that had to agree case by case: the upstream Go `transparency-dev/merkle` verifier, which also rejects a proof of the wrong length, and a separate Python implementation of the RFC steps.[^verifier] Both also rejected each negative fixture: a truncated proof, an extra node, two nodes swapped, a wrong old or new root, and a history whose first entry had been replaced.
 
@@ -35,7 +35,7 @@ We count H, the proof hashes a client receives, at 32 bytes each, and C, the che
 
 ## Registered narrowest claim
 
-> **Awaiting the owner's review.** Protocol v1 fixed the sentence below before any code existed. The owner's review of it, owed on #132 since D4, has not happened yet. One wording differs from the registered text: the protocol says "received X_k hash bytes"; `result.json` reports proof hashes, so the sentence points to the hash totals in the table and gives the byte rate.
+> **Awaiting the owner's review.** Protocol v1 fixed the sentence below before any code existed. The owner's review of it, owed on #132 since D4, has not happened yet. Two wordings differ from the registered text. The protocol says "received X_k hash bytes"; `result.json` reports proof hashes, so the sentence points to the hash totals in the table and gives the byte rate. The protocol also counts "pairs of start and end sizes"; the sentence calls each pair a trace, as the rest of this article does.
 
 In a synthetic 1,025-entry log built as RFC 9162 specifies, over the <span data-result="checkpoint-cadence:traces">406 traces</span> whose start and end sizes are at or next to a power of two, a client that verified every checkpoint published every k entries received the proof-hash totals in the table below, at 32 bytes per hash, against <span data-result="checkpoint-cadence:direct-total">2,800 proof hashes</span> for one direct proof per trace; <span data-result="checkpoint-cadence:cheaper-than-direct">0 of 7,215 periodic routes</span> needed fewer hashes than the direct proof. The sentence excludes latency, signatures, metadata bytes, cryptographic strength and clients at other sizes.
 
@@ -82,13 +82,13 @@ The column for traces with b > 128 leaves out the retrospective traces. "Informa
 
 ## Power-of-two periods, and why the starts matter
 
-The second hypothesis, H2, compares each power of two 2^j with its neighbours 2^j − 1 and 2^j + 1, summed over the traces on which all three periods are informative, for j from 1 to 9. It holds for j = 2 to 9 and fails for j = 1, where period 3 was cheaper than period 2. The verdicts do not change without the retrospective traces.
+The second hypothesis, H2, compares each power of two 2<sup>j</sup> with its neighbours 2<sup>j</sup> − 1 and 2<sup>j</sup> + 1, summed over the traces on which all three periods are informative, for j from 1 to 9. It holds for j = 2 to 9 and fails for j = 1, where period 3 was cheaper than period 2. The verdicts do not change without the retrospective traces.
 
 > **Awaiting the owner's review: the alignment statement.** The protocol registered this caveat on the trace set; the owner has not yet reviewed its wording.
 
-The trace set favours power-of-two periods. A client whose start size is itself a published checkpoint skips a partial first proof, and sizes next to powers of two are more often multiples of a power of two. Period 16 has <span data-result="checkpoint-cadence:body-p16-aligned">61 of 344 informative traces</span> starting on one of its checkpoints, against <span data-result="checkpoint-cadence:body-p15-aligned">24 of 349</span> for period 15 and <span data-result="checkpoint-cadence:body-p17-aligned">21 of 330</span> for period 17. So every H2 comparison is repeated within two strata: starts on a multiple of 2^j, and other starts. The verdicts are the same in both, with the number of traces in parentheses. A further split, by starts on a multiple of any of the three periods, also leaves the verdicts unchanged; at j = 1 every start is a multiple of period 1, so that split has an empty side with no verdict. These results do not carry over to clients that start at other sizes.
+For j = 3 to 8, the trace set favours the power-of-two period. A client whose start size is itself a published checkpoint skips a partial first proof, and every power of two in the size set from 2<sup>j</sup> up is a multiple of 2<sup>j</sup>, so period 2<sup>j</sup> collects those starts. For these j, period 2<sup>j</sup> has more multiples in the set than either neighbour, and each neighbour has at most three. Seven sizes in the set are multiples of 16; two each are multiples of 15 and of 17. The pattern does not hold at j = 1, where period 1 aligns every start; at j = 2, where period 3 has as many multiples in the set as period 4 and more informative traces that start on one of its checkpoints; or at j = 9, where period 511 has more such traces than period 512. Period 16 has <span data-result="checkpoint-cadence:body-p16-aligned">61 of 344 informative traces</span> starting on one of its checkpoints, against <span data-result="checkpoint-cadence:body-p15-aligned">24 of 349</span> for period 15 and <span data-result="checkpoint-cadence:body-p17-aligned">21 of 330</span> for period 17. So every H2 comparison is repeated within two strata: starts on a multiple of 2<sup>j</sup>, the middle period, and other starts. The verdicts are the same in both, with the number of traces in parentheses. A further split, by starts on a multiple of any of the three periods, also leaves the verdicts unchanged; at j = 1 every start is a multiple of period 1, so that split has an empty side with no verdict. These results do not carry over to clients that start at other sizes.
 
-| j | Periods | Traces | Hash totals | Verdict | Without b ≤ 128 | Start on a multiple of 2^j | Other starts |
+| j | Periods | Traces | Hash totals | Verdict | Without b ≤ 128 | Start on a multiple of the middle period | Other starts |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
 | 1 | 1, 2, 3 | 375 | 711,080 / 325,235 / 269,032 | fails | fails | fails (133) | fails (242) |
 | 2 | 3, 4, 5 | 367 | 268,989 / 147,169 / 171,355 | holds | holds | holds (106) | holds (261) |
@@ -101,11 +101,11 @@ The trace set favours power-of-two periods. A client whose start size is itself 
 | 9 | 511, 512, 513 | 73 | 2,103 / 683 / 1,486 | holds | holds | holds (1) | holds (72) |
 {: data-result-table="checkpoint-cadence:h2"}
 
-Hash totals are given for 2^j − 1, 2^j and 2^j + 1, in that order.
+Hash totals are given for 2<sup>j</sup> − 1, 2<sup>j</sup> and 2<sup>j</sup> + 1, in that order.
 
 ## When fewer hashes cost more checkpoints
 
-A finer period verifies more checkpoints. If it also needs fewer proof hashes, the cheaper cadence in total bytes depends on how much each checkpoint costs to fetch and check: its signature, size and root. The protocol defines a break-even metadata size M\* for that trade-off. Below it, the finer period costs fewer total bytes. We computed it on the per-period totals, an added quantity that the protocol does not define. Only the pairs in the table below trade off this way on totals, and in every one the finer period is a power of two. In every other pair of policies the coarser policy needs no more hashes and no more checkpoints.
+A finer period verifies more checkpoints. If it also needs fewer proof hashes, the cheaper cadence in total bytes depends on how much each checkpoint costs to fetch and check: its signature, size and root. The protocol defines a break-even metadata size M\* for that trade-off. Below it, the finer period costs fewer total bytes. We computed it on the per-period totals, an added quantity that the protocol does not define. Only the pairs in the table below trade off this way on totals, and in every one the finer period is a power of two. In every other pair of policies, on totals, the coarser policy needs no more hashes and no more checkpoints. Per trace, more pairs trade off; `result.json` counts them.
 
 | Finer period | Coarser period | Break-even metadata per checkpoint (bytes), 406 traces | Same, 235 traces with b > 128 |
 | --- | --- | ---: | ---: |
@@ -131,7 +131,7 @@ A finer period verifies more checkpoints. If it also needs fewer proof hashes, t
 | every 512 | every 513 | 550.0 | 550.0 |
 {: data-result-table="checkpoint-cadence:break_even"}
 
-A real checkpoint carries a signature and a few fields, so many of these thresholds are small. Against a coarser period with a much larger spacing, the finer power-of-two period wins only if checkpoint metadata costs tens of bytes or less. Against its immediate neighbour, the finer period can win up to thousands of bytes of metadata per checkpoint. The per-trace outcomes, counted the way the protocol defines them, are in `result.json`.
+In this grid, against a coarser period with a much larger spacing, the finer power-of-two period wins only below thresholds that run from under ten bytes to a few hundred bytes of metadata per checkpoint. Against its immediate neighbour, the thresholds run from about a hundred to around ten thousand bytes. Whether a deployed checkpoint format falls below a given threshold is outside this study, which does not measure metadata. The per-trace outcomes, counted the way the protocol defines them, are in `result.json`.
 
 ## Hash invocations
 
