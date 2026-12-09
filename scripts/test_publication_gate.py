@@ -1472,17 +1472,22 @@ class EnforceTests(GateTests):
         self.assertEqual([self.study], self.state()['withheld'])
         self.assertEqual(b'outside the repository\n', target.read_bytes())
 
-    def test_withholding_keeps_fixtures_named_like_the_post(self):
+    def test_withholding_keeps_unserved_fixtures_and_removes_served_files(self):
+        # Jekyll serves scripts/ and tests/mobile/ but not tests/_research_editions/ (an underscore folder).
         self.unrelease()
-        kept = (f'tests/fixture/_drafts/{self.study}.md', f'tests/{self.study}.json', f'scripts/{self.study}.py')
-        for path in kept:
+        kept = (f'tests/_research_editions/release/fixture/_drafts/{self.study}.md',
+                f'tests/_research_editions/{self.study}.json')
+        removed = (f'scripts/{self.study}.py', f'scripts/experiment-tools/{self.study}.csv',
+                   f'tests/mobile/{self.study}.json', f'feed/_posts/{self.study}.pdf')
+        for path in (*kept, *removed):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             (self.root / path).write_text('fixture')
-        derived = gate.derived_files(self.root, self.study)
-        self.assertEqual([], [p for p in derived if p.startswith(('tests/', 'scripts/'))])
+        self.assertEqual(sorted(removed), [p for p in gate.derived_files(self.root, self.study) if p in removed])
         self.assertEqual(0, self.enforce())
         for path in kept:
             self.assertTrue((self.root / path).exists(), path)
+        for path in removed:
+            self.assertFalse((self.root / path).exists(), path)
 
 
 class AppendixTests(EnforceTests):

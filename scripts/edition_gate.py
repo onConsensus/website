@@ -298,14 +298,20 @@ POST_NAME = re.compile(r'(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.(?:md|m
 MANIFEST_PATH = re.compile(r'methodology/editions/([a-z0-9]+(?:-[a-z0-9]+)*)/v(\d+\.\d+)/edition\.json')
 SIGNER_WORKFLOW = '.github/workflows/research-release.yml'
 WALK_SKIPPED = {'.git', '.bundle', '_site', 'vendor', 'node_modules', '.jekyll-cache', '.sass-cache'}
-# Top-level folders derived_files() does not enter: the post and its sources, and the repository's own tooling and
-# test fixtures (tests/ holds fixture files named like a study's slug, which a withheld post must not remove).
-DERIVED_KEPT = {'methodology', 'timestamps', '_drafts', '_posts', 'scripts', 'tests'}
+# Top-level folders derived_files() does not enter: the post and its sources.
+DERIVED_KEPT = {'methodology', 'timestamps', '_drafts', '_posts'}
+
+
+def unserved(name):
+    """A folder below the top level that Jekyll neither copies nor reads, so a withheld post has nothing to remove
+    from it: an underscore folder (such as tests/_research_editions, whose fixtures are named like a study's slug)
+    other than a nested _posts/, whose files Jekyll does read."""
+    return name.startswith('_') and name != '_posts'
 # Folders the enforcing gate reads from or writes to. A symlink anywhere in them, or at the folder itself, makes
 # enforce fail closed before any file changes (scan_symlinks): restore, withhold, the audio entry, the proof copy
 # and the appendix write must only ever touch the repository's own files. When a post is withheld, the whole tree
 # but WALK_SKIPPED is scanned too (walked_symlinks), since its derived files can sit anywhere. That scan is wider
-# than derived_files()' walk: it also enters DERIVED_KEPT (_drafts, _posts, methodology, timestamps, scripts, tests).
+# than derived_files()' walk: it also enters the top-level DERIVED_KEPT folders and the unserved() ones below them.
 GATE_FOLDERS = ('_posts', '_data', 'timestamps', 'methodology', 'images')
 
 
@@ -350,7 +356,7 @@ def derived_files(root, slug):
         if relative == Path('.'):
             directories[:] = [d for d in directories if d not in WALK_SKIPPED and d not in DERIVED_KEPT]
         else:
-            directories[:] = [d for d in directories if d not in WALK_SKIPPED]
+            directories[:] = [d for d in directories if d not in WALK_SKIPPED and not unserved(d)]
         for name in names:
             if name == slug or name.startswith(slug + '.'):
                 found.append((relative / name).as_posix())
@@ -818,9 +824,9 @@ def check_figure_paths(root, row):
 
 def walked_symlinks(root):
     """Every symlink in the tree but WALK_SKIPPED: a superset of derived_files()' walk, which also skips the top-level
-    DERIVED_KEPT folders (_drafts, _posts, methodology, timestamps, scripts, tests). A linked folder there would
-    hide a withheld post's derived files from the walk; a linked file would be removed through. Relative paths,
-    sorted."""
+    DERIVED_KEPT folders (_drafts, _posts, methodology, timestamps) and unserved() folders below the top level. A
+    linked folder there would hide a withheld post's derived files from the walk; a linked file would be removed
+    through. Relative paths, sorted."""
     root = Path(root)
     found = []
     for folder, directories, names in os.walk(root):
@@ -951,8 +957,8 @@ def enforce(root, report, log=print):
         # withhold() removes derived files from the whole walked tree (audio/, feed/, signatures/, the root).
         linked = walked_symlinks(root)
         if linked:
-            raise GateError(f"symlinks in the repository tree (all but {', '.join(sorted(WALK_SKIPPED))}), which "
-                            f"a withheld post's derived files are removed from: {', '.join(linked)}")
+            raise GateError(f"symlinks in the repository tree (all but {', '.join(sorted(WALK_SKIPPED))}); a "
+                            f"withheld post's derived files are removed from part of it: {', '.join(linked)}")
     for row in report['rows']:
         if row['verdict'] == 'pass' and row['current']:
             check_figure_paths(root, row)
