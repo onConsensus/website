@@ -122,11 +122,14 @@ The numbers follow the #126 plan.
      article and so cannot land in the same pull request as the edit. For a
      released edition it is also a warning: it is held to its package, and
      the publication gate restores the approved bytes, pinned figures
-     included. The gate's restore fails closed instead of writing a figure
-     path that is not a normalised path under `images/experiments/`, or
-     writing through a symlink at, or on the way to, any path it restores
-     (the article and its `.ots` proof, `methodology/<study>/` files and
-     figures).
+     included. Before it changes any file, the enforcing gate fails closed
+     on a symlink in `_posts`, `_data`, `timestamps`, `methodology` or
+     `images` (and, when it withholds a post, anywhere in the tree it removes
+     derived files from), and on a figure path that is not a normalised path
+     under `images/experiments/`. Each write also refuses a symlink at, or on
+     the way to, its own path: the article and its `.ots` proof and the
+     proof's source, `methodology/<study>/` files, figures, withheld posts
+     and their derived files, `_data/audio.yml` and the appendix data.
    - For a candidate, a difference in today's checker output is a warning.
 6. **Cases and denominator:**
    - `planned` is not the sum of the outcomes, or differs from the protocol;

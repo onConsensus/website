@@ -301,7 +301,8 @@ WALK_SKIPPED = {'.git', '.bundle', '_site', 'vendor', 'node_modules', '.jekyll-c
 DERIVED_KEPT = {'methodology', 'timestamps', '_drafts', '_posts'}
 # Folders the enforcing gate reads from or writes to. A symlink anywhere in them, or at the folder itself, makes
 # enforce fail closed before any file changes (scan_symlinks): restore, withhold, the audio entry, the proof copy
-# and the appendix write must only ever touch the repository's own files.
+# and the appendix write must only ever touch the repository's own files. When a post is withheld, the whole tree
+# derived_files() walks is scanned too (walked_symlinks), since its derived files can sit anywhere.
 GATE_FOLDERS = ('_posts', '_data', 'timestamps', 'methodology', 'images')
 
 
@@ -773,13 +774,13 @@ def report_markdown(report, mode='report'):
 
 
 def refuse_symlinks(root, relative):
-    """Fail closed if RELATIVE, or any folder on the way to it, is a symlink: restore writes approved bytes only
-    to the paths themselves, never through a link to somewhere else."""
+    """Fail closed if RELATIVE, or any folder on the way to it, is a symlink: the gate reads, writes and removes
+    only the repository's own files (restore, withhold, the audio entry, the appendix), never through a link."""
     current = Path(root)
     for part in PurePosixPath(relative).parts:
         current = current / part
         if current.is_symlink():
-            raise GateError(f'{relative}: refusing to restore through the symlink {current.relative_to(root)}')
+            raise GateError(f'{relative}: refusing to write through the symlink {current.relative_to(root)}')
 
 
 def scan_symlinks(root, folders=GATE_FOLDERS):
@@ -809,6 +810,20 @@ def check_figure_paths(root, row):
                      or '..' in PurePosixPath(path).parts or PurePosixPath(path).as_posix() != path):
             raise GateError(f'figure {figure.get("name")!r}: asset {path} is not a normalised path under '
                             'images/experiments/')
+
+
+def walked_symlinks(root):
+    """Every symlink in the tree derived_files() walks (all but WALK_SKIPPED). A linked folder there would hide a
+    withheld post's derived files from the walk; a linked file would be removed through. Relative paths, sorted."""
+    root = Path(root)
+    found = []
+    for folder, directories, names in os.walk(root):
+        relative = Path(folder).relative_to(root)
+        directories[:] = [d for d in directories if d not in WALK_SKIPPED]
+        for entry in [*directories, *names]:
+            if (Path(folder) / entry).is_symlink():
+                found.append((relative / entry).as_posix())
+    return sorted(found)
 
 
 def restore(root, row, tools, log=print):
@@ -926,6 +941,12 @@ def enforce(root, report, log=print):
     linked = scan_symlinks(root)
     if linked:
         raise GateError(f"symlinks under the gate's folders ({', '.join(GATE_FOLDERS)}): {', '.join(linked)}")
+    if any(row['verdict'] == 'would withhold' for row in report['rows']):
+        # withhold() removes derived files from the whole walked tree (audio/, feed/, signatures/, the root).
+        linked = walked_symlinks(root)
+        if linked:
+            raise GateError(f"symlinks in the tree a withheld post's derived files are removed from: "
+                            f"{', '.join(linked)}")
     for row in report['rows']:
         if row['verdict'] == 'pass' and row['current']:
             check_figure_paths(root, row)

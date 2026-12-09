@@ -1223,7 +1223,7 @@ class EnforceTests(GateTests):
         shutil.rmtree(self.root / 'images/experiments', ignore_errors=True)
         (self.root / 'images').mkdir(exist_ok=True)
         (self.root / 'images/experiments').symlink_to(elsewhere)
-        with self.assertRaisesRegex(gate.GateError, 'refusing to restore through the symlink images/experiments'):
+        with self.assertRaisesRegex(gate.GateError, 'refusing to write through the symlink images/experiments'):
             gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
         self.assertEqual([], list(elsewhere.iterdir()))
         (self.root / 'images/experiments').unlink()
@@ -1262,7 +1262,7 @@ class EnforceTests(GateTests):
                     kept = link.read_bytes() if not link.is_symlink() else None
                     link.unlink()
                 link.symlink_to(target)
-                with self.assertRaisesRegex(gate.GateError, 'refusing to restore through the symlink'):
+                with self.assertRaisesRegex(gate.GateError, 'refusing to write through the symlink'):
                     gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
                 self.assertEqual(b'outside the repository\n', target.read_bytes())
                 link.unlink()
@@ -1376,6 +1376,61 @@ class EnforceTests(GateTests):
     def test_gate_error_fails_closed(self):
         self.assertEqual(1, gate.main(['gate', '--mode', 'enforce', '--root', str(self.root),
                                        '--repository', 'not a repository', '--served-url', 'none']))
+
+    def unrelease(self):
+        manifest = self.manifest()
+        manifest['release'] = None
+        self.write_manifest(manifest)
+        (self.root / f'{self.module.POST}.ots').write_bytes(b'proof')
+        (self.root / '_data/audio.yml').write_text(f'{self.study}:\n  url: "/audio/{self.study}.mp3"\n')
+
+    def test_a_symlinked_derived_file_refuses_withholding_before_any_change(self):
+        self.unrelease()
+        for link in (f'audio/{self.study}.mp3', f'{self.study}.pdf'):
+            with self.subTest(link=link):
+                target = self.outside(Path(link).name)
+                path = self.root / link
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(target)
+                before = gate.site_files(self.root)
+                self.assertEqual(1, self.enforce())
+                self.assertEqual(before, gate.site_files(self.root))  # the post, its proof and audio.yml are kept
+                self.assertEqual(b'outside the repository\n', target.read_bytes())
+                path.unlink()
+
+    def test_a_symlinked_folder_cannot_hide_a_withheld_posts_derived_files(self):
+        self.unrelease()
+        elsewhere = self.tmp / 'elsewhere-feed'
+        elsewhere.mkdir()
+        (elsewhere / f'{self.study}.bib').write_text('@misc{}')
+        (self.root / 'feed').symlink_to(elsewhere)
+        before = gate.site_files(self.root)
+        self.assertEqual(1, self.enforce())
+        self.assertEqual(before, gate.site_files(self.root))
+        self.assertTrue((elsewhere / f'{self.study}.bib').exists())
+
+    def test_withhold_itself_refuses_a_symlinked_derived_file(self):
+        target = self.outside('signature.sig')
+        (self.root / 'signatures').mkdir(exist_ok=True)
+        (self.root / f'signatures/{self.study}.sig').symlink_to(target)
+        with self.assertRaisesRegex(gate.GateError, f'symlink signatures/{self.study}.sig'):
+            gate.withhold(self.root, {'slug': self.study, 'posts': []}, log=lambda line: None)
+        self.assertTrue((self.root / f'signatures/{self.study}.sig').is_symlink())
+
+    def test_a_malformed_figure_path_is_refused_before_any_change(self):
+        # The report would already fail such an edition (schema, inventory); stub the report to reach the hoist.
+        report = self.report()
+        self.assertTrue(any(row['verdict'] == 'pass' and row['current'] for row in report['rows']))
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nA correction under review.\n')
+        manifest = self.manifest()
+        manifest['edition']['figures'] = [{'name': 'chart', 'path': '_posts/chart.svg', 'sha256': '0' * 64,
+                                           'data_table': 't'}]
+        self.write_manifest(manifest)
+        before = gate.site_files(self.root)
+        with self.assertRaisesRegex(gate.GateError, 'not a normalised path under images/experiments/'):
+            gate.enforce(self.root, report, log=lambda line: None)
+        self.assertEqual(before, gate.site_files(self.root))
 
     def test_unreleased_post_and_derived_files_are_removed(self):
         manifest = self.manifest()
