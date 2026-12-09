@@ -114,10 +114,15 @@ The small stratum is a consistency check, and its simulated values are not claim
 
 TO RECORD BY THE SECOND EDITOR. This section is a slot, not a result. The protocol's stopping rule calls for one rerun of the registered analysis under a seed family that did not exist while the code was written: the implementation's merge commit. It has not been run. If any verdict differs from the registered run, the edition reports both and the narrowest sentence takes the weaker one.
 
-- **Command:** `python3 methodology/experiment-randomized-response-participation/experiment.py --seed-commit e4119ba3d95931c8b264712b9863aef78df0b15a --output <path>`, run once, in the Codespace or the cold replay.
+- **Command:** the one below, run once, in the Codespace or the cold replay.
 - **Seed commit:** `e4119ba3d95931c8b264712b9863aef78df0b15a`, the merge commit of the implementation.
 - **Output SHA-256:** to be recorded.
 - **Verdicts:** to be recorded here, H1 for each of the ten contrasts, H2 for each of the ten cells and every control, next to the registered table above. The control `seed_commit_constant` is marked not applicable for a replication, not as passed.
+
+```sh
+python3 methodology/experiment-randomized-response-participation/experiment.py \
+  --seed-commit e4119ba3d95931c8b264712b9863aef78df0b15a --output <path>
+```
 
 ## Reproduce
 
