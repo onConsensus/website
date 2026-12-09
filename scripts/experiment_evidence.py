@@ -846,9 +846,20 @@ def input_files(root, studies):
             if file.is_file() and "__pycache__" not in file.parts:
                 paths.add(file.relative_to(root).as_posix())
         spec = folder / "claims.json"
-        slug = json.loads(spec.read_text()).get("article_slug") if spec.exists() else None
+        claims = json.loads(spec.read_text()) if spec.exists() else {}
+        slug = claims.get("article_slug")
         if slug:  # null for a no_article study
             paths.add(article_path(root, slug).relative_to(root).as_posix())
+        # A figure's committed asset (claims.json figures.<name>.asset) is an input, so the receipt pins its digest
+        # and an edition records it. The schema already refuses absolute paths and '..' segments.
+        for name, figure in sorted((claims.get("figures") or {}).items()):
+            asset = figure.get("asset")
+            if asset is None:
+                continue
+            if not (root / asset).is_file():
+                raise ValueError(f"methodology/{study}/claims.json: figure {name!r} declares asset {asset!r}, "
+                                 "which is not a committed file")
+            paths.add(asset)
     # Helpers and workflows are part of the method's dependency closure, not
     # machine-local caches or archived receipts (which would create a cycle).
     for pattern in ("scripts/*experiment*.py", "scripts/run_council_pilot.py", "scripts/experiment-tools/**/*",

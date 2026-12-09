@@ -176,8 +176,9 @@ def run_verifier(root, candidate, manifest):
 
     It reads the repository's history (the protocol's commits, people.json at the release), so it runs in a
     detached git worktree of the candidate, not in the exported Tree, which has no .git. --for-release turns rule
-    8's "no confirmation entry" warning into a problem, so such a candidate is refused here, not after it has been
-    tagged. Other warnings, such as rule 5's checker drift, still pass and are returned for the log."""
+    8's "no confirmation entry" warning and rule 5's stale article or claims into problems, so such a candidate is
+    refused here, not after it has been tagged. Other warnings, such as rule 5's checker drift, still pass and are
+    returned for the log."""
     with tempfile.TemporaryDirectory(prefix='edition-verify-') as temporary:
         work = Path(temporary) / 'candidate'
         git(root, 'worktree', 'add', '--detach', '--quiet', str(work), candidate)

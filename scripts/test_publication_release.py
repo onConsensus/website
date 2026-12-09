@@ -245,8 +245,9 @@ class AssembleRefusalTests(Case):
         self.assertEqual(1, worktrees.count('worktree '), worktrees)
 
     def test_the_edition_verifier_is_run_for_release(self):
-        # The release gate checks a candidate with --for-release, so rule 8's "no confirmation entry" warning is a
-        # problem there and the candidate is refused before it is tagged; other warnings still pass.
+        # The release gate checks a candidate with --for-release, so rule 8's "no confirmation entry" warning and
+        # rule 5's stale article or claims are problems there and the candidate is refused before it is tagged; other
+        # warnings, such as rule 5's checker drift, still pass.
         self.fixture.write('scripts/experiment_edition.py',
                            'import sys\nsys.exit(0 if "--for-release" in sys.argv else "verify: not run for release")\n')
         self.fixture.commit('stand-in verifier that needs --for-release')

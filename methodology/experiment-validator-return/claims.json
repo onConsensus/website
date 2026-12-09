@@ -363,7 +363,8 @@
   "context_tables": [],
   "figures": {
     "thresholds": {
-      "data_table": "thresholds"
+      "data_table": "thresholds",
+      "asset": "images/experiments/validator-return-thresholds.svg"
     }
   },
   "context_numerals": {
