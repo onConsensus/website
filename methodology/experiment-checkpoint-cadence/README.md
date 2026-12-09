@@ -48,18 +48,24 @@ counts in control `rfc_examples`.
 **Recount.** Control `reported_recomputed` rebuilds `reported` from the CSV route table in three ways, each
 over all traces and without the retrospective ones:
 
-- It runs `summarise()` on the parsed rows.
+- It runs `summarise()` on the parsed rows and compares every section of `reported` except
+  `grid.distinct_hops`, which needs the checkpoint lists that the table does not carry; control `accounting`
+  checks it.
 - `table_totals()`, a separate single pass over the table, recomputes each periodic policy's stratum totals and
   trace counts and the H1 counts. The control then checks that the aligned and unaligned totals add up to each
   policy's total.
-- `table_comparisons()`, written apart from both, recomputes the direct policy's totals, every H2 block (hash
-  sums, trace counts and verdicts, overall and in both stratum splits) and the whole break-even table: the
-  outcome and M\* on totals, and the per-trace outcome counts. It takes the hash size from `hashlib`, not
-  from `DIGEST_BYTES`.
+- `table_comparisons()`, written apart from both, recomputes the 406 per-trace direct lengths
+  (`reported.direct`), the direct policy's totals, every H2 block (hash sums, trace counts, verdicts and empty
+  markers, overall and in both stratum splits) and the whole break-even table: its column labels, the outcome
+  and M\* on totals, and the per-trace outcome counts. It takes the hash size from `hashlib`, not from
+  `DIGEST_BYTES`.
 
-A fault shared by `summarise()` and `reported` still fails the second or third path. The tests inject the
-faults that an earlier review found the controls missed (equal and trade-off swapped in one scope, finer and
-coarser dominance swapped, M\* at 33 bytes per hash) and check that each now fails.
+So a fault shared by `summarise()` and `reported` fails the second or third path in every section except
+`grid`, `alignment` and the per-policy totals of `totals`, which the second path and control `accounting`
+cover. `route_table` and `vectors` hold the SHA-256 of the emitted table and fixture; the run recomputes them
+from the bytes it writes, and no second path checks them. The tests inject faults into each section the third
+path covers, including equal and trade-off swapped in one scope, finer and coarser dominance swapped, M\* at 33
+bytes per hash and direct lengths moved between traces, and check that each fails.
 
 It runs in the `reproduce` job of every relevant pull request and of the main push. A pass takes about
 1 s on a laptop. No bounded dispatch is needed.

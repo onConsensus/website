@@ -455,7 +455,8 @@ def table_comparisons(table):
     Written apart from summarise() and table_totals(). The hash size comes from hashlib, not DIGEST_BYTES.
     A trace (a, b) is retrospective when b <= 128; a periodic route is informative when it has more than one
     hop; H2 strata split on a % (2^j) and on a % k for any of the three periods. Returns the direct totals as
-    {(metric, scope): total}, the H2 blocks keyed like reported["h2"], and the break-even rows in column order.
+    {(metric, scope): total}, the H2 blocks keyed like reported["h2"], the break-even columns and rows, and the
+    per-trace direct lengths as [a, b, H].
     """
     hash_bytes = hashlib.sha256().digest_size
     grid = defaultdict(dict)
@@ -502,6 +503,11 @@ def table_comparisons(table):
         return "reverse_trade_off", None
 
     names = ("finer_dominates", "equal", "coarser_dominates", "trade_off", "reverse_trade_off")
+    columns = ["finer", "coarser"]
+    for suffix in ("", "_without_retrospective"):
+        columns += [f"outcome_on_totals{suffix}", f"break_even_metadata_bytes{suffix}"]
+    for suffix in ("", "_without_retrospective"):
+        columns += [f"traces_{name}{suffix}" for name in names]
     policies = [f"periodic-{k}" for k in sorted(PERIODS)] + ["direct"]
     rows = []
     for i, finer in enumerate(policies):
@@ -515,15 +521,21 @@ def table_comparisons(table):
                 seen = Counter(outcome(grid[t][finer], grid[t][coarser])[0] for t in chosen)
                 row += [seen[name] for name in names]
             rows.append(row)
-    return direct, h2, rows
+    lengths = [[a, b, grid[a, b]["direct"][0]] for a, b in traces]
+    return direct, h2, columns, rows, lengths
 
 
 def table_comparisons_match(reported, table):
-    direct, h2, rows = table_comparisons(table)
+    direct, h2, columns, rows, lengths = table_comparisons(table)
+    # The per-trace direct lengths are the protocol's comparator; sums alone would miss values moved between traces.
+    if reported["direct"] != lengths:
+        return False
     for (metric, scope), total in direct.items():
         if reported["totals"][metric]["direct"][scope] != total:
             return False
     if reported["h2"] != h2:
+        return False
+    if reported["break_even"]["columns"] != columns:
         return False
     reported_rows = reported["break_even"]["rows"]
     if len(reported_rows) != len(rows):

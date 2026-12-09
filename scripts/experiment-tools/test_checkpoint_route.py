@@ -189,6 +189,58 @@ class CheckpointRouteTests(unittest.TestCase):
                         self.assertTrue(METHOD.recount(changed, table))
                     self.assertFalse(METHOD.recount(changed, table))
 
+    def test_every_section_of_the_third_path_is_compared(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.table_comparisons_match(reported, table))
+        direct = reported["direct"]
+        first, second, third = (direct.index([a, b, h]) for a, b, h in direct if (a, b) in ((1, 2), (1, 3), (1, 4)))
+        nine = next(i for i, (a, b, _) in enumerate(direct) if (a, b) == (3, 9))
+        columns = reported["break_even"]["columns"]
+
+        def rotate(r):
+            # Per-trace direct lengths moved between traces: every sum is unchanged.
+            rows = r["direct"]
+            rows[first][2], rows[second][2], rows[third][2] = rows[second][2], rows[third][2], rows[first][2]
+
+        def set_cell(path, value):
+            def mutate(r):
+                target = r
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = value(target[path[-1]])
+            return mutate
+
+        mutations = {
+            "direct lengths rotated over three traces": rotate,
+            "one direct length": set_cell(["direct", nine, 2], lambda v: v + 1),
+            "direct hash total": set_cell(["totals", "hashes", "direct", "all"], lambda v: v + 1),
+            "direct checkpoint total, without retrospective": set_cell(
+                ["totals", "checkpoints", "direct", "without_retrospective"], lambda v: v + 1),
+            "h2 block removed": lambda r: r["h2"].pop("j9"),
+            "h2 trace count, any-period split": set_cell(
+                ["h2", "j3", "strata_any_period", "any_aligned", "traces"], lambda v: v + 1),
+            "h2 empty marker dropped": lambda r: r["h2"]["j1"]["strata_any_period"]["none_aligned"].pop("empty"),
+            "break-even column labels swapped": set_cell(
+                ["break_even", "columns"], lambda v: [v[1], v[0], *v[2:]]),
+            "break-even row dropped": lambda r: r["break_even"]["rows"].pop(),
+            "break-even pair names": set_cell(["break_even", "rows", 0, 0], lambda v: "periodic-0"),
+            "break-even outcome on totals": set_cell(
+                ["break_even", "rows", 0, columns.index("outcome_on_totals")], lambda v: "equal"),
+            "break-even last per-trace count": set_cell(["break_even", "rows", -1, len(columns) - 1],
+                                                        lambda v: v + 1),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                mutate(changed)
+                self.assertNotEqual(changed, reported)
+                self.assertFalse(METHOD.table_comparisons_match(changed, table))
+                if name.startswith("direct lengths rotated"):
+                    for metric in ("hashes", "checkpoints", "verifier_hashes"):
+                        self.assertEqual(changed["totals"][metric], reported["totals"][metric])
+
     def test_the_third_recount_path_takes_the_hash_size_from_hashlib(self):
         routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
         table = METHOD.route_table(routes)
