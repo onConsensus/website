@@ -1476,5 +1476,71 @@ class PackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pilot.run(args)
 
+class ParticipationArticleTests(unittest.TestCase):
+    """D9 (#133): the participation article is bound; its four registered mutations each fail the check."""
+    STUDY = 'experiment-randomized-response-participation'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for folder in ('_drafts', '_posts', 'methodology/schemas', f'methodology/{self.STUDY}'):
+            (self.root / folder).mkdir(parents=True)
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+        for name in ('claims.json', 'result.json'):
+            shutil.copy(ROOT / 'methodology' / self.STUDY / name, self.root / 'methodology' / self.STUDY)
+        self.source = (ROOT / '_drafts' / f'{self.STUDY}.md').read_text(encoding='utf-8')
+        self.article = self.root / '_drafts' / f'{self.STUDY}.md'
+        self.article.write_text(self.source, encoding='utf-8')
+        self.claims = self.root / 'methodology' / self.STUDY / 'claims.json'
+
+    def check(self):
+        result = json.loads((self.root / 'methodology' / self.STUDY / 'result.json').read_text(), parse_float=Decimal)
+        return evidence.verify_article(self.root, self.STUDY, result)
+
+    def edit(self, old, new):
+        self.assertEqual(1, self.source.count(old), old)
+        self.article.write_text(self.source.replace(old, new), encoding='utf-8')
+
+    def test_bound_with_every_table_and_primary_claim(self):
+        coverage = self.check()
+        self.assertEqual('bound', coverage['status'])
+        self.assertEqual({'contrasts', 'sizing'}, set(coverage['tables']))
+        used = {record['claim'] for record in coverage['records']}
+        self.assertLessEqual(set(coverage['primary']), used)
+        self.assertEqual({'excerpt-bias'}, {r['claim'] for r in coverage['records'] if r['region'] == 'excerpt'})
+
+    def test_a_changed_excerpt_number_fails(self):
+        self.edit("excerpt-bias'>+7.04 percentage points", "excerpt-bias'>+7.05 percentage points")
+        with self.assertRaisesRegex(ValueError, r"\[excerpt\] field reported\.cells\.bias\.large-even-p14-02\.simulated"):
+            self.check()
+
+    def test_an_unbound_excerpt_number_fails(self):
+        self.edit('answered far more often than the other', 'answered seven times as often as the other')
+        with self.assertRaisesRegex(ValueError, r"\[excerpt\]: unbound number"):
+            self.check()
+
+    def test_a_stale_table_cell_fails(self):
+        for old, new in (('| +7.03 | 6.6%, supported | unreachable |', '| +7.03 | 6.5%, supported | unreachable |'),
+                         ('| +7.04 | +7.01 to +7.08 | supported |', '| +7.04 | +7.01 to +7.08 | inconclusive |')):
+            with self.subTest(cell=new):
+                self.edit(old, new)
+                with self.assertRaisesRegex(ValueError, 'differs from its binding'):
+                    self.check()
+
+    def test_removed_claims_fail(self):
+        self.claims.unlink()
+        with self.assertRaisesRegex(ValueError, 'every registered study needs a claims.json'):
+            self.check()
+
+    def test_status_set_back_to_no_article_fails(self):
+        spec = json.loads(self.claims.read_text(encoding='utf-8'))
+        self.claims.write_text(json.dumps({**spec, 'status': 'no_article', 'article_slug': None}), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'status no_article, but _drafts/experiment-randomized-response-participation.md exists'):
+            self.check()
+        self.article.unlink()
+        self.assertEqual('no_article', self.check()['status'])
+
+
 if __name__ == '__main__':
     unittest.main()
