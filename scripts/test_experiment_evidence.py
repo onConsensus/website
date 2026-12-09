@@ -1521,6 +1521,7 @@ class ParticipationArticleTests(unittest.TestCase):
         self.source = (ROOT / '_drafts' / f'{self.STUDY}.md').read_text(encoding='utf-8')
         self.article = self.root / '_drafts' / f'{self.STUDY}.md'
         self.article.write_text(self.source, encoding='utf-8')
+        self.assertEqual(self.article, evidence.article_path(self.root, self.STUDY))
         self.claims = self.root / 'methodology' / self.STUDY / 'claims.json'
 
     def check(self):
@@ -1565,9 +1566,21 @@ class ParticipationArticleTests(unittest.TestCase):
     def test_status_set_back_to_no_article_fails(self):
         spec = json.loads(self.claims.read_text(encoding='utf-8'))
         self.claims.write_text(json.dumps({**spec, 'status': 'no_article', 'article_slug': None}), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'status no_article, but _drafts/experiment-randomized-response-participation.md exists'):
+        with self.assertRaisesRegex(ValueError, 'status no_article, but _drafts/experiment-randomized-response-participation.md '
+                                                'exists; bind .* or delete the article to retire it'):
             self.check()
         self.article.unlink()
+        self.assertEqual('no_article', self.check()['status'])
+
+    def test_status_no_article_with_a_published_post_fails(self):
+        spec = json.loads(self.claims.read_text(encoding='utf-8'))
+        self.claims.write_text(json.dumps({**spec, 'status': 'no_article', 'article_slug': None}), encoding='utf-8')
+        post = self.root / '_posts' / f'2026-12-09-{self.STUDY}.md'
+        self.article.rename(post)
+        self.assertEqual(post, evidence.article_path(self.root, self.STUDY))
+        with self.assertRaisesRegex(ValueError, f'status no_article, but _posts/2026-12-09-{self.STUDY}.md exists'):
+            self.check()
+        post.unlink()
         self.assertEqual('no_article', self.check()['status'])
 
 
