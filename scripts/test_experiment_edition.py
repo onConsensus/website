@@ -971,11 +971,14 @@ class FigureAssetTests(ReleasedTests):
 
     def test_a_figure_pin_that_differs_from_the_package_fails_rule_4(self):
         good = copy.deepcopy(self.manifest['edition']['figures'][0])
-        for change in ({'sha256': '0' * 64}, {'path': 'images/experiments/nowhere.svg'},
-                       {'path': f'methodology/{STUDY}/experiment.py'}):
+        for change in ({'sha256': '0' * 64}, {'path': 'images/experiments/nowhere.svg'}):
             with self.subTest(change=change):
                 self.mutate(lambda m: m['edition'].update(figures=[{**good, **change}]))
                 self.fails("rule 4: figure 'chart' asset .* differs from the package inputs")
+        for path in (f'methodology/{STUDY}/experiment.py', 'images//experiments/fixture-chart.svg'):
+            with self.subTest(path=path):
+                self.mutate(lambda m: m['edition'].update(figures=[{**good, 'path': path}]))
+                self.fails("rule 4: figure 'chart' asset .* is not a normalised path under images/experiments/")
         self.mutate(lambda m: m['edition'].update(figures=[{**good, 'path': None}]))
         self.fails("rule 4: figure 'chart' records a path or a sha256 without the other")
 
@@ -983,6 +986,19 @@ class FigureAssetTests(ReleasedTests):
         copy_in_package = self.root / self.manifest['edition']['source']['package'] / 'inputs' / FigureFixture.ASSET
         copy_in_package.write_text('<svg/>\n')
         self.fails('rule 4: ')
+
+    def test_a_tampered_package_copy_fails_the_figure_copy_check_itself(self):
+        # verify_package would catch a tampered copy first; stub it to reach the figure loop of check_package.
+        package = self.root / self.manifest['edition']['source']['package']
+        receipt = json.loads((package / 'receipt.json').read_text())
+        (package / 'inputs' / FigureFixture.ASSET).write_text('<svg/>\n')
+        with patch.object(tool.release_tools, 'verify_package', return_value=receipt):
+            self.fails(f"rule 4: figure 'chart' asset {FigureFixture.ASSET} differs from the package inputs")
+
+    def test_a_deleted_figure_asset_is_stale_on_a_candidate(self):
+        self.asset().unlink()
+        warnings = self.passes()
+        self.assertTrue(any(f'the figure asset {FigureFixture.ASSET}' in w for w in warnings), warnings)
 
     def test_a_changed_figure_is_stale_on_a_candidate(self):
         self.asset().write_text('<svg><title>redrawn</title></svg>\n')

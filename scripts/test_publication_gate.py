@@ -1189,6 +1189,48 @@ class EnforceTests(GateTests):
         self.assertIn(asset, logged[0])
         self.assertFalse(gate.restore(self.root, row, gate.release_tools(), log=logged.append))  # already approved
 
+    def pinned_figure_row(self, asset='images/experiments/fixture-chart.svg'):
+        approved = b'<svg xmlns="http://www.w3.org/2000/svg"><title>approved</title></svg>\n'
+        (self.package() / 'inputs' / 'images/experiments').mkdir(parents=True, exist_ok=True)
+        (self.package() / 'inputs' / 'images/experiments/fixture-chart.svg').write_bytes(approved)
+        manifest = self.manifest()
+        manifest['edition']['figures'] = [{'name': 'chart', 'path': asset, 'data_table': 't',
+                                           'sha256': hashlib.sha256(approved).hexdigest()}]
+        self.write_manifest(manifest)
+        row = {'manifest': self.folder.relative_to(self.root).as_posix() + '/edition.json', 'study': self.study,
+               'post': self.module.POST, 'version': self.module.VERSION}
+        return row, approved
+
+    def test_a_pinned_figure_is_restored_when_its_folder_is_gone(self):
+        row, approved = self.pinned_figure_row()
+        shutil.rmtree(self.root / 'images/experiments', ignore_errors=True)
+        self.assertTrue(gate.restore(self.root, row, gate.release_tools(), log=lambda line: None))
+        self.assertEqual(approved, (self.root / 'images/experiments/fixture-chart.svg').read_bytes())
+
+    def test_restore_refuses_a_figure_outside_images_experiments(self):
+        for asset in ('_posts/fixture-chart.svg', 'images/experiments/../../_posts/x.svg'):
+            with self.subTest(asset=asset):
+                row, _ = self.pinned_figure_row(asset)
+                with self.assertRaisesRegex(gate.GateError, 'not a normalised path under images/experiments/'):
+                    gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
+
+    def test_restore_refuses_to_write_through_a_symlink(self):
+        row, _ = self.pinned_figure_row()
+        elsewhere = self.tmp / 'elsewhere'
+        elsewhere.mkdir()
+        shutil.rmtree(self.root / 'images/experiments', ignore_errors=True)
+        (self.root / 'images').mkdir(exist_ok=True)
+        (self.root / 'images/experiments').symlink_to(elsewhere)
+        with self.assertRaisesRegex(gate.GateError, 'refusing to restore through the symlink images/experiments'):
+            gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
+        self.assertEqual([], list(elsewhere.iterdir()))
+        (self.root / 'images/experiments').unlink()
+        (self.root / 'images/experiments').mkdir()
+        (self.root / 'images/experiments/fixture-chart.svg').symlink_to(elsewhere / 'target.svg')
+        with self.assertRaisesRegex(gate.GateError, 'symlink images/experiments/fixture-chart.svg'):
+            gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
+        self.assertFalse((elsewhere / 'target.svg').exists())
+
     def test_restored_article_without_an_archived_proof_drops_the_newer_proof(self):
         post = self.root / self.module.POST
         post.write_text(post.read_text() + '\nEdited.\n')

@@ -105,10 +105,13 @@ The numbers follow the #126 plan.
    - the manifest, receipt or result digest differs;
    - a control is not `true`;
    - the primary run is not the run that archived the package;
-   - a pinned figure (`figures[]` with a `path`) whose digest differs from
+   - a pinned figure (`figures[]` with a `path`) whose path is not a
+     normalised path under `images/experiments/`, whose digest differs from
      the package receipt's input or from the package's `inputs/` copy, or a
      figure with a path and no digest (or the reverse).
 5. **Article:**
+   - a `no_article` edition that records figures (a figure belongs to an
+     article; `claims.json` refuses one too);
    - the package's article or claims copy differs from the recorded digests;
    - a primary claim's expected text differs from the package receipt;
    - for a candidate checked with `verify --for-release` (the release gate),

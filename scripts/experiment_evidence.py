@@ -494,6 +494,9 @@ def load_claims(root, study):
         raise ValueError(f"{path.relative_to(root)}: $.study is {spec['study']!r}, expected {study!r}")
     if spec["status"] != "no_article" and spec["article_slug"] != study:
         raise ValueError(f"{path.relative_to(root)}: $.article_slug must equal the study name {study!r}")
+    if spec["status"] == "no_article" and spec.get("figures"):
+        raise ValueError(f"{path.relative_to(root)}: a no_article study declares figures; a figure belongs to an "
+                         "article")
     return spec
 
 

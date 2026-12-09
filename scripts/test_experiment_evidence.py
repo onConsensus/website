@@ -1023,6 +1023,12 @@ class ProtocolTests(unittest.TestCase):
             (folder / 'claims.json').write_text(json.dumps(claims))
             with self.assertRaisesRegex(ValueError, 'normalised path under images/experiments/'):
                 evidence.input_files(self.root, (study,))
+        no_article = {**claims, 'status': 'no_article', 'study': study}
+        shutil.copy(SCHEMAS / 'claims.schema.json', self.root / 'methodology/schemas')
+        with patch.object(evidence, 'schema_errors', return_value=[]):
+            (folder / 'claims.json').write_text(json.dumps(no_article))
+            with self.assertRaisesRegex(ValueError, 'a no_article study declares figures'):
+                evidence.load_claims(self.root, study)
         del claims['figures']['chart']['asset']  # a figure without an asset adds nothing
         (folder / 'claims.json').write_text(json.dumps(claims))
         self.assertNotIn('images/experiments/chart.svg', evidence.input_files(self.root, (study,)))
