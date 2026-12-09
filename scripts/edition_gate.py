@@ -803,6 +803,16 @@ def restore(root, row, tools, log=print):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
             restored.append(relative.as_posix())
+    # Pinned figure assets live outside methodology/<study>/ (under images/experiments/), so restore each one the
+    # edition records; a redrawn figure is not served beside the approved article.
+    for figure in edition.get('figures') or []:
+        if not figure.get('path'):
+            continue
+        source, target = package / figure['path'], root / figure['path']
+        if not target.is_file() or target.read_bytes() != source.read_bytes():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+            restored.append(figure['path'])
     if restored:
         log(f"::warning title=Edition gate::main is ahead of approved {study} v{row['version']}; served the "
             f"approved bytes of: {', '.join(restored)}")

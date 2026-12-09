@@ -6,6 +6,7 @@ The Jekyll tests build tests/_research_editions/nested-posts/ with the site's bu
 `bundle` is not installed, unless PUBLICATION_GATE_REQUIRE_JEKYLL=1 (set in publication-gate.yml).
 """
 import io
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -1167,6 +1168,26 @@ class EnforceTests(GateTests):
         document = gate.editions_document(COMMIT, CLOCK, self.tmp / 'absent.json', self.tmp / 'state.json')
         self.assertEqual([{'study': self.study, 'version': '1.0', 'main_ahead': True,
                            'edition_digest': self.manifest()['edition_digest']}], document['editions'])
+
+    def test_a_redrawn_pinned_figure_is_restored_with_the_article(self):
+        asset = 'images/experiments/fixture-chart.svg'
+        approved = b'<svg xmlns="http://www.w3.org/2000/svg"><title>approved</title></svg>\n'
+        (self.package() / 'inputs' / asset).parent.mkdir(parents=True, exist_ok=True)
+        (self.package() / 'inputs' / asset).write_bytes(approved)
+        manifest = self.manifest()
+        manifest['edition']['figures'] = [{'name': 'chart', 'path': asset, 'sha256': hashlib.sha256(approved).hexdigest(),
+                                           'data_table': 't'}]
+        self.write_manifest(manifest)
+        served = self.root / asset
+        served.parent.mkdir(parents=True, exist_ok=True)
+        served.write_bytes(b'<svg><title>redrawn on main</title></svg>\n')
+        logged = []
+        row = {'manifest': self.folder.relative_to(self.root).as_posix() + '/edition.json', 'study': self.study,
+               'post': self.module.POST, 'version': self.module.VERSION}
+        self.assertTrue(gate.restore(self.root, row, gate.release_tools(), log=logged.append))
+        self.assertEqual(approved, served.read_bytes())
+        self.assertIn(asset, logged[0])
+        self.assertFalse(gate.restore(self.root, row, gate.release_tools(), log=logged.append))  # already approved
 
     def test_restored_article_without_an_archived_proof_drops_the_newer_proof(self):
         post = self.root / self.module.POST

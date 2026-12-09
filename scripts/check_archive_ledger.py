@@ -24,9 +24,11 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = 'methodology/evidence/'
-# Every path the input manifest or the relevance rule can read. Permanent
+# Every path the input manifest or the relevance rule can read, including the
+# figure assets a study's claims.json declares (images/experiments/). Permanent
 # evidence is excluded: it is never a study input.
-MATERIALISE = ('methodology/', '_drafts/', '_posts/', 'scripts/', '.github/workflows/', '_includes/', '_layouts/')
+MATERIALISE = ('methodology/', '_drafts/', '_posts/', 'scripts/', '.github/workflows/', '_includes/', '_layouts/',
+               'images/experiments/')
 ROOT_FILES = ('_config.yml', 'Gemfile', 'Gemfile.lock')
 
 

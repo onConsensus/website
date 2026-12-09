@@ -300,6 +300,15 @@ def check_package(tree, edition):
     for script in analysis['scripts']:
         if receipt['inputs'].get(script['path']) != script['sha256']:
             raise PackageError(f'analysis script {script["path"]} differs from the package inputs')
+    for figure in edition.get('figures') or []:
+        path, digest = figure.get('path'), figure.get('sha256')
+        if path is None and digest is None:
+            continue  # a figure with no committed asset pins nothing
+        if path is None or digest is None:
+            raise PackageError(f'figure {figure.get("name")!r} records a path or a sha256 without the other')
+        copy = package / 'inputs' / path
+        if receipt['inputs'].get(path) != digest or not copy.is_file() or sha256(copy.read_bytes()) != digest:
+            raise PackageError(f'figure {figure.get("name")!r} asset {path} differs from the package inputs')
     receipt_digest = sha256((package / 'receipt.json').read_bytes())
     for run in edition['runs']:
         if run['role'] == 'primary' and run['receipt_sha256'] not in (None, receipt_digest):

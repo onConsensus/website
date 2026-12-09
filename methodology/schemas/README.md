@@ -105,7 +105,13 @@ Claims (#124):
    claim's displayed text includes its unit, and also its denominator when
    it is a `ratio`.
 4. Every `{"claim": …}` in a table, every `context_tables` entry and every
-   figure's `data_table` names something that exists.
+   figure's `data_table` names something that exists. A figure's `asset`,
+   when declared, is a normalised path under `images/experiments/` naming a
+   committed file (#130). It is an evidence input: the receipt's `inputs`
+   and the archived package hold its digest and bytes, and an edition
+   records them in `figures[]`. The edition checks hold the asset to the
+   package (rule 4 of `experiment_edition.py`) and report a changed asset
+   as stale, like the article (its rule 5).
 5. A `percent` with a `denominator` shows field ÷ denominator × 100; without
    one, its field is already a fraction of one (a probability such as
    `81/1000`) and shows as field × 100. `rounding.mode: "exact"` fails if any
