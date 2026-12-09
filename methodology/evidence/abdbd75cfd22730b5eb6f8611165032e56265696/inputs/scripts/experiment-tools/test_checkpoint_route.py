@@ -1,0 +1,371 @@
+import copy
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+import checkpoint_route
+
+HERE = Path(__file__).resolve().parent
+METHOD = checkpoint_route.METHOD
+RESULT = json.loads((HERE.parents[1] / "methodology/experiment-checkpoint-cadence/result.json").read_text())
+VECTORS = HERE / "consistency-vectors.json"
+
+
+def python_mismatches(document):
+    """IDs whose verdict from the study's RFC verifier differs from the vector's expected verdict."""
+    wrong = []
+    for v in document["vectors"]:
+        accepted, _ = METHOD.VERIFIER.verify_consistency(
+            v["old_size"], v["new_size"], bytes.fromhex(v["old_root_hex"]), bytes.fromhex(v["new_root_hex"]),
+            [bytes.fromhex(value) for value in v["path_hex"]])
+        if accepted != v["expected"]:
+            wrong.append(v["id"])
+    return wrong
+
+
+class CheckpointRouteTests(unittest.TestCase):
+    def test_vectors_regenerate_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch) / "vectors.json"
+            subprocess.run([sys.executable, "-I", str(METHOD.HERE / "experiment.py"), "--emit-vectors", str(output)],
+                           check=True)
+            self.assertEqual(output.read_bytes(), VECTORS.read_bytes())
+
+    def test_python_verifier_agrees_with_every_labelled_vector(self):
+        document = json.loads(VECTORS.read_text())
+        self.assertEqual(len(document["vectors"]), 16)
+        self.assertEqual(python_mismatches(document), [])
+
+    def test_a_flipped_verdict_fails_the_python_check(self):
+        document = json.loads(VECTORS.read_text())
+        document["vectors"][0]["expected"] = not document["vectors"][0]["expected"]
+        self.assertEqual(python_mismatches(document), [document["vectors"][0]["id"]])
+
+    @unittest.skipUnless(shutil.which("go"), "go is not installed")
+    def test_a_flipped_verdict_fails_the_go_replay(self):
+        document = json.loads(VECTORS.read_text())
+        flipped = document["vectors"][-1]
+        flipped["expected"] = not flipped["expected"]
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "flipped.json"
+            path.write_text(json.dumps(document))
+            observed = subprocess.run(["go", "test", "-mod=readonly", "-count=1", "-run", "TestConsistencyVectors",
+                                       "./..."], cwd=HERE / "go-example", capture_output=True, text=True,
+                                      env={**os.environ, "CONSISTENCY_VECTORS": str(path)})
+        self.assertNotEqual(observed.returncode, 0)
+        self.assertIn(flipped["id"], observed.stdout)
+
+    def test_tool_matches_the_published_example_and_the_parent(self):
+        report = checkpoint_route.report(65, 1025, 64)["policies"]
+        direct = {(a, b): hashes for a, b, hashes in RESULT["reported"]["direct"]}
+        self.assertEqual(report["direct"]["hashes"], direct[65, 1025])
+        self.assertEqual(report["direct"]["checkpoints"], 1)
+        self.assertEqual(report["periodic-64"]["checkpoints"], 16)
+        self.assertEqual(report["every-update"]["checkpoints"], 960)
+        for row in report.values():
+            self.assertEqual(row["proof_bytes"], 32 * row["hashes"])
+        parent = checkpoint_route.report(64, 128, 32)["policies"]
+        self.assertEqual([parent["direct"]["hashes"], parent["periodic-32"]["hashes"],
+                          parent["every-update"]["hashes"]], [1, 4, 319])
+
+    def test_tool_rows_sum_to_the_published_totals(self):
+        traces = [(a, b) for a, b, _ in RESULT["reported"]["direct"]]
+        for policy, period in (("periodic-64", 64), ("periodic-513", 513)):
+            rows = [checkpoint_route.report(a, b, period)["policies"][policy] for a, b in traces]
+            totals = RESULT["reported"]["totals"]
+            self.assertEqual(sum(r["hashes"] for r in rows), totals["hashes"][policy]["all"])
+            self.assertEqual(sum(r["checkpoints"] for r in rows), totals["checkpoints"][policy]["all"])
+            self.assertEqual(sum(r["verifier_hashes"] for r in rows), totals["verifier_hashes"][policy]["all"])
+
+    def test_a_route_that_skips_a_published_size_fails_accounting(self):
+        sizes = METHOD.route_sizes(65, 1025, 64)
+        self.assertTrue(METHOD.route_is_complete(65, 1025, 64, sizes))
+        self.assertFalse(METHOD.route_is_complete(65, 1025, 64, sizes[:3] + sizes[4:]))
+        self.assertFalse(METHOD.route_is_complete(65, 1025, 64, sizes + [1024]))
+
+    @unittest.skipUnless(shutil.which("go"), "go is not installed")
+    def test_a_proof_generator_that_drops_a_node_is_rejected_by_both_verifiers(self):
+        original = METHOD.PARENT.proof_ranges
+        try:
+            METHOD.PARENT.proof_ranges = lambda old, new, *rest: original(old, new, *rest)[:-1]
+            cases = [METHOD.make_case(old, new) for old, new in ((3, 7), (65, 128), (513, 1025))]
+        finally:
+            METHOD.PARENT.proof_ranges = original
+        self.assertEqual(METHOD.PARENT.verify(cases), [False, False, False])
+        self.assertEqual(METHOD.python_verdicts(cases), [False, False, False])
+
+    def test_a_changed_reported_number_fails_the_recount(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.recount(reported, table))
+        reported["h1"]["equal_to_direct"] += 1
+        self.assertFalse(METHOD.recount(reported, table))
+
+    def test_stratum_totals_and_h1_are_checked_apart_from_summarise(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.table_totals_match(reported, table))
+        mutations = {
+            "aligned total": lambda r: r["totals"]["hashes"]["periodic-16"]["aligned"].__setitem__(
+                "total", r["totals"]["hashes"]["periodic-16"]["aligned"]["total"] + 1),
+            "unaligned total, without retrospective": lambda r: r["totals"]["verifier_hashes"]["periodic-9"][
+                "unaligned"]["without_retrospective"].__setitem__(
+                "total", r["totals"]["verifier_hashes"]["periodic-9"]["unaligned"]["without_retrospective"]["total"] + 1),
+            "aligned total, without retrospective": lambda r: r["totals"]["checkpoints"]["periodic-513"]["aligned"][
+                "without_retrospective"].__setitem__(
+                "total", r["totals"]["checkpoints"]["periodic-513"]["aligned"]["without_retrospective"]["total"] + 1),
+            "h1 without retrospective": lambda r: r["h1"]["without_retrospective"].__setitem__("equal_to_direct", 310),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                mutate(changed)
+                self.assertFalse(METHOD.table_totals_match(changed, table))
+                # A summarise() with the same fault passes the first recount path; the table path still fails.
+                faulty = copy.deepcopy(changed)
+                del faulty["grid"]["distinct_hops"]
+                with mock.patch.object(METHOD, "summarise", lambda rows, faulty=faulty: copy.deepcopy(faulty)):
+                    with mock.patch.object(METHOD, "table_totals_match", lambda *args: True):
+                        self.assertTrue(METHOD.recount(changed, table))
+                    self.assertFalse(METHOD.recount(changed, table))
+
+    def test_direct_totals_h2_and_break_even_are_checked_apart_from_summarise(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.table_comparisons_match(reported, table))
+        columns = reported["break_even"]["columns"]
+        rows = reported["break_even"]["rows"]
+        trade = next(i for i, row in enumerate(rows) if row[columns.index("outcome_on_totals")] == "trade_off")
+        mixed = next(i for i, row in enumerate(rows)
+                     if row[columns.index("traces_equal_without_retrospective")]
+                     and row[columns.index("traces_trade_off_without_retrospective")])
+        dominated = next(i for i, row in enumerate(rows)
+                         if row[columns.index("traces_finer_dominates")] != row[columns.index("traces_coarser_dominates")])
+
+        def swap(row, left, right):
+            row[columns.index(left)], row[columns.index(right)] = row[columns.index(right)], row[columns.index(left)]
+
+        mutations = {
+            # The faults the review of #254 injected into summarise(), which all 9 controls passed.
+            "equal and trade_off swapped, one scope": lambda r: swap(
+                r["break_even"]["rows"][mixed], "traces_equal_without_retrospective",
+                "traces_trade_off_without_retrospective"),
+            "finer and coarser dominance swapped": lambda r: swap(
+                r["break_even"]["rows"][dominated], "traces_finer_dominates", "traces_coarser_dominates"),
+            "M* at 33 bytes per hash": lambda r: r["break_even"]["rows"][trade].__setitem__(
+                columns.index("break_even_metadata_bytes"), METHOD.ratio(
+                    METHOD.Fraction(r["break_even"]["rows"][trade][columns.index("break_even_metadata_bytes")])
+                    * 33 / 32)),
+            "direct total": lambda r: r["totals"]["hashes"]["direct"].__setitem__(
+                "all", r["totals"]["hashes"]["direct"]["all"] + 1),
+            "direct total, without retrospective": lambda r: r["totals"]["verifier_hashes"]["direct"].__setitem__(
+                "without_retrospective", r["totals"]["verifier_hashes"]["direct"]["without_retrospective"] + 1),
+            "h2 stratum hashes": lambda r: r["h2"]["j4"]["strata"]["aligned"]["hashes"].__setitem__(
+                0, r["h2"]["j4"]["strata"]["aligned"]["hashes"][0] + 1),
+            "h2 verdict, without retrospective": lambda r: r["h2"]["j1"]["without_retrospective"].__setitem__(
+                "holds", True),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                mutate(changed)
+                self.assertNotEqual(changed, reported)
+                self.assertFalse(METHOD.table_comparisons_match(changed, table))
+                # A summarise() with the same fault passes the first two paths; the third still fails.
+                faulty = copy.deepcopy(changed)
+                del faulty["grid"]["distinct_hops"]
+                with mock.patch.object(METHOD, "summarise", lambda rows, faulty=faulty: copy.deepcopy(faulty)):
+                    self.assertTrue(METHOD.table_totals_match(changed, table))
+                    with mock.patch.object(METHOD, "table_comparisons_match", lambda *args: True):
+                        self.assertTrue(METHOD.recount(changed, table))
+                    self.assertFalse(METHOD.recount(changed, table))
+
+    def test_every_section_of_the_third_path_is_compared(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.table_comparisons_match(reported, table))
+        direct = reported["direct"]
+        first, second, third = (direct.index([a, b, h]) for a, b, h in direct if (a, b) in ((1, 2), (1, 3), (1, 4)))
+        nine = next(i for i, (a, b, _) in enumerate(direct) if (a, b) == (3, 9))
+        columns = reported["break_even"]["columns"]
+        trade = next(i for i, row in enumerate(reported["break_even"]["rows"])
+                     if row[columns.index("outcome_on_totals_without_retrospective")] == "trade_off"
+                     and row[columns.index("outcome_on_totals")] == "trade_off")
+
+        def rotate(r):
+            # Per-trace direct lengths moved between traces: every sum is unchanged.
+            rows = r["direct"]
+            rows[first][2], rows[second][2], rows[third][2] = rows[second][2], rows[third][2], rows[first][2]
+
+        def set_cell(path, value):
+            def mutate(r):
+                target = r
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = value(target[path[-1]])
+            return mutate
+
+        mutations = {
+            "direct lengths rotated over three traces": rotate,
+            "one direct length": set_cell(["direct", nine, 2], lambda v: v + 1),
+            "direct hash total": set_cell(["totals", "hashes", "direct", "all"], lambda v: v + 1),
+            "direct checkpoint total, without retrospective": set_cell(
+                ["totals", "checkpoints", "direct", "without_retrospective"], lambda v: v + 1),
+            "h2 block removed": lambda r: r["h2"].pop("j9"),
+            "h2 trace count, any-period split": set_cell(
+                ["h2", "j3", "strata_any_period", "any_aligned", "traces"], lambda v: v + 1),
+            "h2 empty marker dropped": lambda r: r["h2"]["j1"]["strata_any_period"]["none_aligned"].pop("empty"),
+            "break-even column labels swapped": set_cell(
+                ["break_even", "columns"], lambda v: [v[1], v[0], *v[2:]]),
+            "break-even row dropped": lambda r: r["break_even"]["rows"].pop(),
+            "break-even pair names": set_cell(["break_even", "rows", 0, 0], lambda v: "periodic-0"),
+            "break-even outcome on totals": set_cell(
+                ["break_even", "rows", 0, columns.index("outcome_on_totals")], lambda v: "equal"),
+            "break-even last per-trace count": set_cell(["break_even", "rows", -1, len(columns) - 1],
+                                                        lambda v: v + 1),
+            "break-even outcome on totals, without retrospective": set_cell(
+                ["break_even", "rows", trade, columns.index("outcome_on_totals_without_retrospective")],
+                lambda v: "equal"),
+            "break-even M*": set_cell(
+                ["break_even", "rows", trade, columns.index("break_even_metadata_bytes")],
+                lambda v: METHOD.ratio(METHOD.Fraction(v) + 1)),
+            "break-even M*, without retrospective": set_cell(
+                ["break_even", "rows", trade, columns.index("break_even_metadata_bytes_without_retrospective")],
+                lambda v: METHOD.ratio(METHOD.Fraction(v) + 1)),
+            "h2 periods": set_cell(["h2", "j5", "periods"], lambda v: [v[0], v[1] + 2, v[2]]),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                mutate(changed)
+                self.assertNotEqual(changed, reported)
+                self.assertFalse(METHOD.table_comparisons_match(changed, table))
+                if name.startswith("direct lengths rotated"):
+                    for metric in ("hashes", "checkpoints", "verifier_hashes"):
+                        self.assertEqual(changed["totals"][metric], reported["totals"][metric])
+
+    def test_the_third_recount_path_takes_the_hash_size_from_hashlib(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        with mock.patch.object(METHOD, "DIGEST_BYTES", 33):
+            result = METHOD.summarise([{"a": r["a"], "b": r["b"], "policy": r["policy"], "H": r["H"], "C": r["C"],
+                                        "V": r["V"]} for r in routes])
+            faulty = copy.deepcopy(RESULT["reported"])
+            faulty["break_even"] = result["break_even"]
+            self.assertNotEqual(faulty["break_even"], RESULT["reported"]["break_even"])
+            self.assertFalse(METHOD.table_comparisons_match(faulty, table))
+
+    def test_every_stratum_denominator_matches_the_definitions(self):
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.strata_match(reported))
+        for mutate in (lambda r: r["alignment"]["periodic-64"].__setitem__("informative_traces", 0),
+                       lambda r: r["totals"]["hashes"]["periodic-2"]["aligned"].__setitem__("traces", 0),
+                       lambda r: r["totals"]["verifier_hashes"]["periodic-9"]["unaligned"]["without_retrospective"]
+                       .__setitem__("traces", 0),
+                       lambda r: r["h2"]["j5"]["strata"]["aligned"].__setitem__("traces", 0),
+                       lambda r: r["h2"]["j3"]["without_retrospective"]["strata_any_period"]["none_aligned"]
+                       .__setitem__("traces", 0)):
+            changed = copy.deepcopy(reported)
+            mutate(changed)
+            self.assertFalse(METHOD.strata_match(changed))
+
+    def test_every_total_is_also_reported_without_the_retrospective_traces(self):
+        reported = RESULT["reported"]
+        self.assertEqual(reported["grid"]["retrospective_traces"], 171)
+        for metric in reported["totals"].values():
+            for policy, entry in metric.items():
+                self.assertIn("without_retrospective", entry)
+                if policy != "direct":
+                    for name in ("aligned", "unaligned"):
+                        self.assertIn("without_retrospective", entry[name])
+        for block in reported["h2"].values():
+            self.assertIn("without_retrospective", block)
+            self.assertIn("strata", block["without_retrospective"])
+        columns = reported["break_even"]["columns"]
+        self.assertIn("outcome_on_totals_without_retrospective", columns)
+        self.assertTrue(all(len(row) == len(columns) for row in reported["break_even"]["rows"]))
+
+    def test_fixtures_map_to_the_parent_kinds(self):
+        parent = {f["id"]: f["expected"] for f in json.loads(
+            (HERE.parents[1] / "methodology/experiment-checkpoint-consistency/result.json").read_text())["fixtures"]}
+        mapped = {f["id"]: f["parent_fixture"] for f in RESULT["fixtures"]}
+        self.assertEqual(mapped["small-truncated-path"], "truncated-path")
+        self.assertEqual(mapped["large-first-leaf-replaced"], "later-history-replaced-first-leaf")
+        self.assertIsNone(mapped["large-two-nodes-swapped"])
+        self.assertIsNone(mapped["large-valid"])
+        for fixture in RESULT["fixtures"]:
+            if fixture["parent_fixture"]:
+                self.assertEqual(fixture["expected"], parent[fixture["parent_fixture"]])
+
+    def test_break_even_trade_offs_follow_the_registered_direction(self):
+        columns = RESULT["reported"]["break_even"]["columns"]
+        rows = RESULT["reported"]["break_even"]["rows"]
+        totals = RESULT["reported"]["totals"]
+        for scope, outcome, metadata in (
+                ("all", "outcome_on_totals", "break_even_metadata_bytes"),
+                ("without_retrospective", "outcome_on_totals_without_retrospective",
+                 "break_even_metadata_bytes_without_retrospective")):
+            trade = [row for row in rows if row[columns.index(outcome)] == "trade_off"]
+            self.assertTrue(trade, scope)
+            for row in rows:
+                with self.subTest(scope=scope, pair=row[:2]):
+                    finer, coarser = row[:2]
+                    if row[columns.index(outcome)] == "trade_off":
+                        self.assertLess(totals["hashes"][finer][scope], totals["hashes"][coarser][scope])
+                        self.assertGreater(totals["checkpoints"][finer][scope], totals["checkpoints"][coarser][scope])
+                        self.assertIsNotNone(row[columns.index(metadata)])
+                    else:
+                        self.assertIsNone(row[columns.index(metadata)])
+
+    def test_per_trace_break_even_counts_cover_each_scope(self):
+        columns = RESULT["reported"]["break_even"]["columns"]
+        names = ["finer_dominates", "equal", "coarser_dominates", "trade_off", "reverse_trade_off"]
+        for row in RESULT["reported"]["break_even"]["rows"]:
+            self.assertEqual(sum(row[columns.index(f"traces_{n}")] for n in names), 406)
+            self.assertEqual(sum(row[columns.index(f"traces_{n}_without_retrospective")] for n in names), 235)
+
+    def test_h1_without_the_retrospective_traces(self):
+        h1 = RESULT["reported"]["h1"]
+        self.assertEqual(h1["without_retrospective"], {"informative_routes": 5282, "cheaper_than_direct": 0,
+                                                       "equal_to_direct": 309, "more_than_direct": 4973})
+        for block in (h1, h1["without_retrospective"]):
+            self.assertEqual(block["cheaper_than_direct"] + block["equal_to_direct"] + block["more_than_direct"],
+                             block["informative_routes"])
+
+    def test_an_empty_h2_stratum_has_no_verdict(self):
+        empty = []
+        for key, block in RESULT["reported"]["h2"].items():
+            for scope, part in (("all", block), ("without_retrospective", block["without_retrospective"])):
+                for split in ("strata", "strata_any_period"):
+                    for name, stratum in part[split].items():
+                        if stratum["traces"] == 0:
+                            empty.append((key, scope, split, name))
+                            self.assertIsNone(stratum["holds"])
+                            self.assertIs(stratum["empty"], True)
+                        else:
+                            self.assertIsInstance(stratum["holds"], bool)
+                            self.assertNotIn("empty", stratum)
+        self.assertEqual(empty, [("j1", "all", "strata_any_period", "none_aligned"),
+                                 ("j1", "without_retrospective", "strata_any_period", "none_aligned")])
+
+    def test_cli_prints_json(self):
+        output = subprocess.run([sys.executable, str(HERE / "checkpoint_route.py"), "--start", "65", "--end", "1025",
+                                 "--period", "64"], check=True, capture_output=True, text=True).stdout
+        self.assertEqual(json.loads(output)["policies"]["periodic-64"]["checkpoints"], 16)
+        bad = subprocess.run([sys.executable, str(HERE / "checkpoint_route.py"), "--start", "9", "--end", "9",
+                              "--period", "4"], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
