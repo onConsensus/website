@@ -27,7 +27,9 @@ The same inputs give byte-identical output.
 verify rejects", 1 to 9) plus the K4 and K9 additions and the slip rule of
 owner decision 14. A released edition is held to its own package, never to
 today's checker (design decision 6); for a candidate the current checker runs
-too and a difference is reported as a warning. Checks that read git history
+too and a difference is reported as a warning. A candidate whose article or
+claims.json has changed since it was built is reported as stale: a warning for
+plain verify, a problem for verify --for-release (the release gate). Checks that read git history
 pass trivially on a history that does not reach the commits they need, as in a
 one-commit replay checkout.
 
@@ -534,8 +536,9 @@ def manifest_history(root, relative):
 def verify(root, relative, for_release=False):
     """(problems, warnings) for one manifest. An empty problem list means the edition verifies.
 
-    for_release: check a candidate as the release gate must, applying the rules of a released edition where they
-    are stricter than a candidate's (rule 8: a ledger run with no confirmation entry is then a problem).
+    for_release: check a candidate as the release gate must. Two warnings of an unreleased candidate become
+    problems: rule 8's ledger run with no confirmation entry, and rule 5's stale article or claims (the candidate
+    must be rebuilt from the current article before it is released).
     """
     root = Path(root)
     problems, warnings = [], []
@@ -635,7 +638,7 @@ def verify(root, relative, for_release=False):
 
     # Rule 5: article and claims bytes, and the reviewed values.
     if receipt is not None and result is not None:
-        found_problems, found_warnings = article_rules(root, edition, receipt, result, section)
+        found_problems, found_warnings = article_rules(root, edition, receipt, result, section, for_release)
         problems += found_problems
         warnings += found_warnings
 
@@ -718,7 +721,7 @@ def class_rules(root, edition, protocol, section, result):
     return problems
 
 
-def article_rules(root, edition, receipt, result, section):
+def article_rules(root, edition, receipt, result, section, for_release=False):
     problems, warnings = [], []
     article, study = edition['article'], edition['study']
     if article['status'] == 'no_article':
@@ -738,8 +741,14 @@ def article_rules(root, edition, receipt, result, section):
         stale.append(claims)
     if stale:
         message = f'rule 5: stale: {" and ".join(stale)} no longer hash to the recorded values'
-        # A released edition is held to its package; the publication gate restores its approved bytes.
-        (warnings if section is not None else problems).append(message)
+        # A released edition is held to its package; the publication gate restores its approved bytes. An
+        # unreleased candidate may fall behind an article that is still being edited: its rebuild needs the
+        # archived package of the merge that changed the article, so it cannot land in the same pull request.
+        # The release gate (--for-release) refuses a stale candidate.
+        if section is None and for_release:
+            problems.append(f'{message}; rebuild the candidate from the current article before release')
+        else:
+            warnings.append(message if section is not None else f'{message}; rebuild the candidate before release')
     entry = next(r for r in receipt['results'] if r['study'] == study)
     rendered = {(r['claim'], r['field']): r['expected'] for r in entry['verified_article_values']}
     for primary in article['primary']:
@@ -1091,7 +1100,7 @@ def main(argv=None):
     check.add_argument('manifest')
     check.add_argument('--for-release', action='store_true',
                        help='check a candidate as the release gate does: rule 8\'s "no confirmation entry" '
-                            'warning becomes a problem; other warnings (rule 5) stay warnings')
+                            'and rule 5\'s "stale" warnings become problems; rule 5\'s checker drift stays a warning')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
     show.add_argument('manifest')
     show.add_argument('--check', action='store_true', help='exit 1 unless the stored digest matches')

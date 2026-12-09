@@ -108,10 +108,14 @@ The numbers follow the #126 plan.
 5. **Article:**
    - the package's article or claims copy differs from the recorded digests;
    - a primary claim's expected text differs from the package receipt;
-   - for a candidate, the current article or `claims.json` no longer hashes
-     to the recorded digest. For a released edition this is only a warning:
-     it is held to its package, and the publication gate restores the
-     approved bytes.
+   - for a candidate checked with `verify --for-release` (the release gate),
+     the current article or `claims.json` no longer hashes to the recorded
+     digest: a stale candidate must be rebuilt before release. A plain
+     `verify` reports it only as a warning, because the rebuild needs the
+     archived package of the merge that changed the article and so cannot
+     land in the same pull request as the edit. For a released edition it is
+     also a warning: it is held to its package, and the publication gate
+     restores the approved bytes.
    - For a candidate, a difference in today's checker output is a warning.
 6. **Cases and denominator:**
    - `planned` is not the sum of the outcomes, or differs from the protocol;
@@ -137,7 +141,8 @@ The numbers follow the #126 plan.
        `--dispatch confirmation`; any other edition without its confirmation
        run fails. `verify --for-release`, which the release gate runs, turns
        that warning into a failure, so such a candidate cannot be released.
-       Other warnings, such as rule 5's checker drift, are not affected;
+       It does the same for rule 5's stale article or claims; other warnings,
+       such as rule 5's checker drift, are not affected;
      - a dispatch record that is not the record of that run (its `run_id` or
        an attempt's `id`), or that is malformed, and a ledger `run_id` that is
        not a GitHub Actions run id.

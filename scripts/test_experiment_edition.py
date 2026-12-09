@@ -610,10 +610,28 @@ class VerifyRuleTests(EditionTestCase):
         (package / 'receipt.json').write_text(json.dumps(receipt))
         self.fails('rule 4: ')
 
-    def test_rule_5_stale_candidate_article(self):
+    def test_rule_5_stale_candidate_article_is_a_warning_until_release(self):
         article = self.root / '_drafts' / f'{STUDY}.md'
         article.write_bytes(article.read_bytes() + b'\n')
-        self.fails('rule 5: stale: the current article')
+        warnings = self.passes()
+        self.assertTrue(any(w.startswith('rule 5: stale: the current article') and 'rebuild the candidate' in w
+                            for w in warnings), warnings)
+        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertRegex('\n'.join(problems), 'rule 5: stale: the current article .*before release')
+        checked = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts/experiment_edition.py'), '--root',
+                                  str(self.root), 'verify', MANIFEST, '--for-release'], capture_output=True, text=True)
+        self.assertEqual(1, checked.returncode, checked.stdout + checked.stderr)
+        self.assertIn('rule 5: stale', checked.stdout + checked.stderr)
+
+    def test_rule_5_stale_candidate_claims_is_a_warning_until_release(self):
+        claims = self.root / 'methodology' / STUDY / 'claims.json'
+        claims.write_bytes(claims.read_bytes() + b'\n')
+        warnings = self.passes()
+        self.assertTrue(any(f'methodology/{STUDY}/claims.json' in w and 'stale' in w for w in warnings), warnings)
+        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertRegex('\n'.join(problems), f'rule 5: stale: methodology/{STUDY}/claims.json')
+
+    def test_rule_5_primary_claim_must_match_the_package_receipt(self):
         self.mutate(lambda m: m['edition']['article']['primary'][0].update(expected='5 of 5 fixture cases'))
         self.fails('rule 5: primary claim ready')
 
