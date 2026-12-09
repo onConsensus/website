@@ -1208,7 +1208,9 @@ class EnforceTests(GateTests):
         self.assertEqual(approved, (self.root / 'images/experiments/fixture-chart.svg').read_bytes())
 
     def test_restore_refuses_a_figure_outside_images_experiments(self):
-        for asset in ('_posts/fixture-chart.svg', 'images/experiments/../../_posts/x.svg'):
+        for asset in ('_posts/fixture-chart.svg', 'images/experiments/../../_posts/x.svg',
+                      'images/experiments//fixture-chart.svg', 'images/experiments/./fixture-chart.svg',
+                      'images/experiments/fixture\0chart.svg'):
             with self.subTest(asset=asset):
                 row, _ = self.pinned_figure_row(asset)
                 with self.assertRaisesRegex(gate.GateError, 'not a normalised path under images/experiments/'):
@@ -1230,6 +1232,43 @@ class EnforceTests(GateTests):
         with self.assertRaisesRegex(gate.GateError, 'symlink images/experiments/fixture-chart.svg'):
             gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
         self.assertFalse((elsewhere / 'target.svg').exists())
+
+    def outside(self, name):
+        elsewhere = self.tmp / 'elsewhere'
+        elsewhere.mkdir(exist_ok=True)
+        target = elsewhere / name
+        target.write_bytes(b'outside the repository\n')
+        return target
+
+    def test_restore_refuses_a_symlinked_article_proof_or_study_file(self):
+        row, _ = self.pinned_figure_row()
+        post = self.root / self.module.POST
+        approved_sha = self.manifest()['edition']['article']['sha256']
+        history = self.root / 'timestamps/history' / self.study
+        history.mkdir(parents=True, exist_ok=True)
+        (history / f'{approved_sha}.ots').write_bytes(b'proof of the approved text')
+        original = post.read_bytes()
+        cases = {
+            'article': (post, None),
+            'proof': (self.root / f'{self.module.POST}.ots', 'edit'),
+            'study file': (self.root / f'methodology/{self.study}/claims.json', None),
+        }
+        for name, (link, edit) in cases.items():
+            with self.subTest(name):
+                post.write_bytes(original + (b'\nEdited on main.\n' if edit else b''))
+                target = self.outside(f'{name}.txt')
+                kept = None
+                if link.exists() or link.is_symlink():
+                    kept = link.read_bytes() if not link.is_symlink() else None
+                    link.unlink()
+                link.symlink_to(target)
+                with self.assertRaisesRegex(gate.GateError, 'refusing to restore through the symlink'):
+                    gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
+                self.assertEqual(b'outside the repository\n', target.read_bytes())
+                link.unlink()
+                if kept is not None:
+                    link.write_bytes(kept)
+        post.write_bytes(original)
 
     def test_restored_article_without_an_archived_proof_drops_the_newer_proof(self):
         post = self.root / self.module.POST

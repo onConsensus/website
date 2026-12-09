@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -986,6 +987,17 @@ class FigureAssetTests(ReleasedTests):
         copy_in_package = self.root / self.manifest['edition']['source']['package'] / 'inputs' / FigureFixture.ASSET
         copy_in_package.write_text('<svg/>\n')
         self.fails('rule 4: ')
+
+    def test_check_package_refuses_non_normalised_figure_paths_under_the_prefix(self):
+        # The schema already refuses '..' segments, so call check_package directly to reach its own guard.
+        good = self.manifest['edition']['figures'][0]
+        for path in ('images/experiments//fixture-chart.svg', 'images/experiments/./fixture-chart.svg',
+                     'images/experiments/sub/../fixture-chart.svg'):
+            with self.subTest(path=path):
+                edition = copy.deepcopy(self.manifest['edition'])
+                edition['figures'] = [{**good, 'path': path}]
+                with self.assertRaisesRegex(tool.release_tools.PackageError, 'not a normalised path under'):
+                    tool.release_tools.check_package(SimpleNamespace(path=self.root), edition)
 
     def test_a_tampered_package_copy_fails_the_figure_copy_check_itself(self):
         # verify_package would catch a tampered copy first; stub it to reach the figure loop of check_package.
