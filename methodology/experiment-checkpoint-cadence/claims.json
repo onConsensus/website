@@ -4779,7 +4779,7 @@
         "Hash totals",
         "Verdict",
         "Without b ≤ 128",
-        "Start on a multiple of 2^j",
+        "Start on a multiple of the middle period",
         "Other starts"
       ],
       "rows": [
