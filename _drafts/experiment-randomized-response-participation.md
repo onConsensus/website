@@ -6,7 +6,7 @@ slug: experiment-randomized-response-participation
 date: 2026-12-09 00:00:00 +0000
 section: research
 tags: [local-differential-privacy, randomized-response, experiments]
-excerpt: "With the same expected number of reports, randomized response overstated a synthetic cohort's rate by <span data-result='randomized-response-participation:excerpt-bias'>+7.04 percentage points</span> when the group with the higher true rate answered far more often than the other. More reports do not remove that bias."
+excerpt: "With the same expected number of reports, randomized response overstated the rate of a synthetic cohort by <span data-result='randomized-response-participation:excerpt-bias'>+7.04 percentage points</span> when the group with the higher true rate answered far more often than the other. More reports do not remove that bias."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared on 9 December 2026 with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
