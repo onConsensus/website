@@ -535,8 +535,8 @@ def verify(root, relative, for_release=False):
     """(problems, warnings) for one manifest. An empty problem list means the edition verifies.
 
     for_release: check a candidate as the release gate must. Two warnings of an unreleased candidate become
-    problems: rule 8's ledger run with no confirmation entry, and rule 5's stale article or claims (the candidate
-    must be rebuilt from the current article before it is released).
+    problems: rule 8's ledger run with no confirmation entry, and rule 5's stale article, claims or pinned figure
+    asset (the candidate must be rebuilt from the current files before it is released).
     """
     root = Path(root)
     problems, warnings = [], []
@@ -735,6 +735,8 @@ def article_rules(root, edition, receipt, result, section, for_release=False):
     problems, warnings = [], []
     article, study = edition['article'], edition['study']
     if article['status'] == 'no_article':
+        if edition.get('figures'):
+            problems.append('rule 5: a no_article edition records figures; a figure belongs to an article')
         return problems, warnings
     package = root / edition['source']['package']
     claims = f'methodology/{study}/claims.json'
@@ -755,9 +757,10 @@ def article_rules(root, edition, receipt, result, section, for_release=False):
             stale.append(f'the figure asset {figure["path"]}')
     if stale:
         message = f'rule 5: stale: {" and ".join(stale)} no longer hash to the recorded values'
-        # A released edition is held to its package; the publication gate restores its approved bytes. An
-        # unreleased candidate may fall behind an article that is still being edited: its rebuild needs the
-        # archived package of the merge that changed the article, so it cannot land in the same pull request.
+        # A released edition is held to its package; the publication gate restores its approved bytes (the article,
+        # methodology/<study>/ and each pinned figure asset). An unreleased candidate may fall behind an article
+        # that is still being edited: its rebuild needs the archived package of the merge that changed the article,
+        # so it cannot land in the same pull request.
         # The release gate (--for-release) refuses a stale candidate.
         if section is None and for_release:
             problems.append(f'{message}; rebuild the candidate from the current article before release')
@@ -1114,7 +1117,8 @@ def main(argv=None):
     check.add_argument('manifest')
     check.add_argument('--for-release', action='store_true',
                        help='check a candidate as the release gate does: rule 8\'s "no confirmation entry" '
-                            'and rule 5\'s "stale" warnings become problems; rule 5\'s checker drift stays a warning')
+                            'and rule 5\'s "stale" (article, claims or figure asset) warnings become problems; '
+                            'rule 5\'s checker drift stays a warning')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
     show.add_argument('manifest')
     show.add_argument('--check', action='store_true', help='exit 1 unless the stored digest matches')

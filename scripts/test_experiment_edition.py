@@ -71,14 +71,33 @@ class EditionFixture(fixture_module.FixtureRepository):
         self.write(f'{FOLDER}/provenance/runs/1.json', fixture_module.release.pretty(record))
 
 
+class FigureFixture(EditionFixture):
+    """The fixture with a bound table and a figure whose asset is a real images/experiments/ file."""
+    ASSET = 'images/experiments/fixture-chart.svg'
+
+    def commit(self, message):
+        if self.first:
+            claims = self.root / f'methodology/{STUDY}/claims.json'
+            spec = json.loads(claims.read_text())
+            spec['tables'] = {'t': {'header': ['Cases ready'], 'rows': [[{'claim': 'ready'}]]}}
+            spec['figures'] = {'chart': {'data_table': 't', 'asset': self.ASSET}}
+            claims.write_text(json.dumps(spec, indent=2) + '\n')
+            article = self.root / '_drafts' / f'{STUDY}.md'
+            article.write_text(article.read_text() + '\n| Cases ready |\n| --- |\n| 4 of 5 fixture cases |\n'
+                               '{: data-result-table="fixture:t"}\n')
+            self.write(self.ASSET, '<svg xmlns="http://www.w3.org/2000/svg"><title>chart</title></svg>\n')
+        return super().commit(message)
+
+
 class EditionTestCase(unittest.TestCase):
     PROTOCOL_CHANGES = None
     REHEARSAL = True
+    FIXTURE = EditionFixture
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.fixture = EditionFixture(Path(self.temporary.name) / 'repo', self.PROTOCOL_CHANGES)
+        self.fixture = self.FIXTURE(Path(self.temporary.name) / 'repo', self.PROTOCOL_CHANGES)
         self.root = self.fixture.root
         self.fixture.provenance()
         self.manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=self.REHEARSAL)
@@ -909,46 +928,6 @@ class ReleasedTests(EditionTestCase):
         self.assertEqual([], problems)
         self.assertTrue(any('renders the article differently' in w for w in warnings), warnings)
 
-    def pin_figure(self, path=None, digest=None):
-        """Pin a package input as a figure asset: experiment.py is one, so the package holds it."""
-        path = path or f'methodology/{STUDY}/experiment.py'
-        digest = digest or sha256((self.root / f'methodology/{STUDY}/experiment.py').read_bytes())
-        self.manifest = self.mutate(lambda m: m['edition'].update(
-            figures=[{'name': 'chart', 'path': path, 'sha256': digest, 'data_table': 't'}]))
-
-    def test_a_pinned_figure_verifies(self):
-        self.pin_figure()
-        self.passes()
-
-    def test_a_figure_pin_that_differs_from_the_package_fails_rule_4(self):
-        for path, digest in ((None, '0' * 64), ('methodology/nowhere.svg', None)):
-            with self.subTest(path=path, digest=digest):
-                self.pin_figure(path, digest)
-                self.fails("rule 4: figure 'chart' asset .* differs from the package inputs")
-        self.mutate(lambda m: m['edition'].update(
-            figures=[{'name': 'chart', 'path': None, 'sha256': '0' * 64, 'data_table': 't'}]))
-        self.fails("rule 4: figure 'chart' records a path or a sha256 without the other")
-
-    def test_a_changed_figure_asset_is_stale_like_the_article(self):
-        self.pin_figure()
-        asset = self.root / f'methodology/{STUDY}/experiment.py'
-        asset.write_bytes(asset.read_bytes() + b'\n# redrawn\n')
-        warnings = self.passes()
-        self.assertTrue(any('the figure asset' in w and 'stale' in w for w in warnings), warnings)
-        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
-        self.assertRegex('\n'.join(problems), 'rule 5: stale: the figure asset .*before release')
-
-    def test_a_released_editions_changed_figure_stays_a_warning(self):
-        self.pin_figure()
-        self.release_with()
-        self.manifest = json.loads((self.root / MANIFEST).read_text())
-        asset = self.root / f'methodology/{STUDY}/experiment.py'
-        asset.write_bytes(asset.read_bytes() + b'\n# redrawn\n')
-        for for_release in (False, True):
-            problems, warnings = tool.verify(self.root, MANIFEST, for_release=for_release)
-            self.assertEqual([], problems, for_release)
-            self.assertTrue(any('the figure asset' in w for w in warnings), warnings)
-
     def test_figure_records_pin_declared_assets(self):
         claims = {'figures': {'b': {'data_table': 't'}, 'a': {'data_table': 't', 'asset': 'images/experiments/a.svg'}}}
         self.assertEqual([{'name': 'a', 'path': 'images/experiments/a.svg', 'sha256': 'f' * 64, 'data_table': 't'},
@@ -975,6 +954,55 @@ class ReplayCheckoutTests(EditionTestCase):
                            env={**__import__('os').environ, **environment})
         problems, _ = tool.verify(copy_root, MANIFEST)
         self.assertEqual([], problems)
+
+
+
+class FigureAssetTests(ReleasedTests):
+    """A pinned figure whose asset is a real images/experiments/ file, as on the site."""
+    FIXTURE = FigureFixture
+
+    def asset(self):
+        return self.root / FigureFixture.ASSET
+
+    def test_build_records_the_figure_path_and_digest(self):
+        self.assertEqual([{'name': 'chart', 'path': FigureFixture.ASSET, 'sha256': sha256(self.asset().read_bytes()),
+                           'data_table': 't'}], self.manifest['edition']['figures'])
+        self.passes()
+
+    def test_a_figure_pin_that_differs_from_the_package_fails_rule_4(self):
+        good = copy.deepcopy(self.manifest['edition']['figures'][0])
+        for change in ({'sha256': '0' * 64}, {'path': 'images/experiments/nowhere.svg'},
+                       {'path': f'methodology/{STUDY}/experiment.py'}):
+            with self.subTest(change=change):
+                self.mutate(lambda m: m['edition'].update(figures=[{**good, **change}]))
+                self.fails("rule 4: figure 'chart' asset .* differs from the package inputs")
+        self.mutate(lambda m: m['edition'].update(figures=[{**good, 'path': None}]))
+        self.fails("rule 4: figure 'chart' records a path or a sha256 without the other")
+
+    def test_a_tampered_package_copy_fails_rule_4(self):
+        copy_in_package = self.root / self.manifest['edition']['source']['package'] / 'inputs' / FigureFixture.ASSET
+        copy_in_package.write_text('<svg/>\n')
+        self.fails('rule 4: ')
+
+    def test_a_changed_figure_is_stale_on_a_candidate(self):
+        self.asset().write_text('<svg><title>redrawn</title></svg>\n')
+        warnings = self.passes()
+        self.assertTrue(any(f'the figure asset {FigureFixture.ASSET}' in w for w in warnings), warnings)
+        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertRegex('\n'.join(problems), 'rule 5: stale: the figure asset .*before release')
+
+    def test_a_released_editions_changed_figure_stays_a_warning(self):
+        self.release_with()
+        self.manifest = json.loads((self.root / MANIFEST).read_text())
+        self.asset().write_text('<svg><title>redrawn</title></svg>\n')
+        for for_release in (False, True):
+            problems, warnings = tool.verify(self.root, MANIFEST, for_release=for_release)
+            self.assertEqual([], problems, for_release)
+            self.assertTrue(any('the figure asset' in w for w in warnings), warnings)
+
+    def test_a_no_article_edition_may_not_record_figures(self):
+        self.mutate(lambda m: m['edition']['article'].update(status='no_article'))
+        self.fails('rule 5: a no_article edition records figures')
 
 
 if __name__ == '__main__':

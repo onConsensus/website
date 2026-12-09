@@ -863,7 +863,8 @@ def input_files(root, studies):
                 continue
             # Under images/experiments/, which routes to science (ci_lanes S03) and which check_archive_ledger.py
             # materialises; and spelled once, so the receipt key is the path git and the package use.
-            if not asset.startswith("images/experiments/") or PurePosixPath(asset).as_posix() != asset:
+            if (not asset.startswith("images/experiments/") or PurePosixPath(asset).as_posix() != asset
+                    or ".." in PurePosixPath(asset).parts):
                 raise ValueError(f"methodology/{study}/claims.json: figure {name!r} asset {asset!r} must be a "
                                  "normalised path under images/experiments/")
             if not (root / asset).is_file():
