@@ -1,0 +1,656 @@
+{
+  "schema_version": 2,
+  "study": "experiment-quorum-availability",
+  "article_slug": "experiment-quorum-availability",
+  "prefix": "quorum-availability",
+  "status": "bound",
+  "primary": [
+    "excerpt-racks-only",
+    "rack-only"
+  ],
+  "claims": {
+    "subtitle-acceptors": {
+      "type": "count",
+      "field": "failure_domains.independent_acceptors.acceptors_per_domain",
+      "unit": "acceptors",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "subtitle-racks": {
+      "type": "count",
+      "field": "failure_domains.shared_racks.acceptors_per_domain",
+      "unit": "shared failure domains",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "excerpt-racks": {
+      "type": "count",
+      "field": "failure_domains.shared_racks.acceptors_per_domain",
+      "unit": "racks",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-write": {
+      "type": "count",
+      "field": "rows.1.phase2_size",
+      "unit": "acceptor",
+      "display": {
+        "style": "words",
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-recovery": {
+      "type": "count",
+      "field": "rows.1.phase1_size",
+      "unit": "acceptor",
+      "display": {
+        "style": "words",
+        "template": "{value}-{unit}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-independent": {
+      "type": "percent",
+      "field": "rows.1.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-racks-only": {
+      "type": "percent",
+      "field": "rows.3.phase2_only",
+      "unit": "of modeled snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}% {unit}"
+      },
+      "uses": {
+        "excerpt": 1
+      },
+      "domain": "exact enumeration of five acceptors, each independent unit reachable with probability 9/10: five independent acceptors (32 states) or racks of 2, 2 and 1 acceptors (8 states); phase 1 needs four acceptors, phase 2 two; the rack model"
+    },
+    "body-independent": {
+      "type": "percent",
+      "field": "rows.1.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "body-racks": {
+      "type": "percent",
+      "field": "rows.3.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "majority-size": {
+      "type": "count",
+      "field": "rows.0.phase1_size",
+      "unit": "acceptors",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "flexible-phase1": {
+      "type": "count",
+      "field": "rows.1.phase1_size",
+      "unit": "acceptors",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "flexible-phase2": {
+      "type": "count",
+      "field": "rows.1.phase2_size",
+      "unit": "acceptors",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "up-probability": {
+      "type": "number",
+      "field": "unit_up_probability",
+      "unit": "probability",
+      "rounding": {
+        "mode": "exact",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "independent-states": {
+      "type": "count",
+      "field": "failure_domains.independent_acceptors.states_enumerated",
+      "unit": "independent-acceptor states",
+      "uses": {
+        "body": 1
+      }
+    },
+    "rack-states": {
+      "type": "count",
+      "field": "failure_domains.shared_racks.states_enumerated",
+      "unit": "rack states",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "rack-phase1": {
+      "type": "percent",
+      "field": "rows.3.phase1_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "rack-phase2": {
+      "type": "percent",
+      "field": "rows.3.phase2_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "probability {value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "rack-only": {
+      "type": "percent",
+      "field": "rows.3.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}% {unit}"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "exact enumeration of five acceptors, each independent unit reachable with probability 9/10: five independent acceptors (32 states) or racks of 2, 2 and 1 acceptors (8 states); phase 1 needs four acceptors, phase 2 two; the rack model"
+    },
+    "flexible-pairs": {
+      "type": "count",
+      "field": "cross_phase_intersection.flexible.pairs",
+      "unit": "pairs",
+      "display": {
+        "template": "All {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "control-disjoint": {
+      "type": "count",
+      "field": "cross_phase_intersection.negative_control.disjoint_pairs",
+      "unit": "disjoint pairs",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "checks": {
+      "type": "count",
+      "field": "checks",
+      "unit": "checks",
+      "display": {
+        "template": "All {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "row0-model": {
+      "type": "label",
+      "field": "rows.0.failure_model",
+      "labels": {
+        "independent_acceptors": "Independent acceptors",
+        "shared_racks": "Three shared racks"
+      },
+      "uses": {}
+    },
+    "row0-phase1_size": {
+      "type": "count",
+      "field": "rows.0.phase1_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row0-phase2_size": {
+      "type": "count",
+      "field": "rows.0.phase2_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row0-phase1_reachable": {
+      "type": "percent",
+      "field": "rows.0.phase1_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row0-phase2_reachable": {
+      "type": "percent",
+      "field": "rows.0.phase2_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row0-phase2_only": {
+      "type": "percent",
+      "field": "rows.0.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row1-model": {
+      "type": "label",
+      "field": "rows.1.failure_model",
+      "labels": {
+        "independent_acceptors": "Independent acceptors",
+        "shared_racks": "Three shared racks"
+      },
+      "uses": {}
+    },
+    "row1-phase1_size": {
+      "type": "count",
+      "field": "rows.1.phase1_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row1-phase2_size": {
+      "type": "count",
+      "field": "rows.1.phase2_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row1-phase1_reachable": {
+      "type": "percent",
+      "field": "rows.1.phase1_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row1-phase2_reachable": {
+      "type": "percent",
+      "field": "rows.1.phase2_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row1-phase2_only": {
+      "type": "percent",
+      "field": "rows.1.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row2-model": {
+      "type": "label",
+      "field": "rows.2.failure_model",
+      "labels": {
+        "independent_acceptors": "Independent acceptors",
+        "shared_racks": "Three shared racks"
+      },
+      "uses": {}
+    },
+    "row2-phase1_size": {
+      "type": "count",
+      "field": "rows.2.phase1_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row2-phase2_size": {
+      "type": "count",
+      "field": "rows.2.phase2_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row2-phase1_reachable": {
+      "type": "percent",
+      "field": "rows.2.phase1_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row2-phase2_reachable": {
+      "type": "percent",
+      "field": "rows.2.phase2_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row2-phase2_only": {
+      "type": "percent",
+      "field": "rows.2.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row3-model": {
+      "type": "label",
+      "field": "rows.3.failure_model",
+      "labels": {
+        "independent_acceptors": "Independent acceptors",
+        "shared_racks": "Three shared racks"
+      },
+      "uses": {}
+    },
+    "row3-phase1_size": {
+      "type": "count",
+      "field": "rows.3.phase1_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row3-phase2_size": {
+      "type": "count",
+      "field": "rows.3.phase2_size",
+      "unit": "acceptors",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row3-phase1_reachable": {
+      "type": "percent",
+      "field": "rows.3.phase1_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row3-phase2_reachable": {
+      "type": "percent",
+      "field": "rows.3.phase2_reachable",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "row3-phase2_only": {
+      "type": "percent",
+      "field": "rows.3.phase2_only",
+      "unit": "of snapshots",
+      "rounding": {
+        "mode": "exact",
+        "places": 3
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "probabilities": {
+      "header": [
+        "Failure model",
+        "Phase 1 / phase 2",
+        "Phase 1 reachable",
+        "Phase 2 reachable",
+        "Only phase 2 reachable"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "row0-model"
+          },
+          [
+            {
+              "claim": "row0-phase1_size"
+            },
+            " / ",
+            {
+              "claim": "row0-phase2_size"
+            }
+          ],
+          {
+            "claim": "row0-phase1_reachable"
+          },
+          {
+            "claim": "row0-phase2_reachable"
+          },
+          {
+            "claim": "row0-phase2_only"
+          }
+        ],
+        [
+          {
+            "claim": "row1-model"
+          },
+          [
+            {
+              "claim": "row1-phase1_size"
+            },
+            " / ",
+            {
+              "claim": "row1-phase2_size"
+            }
+          ],
+          {
+            "claim": "row1-phase1_reachable"
+          },
+          {
+            "claim": "row1-phase2_reachable"
+          },
+          {
+            "claim": "row1-phase2_only"
+          }
+        ],
+        [
+          {
+            "claim": "row2-model"
+          },
+          [
+            {
+              "claim": "row2-phase1_size"
+            },
+            " / ",
+            {
+              "claim": "row2-phase2_size"
+            }
+          ],
+          {
+            "claim": "row2-phase1_reachable"
+          },
+          {
+            "claim": "row2-phase2_reachable"
+          },
+          {
+            "claim": "row2-phase2_only"
+          }
+        ],
+        [
+          {
+            "claim": "row3-model"
+          },
+          [
+            {
+              "claim": "row3-phase1_size"
+            },
+            " / ",
+            {
+              "claim": "row3-phase2_size"
+            }
+          ],
+          {
+            "claim": "row3-phase1_reachable"
+          },
+          {
+            "claim": "row3-phase2_reachable"
+          },
+          {
+            "claim": "row3-phase2_only"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": []
+  }
+}
