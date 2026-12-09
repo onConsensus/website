@@ -909,6 +909,54 @@ class ReleasedTests(EditionTestCase):
         self.assertEqual([], problems)
         self.assertTrue(any('renders the article differently' in w for w in warnings), warnings)
 
+    def pin_figure(self, path=None, digest=None):
+        """Pin a package input as a figure asset: experiment.py is one, so the package holds it."""
+        path = path or f'methodology/{STUDY}/experiment.py'
+        digest = digest or sha256((self.root / f'methodology/{STUDY}/experiment.py').read_bytes())
+        self.manifest = self.mutate(lambda m: m['edition'].update(
+            figures=[{'name': 'chart', 'path': path, 'sha256': digest, 'data_table': 't'}]))
+
+    def test_a_pinned_figure_verifies(self):
+        self.pin_figure()
+        self.passes()
+
+    def test_a_figure_pin_that_differs_from_the_package_fails_rule_4(self):
+        for path, digest in ((None, '0' * 64), ('methodology/nowhere.svg', None)):
+            with self.subTest(path=path, digest=digest):
+                self.pin_figure(path, digest)
+                self.fails("rule 4: figure 'chart' asset .* differs from the package inputs")
+        self.mutate(lambda m: m['edition'].update(
+            figures=[{'name': 'chart', 'path': None, 'sha256': '0' * 64, 'data_table': 't'}]))
+        self.fails("rule 4: figure 'chart' records a path or a sha256 without the other")
+
+    def test_a_changed_figure_asset_is_stale_like_the_article(self):
+        self.pin_figure()
+        asset = self.root / f'methodology/{STUDY}/experiment.py'
+        asset.write_bytes(asset.read_bytes() + b'\n# redrawn\n')
+        warnings = self.passes()
+        self.assertTrue(any('the figure asset' in w and 'stale' in w for w in warnings), warnings)
+        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertRegex('\n'.join(problems), 'rule 5: stale: the figure asset .*before release')
+
+    def test_a_released_editions_changed_figure_stays_a_warning(self):
+        self.pin_figure()
+        self.release_with()
+        self.manifest = json.loads((self.root / MANIFEST).read_text())
+        asset = self.root / f'methodology/{STUDY}/experiment.py'
+        asset.write_bytes(asset.read_bytes() + b'\n# redrawn\n')
+        for for_release in (False, True):
+            problems, warnings = tool.verify(self.root, MANIFEST, for_release=for_release)
+            self.assertEqual([], problems, for_release)
+            self.assertTrue(any('the figure asset' in w for w in warnings), warnings)
+
+    def test_figure_records_pin_declared_assets(self):
+        claims = {'figures': {'b': {'data_table': 't'}, 'a': {'data_table': 't', 'asset': 'images/experiments/a.svg'}}}
+        self.assertEqual([{'name': 'a', 'path': 'images/experiments/a.svg', 'sha256': 'f' * 64, 'data_table': 't'},
+                          {'name': 'b', 'path': None, 'sha256': None, 'data_table': 't'}],
+                         tool.figure_records(claims, {'images/experiments/a.svg': 'f' * 64}))
+        with self.assertRaisesRegex(tool.EditionError, 'package inputs do not hold'):
+            tool.figure_records(claims, {})
+
     def test_exploratory_edition_is_never_released(self):
         self.mutate(lambda m: m['edition'].update({'class': 'exploratory'}))
         with self.assertRaisesRegex(tool.EditionError, 'exploratory'):

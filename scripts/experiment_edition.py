@@ -468,9 +468,7 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
     run['receipt_sha256'] = sha256(receipt_path.read_bytes())
     scripts = sorted(path for path in receipt['inputs']
                      if path.startswith(f'methodology/{study}/') and SOURCE_CODE.fullmatch(path.split('/', 2)[2]))
-    figures = [{'name': name, 'path': figure.get('asset'),
-                'sha256': receipt['inputs'].get(figure['asset']) if figure.get('asset') else None,
-                'data_table': figure['data_table']} for name, figure in sorted((claims.get('figures') or {}).items())]
+    figures = figure_records(claims, receipt['inputs'])
     edition = {
         'study': study, 'version': version, 'rehearsal': bool(rehearsal), 'class': protocol['class'],
         'supersedes': supersedes,
@@ -721,6 +719,18 @@ def class_rules(root, edition, protocol, section, result):
     return problems
 
 
+def figure_records(claims, inputs):
+    """edition.figures from claims.json and the package receipt's inputs: a declared asset is pinned by its digest."""
+    records = []
+    for name, figure in sorted((claims.get('figures') or {}).items()):
+        asset = figure.get('asset')
+        if asset is not None and asset not in inputs:
+            raise EditionError(f'figure {name!r} declares asset {asset}, which the package inputs do not hold')
+        records.append({'name': name, 'path': asset, 'sha256': inputs[asset] if asset else None,
+                        'data_table': figure['data_table']})
+    return records
+
+
 def article_rules(root, edition, receipt, result, section, for_release=False):
     problems, warnings = [], []
     article, study = edition['article'], edition['study']
@@ -739,6 +749,10 @@ def article_rules(root, edition, receipt, result, section, for_release=False):
         stale.append(f'the current article ({current.relative_to(root).as_posix() if current else "absent"})')
     if not (root / claims).is_file() or sha256((root / claims).read_bytes()) != article['claims_sha256']:
         stale.append(claims)
+    for figure in edition.get('figures') or []:
+        if figure.get('path') and (not (root / figure['path']).is_file()
+                                   or sha256((root / figure['path']).read_bytes()) != figure.get('sha256')):
+            stale.append(f'the figure asset {figure["path"]}')
     if stale:
         message = f'rule 5: stale: {" and ".join(stale)} no longer hash to the recorded values'
         # A released edition is held to its package; the publication gate restores its approved bytes. An

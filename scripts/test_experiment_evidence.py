@@ -1017,6 +1017,11 @@ class ProtocolTests(unittest.TestCase):
         asset.write_text('<svg><title>changed</title></svg>\n')
         after = evidence.input_files(self.root, (study,))
         self.assertNotEqual(before['images/experiments/chart.svg'], after['images/experiments/chart.svg'])
+        for bad in ('images//experiments/chart.svg', 'images/experiments/./chart.svg', 'images/chart.svg'):
+            claims['figures']['chart']['asset'] = bad
+            (folder / 'claims.json').write_text(json.dumps(claims))
+            with self.assertRaisesRegex(ValueError, 'normalised path under images/experiments/'):
+                evidence.input_files(self.root, (study,))
         del claims['figures']['chart']['asset']  # a figure without an asset adds nothing
         (folder / 'claims.json').write_text(json.dumps(claims))
         self.assertNotIn('images/experiments/chart.svg', evidence.input_files(self.root, (study,)))

@@ -215,6 +215,19 @@ class LedgerTests(unittest.TestCase):
         f.archive_and_commit(run)  # without the flag: a second package with the same science
         self.assertEqual(f'archived, identical to {science}', self.statuses()[repeat])
 
+    def test_a_declared_figure_asset_is_materialised_and_an_svg_only_change_is_science(self):
+        f = self.fixture
+        f.write(f'methodology/{STUDY}/claims.json', json.dumps(
+            {'article_slug': None, 'figures': {'chart': {'data_table': 't', 'asset': 'images/experiments/chart.svg'}}}))
+        f.write('images/experiments/chart.svg', '<svg/>\n')
+        pinned = f.commit('pin a figure')
+        _, run = f.run()
+        f.archive_and_commit(run)
+        self.assertEqual('archived', self.statuses()[pinned])  # the ledger tree has the asset; no crash
+        f.write('images/experiments/chart.svg', '<svg><title>new</title></svg>\n')
+        redrawn = f.commit('redraw the figure')
+        self.assertEqual('missing', self.statuses()[redrawn])
+
     def test_command_exits_non_zero_when_a_commit_is_missing(self):
         self.change_method('print("unarchived")\n')
         result = subprocess.run(['python3', str(ROOT / 'scripts/check_archive_ledger.py'), self.base,
