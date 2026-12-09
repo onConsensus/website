@@ -259,10 +259,11 @@ def hand_built_table(blocks=16, completed=100):
     Coverage: p10-06 95 of 100 (H2 refuted), p06-10 exactly 90 of 100 (refuted at the boundary), every other
     cell 80 (supported). Small cells carry 2 more censored trials per block.
 
-    No two cells are interchangeable, so a value read from the wrong cell or pooled the wrong way changes the
-    output: each stratum has its own offset, and within a stratum the uniform, aligned and complete cells have
-    distinct block means; every cell has its own respondent sum of squares; and completed trials vary by
-    block (completed, completed - 10, completed - 20), so pooled means differ from means of block means.
+    Every cell has its own data: each stratum and each role has its own offset, each uneven cell its own
+    offset (in sevenths, so contrast means do not terminate) and its own phase of the noise pattern, and each
+    cell its own respondent sum of squares, which also varies by block apart from the completed count.
+    Completed trials vary by block (completed, completed - 10, completed - 20), so pooled means differ from
+    means of block means. A test checks that no two cells share a block mean, sum of squares or analytic value.
     """
     shift = {"large-even-p10-06": (0.02, 0.0001), "large-even-p12-04": (0.0, 0.0001),
              "large-even-p14-02": (0.005, 0.002), "large-even-p06-10": (0.0045, 0.00001),
@@ -281,24 +282,33 @@ def hand_built_table(blocks=16, completed=100):
                 done = completed - 10 * (b % 3) - (2 if stratum.name == "small" else 0)
                 base = 0.001 * (b % 4 - 1.5) + stratum_offset[stratum.name]
                 if cell.role == "uneven":
-                    offset, scale = shift.get(key, (0.03, 0.0001))
-                    mean = base + offset + _noise(b, scale)
+                    offset, scale = shift.get(key, (0.03 + serial / 7000, 0.0001))
+                    mean = base + offset + 1e-6 / 7 * serial + _noise(b + serial, scale)
                 else:
                     mean = base + role_offset[cell.role]
                 rows.append({"block": b, "completed": done, "censored": completed - done,
                              "covered": covered.get(key, 80) * done // 100,
                              "sum_error": mean * done, "sum_cohort_sq": (mean * mean + 0.0004 * (1 + b % 2)) * done,
-                             "sum_respondent_sq": (0.0003 + 0.00001 * serial) * done})
+                             "sum_respondent_sq": (0.0003 + 0.00001 * serial) * (1 + (b % 4) / 7) * done})
             table[key] = rows
     return table
 
 
 def hand_built_analytic():
     """Analytic values in the run's two shapes: exact Fractions (small stratum) and 50-digit Decimals with no
-    exact form (large strata), every value and every large-stratum tail nonzero.
+    exact form (large strata), every large-stratum tail nonzero.
 
-    The values do not terminate (sevenths and thirds), so their 20-place decimal depends on the rounding mode
-    and on the number of places, and the 50-digit Decimals keep their 1e-45 term."""
+    Most values do not terminate (sevenths and thirds), so their 20-place decimal depends on the rounding mode
+    and on the number of places. Below 1e-6 the decimal text is in exponent form. Five cells test the decimal
+    text at its edges:
+      large-skewed-p08-08  a negative zero Decimal, '-0E-20';
+      small-p02-02         a zero Fraction, '0E-20';
+      small-p16-16         an exact tie at 20 places with an even last digit (half to even rounds down,
+                           half up rounds up);
+      small-aligned-p03-01 a Fraction just above a tie only past the 40th digit, so dividing at 28 or 40
+                           digits instead of 50 makes it a tie and rounds it down;
+      large-even-p16-16    a Decimal tie plus 1e-45, so it rounds up only if the 1e-45 term is kept.
+    """
     from decimal import Decimal, localcontext
     out = {}
     for stratum in METHOD.STRATA:
@@ -312,19 +322,47 @@ def hand_built_analytic():
                     ctx.prec = 50
                     digits = Decimal(exact.numerator) / Decimal(exact.denominator) + Decimal(index + 1).scaleb(-45)
                 out[key] = {"exact": None, "value": digits, "tail": F(index + 1, 10 ** 16)}
+    tie = F(1234567890123456786, 10 ** 20) + F(5, 10 ** 21)
+    out["small-p02-02"].update(exact=F(0), value=F(0))
+    out["small-p16-16"].update(exact=tie, value=tie)
+    near = F(-4742551366548127108, 10 ** 20) - F(5, 10 ** 21) - F(1, 3 * 10 ** 46)
+    out["small-aligned-p03-01"].update(exact=near, value=near)
+    out["large-skewed-p08-08"]["value"] = Decimal("-0")
+    with localcontext() as ctx:
+        ctx.prec = 50
+        out["large-even-p16-16"]["value"] = Decimal("0.01234567890123456788") + Decimal("5E-21") + Decimal("1E-45")
     return out
+
+
+def decimal_text(value, places=20):
+    """The 20-place text summarise() must report, from the decimal module's documented rules and the exact value:
+    round half to even at 20 places, then to-scientific-string (plain unless the adjusted exponent is below -6;
+    a zero keeps its sign and prints as 0E-20)."""
+    from decimal import Decimal
+    negative = value.is_signed() if isinstance(value, Decimal) else value < 0
+    coefficient = str(abs(round(F(value) * 10 ** places)))     # round() on a Fraction is half to even, exactly
+    adjusted = len(coefficient) - 1 - places
+    if adjusted >= -6:
+        whole = len(coefficient) - places
+        text = (coefficient[:whole] + "." + coefficient[whole:] if whole > 0
+                else "0." + "0" * -whole + coefficient)
+    else:
+        text = coefficient[0] + ("." + coefficient[1:] if len(coefficient) > 1 else "") + f"E{adjusted}"
+    return ("-" if negative else "") + text
 
 
 def recount(table, analytic, trials, blocks):
     """The whole reported tree, from the protocol's definitions, without summarise() or its helpers.
 
     Floats are left unrounded; mismatches() rounds them to 8 places. Constants are the protocol's literals.
+    Strata are taken in the registered result's order, not METHOD.STRATA's.
     """
+    strata = [next(s for s in METHOD.STRATA if s.name == name) for name in STRATUM_ORDER]
     out = {"bias": {}, "coverage": {}, "rmse_cohort": {}, "rmse_respondents": {}, "censored": {}}
     means = {key: [r["sum_error"] / r["completed"] for r in rows] for key, rows in table.items()}
     exact = {key: F(value["value"]) for key, value in analytic.items()}      # Decimal and Fraction, exactly
     contrasts, h2 = {}, {}
-    for stratum in METHOD.STRATA:
+    for stratum in strata:
         for cell in stratum.cells:
             key = f"{stratum.name}-{cell.name}"
             rows = table[key]
@@ -335,7 +373,7 @@ def recount(table, analytic, trials, blocks):
                 "simulated": float(sum(F(r["sum_error"]) for r in rows)) / completed,
                 "standard_error": statistics.stdev(means[key]) / math.sqrt(blocks),
                 "analytic": float(exact[key]),
-                "analytic_decimal": round(exact[key] * 10 ** 20),            # compared as a 20-place number
+                "analytic_decimal": decimal_text(value["value"]),
                 "analytic_exact": None if value["exact"] is None else str(F(value["exact"])),
                 "analytic_tail": float(F(value["tail"])),
                 "response_sixteenths": list(cell.response), "positives": list(cell.positives), "role": cell.role}
@@ -362,10 +400,10 @@ def recount(table, analytic, trials, blocks):
                               "precision_miss": half > 0.001}
             h2[key] = {"coverage": covered / completed, "covered": covered, "completed": completed,
                        "verdict": "supported" if covered * 10 < 9 * completed else "refuted"}  # fewer than 90%
-    cells = sum(len(stratum.cells) for stratum in METHOD.STRATA)
+    cells = sum(len(stratum.cells) for stratum in strata)
     count = lambda items, name: sum(item["verdict"] == name for item in items.values())
     return {"design": {"cells": cells, "trials_per_cell": trials * blocks, "blocks": blocks,
-                       "trials_per_block": trials, "cohorts": len(METHOD.STRATA) * trials * blocks,
+                       "trials_per_block": trials, "cohorts": len(strata) * trials * blocks,
                        "contrasts": len(contrasts), "cell_trials": cells * trials * blocks},
             "h1": {"contrasts": contrasts, "supported": count(contrasts, "supported"),
                    "refuted": count(contrasts, "refuted"), "inconclusive": count(contrasts, "inconclusive"),
@@ -376,33 +414,33 @@ def recount(table, analytic, trials, blocks):
             "cells": out}
 
 
+STRATUM_ORDER = ("large-even", "large-skewed", "small")     # the order of every per-cell map in result.json
 ANALYTIC_FIELDS = {"analytic", "analytic_tail", "analytic_difference"}
 
 
 def mismatches(reported, counted, path=""):
     """Every difference between summarise() output and the recount, key by key; no field goes unchecked.
 
-    Simulated floats must equal the recount rounded to 8 places (allowing the recount one unit in the last place
-    of float arithmetic before rounding). Analytic floats must agree to 1e-12 relative. analytic_decimal must be
-    the analytic value rounded half to even at 20 places.
+    Maps must have the same keys in the same order (result.json is written in that order). Simulated floats
+    must equal the recount rounded to 8 places (allowing the recount one unit in the last place of float
+    arithmetic before rounding). Analytic floats must agree to 1e-12 relative. analytic_decimal must be the
+    exact text decimal_text() gives. Integers, strings, booleans and None must match in type and value.
     """
     if isinstance(counted, dict):
-        if not isinstance(reported, dict) or set(reported) != set(counted):
-            return [f"{path}: keys {sorted(set(reported) ^ set(counted)) if isinstance(reported, dict) else reported}"]
+        if not isinstance(reported, dict) or list(reported) != list(counted):
+            return [f"{path}: keys {list(reported) if isinstance(reported, dict) else reported}"]
         return [m for key in counted for m in mismatches(reported[key], counted[key], f"{path}.{key}")]
     if isinstance(counted, list):
         if not isinstance(reported, list) or len(reported) != len(counted):
             return [path]
         return [m for i, (a, b) in enumerate(zip(reported, counted)) for m in mismatches(a, b, f"{path}[{i}]")]
     name = path.rsplit(".", 1)[-1]
-    if name == "analytic_decimal":
-        ok = isinstance(reported, str) and F(reported) * 10 ** 20 == counted
-    elif isinstance(counted, bool) or counted is None or isinstance(counted, str):
+    if isinstance(counted, bool) or counted is None or isinstance(counted, str):
         ok = type(reported) is type(counted) and reported == counted
     elif isinstance(counted, int):
         ok = type(reported) is int and reported == counted
     elif name in ANALYTIC_FIELDS:
-        ok = isinstance(reported, float) and math.isclose(reported, counted, rel_tol=1e-12, abs_tol=0.0)
+        ok = type(reported) is float and math.isclose(reported, counted, rel_tol=1e-12, abs_tol=0.0)
     else:
         nearby = (math.nextafter(counted, -math.inf), counted, math.nextafter(counted, math.inf))
         ok = type(reported) is float and reported in {round(value, 8) for value in nearby}
@@ -493,10 +531,11 @@ class RecountAndDecisionRuleTests(unittest.TestCase):
                 self.assertNotEqual(mismatches(mutate(self.reported), self.counted), [])
 
     def test_the_recount_review_mutations_of_summarise_are_caught(self):
-        """The #256 review's mutations, each of which passed the earlier, more symmetric fixture."""
-        from decimal import ROUND_DOWN
+        """The #256 and #267 reviews' mutations, each of which passed an earlier fixture or comparator."""
+        from decimal import ROUND_DOWN, ROUND_HALF_UP, Context, Decimal
         import functools
         rows = self.table
+        text = METHOD._decimal_text
         uniform = {s.name: f"{s.name}-{next(c.name for c in s.cells if c.role == 'uniform')}" for s in METHOD.STRATA}
         aligned = {s.name: f"{s.name}-{next(c.name for c in s.cells if c.role == 'aligned')}" for s in METHOD.STRATA}
 
@@ -533,7 +572,63 @@ class RecountAndDecisionRuleTests(unittest.TestCase):
                                     interval=[round(mean - half, METHOD.ROUND), round(mean + half, METHOD.ROUND)])
             return f
 
+        def copied(fields, source_of):
+            def f(r):
+                for field in fields:
+                    entries = r["cells"][field]
+                    for key in list(entries):
+                        source = source_of(key)
+                        if source:
+                            entries[key] = self.reported["cells"][field][source]
+            return f
+
+        def first_uneven(key):
+            stratum = next(s for s in METHOD.STRATA if s.name == stratum_of(key))
+            cell = next(c for c in stratum.cells if f"{stratum.name}-{c.name}" == key)
+            return f"{stratum.name}-{next(c.name for c in stratum.cells if c.role == 'uneven')}" \
+                if cell.role == "uneven" else None
+
+        def skewed_contrasts_from_first(r):
+            first = self.reported["h1"]["contrasts"]["large-skewed-p14-06"]
+            for key, contrast in r["h1"]["contrasts"].items():
+                if key.startswith("large-skewed-"):
+                    contrast.update({k: v for k, v in first.items() if k != "against"})
+
+        def respondents(pool):
+            def f(r):
+                for key in r["cells"]["rmse_respondents"]:
+                    r["cells"]["rmse_respondents"][key] = round(pool(rows[key]), METHOD.ROUND)
+            return f
+
+        def contrast_rounding(f):
+            def g(r):
+                for key, contrast in r["h1"]["contrasts"].items():
+                    base = contrast["against"]
+                    d = [a - b for a, b in zip(METHOD.block_means(rows[key]), METHOD.block_means(rows[base]))]
+                    mean, se = METHOD.mean_and_se(d)
+                    f(contrast, mean, METHOD.T_MULTIPLIER * se)
+            return g
+
+        def double_rounded(contrast, mean, half):
+            mean, half = round(mean, METHOD.ROUND), round(half, METHOD.ROUND)
+            contrast["interval"] = [round(mean - half, METHOD.ROUND), round(mean + half, METHOD.ROUND)]
+
+        mirror = {"small-p03-01": "small-p01-03", "small-p01-03": "small-p03-01"}
+        per_cell = ("bias", "coverage", "rmse_cohort", "rmse_respondents")
         output_mutations = {
+            "large-skewed contrasts read from the first uneven cell": skewed_contrasts_from_first,
+            "small cells read from their mirror": copied(per_cell, mirror.get),
+            "every uneven cell read from its stratum's first uneven cell": copied(per_cell, first_uneven),
+            "rmse_respondents as the root of the mean block MSE": respondents(lambda rs: math.sqrt(statistics.fmean(
+                row["sum_respondent_sq"] / row["completed"] for row in rs))),
+            "rmse_respondents as the mean of block RMSEs": respondents(lambda rs: statistics.fmean(
+                math.sqrt(row["sum_respondent_sq"] / row["completed"]) for row in rs)),
+            "difference rounded to 9 places": contrast_rounding(
+                lambda c, mean, half: c.update(difference=round(mean, 9))),
+            "interval from the rounded mean and half-width": contrast_rounding(double_rounded),
+            "per-cell maps in reverse stratum order": lambda r: [
+                r["cells"].update({field: dict(reversed(list(r["cells"][field].items())))})
+                for field in r["cells"]],
             "rmse_respondents read from the uniform cell": respondents_from_uniform,
             "bias as the mean of block means": block_mean_bias,
             "rmse_cohort from block means": block_mean_rmse,
@@ -551,11 +646,87 @@ class RecountAndDecisionRuleTests(unittest.TestCase):
             "analytic_decimal at 19 places": mock.patch.object(
                 METHOD, "_decimal_text", functools.partial(METHOD._decimal_text, places=19)),
             "analytic_decimal rounded down": mock.patch.object(METHOD, "ROUND_HALF_EVEN", ROUND_DOWN),
+            "analytic_decimal rounded half up": mock.patch.object(METHOD, "ROUND_HALF_EVEN", ROUND_HALF_UP),
+            "analytic_decimal divided at 28 digits": mock.patch.object(ANALYTIC, "DECIMAL_PRECISION", 28),
+            "analytic_decimal divided at 40 digits": mock.patch.object(ANALYTIC, "DECIMAL_PRECISION", 40),
+            "analytic_decimal from a 40-digit copy": mock.patch.object(
+                METHOD, "_decimal_text", lambda value, places=20: text(
+                    +value if not isinstance(value, Decimal) else Decimal(value).fma(1, 0, Context(prec=40)), places)),
+            "analytic_decimal normalized": mock.patch.object(
+                METHOD, "_decimal_text", lambda value, places=20: str(Decimal(text(value, places)).normalize())),
+            "analytic_decimal zero unsigned": mock.patch.object(
+                METHOD, "_decimal_text", lambda value, places=20: text(abs(value) if value == 0 else value, places)),
+            "strata summarised in reverse order": mock.patch.object(METHOD, "STRATA", METHOD.STRATA[::-1]),
         }
         for name, patch in source_mutations.items():
             with self.subTest(name), patch:
                 reported = METHOD.summarise(self.table, self.analytic, self.TRIALS, self.BLOCKS)
                 self.assertNotEqual(mismatches(reported, self.counted), [])
+
+    def test_no_two_cells_share_their_data(self):
+        """The fixture property the cell mutations rely on: every cell's block means, sums of squares and
+        analytic value differ from every other cell's."""
+        views = {"block means": lambda rows, _: tuple(r["sum_error"] / r["completed"] for r in rows),
+                 "cohort sums": lambda rows, _: tuple(r["sum_cohort_sq"] for r in rows),
+                 "respondent sums": lambda rows, _: tuple(r["sum_respondent_sq"] for r in rows),
+                 "analytic decimal": lambda _, key: self.reported["cells"]["bias"][key]["analytic_decimal"],
+                 "analytic value": lambda _, key: F(self.analytic[key]["value"]) or str(self.analytic[key]["value"])}
+        for name, view in views.items():
+            with self.subTest(name):
+                seen = [view(rows, key) for key, rows in self.table.items()]
+                self.assertEqual(len(set(seen)), len(self.table))
+
+    def test_the_decimal_text_covers_its_edges(self):
+        bias = self.reported["cells"]["bias"]
+        expected = {"large-skewed-p08-08": "-0E-20", "small-p02-02": "0E-20",
+                    "large-even-p08-08": "3.3333333333E-10",
+                    "small-p16-16": "0.01234567890123456786", "large-even-p16-16": "0.01234567890123456789",
+                    "small-aligned-p03-01": "-0.04742551366548127109"}
+        self.assertEqual({key: bias[key]["analytic_decimal"] for key in expected}, expected)
+
+    def test_the_comparator_flags_each_kind_of_difference(self):
+        """mismatches() itself: each change is reported at its own path and nowhere else."""
+        contrast = ".h1.contrasts.large-even-p10-06"
+        changes = {
+            ".cells.bias.large-even-p10-06.standard_error": lambda v: v + 1e-8,
+            ".cells.bias.large-even-p10-06.simulated": lambda v: v - 1e-8,
+            contrast + ".difference": lambda v: v + 1e-8,
+            contrast + ".half_width": lambda v: v + 1e-8,
+            contrast + ".interval[1]": lambda v: v + 1e-8,
+            ".cells.rmse_cohort.small-p03-01": lambda v: v + 1e-8,
+            ".design.cells": lambda v: v + 1,
+            ".design.blocks": lambda v: float(v),
+            ".cells.censored.small-p03-01.censored": lambda v: v + 1,
+            ".cells.coverage.small-p03-01.covered": lambda v: float(v),
+            ".h1.supported": lambda v: True if v == 1 else float(v),
+            ".cells.bias.small-p02-02.analytic": lambda v: int(v),
+            ".cells.bias.large-even-p14-02.analytic": lambda v: v * (1 + 1e-9),
+            contrast + ".analytic_difference": lambda v: v * (1 - 1e-9),
+            ".cells.bias.large-even-p14-02.analytic_tail": lambda v: v * (1 + 1e-9),
+            ".cells.bias.small-p02-02.analytic_decimal": lambda v: "0",
+            ".cells.bias.small-p03-01.analytic_exact": lambda v: v + " ",
+            contrast + ".precision_miss": lambda v: int(v),
+            contrast + ".verdict": lambda v: v.upper(),
+        }
+
+        def edit(tree, path, f):
+            parts = path.strip(".").replace("[", ".[").split(".")
+            for part in parts[:-1]:
+                tree = tree[int(part[1:-1])] if part.startswith("[") else tree[part]
+            last = parts[-1]
+            if last.startswith("["):
+                tree[int(last[1:-1])] = f(tree[int(last[1:-1])])
+            else:
+                tree[last] = f(tree[last])
+
+        for path, f in changes.items():
+            with self.subTest(path):
+                reported = json.loads(json.dumps(self.reported))
+                edit(reported, path, f)
+                self.assertEqual(mismatches(reported, self.counted), [path])
+        reported = json.loads(json.dumps(self.reported))
+        reported["cells"]["bias"] = dict(reversed(list(reported["cells"]["bias"].items())))
+        self.assertEqual([m.split(":")[0] for m in mismatches(reported, self.counted)], [".cells.bias"])
 
     def test_the_analytic_fields_take_both_shapes(self):
         bias = self.reported["cells"]["bias"]
