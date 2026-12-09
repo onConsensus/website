@@ -48,9 +48,9 @@ counts in control `rfc_examples`.
 **Recount.** Control `reported_recomputed` rebuilds `reported` from the CSV route table in three ways, each
 over all traces and without the retrospective ones:
 
-- It runs `summarise()` on the parsed rows and compares every section of `reported` except
-  `grid.distinct_hops`, which needs the checkpoint lists that the table does not carry; control `accounting`
-  checks it.
+- It runs `summarise()` on the parsed rows and compares every section `summarise()` produces: `grid`, `h1`,
+  `h2`, `totals`, `alignment`, `direct` and `break_even`. It leaves out `grid.distinct_hops`, which needs the
+  checkpoint lists that the table does not carry; control `accounting` checks it.
 - `table_totals()`, a separate single pass over the table, recomputes each periodic policy's stratum totals and
   trace counts and the H1 counts. The control then checks that the aligned and unaligned totals add up to each
   policy's total.

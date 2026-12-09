@@ -198,6 +198,9 @@ class CheckpointRouteTests(unittest.TestCase):
         first, second, third = (direct.index([a, b, h]) for a, b, h in direct if (a, b) in ((1, 2), (1, 3), (1, 4)))
         nine = next(i for i, (a, b, _) in enumerate(direct) if (a, b) == (3, 9))
         columns = reported["break_even"]["columns"]
+        trade = next(i for i, row in enumerate(reported["break_even"]["rows"])
+                     if row[columns.index("outcome_on_totals_without_retrospective")] == "trade_off"
+                     and row[columns.index("outcome_on_totals")] == "trade_off")
 
         def rotate(r):
             # Per-trace direct lengths moved between traces: every sum is unchanged.
@@ -230,6 +233,16 @@ class CheckpointRouteTests(unittest.TestCase):
                 ["break_even", "rows", 0, columns.index("outcome_on_totals")], lambda v: "equal"),
             "break-even last per-trace count": set_cell(["break_even", "rows", -1, len(columns) - 1],
                                                         lambda v: v + 1),
+            "break-even outcome on totals, without retrospective": set_cell(
+                ["break_even", "rows", trade, columns.index("outcome_on_totals_without_retrospective")],
+                lambda v: "equal"),
+            "break-even M*": set_cell(
+                ["break_even", "rows", trade, columns.index("break_even_metadata_bytes")],
+                lambda v: METHOD.ratio(METHOD.Fraction(v) + 1)),
+            "break-even M*, without retrospective": set_cell(
+                ["break_even", "rows", trade, columns.index("break_even_metadata_bytes_without_retrospective")],
+                lambda v: METHOD.ratio(METHOD.Fraction(v) + 1)),
+            "h2 periods": set_cell(["h2", "j5", "periods"], lambda v: [v[0], v[1] + 2, v[2]]),
         }
         for name, mutate in mutations.items():
             with self.subTest(name):
