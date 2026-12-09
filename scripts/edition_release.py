@@ -306,6 +306,10 @@ def check_package(tree, edition):
             continue  # a figure with no committed asset pins nothing
         if path is None or digest is None:
             raise PackageError(f'figure {figure.get("name")!r} records a path or a sha256 without the other')
+        if (not path.startswith('images/experiments/') or '..' in PurePosixPath(path).parts
+                or PurePosixPath(path).as_posix() != path):
+            raise PackageError(f'figure {figure.get("name")!r} asset {path} is not a normalised path under '
+                               'images/experiments/')
         copy = package / 'inputs' / path
         if receipt['inputs'].get(path) != digest or not copy.is_file() or sha256(copy.read_bytes()) != digest:
             raise PackageError(f'figure {figure.get("name")!r} asset {path} differs from the package inputs')

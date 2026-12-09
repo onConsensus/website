@@ -768,6 +768,16 @@ def report_markdown(report, mode='report'):
 
 
 
+def refuse_symlinks(root, relative):
+    """Fail closed if RELATIVE, or any folder on the way to it, is a symlink: restore writes approved bytes only
+    to the paths themselves, never through a link to somewhere else."""
+    current = Path(root)
+    for part in PurePosixPath(relative).parts:
+        current = current / part
+        if current.is_symlink():
+            raise GateError(f'{relative}: refusing to restore through the symlink {current.relative_to(root)}')
+
+
 def restore(root, row, tools, log=print):
     """Overwrite main's working copy with the approved bytes of one passing edition. Returns main_ahead."""
     root = Path(root)
@@ -780,6 +790,7 @@ def restore(root, row, tools, log=print):
     if article['status'] != 'no_article':
         approved = (package / article['source_path']).read_bytes()
         post = root / row['post']
+        refuse_symlinks(root, row['post'])
         if post.read_bytes() != approved:
             post.write_bytes(approved)
             restored.append(row['post'])
@@ -799,6 +810,7 @@ def restore(root, row, tools, log=print):
             continue
         relative = source.relative_to(package)
         target = root / relative
+        refuse_symlinks(root, relative.as_posix())
         if not target.is_file() or target.read_bytes() != source.read_bytes():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
@@ -806,13 +818,19 @@ def restore(root, row, tools, log=print):
     # Pinned figure assets live outside methodology/<study>/ (under images/experiments/), so restore each one the
     # edition records; a redrawn figure is not served beside the approved article.
     for figure in edition.get('figures') or []:
-        if not figure.get('path'):
+        path = figure.get('path')
+        if not path:
             continue
-        source, target = package / figure['path'], root / figure['path']
+        if (not path.startswith('images/experiments/') or '..' in PurePosixPath(path).parts
+                or PurePosixPath(path).as_posix() != path):
+            raise GateError(f'figure {figure.get("name")!r}: asset {path} is not a normalised path under '
+                            'images/experiments/')
+        refuse_symlinks(root, path)
+        source, target = package / path, root / path
         if not target.is_file() or target.read_bytes() != source.read_bytes():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
-            restored.append(figure['path'])
+            restored.append(path)
     if restored:
         log(f"::warning title=Edition gate::main is ahead of approved {study} v{row['version']}; served the "
             f"approved bytes of: {', '.join(restored)}")

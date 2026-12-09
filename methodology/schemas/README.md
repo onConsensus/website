@@ -111,7 +111,8 @@ Claims (#124):
    and the archived package hold its digest and bytes, and an edition
    records them in `figures[]`. The edition checks hold the asset to the
    package (rule 4 of `experiment_edition.py`) and report a changed asset
-   as stale, like the article (its rule 5).
+   as stale, like the article (its rule 5). A `no_article` study declares
+   no figures.
 5. A `percent` with a `denominator` shows field ÷ denominator × 100; without
    one, its field is already a fraction of one (a probability such as
    `81/1000`) and shows as field × 100. `rounding.mode: "exact"` fails if any
