@@ -299,6 +299,10 @@ MANIFEST_PATH = re.compile(r'methodology/editions/([a-z0-9]+(?:-[a-z0-9]+)*)/v(\
 SIGNER_WORKFLOW = '.github/workflows/research-release.yml'
 WALK_SKIPPED = {'.git', '.bundle', '_site', 'vendor', 'node_modules', '.jekyll-cache', '.sass-cache'}
 DERIVED_KEPT = {'methodology', 'timestamps', '_drafts', '_posts'}
+# Folders the enforcing gate reads from or writes to. A symlink anywhere in them, or at the folder itself, makes
+# enforce fail closed before any file changes (scan_symlinks): restore, withhold, the audio entry, the proof copy
+# and the appendix write must only ever touch the repository's own files.
+GATE_FOLDERS = ('_posts', '_data', 'timestamps', 'methodology', 'images')
 
 
 def release_tools():
@@ -778,6 +782,35 @@ def refuse_symlinks(root, relative):
             raise GateError(f'{relative}: refusing to restore through the symlink {current.relative_to(root)}')
 
 
+def scan_symlinks(root, folders=GATE_FOLDERS):
+    """Every symlink at or under FOLDERS (relative paths, sorted). os.walk does not follow links, so a linked
+    folder is reported and not entered."""
+    root = Path(root)
+    found = []
+    for name in folders:
+        top = root / name
+        if top.is_symlink():
+            found.append(name)
+            continue
+        for folder, directories, files in os.walk(top) if top.is_dir() else ():
+            for entry in [*directories, *files]:
+                path = Path(folder) / entry
+                if path.is_symlink():
+                    found.append(path.relative_to(root).as_posix())
+    return sorted(found)
+
+
+def check_figure_paths(root, row):
+    """Raise GateError unless every pinned figure of ROW's edition is a normalised path under images/experiments/."""
+    edition = json.loads((Path(root) / row['manifest']).read_text(encoding='utf-8'))['edition']
+    for figure in edition.get('figures') or []:
+        path = figure.get('path')
+        if path and (not path.startswith('images/experiments/') or '\0' in path
+                     or '..' in PurePosixPath(path).parts or PurePosixPath(path).as_posix() != path):
+            raise GateError(f'figure {figure.get("name")!r}: asset {path} is not a normalised path under '
+                            'images/experiments/')
+
+
 def restore(root, row, tools, log=print):
     """Overwrite main's working copy with the approved bytes of one passing edition. Returns main_ahead."""
     root = Path(root)
@@ -799,6 +832,7 @@ def restore(root, row, tools, log=print):
                              key=lambda path: (path.stem != article['sha256'], path.name))
             proof = Path(f'{post}.ots')
             if history:
+                refuse_symlinks(root, history[0].relative_to(root).as_posix())  # the source is read, too
                 shutil.copyfile(history[0], proof)
                 restored.append(f"{row['post']}.ots (from {history[0].relative_to(root).as_posix()})")
             elif proof.exists():
@@ -840,6 +874,7 @@ def restore(root, row, tools, log=print):
 
 def remove_audio_entry(root, slug):
     path = Path(root) / '_data/audio.yml'
+    refuse_symlinks(root, '_data/audio.yml')
     if not path.is_file():
         return False
     lines = path.read_text(encoding='utf-8').splitlines(keepends=True)
@@ -863,6 +898,7 @@ def withhold(root, row, log=print):
     slug = row['slug']
     removed = []
     for relative in [*row['posts'], *(f'{p}.ots' for p in row['posts'])]:
+        refuse_symlinks(root, relative)
         if (root / relative).is_file():
             (root / relative).unlink()
             removed.append(relative)
@@ -870,9 +906,11 @@ def withhold(root, row, log=print):
         if relative.startswith('_data/audio.yml'):
             if remove_audio_entry(root, slug):
                 removed.append(relative)
-        elif (root / relative).is_file():
-            (root / relative).unlink()
-            removed.append(relative)
+        else:
+            refuse_symlinks(root, relative)
+            if (root / relative).is_file():
+                (root / relative).unlink()
+                removed.append(relative)
     log(f"::notice title=Edition gate::withheld {slug} (no released edition): removed {', '.join(removed)}")
     return removed
 
@@ -884,6 +922,13 @@ def enforce(root, report, log=print):
     failing = [row['subject'] for row in report['rows'] if row['verdict'] == 'would fail']
     if failing:
         raise GateError(f"released edition(s) cannot be verified: {', '.join(failing)}")
+    # Every refusal the writes below can raise is checked here first, so a refusal changes no file.
+    linked = scan_symlinks(root)
+    if linked:
+        raise GateError(f"symlinks under the gate's folders ({', '.join(GATE_FOLDERS)}): {', '.join(linked)}")
+    for row in report['rows']:
+        if row['verdict'] == 'pass' and row['current']:
+            check_figure_paths(root, row)
     tools = None
     editions, withheld = [], []
     for row in report['rows']:
@@ -1024,6 +1069,7 @@ def manifest_url(study, version):
 def write_appendix(root, report, state, log=print):
     """Write APPENDIX_DATA for Jekyll, or remove a stale copy when no edition is current."""
     path = Path(root) / APPENDIX_DATA
+    refuse_symlinks(root, APPENDIX_DATA)
     entries = appendix_entries(root, report, state)
     if entries:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1218,8 +1264,9 @@ def release_guard(root, base, head, build_type):
 def run_gate(arguments, get=fetch):
     """Report mode never fails the deploy: an error in the gate itself is printed as a warning.
 
-    Enforce mode fails closed: an unverifiable released edition, or an error in the gate, exits 1 before any
-    file changes, so the previous deployment keeps serving."""
+    Enforce mode fails closed: an unverifiable released edition, a symlink under the gate's folders or a
+    malformed figure path exits 1 before any file changes, and any other error in the gate exits 1, possibly after
+    some approved bytes were restored. Either way the deploy stops and the previous deployment keeps serving."""
     if arguments.mode == 'enforce':
         return run_enforce(arguments, get)
     try:

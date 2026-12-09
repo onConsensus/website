@@ -1270,6 +1270,93 @@ class EnforceTests(GateTests):
                     link.write_bytes(kept)
         post.write_bytes(original)
 
+    def test_restore_refuses_a_symlinked_proof_source(self):
+        row, _ = self.pinned_figure_row()
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nEdited on main.\n')
+        approved_sha = self.manifest()['edition']['article']['sha256']
+        history = self.root / 'timestamps/history' / self.study
+        history.mkdir(parents=True, exist_ok=True)
+        secret = self.outside('secret.txt')
+        (history / f'{approved_sha}.ots').symlink_to(secret)
+        with self.assertRaisesRegex(gate.GateError, f'symlink timestamps/history/{self.study}/{approved_sha}.ots'):
+            gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
+        proof = self.root / f'{self.module.POST}.ots'
+        self.assertFalse(proof.exists() and proof.read_bytes() == secret.read_bytes())
+
+    def test_enforce_refuses_symlinks_under_the_gate_folders_before_any_change(self):
+        post = self.root / self.module.POST
+        post.write_text(post.read_text() + '\nA correction under review.\n')  # restore would rewrite it
+        for link in ('_data/linked.yml', 'images/experiments/linked.svg', 'timestamps/linked.ots',
+                     f'methodology/{self.study}/linked.json'):
+            with self.subTest(link=link):
+                target = self.outside(Path(link).name)
+                path = self.root / link
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(target)
+                before = gate.site_files(self.root)
+                self.assertEqual(1, self.enforce())
+                self.assertEqual(before, gate.site_files(self.root))
+                self.assertEqual(b'outside the repository\n', target.read_bytes())
+                path.unlink()
+
+    def test_enforce_refuses_a_symlinked_posts_folder(self):
+        elsewhere = self.tmp / 'elsewhere-posts'
+        shutil.move(str(self.root / '_posts'), str(elsewhere))
+        (self.root / '_posts').symlink_to(elsewhere)
+        listing = sorted(p.name for p in elsewhere.iterdir())
+        self.assertEqual(1, self.enforce())
+        self.assertEqual(listing, sorted(p.name for p in elsewhere.iterdir()))
+
+    def test_appendix_audio_and_withheld_files_refuse_symlinks(self):
+        report, state = {'rows': []}, {'editions': [], 'withheld': []}
+        appendix = self.root / gate.APPENDIX_DATA
+        appendix.parent.mkdir(parents=True, exist_ok=True)
+        target = self.outside('appendix.json')
+        if appendix.exists():
+            appendix.unlink()
+        appendix.symlink_to(target)
+        with self.assertRaisesRegex(gate.GateError, 'symlink _data/research_edition_appendix.json'):
+            gate.write_appendix(self.root, report, state, log=lambda line: None)
+        self.assertTrue(target.exists())
+        appendix.unlink()
+        audio = self.root / '_data/audio.yml'
+        kept = audio.read_bytes() if audio.is_file() else None
+        if audio.exists():
+            audio.unlink()
+        outside_audio = self.outside('audio.yml')
+        outside_audio.write_text(f'{self.study}:\n  file: x.mp3\n')
+        audio.symlink_to(outside_audio)
+        with self.assertRaisesRegex(gate.GateError, 'symlink _data/audio.yml'):
+            gate.remove_audio_entry(self.root, self.study)
+        self.assertIn(self.study, outside_audio.read_text())
+        audio.unlink()
+        if kept is not None:
+            audio.write_bytes(kept)
+        post_target = self.outside('post.md')
+        linked_post = self.root / '_posts/2026-01-01-linked-post.md'
+        linked_post.symlink_to(post_target)
+        with self.assertRaisesRegex(gate.GateError, 'symlink _posts/2026-01-01-linked-post.md'):
+            gate.withhold(self.root, {'slug': 'linked-post', 'posts': ['_posts/2026-01-01-linked-post.md']},
+                          log=lambda line: None)
+        self.assertTrue(post_target.exists())
+
+    def test_scan_symlinks_reports_linked_folders_and_entries_without_entering_them(self):
+        elsewhere = self.tmp / 'elsewhere-scan'
+        (elsewhere / 'inside').mkdir(parents=True)
+        (elsewhere / 'inside/deep.txt').symlink_to(elsewhere / 'missing')
+        self.assertEqual([], gate.scan_symlinks(self.root))
+        shutil.move(str(self.root / '_posts'), str(self.tmp / 'real-posts'))
+        (self.root / '_posts').symlink_to(elsewhere)
+        (self.root / '_data').mkdir(exist_ok=True)
+        (self.root / '_data/linked').symlink_to(elsewhere)
+        self.assertEqual(['_data/linked', '_posts'], gate.scan_symlinks(self.root))
+
+    def test_the_repository_tracks_no_symlink_under_the_gate_folders(self):
+        listing = subprocess.run(['git', 'ls-files', '-s', '--', *gate.GATE_FOLDERS], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+        self.assertEqual([], [line.split('\t', 1)[1] for line in listing if line.startswith('120000 ')])
+
     def test_restored_article_without_an_archived_proof_drops_the_newer_proof(self):
         post = self.root / self.module.POST
         post.write_text(post.read_text() + '\nEdited.\n')
