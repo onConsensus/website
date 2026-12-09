@@ -12,7 +12,9 @@ import subprocess
 import zipfile
 
 PREFIXES = ('_drafts/', '_posts/', 'methodology/', 'scripts/experiment-tools/', '_includes/', '_layouts/', '_data/', 'assets/', 'js/',
-            '_third_party/', '_authors/', '_series/')
+            '_third_party/', '_authors/', '_series/',
+            # Study figures drawn from a result; scripts/experiment-tools tests check them (developer_scenarios).
+            'images/experiments/')
 FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scripts/run_council_pilot.py',
          'scripts/experiment_evidence.py', 'scripts/experiment_ci.py', 'scripts/archive_experiment_evidence.py',
          'scripts/replay_experiment_evidence.py', 'scripts/test_experiment_evidence.py',

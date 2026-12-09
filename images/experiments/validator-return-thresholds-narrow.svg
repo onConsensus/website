@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" width="320" height="300" role="img" aria-labelledby="t" font-family="'IBM Plex Mono', SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
+<title id="t">Latest return tick of E at which the exit was still applied in time, at each message delay, with a shared voter in maintenance</title>
+<rect width="320" height="300" fill="#ece8de"/>
+<line x1="60" y1="242" x2="304" y2="242" stroke="#c9c2b1" stroke-width="1"/>
+<text x="52" y="242" dy="4" text-anchor="end" fill="#6b6258">0</text>
+<line x1="60" y1="189" x2="304" y2="189" stroke="#c9c2b1" stroke-width="1"/>
+<text x="52" y="189" dy="4" text-anchor="end" fill="#6b6258">6</text>
+<line x1="60" y1="136" x2="304" y2="136" stroke="#c9c2b1" stroke-width="1"/>
+<text x="52" y="136" dy="4" text-anchor="end" fill="#6b6258">12</text>
+<line x1="60" y1="83" x2="304" y2="83" stroke="#c9c2b1" stroke-width="1"/>
+<text x="52" y="83" dy="4" text-anchor="end" fill="#6b6258">18</text>
+<line x1="60" y1="30" x2="304" y2="30" stroke="#c9c2b1" stroke-width="1"/>
+<text x="52" y="30" dy="4" text-anchor="end" fill="#6b6258">24</text>
+<path d="M77.7,242 V33 Q77.7,30 80.7,30 H100.3 Q103.3,30 103.3,33 V242 Z" fill="#b8412e"/>
+<text x="90.5" y="24" text-anchor="middle" fill="#1a1a1a">24</text>
+<text x="90.5" y="260" text-anchor="middle" fill="#6b6258">0</text>
+<path d="M138.7,242 V86 Q138.7,83 141.7,83 H161.3 Q164.3,83 164.3,86 V242 Z" fill="#b8412e"/>
+<text x="151.5" y="77" text-anchor="middle" fill="#1a1a1a">18</text>
+<text x="151.5" y="260" text-anchor="middle" fill="#6b6258">1</text>
+<path d="M199.7,242 V139 Q199.7,136 202.7,136 H222.3 Q225.3,136 225.3,139 V242 Z" fill="#b8412e"/>
+<text x="212.5" y="130" text-anchor="middle" fill="#1a1a1a">12</text>
+<text x="212.5" y="260" text-anchor="middle" fill="#6b6258">2</text>
+<path d="M260.7,242 V192 Q260.7,189 263.7,189 H283.3 Q286.3,189 286.3,192 V242 Z" fill="#b8412e"/>
+<text x="273.5" y="183" text-anchor="middle" fill="#1a1a1a">6</text>
+<text x="273.5" y="260" text-anchor="middle" fill="#6b6258">3</text>
+<line x1="60" y1="242" x2="304" y2="242" stroke="#1a1a1a" stroke-width="1"/>
+<text x="182" y="288" text-anchor="middle" fill="#1a1a1a">message delay d (logical ticks)</text>
+<text transform="translate(16 136) rotate(-90)" text-anchor="middle" fill="#1a1a1a">r*(d), logical tick</text>
+</svg>
