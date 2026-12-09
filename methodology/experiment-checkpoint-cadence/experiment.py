@@ -236,13 +236,20 @@ def summarise(rows):
     periodic = [row for row in rows if row["policy"] != "direct"]
     useful = [row for row in periodic if informative(row)]
     direct = {t: by_trace[t]["direct"]["H"] for t in traces}
-    h1 = {"informative_routes": len(useful),
-          "cheaper_than_direct": sum(row["H"] < direct[row["a"], row["b"]] for row in useful),
-          "equal_to_direct": sum(row["H"] == direct[row["a"], row["b"]] for row in useful),
-          "more_than_direct": sum(row["H"] > direct[row["a"], row["b"]] for row in useful)}
+    def h1_counts(chosen):
+        return {"informative_routes": len(chosen),
+                "cheaper_than_direct": sum(row["H"] < direct[row["a"], row["b"]] for row in chosen),
+                "equal_to_direct": sum(row["H"] == direct[row["a"], row["b"]] for row in chosen),
+                "more_than_direct": sum(row["H"] > direct[row["a"], row["b"]] for row in chosen)}
+
+    h1 = {**h1_counts(useful),
+          "without_retrospective": h1_counts([row for row in useful if (row["a"], row["b"]) not in retro])}
 
     def h2_block(chosen, periods):
         sums = [sum(by_trace[t][f"periodic-{k}"]["H"] for t in chosen) for k in periods]
+        if not chosen:
+            # No trace in this stratum: there is nothing to compare, so no verdict rather than holds=false.
+            return {"traces": 0, "hashes": sums, "holds": None, "empty": True}
         return {"traces": len(chosen), "hashes": sums, "holds": sums[1] < sums[0] and sums[1] < sums[2]}
 
     def h2_full(chosen, periods):
@@ -294,10 +301,12 @@ def summarise(rows):
             for scope in scopes:
                 row += list(compare(totals["hashes"][finer][scope], totals["hashes"][coarser][scope],
                                     totals["checkpoints"][finer][scope], totals["checkpoints"][coarser][scope]))
-            counts = Counter(compare(by_trace[t][finer]["H"], by_trace[t][coarser]["H"],
-                                     by_trace[t][finer]["C"], by_trace[t][coarser]["C"])[0] for t in traces)
-            break_even.append(row + [counts["finer_dominates"], counts["equal"], counts["coarser_dominates"],
-                                     counts["trade_off"], counts["reverse_trade_off"]])
+            for chosen in scopes.values():
+                counts = Counter(compare(by_trace[t][finer]["H"], by_trace[t][coarser]["H"],
+                                         by_trace[t][finer]["C"], by_trace[t][coarser]["C"])[0] for t in chosen)
+                row += [counts["finer_dominates"], counts["equal"], counts["coarser_dominates"],
+                        counts["trade_off"], counts["reverse_trade_off"]]
+            break_even.append(row)
 
     hops = sum(row["C"] for row in rows)
     return {"grid": {"sizes": len({s for t in traces for s in t}), "traces": len(traces), "routes": len(rows),
@@ -310,10 +319,16 @@ def summarise(rows):
                                        "outcome_on_totals_without_retrospective",
                                        "break_even_metadata_bytes_without_retrospective",
                                        "traces_finer_dominates", "traces_equal", "traces_coarser_dominates",
-                                       "traces_trade_off", "traces_reverse_trade_off"],
+                                       "traces_trade_off", "traces_reverse_trade_off",
+                                       "traces_finer_dominates_without_retrospective",
+                                       "traces_equal_without_retrospective",
+                                       "traces_coarser_dominates_without_retrospective",
+                                       "traces_trade_off_without_retrospective",
+                                       "traces_reverse_trade_off_without_retrospective"],
                            "basis": "added to the registered per-trace definition: outcome and M* on per-policy "
                                     "totals, over all 406 traces and over the 235 without the retrospective ones; "
-                                    "trace columns count the per-trace outcome over all 406 traces; trade_off is "
+                                    "trace columns count the per-trace outcome over all 406 traces and, with the "
+                                    "_without_retrospective suffix, over the 235; trade_off is "
                                     "the registered direction (finer period: fewer hashes, more checkpoints), "
                                     "reverse_trade_off the other",
                            "rows": break_even}}
@@ -372,6 +387,68 @@ def strata_match(reported):
     return True
 
 
+def table_totals(table):
+    """Control reported_recomputed, second path: stratum totals and H1, straight from the CSV route table.
+
+    Written apart from summarise(): one pass over the table lines, a start a is aligned to k when a % k == 0,
+    a trace is retrospective when b <= 128, a route is informative when it has more than one hop. Returns
+    {(metric, policy, stratum, scope): (traces, total)} and {scope: H1 counts}.
+    """
+    keys = {"hashes": 4, "checkpoints": 5, "verifier_hashes": 6}
+    lines = table.decode("ascii").splitlines()[1:]
+    direct, sums = {}, defaultdict(lambda: [0, 0])
+    parsed = []
+    for line in lines:
+        cells = line.split(",")
+        a, b, policy = int(cells[1]), int(cells[2]), cells[3]
+        values = [int(cells[4]), int(cells[5]), int(cells[6])]
+        parsed.append((a, b, policy, values))
+        if policy == "direct":
+            direct[a, b] = values[0]
+    h1 = {scope: {"informative_routes": 0, "cheaper_than_direct": 0, "equal_to_direct": 0, "more_than_direct": 0}
+          for scope in ("all", "without_retrospective")}
+    for a, b, policy, values in parsed:
+        if policy == "direct":
+            continue
+        period = int(policy.split("-")[1])
+        stratum = "unaligned" if a % period else "aligned"
+        in_scopes = ("all",) if b <= RETROSPECTIVE_LIMIT else ("all", "without_retrospective")
+        for scope in in_scopes:
+            for metric, index in keys.items():
+                cell = sums[metric, policy, stratum, scope]
+                cell[0] += 1
+                cell[1] += values[index - 4]
+            if values[1] > 1:
+                outcome = ("cheaper_than_direct" if values[0] < direct[a, b] else
+                           "equal_to_direct" if values[0] == direct[a, b] else "more_than_direct")
+                h1[scope]["informative_routes"] += 1
+                h1[scope][outcome] += 1
+    return {key: tuple(value) for key, value in sums.items()}, h1
+
+
+def table_totals_match(reported, table):
+    sums, h1 = table_totals(table)
+    reported_h1 = {key: value for key, value in reported["h1"].items() if key != "without_retrospective"}
+    if reported_h1 != h1["all"] or reported["h1"]["without_retrospective"] != h1["without_retrospective"]:
+        return False
+    for metric, per_policy in reported["totals"].items():
+        for policy, entry in per_policy.items():
+            if policy == "direct":
+                continue
+            for stratum in ("aligned", "unaligned"):
+                block = entry[stratum]
+                for scope, part in (("all", block), ("without_retrospective", block["without_retrospective"])):
+                    if (part["traces"], part["total"]) != sums.get((metric, policy, stratum, scope), (0, 0)):
+                        return False
+            # The two strata partition each scope.
+            for scope in ("all", "without_retrospective"):
+                parts = [entry[name] if scope == "all" else entry[name]["without_retrospective"]
+                         for name in ("aligned", "unaligned")]
+                if sum(part["total"] for part in parts) != entry[scope]:
+                    return False
+    return True
+
+
 def recount(reported, table):
     """Control reported_recomputed: rebuild the rows from the CSV route table and compare."""
     lines = table.decode("ascii").splitlines()
@@ -384,7 +461,8 @@ def recount(reported, table):
     expected = summarise(rows)
     # distinct_hops needs the checkpoint lists, which the table does not carry; accounting checks it.
     grid = {key: value for key, value in reported["grid"].items() if key != "distinct_hops"}
-    return grid == expected["grid"] and all(reported[key] == expected[key] for key in expected if key != "grid")
+    return (grid == expected["grid"] and all(reported[key] == expected[key] for key in expected if key != "grid")
+            and table_totals_match(reported, table))
 
 
 def study():
@@ -474,8 +552,10 @@ def study():
                                 "parent study's verify()",
                       "aggregation": "uniform over the 406 traces; alignment stratum of a period k: start a is a "
                                      "multiple of k; H2 strata use the centre period 2^j, and strata_any_period "
-                                     "splits by any of 2^j - 1, 2^j, 2^j + 1; every total is also given "
-                                     "without_retrospective (the 171 traces with b <= 128 left out)"},
+                                     "splits by any of 2^j - 1, 2^j, 2^j + 1, and a stratum with no trace has "
+                                     "holds null and empty true; every total, H1 and the per-trace break-even "
+                                     "counts are also given without_retrospective (the 171 traces with "
+                                     "b <= 128 left out)"},
             "fixtures": [{"id": name, "expected": expected, "parent_fixture": parent_fixture_of(name),
                           "upstream": up, "verifier_py": local}
                          for (name, _, expected), up, local in zip(named, upstream_fixtures, local_fixtures)],

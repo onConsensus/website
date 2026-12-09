@@ -176,6 +176,16 @@ class ScienceCoverageTests(unittest.TestCase):
         narrowed = [p for p in relevant if p not in reasons]
         self.assertEqual([], [p for p in narrowed if not NARROW.fullmatch(p)])
 
+    def test_study_figures_are_science(self):
+        path = 'images/experiments/validator-return-thresholds.svg'
+        found, rules = lanes.classify(path)
+        self.assertIn('science', found)
+        self.assertIn('S03', rules)
+        self.assertIn('editorial', found)  # still an image: images/** (E07)
+        self.assertIn(path, self.science([path]))
+        self.assertTrue(ci.relevant([path]))
+        self.assertFalse(ci.relevant(['images/posts/x.svg']))
+
     def test_widened_relevance_and_status_pins(self):
         for path in ('_third_party/go-modules/x', '_authors/a.md', '_series/s.md', 'feed.xml', 'atom.xml', 'feed.json',
                      'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb', 'scripts/stage_go_modules.py',

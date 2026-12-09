@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import checkpoint_route
 
@@ -107,6 +108,35 @@ class CheckpointRouteTests(unittest.TestCase):
         reported["h1"]["equal_to_direct"] += 1
         self.assertFalse(METHOD.recount(reported, table))
 
+    def test_stratum_totals_and_h1_are_checked_apart_from_summarise(self):
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        reported = copy.deepcopy(RESULT["reported"])
+        self.assertTrue(METHOD.table_totals_match(reported, table))
+        mutations = {
+            "aligned total": lambda r: r["totals"]["hashes"]["periodic-16"]["aligned"].__setitem__(
+                "total", r["totals"]["hashes"]["periodic-16"]["aligned"]["total"] + 1),
+            "unaligned total, without retrospective": lambda r: r["totals"]["verifier_hashes"]["periodic-9"][
+                "unaligned"]["without_retrospective"].__setitem__(
+                "total", r["totals"]["verifier_hashes"]["periodic-9"]["unaligned"]["without_retrospective"]["total"] + 1),
+            "aligned total, without retrospective": lambda r: r["totals"]["checkpoints"]["periodic-513"]["aligned"][
+                "without_retrospective"].__setitem__(
+                "total", r["totals"]["checkpoints"]["periodic-513"]["aligned"]["without_retrospective"]["total"] + 1),
+            "h1 without retrospective": lambda r: r["h1"]["without_retrospective"].__setitem__("equal_to_direct", 310),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                mutate(changed)
+                self.assertFalse(METHOD.table_totals_match(changed, table))
+                # A summarise() with the same fault passes the first recount path; the table path still fails.
+                faulty = copy.deepcopy(changed)
+                del faulty["grid"]["distinct_hops"]
+                with mock.patch.object(METHOD, "summarise", lambda rows, faulty=faulty: copy.deepcopy(faulty)):
+                    with mock.patch.object(METHOD, "table_totals_match", lambda *args: True):
+                        self.assertTrue(METHOD.recount(changed, table))
+                    self.assertFalse(METHOD.recount(changed, table))
+
     def test_every_stratum_denominator_matches_the_definitions(self):
         reported = copy.deepcopy(RESULT["reported"])
         self.assertTrue(METHOD.strata_match(reported))
@@ -150,13 +180,55 @@ class CheckpointRouteTests(unittest.TestCase):
                 self.assertEqual(fixture["expected"], parent[fixture["parent_fixture"]])
 
     def test_break_even_trade_offs_follow_the_registered_direction(self):
+        columns = RESULT["reported"]["break_even"]["columns"]
         rows = RESULT["reported"]["break_even"]["rows"]
-        trade = [row for row in rows if row[2] == "trade_off"]
-        self.assertTrue(trade)
         totals = RESULT["reported"]["totals"]
-        for finer, coarser, *_ in trade:
-            self.assertLess(totals["hashes"][finer]["all"], totals["hashes"][coarser]["all"])
-            self.assertGreater(totals["checkpoints"][finer]["all"], totals["checkpoints"][coarser]["all"])
+        for scope, outcome, metadata in (
+                ("all", "outcome_on_totals", "break_even_metadata_bytes"),
+                ("without_retrospective", "outcome_on_totals_without_retrospective",
+                 "break_even_metadata_bytes_without_retrospective")):
+            trade = [row for row in rows if row[columns.index(outcome)] == "trade_off"]
+            self.assertTrue(trade, scope)
+            for row in rows:
+                with self.subTest(scope=scope, pair=row[:2]):
+                    finer, coarser = row[:2]
+                    if row[columns.index(outcome)] == "trade_off":
+                        self.assertLess(totals["hashes"][finer][scope], totals["hashes"][coarser][scope])
+                        self.assertGreater(totals["checkpoints"][finer][scope], totals["checkpoints"][coarser][scope])
+                        self.assertIsNotNone(row[columns.index(metadata)])
+                    else:
+                        self.assertIsNone(row[columns.index(metadata)])
+
+    def test_per_trace_break_even_counts_cover_each_scope(self):
+        columns = RESULT["reported"]["break_even"]["columns"]
+        names = ["finer_dominates", "equal", "coarser_dominates", "trade_off", "reverse_trade_off"]
+        for row in RESULT["reported"]["break_even"]["rows"]:
+            self.assertEqual(sum(row[columns.index(f"traces_{n}")] for n in names), 406)
+            self.assertEqual(sum(row[columns.index(f"traces_{n}_without_retrospective")] for n in names), 235)
+
+    def test_h1_without_the_retrospective_traces(self):
+        h1 = RESULT["reported"]["h1"]
+        self.assertEqual(h1["without_retrospective"], {"informative_routes": 5282, "cheaper_than_direct": 0,
+                                                       "equal_to_direct": 309, "more_than_direct": 4973})
+        for block in (h1, h1["without_retrospective"]):
+            self.assertEqual(block["cheaper_than_direct"] + block["equal_to_direct"] + block["more_than_direct"],
+                             block["informative_routes"])
+
+    def test_an_empty_h2_stratum_has_no_verdict(self):
+        empty = []
+        for key, block in RESULT["reported"]["h2"].items():
+            for scope, part in (("all", block), ("without_retrospective", block["without_retrospective"])):
+                for split in ("strata", "strata_any_period"):
+                    for name, stratum in part[split].items():
+                        if stratum["traces"] == 0:
+                            empty.append((key, scope, split, name))
+                            self.assertIsNone(stratum["holds"])
+                            self.assertIs(stratum["empty"], True)
+                        else:
+                            self.assertIsInstance(stratum["holds"], bool)
+                            self.assertNotIn("empty", stratum)
+        self.assertEqual(empty, [("j1", "all", "strata_any_period", "none_aligned"),
+                                 ("j1", "without_retrospective", "strata_any_period", "none_aligned")])
 
     def test_cli_prints_json(self):
         output = subprocess.run([sys.executable, str(HERE / "checkpoint_route.py"), "--start", "65", "--end", "1025",

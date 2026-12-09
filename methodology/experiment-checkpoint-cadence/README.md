@@ -45,6 +45,12 @@ case by case:
 `V` has one implementation only. It is bounded by control `v_bound` and anchored by the hand-worked
 counts in control `rfc_examples`.
 
+**Recount.** Control `reported_recomputed` rebuilds `reported` from the CSV route table in two ways. It runs
+`summarise()` on the parsed rows. It also runs `table_totals()`, a separate single pass over the table that
+recomputes every per-policy stratum total and trace count and the H1 counts, over all traces and without the
+retrospective ones. It then checks that the aligned and unaligned totals add up to each policy's total. A fault
+shared by `summarise()` and `reported` still fails the second path.
+
 It runs in the `reproduce` job of every relevant pull request and of the main push. A pass takes about
 1 s on a laptop. No bounded dispatch is needed.
 
@@ -55,7 +61,7 @@ It runs in the `reproduce` job of every relevant pull request and of the main pu
 | `experiment.py` | The method. `--output` writes `result.json` and runs both verifiers. `--emit-routes PATH` writes the 10,962-row route table as CSV. `--emit-vectors PATH` writes the consistency fixture. It loads the parents' `experiment.py` by path. Before running, it checks every parent file the protocol pins against its SHA-256. |
 | `verifier.py` | RFC 9162 section 2.1.4.2 verification with a hash count. Shares no code with the generator or with the Go verifier. |
 | `result.json` | The digest-checked result. `reported.grid` holds the counts. `reported.h1` holds the primary metric: informative periodic routes cheaper than, equal to and dearer than direct. `reported.h2.j1` to `j9` hold the nine paired comparisons, by stratum and `without_retrospective`. `reported.totals` holds H, C and V per policy, overall, by alignment stratum, and each of these again `without_retrospective`. `reported.alignment` holds the informative and aligned trace counts per period. `reported.direct` holds the 406 direct lengths. `reported.break_even` holds the break-even table. `reported.route_table` holds the route table's SHA-256. `reported.vectors` holds the fixture's SHA-256. `fixtures` names, for each vector, the parent study's fixture of the same kind (`parent_fixture`). |
-| `claims.json` | `no_article`: no article is bound yet (D6). It defines the protocol's primary claim, `cheaper-than-direct`. |
+| `claims.json` | `bound` to the draft `_drafts/experiment-checkpoint-cadence.md` (D6). It defines the protocol's primary claim, `cheaper-than-direct`, the article's result markers and three bound tables: per-period totals (`periods`), the H2 comparisons (`h2`) and the break-even trade-offs on totals (`break_even`). |
 
 The fixture [`consistency-vectors.json`](../../scripts/experiment-tools/consistency-vectors.json) holds 16
 accept and reject cases with hex fields:
@@ -76,15 +82,18 @@ replays it against the upstream verifier. A developer can read the same JSON fro
 
 ## Reading the result
 
-**Without the retrospective traces.** Every total, stratum, H2 block and break-even outcome on totals is also
-given `without_retrospective`. That leaves out the 171 traces with both sizes at or below 128, keeping 235.
+**Without the retrospective traces.** Every total, stratum, H2 block, the H1 counts, the break-even outcome on
+totals and the per-trace break-even counts are also given `without_retrospective`. That leaves out the 171
+traces with both sizes at or below 128, keeping 235. Without them, H1 counts 5,282 informative routes: 0
+cheaper than direct, 309 equal and 4,973 dearer.
 
 **H2 strata.** The protocol defines the alignment strata per period `k`. For H2 at a given `j`, both
 strata use the centre period `2^j`: traces whose start is a multiple of `2^j`, and traces whose start is
 not. The "unaligned" stratum still includes starts that are multiples of `2^j − 1` or `2^j + 1`. As a
 robustness check, `strata_any_period` splits the same traces another way: a start that is a multiple of any
 of the three periods, or of none. The verdicts do not change. H2 holds for `j` = 2 to 9 in both splits and
-fails for `j` = 1. At `j` = 1 every start is a multiple of period 1, so the "none" side is empty.
+fails for `j` = 1. At `j` = 1 every start is a multiple of period 1, so the "none" side is empty. An empty
+stratum has no verdict: it reports `"traces": 0`, `"holds": null` and `"empty": true`.
 
 **Break-even table.** The protocol defines the break-even metadata size `M*` for two periods on one trace.
 There are 351 pairs of policies, and over 406 traces that would mean 142,506 entries. So `result.json`
@@ -92,7 +101,8 @@ gives, for each pair:
 
 - an added quantity, not defined by the protocol: the outcome and `M*` on the per-policy totals, over all 406
   traces and without the retrospective ones. `M*` is an exact fraction, given only for a trade-off;
-- the per-trace outcome counts over the 406 traces, which follow the protocol's definition.
+- the per-trace outcome counts over the 406 traces, which follow the protocol's definition, and the same counts
+  over the 235 traces without the retrospective ones (columns ending `_without_retrospective`).
 
 The per-trace outcomes are:
 
