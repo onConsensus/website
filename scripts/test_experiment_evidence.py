@@ -1583,6 +1583,13 @@ class ParticipationArticleTests(unittest.TestCase):
         post.unlink()
         self.assertEqual('no_article', self.check()['status'])
 
+    def test_the_no_article_guard_ignores_posts_of_other_slugs(self):
+        # Only "<date>-<study>.md" is this study's post; a slug that merely ends with the study name is not.
+        spec = json.loads(self.claims.read_text(encoding='utf-8'))
+        self.claims.write_text(json.dumps({**spec, 'status': 'no_article', 'article_slug': None}), encoding='utf-8')
+        self.article.rename(self.root / '_posts' / f'2026-12-09-x{self.STUDY}.md')
+        self.assertEqual('no_article', self.check()['status'])
+
 
 if __name__ == '__main__':
     unittest.main()
