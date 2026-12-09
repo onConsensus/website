@@ -1,0 +1,5624 @@
+{
+  "schema_version": 2,
+  "study": "experiment-checkpoint-cadence",
+  "article_slug": "experiment-checkpoint-cadence",
+  "prefix": "checkpoint-cadence",
+  "status": "bound",
+  "primary": [
+    "cheaper-than-direct"
+  ],
+  "claims": {
+    "cheaper-than-direct": {
+      "type": "ratio",
+      "field": "reported.h1.cheaper_than_direct",
+      "unit": "periodic routes",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "denominator": "reported.h1.informative_routes",
+      "domain": "Informative periodic routes that needed fewer consistency-proof hashes than the direct proof of the same trace; a synthetic 1,025-entry RFC 9162 log over ASCII release-0000 onward with SHA-256, the 406 pairs of start and end sizes at or next to a power of two, and 26 publication periods aligned at multiples of k (7,215 informative routes), per protocol v1; proof hashes only, no metadata, signatures or latency; exact enumeration, no interval"
+    },
+    "traces": {
+      "type": "count",
+      "field": "reported.grid.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "pairs": {
+      "type": "count",
+      "field": "reported.grid.traces",
+      "unit": "pairs of start and end sizes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "routes": {
+      "type": "count",
+      "field": "reported.grid.routes",
+      "unit": "routes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "distinct-hops": {
+      "type": "count",
+      "field": "reported.grid.distinct_hops",
+      "unit": "distinct proofs",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "longest-route": {
+      "type": "count",
+      "field": "reported.grid.longest_route_hops",
+      "unit": "proofs",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "degenerate": {
+      "type": "count",
+      "field": "reported.grid.degenerate_routes",
+      "unit": "periodic routes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "equal-to-direct": {
+      "type": "count",
+      "field": "reported.h1.equal_to_direct",
+      "unit": "routes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "more-than-direct": {
+      "type": "count",
+      "field": "reported.h1.more_than_direct",
+      "unit": "routes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "cheaper-wr": {
+      "type": "ratio",
+      "field": "reported.h1.without_retrospective.cheaper_than_direct",
+      "unit": "informative routes",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      },
+      "denominator": "reported.h1.without_retrospective.informative_routes"
+    },
+    "equal-wr": {
+      "type": "count",
+      "field": "reported.h1.without_retrospective.equal_to_direct",
+      "unit": "tied",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "retrospective": {
+      "type": "count",
+      "field": "reported.grid.retrospective_traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "direct-total": {
+      "type": "count",
+      "field": "reported.totals.hashes.direct.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "every-update-total": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-1.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "p512-total": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-512.all",
+      "unit": "hashes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "body-p16-aligned": {
+      "type": "ratio",
+      "field": "reported.alignment.periodic-16.aligned_informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      },
+      "denominator": "reported.alignment.periodic-16.informative_traces"
+    },
+    "body-p15-aligned": {
+      "type": "ratio",
+      "field": "reported.alignment.periodic-15.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value} of {denominator}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      },
+      "denominator": "reported.alignment.periodic-15.informative_traces"
+    },
+    "body-p17-aligned": {
+      "type": "ratio",
+      "field": "reported.alignment.periodic-17.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value} of {denominator}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      },
+      "denominator": "reported.alignment.periodic-17.informative_traces"
+    },
+    "body-direct-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.direct.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "fixtures": {
+      "type": "count",
+      "field": "reported.vectors.cases",
+      "unit": "accept and reject cases",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "p1-period": {
+      "type": "count",
+      "field": "model.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p1-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-1.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p1-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-1.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p1-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-1.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p1-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-1.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p1-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-1.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p1-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-1.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-period": {
+      "type": "count",
+      "field": "model.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-2.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-2.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-2.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-2.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-2.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p2-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-2.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-period": {
+      "type": "count",
+      "field": "model.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-3.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-3.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-3.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-3.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-3.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p3-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-3.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-period": {
+      "type": "count",
+      "field": "model.periods.3",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-4.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-4.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-4.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-4.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-4.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p4-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-4.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-period": {
+      "type": "count",
+      "field": "model.periods.4",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-5.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-5.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-5.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-5.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-5.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p5-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-5.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-period": {
+      "type": "count",
+      "field": "model.periods.5",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-7.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-7.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-7.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-7.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-7.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p7-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-7.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-period": {
+      "type": "count",
+      "field": "model.periods.6",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-8.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-8.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-8.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-8.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-8.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p8-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-8.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-period": {
+      "type": "count",
+      "field": "model.periods.7",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-9.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-9.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-9.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-9.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-9.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p9-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-9.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-period": {
+      "type": "count",
+      "field": "model.periods.8",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-15.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-15.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-15.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-15.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-15.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p15-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-15.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-period": {
+      "type": "count",
+      "field": "model.periods.9",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-16.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-16.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-16.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-16.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-16.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p16-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-16.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-period": {
+      "type": "count",
+      "field": "model.periods.10",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-17.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-17.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-17.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-17.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-17.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p17-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-17.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-period": {
+      "type": "count",
+      "field": "model.periods.11",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-31.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-31.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-31.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-31.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-31.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p31-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-31.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-period": {
+      "type": "count",
+      "field": "model.periods.12",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-32.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-32.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-32.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-32.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-32.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p32-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-32.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-period": {
+      "type": "count",
+      "field": "model.periods.13",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-33.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-33.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-33.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-33.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-33.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p33-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-33.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-period": {
+      "type": "count",
+      "field": "model.periods.14",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-63.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-63.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-63.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-63.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-63.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p63-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-63.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-period": {
+      "type": "count",
+      "field": "model.periods.15",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-64.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-64.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-64.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-64.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-64.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p64-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-64.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-period": {
+      "type": "count",
+      "field": "model.periods.16",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-65.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-65.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-65.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-65.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-65.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p65-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-65.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-period": {
+      "type": "count",
+      "field": "model.periods.17",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-127.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-127.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-127.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-127.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-127.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p127-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-127.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-period": {
+      "type": "count",
+      "field": "model.periods.18",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-128.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-128.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-128.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-128.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-128.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p128-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-128.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-period": {
+      "type": "count",
+      "field": "model.periods.19",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-129.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-129.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-129.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-129.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-129.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p129-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-129.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-period": {
+      "type": "count",
+      "field": "model.periods.20",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-255.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-255.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-255.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-255.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-255.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p255-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-255.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-period": {
+      "type": "count",
+      "field": "model.periods.21",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-256.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-256.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-256.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-256.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-256.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p256-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-256.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-period": {
+      "type": "count",
+      "field": "model.periods.22",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-257.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-257.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-257.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-257.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-257.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p257-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-257.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-period": {
+      "type": "count",
+      "field": "model.periods.23",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-511.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-511.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-511.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-511.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-511.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p511-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-511.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-period": {
+      "type": "count",
+      "field": "model.periods.24",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-512.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-512.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-512.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-512.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-512.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p512-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-512.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-period": {
+      "type": "count",
+      "field": "model.periods.25",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-513.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.periodic-513.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.periodic-513.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.periodic-513.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-513.informative_traces",
+      "unit": "informative traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "p513-aligned": {
+      "type": "count",
+      "field": "reported.alignment.periodic-513.aligned_informative_traces",
+      "unit": "informative traces starting on a multiple of k",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "direct-hashes": {
+      "type": "count",
+      "field": "reported.totals.hashes.direct.all",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "direct-hashes-wr": {
+      "type": "count",
+      "field": "reported.totals.hashes.direct.without_retrospective",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "direct-checkpoints": {
+      "type": "count",
+      "field": "reported.totals.checkpoints.direct.all",
+      "unit": "checkpoints verified",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "direct-v": {
+      "type": "count",
+      "field": "reported.totals.verifier_hashes.direct.all",
+      "unit": "hash invocations",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-lo": {
+      "type": "count",
+      "field": "reported.h2.j1.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-mid": {
+      "type": "count",
+      "field": "reported.h2.j1.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-hi": {
+      "type": "count",
+      "field": "reported.h2.j1.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-traces": {
+      "type": "count",
+      "field": "reported.h2.j1.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j1.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j1.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j1.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j1.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j1-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j1.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j1-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j1.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j1-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j1.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j1-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j1.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j1-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j1.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-lo": {
+      "type": "count",
+      "field": "reported.h2.j2.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-mid": {
+      "type": "count",
+      "field": "reported.h2.j2.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-hi": {
+      "type": "count",
+      "field": "reported.h2.j2.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-traces": {
+      "type": "count",
+      "field": "reported.h2.j2.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j2.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j2.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j2.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j2.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j2-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j2.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j2-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j2.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j2-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j2.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j2-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j2.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j2-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j2.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-lo": {
+      "type": "count",
+      "field": "reported.h2.j3.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-mid": {
+      "type": "count",
+      "field": "reported.h2.j3.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-hi": {
+      "type": "count",
+      "field": "reported.h2.j3.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-traces": {
+      "type": "count",
+      "field": "reported.h2.j3.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j3.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j3.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j3.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j3.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j3-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j3.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j3-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j3.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j3-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j3.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j3-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j3.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j3-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j3.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-lo": {
+      "type": "count",
+      "field": "reported.h2.j4.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-mid": {
+      "type": "count",
+      "field": "reported.h2.j4.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-hi": {
+      "type": "count",
+      "field": "reported.h2.j4.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-traces": {
+      "type": "count",
+      "field": "reported.h2.j4.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j4.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j4.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j4.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j4.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j4-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j4.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j4-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j4.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j4-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j4.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j4-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j4.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j4-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j4.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-lo": {
+      "type": "count",
+      "field": "reported.h2.j5.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-mid": {
+      "type": "count",
+      "field": "reported.h2.j5.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-hi": {
+      "type": "count",
+      "field": "reported.h2.j5.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-traces": {
+      "type": "count",
+      "field": "reported.h2.j5.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j5.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j5.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j5.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j5.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j5-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j5.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j5-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j5.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j5-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j5.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j5-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j5.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j5-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j5.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-lo": {
+      "type": "count",
+      "field": "reported.h2.j6.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-mid": {
+      "type": "count",
+      "field": "reported.h2.j6.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-hi": {
+      "type": "count",
+      "field": "reported.h2.j6.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-traces": {
+      "type": "count",
+      "field": "reported.h2.j6.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j6.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j6.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j6.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j6.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j6-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j6.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j6-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j6.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j6-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j6.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j6-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j6.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j6-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j6.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-lo": {
+      "type": "count",
+      "field": "reported.h2.j7.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-mid": {
+      "type": "count",
+      "field": "reported.h2.j7.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-hi": {
+      "type": "count",
+      "field": "reported.h2.j7.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-traces": {
+      "type": "count",
+      "field": "reported.h2.j7.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j7.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j7.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j7.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j7.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j7-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j7.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j7-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j7.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j7-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j7.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j7-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j7.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j7-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j7.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-lo": {
+      "type": "count",
+      "field": "reported.h2.j8.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-mid": {
+      "type": "count",
+      "field": "reported.h2.j8.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-hi": {
+      "type": "count",
+      "field": "reported.h2.j8.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-traces": {
+      "type": "count",
+      "field": "reported.h2.j8.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j8.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j8.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j8.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j8.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j8-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j8.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j8-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j8.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j8-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j8.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j8-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j8.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j8-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j8.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-lo": {
+      "type": "count",
+      "field": "reported.h2.j9.periods.0",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-mid": {
+      "type": "count",
+      "field": "reported.h2.j9.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-hi": {
+      "type": "count",
+      "field": "reported.h2.j9.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-traces": {
+      "type": "count",
+      "field": "reported.h2.j9.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-h-lo": {
+      "type": "count",
+      "field": "reported.h2.j9.hashes.0",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-h-mid": {
+      "type": "count",
+      "field": "reported.h2.j9.hashes.1",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-h-hi": {
+      "type": "count",
+      "field": "reported.h2.j9.hashes.2",
+      "unit": "proof hashes",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-holds": {
+      "type": "boolean",
+      "field": "reported.h2.j9.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j9-holds-wr": {
+      "type": "boolean",
+      "field": "reported.h2.j9.without_retrospective.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j9-holds-al": {
+      "type": "boolean",
+      "field": "reported.h2.j9.strata.aligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j9-al-traces": {
+      "type": "count",
+      "field": "reported.h2.j9.strata.aligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "h2-j9-holds-un": {
+      "type": "boolean",
+      "field": "reported.h2.j9.strata.unaligned.holds",
+      "labels": {
+        "true": "holds",
+        "false": "fails"
+      },
+      "uses": {}
+    },
+    "h2-j9-un-traces": {
+      "type": "count",
+      "field": "reported.h2.j9.strata.unaligned.traces",
+      "unit": "traces",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "be-4-5-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.75.0",
+      "labels": {
+        "periodic-4": "every 4"
+      },
+      "uses": {}
+    },
+    "be-4-5-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.75.1",
+      "labels": {
+        "periodic-5": "every 5"
+      },
+      "uses": {}
+    },
+    "be-4-5-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.75.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-4-5-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.75.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-8-9-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.141.0",
+      "labels": {
+        "periodic-8": "every 8"
+      },
+      "uses": {}
+    },
+    "be-8-9-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.141.1",
+      "labels": {
+        "periodic-9": "every 9"
+      },
+      "uses": {}
+    },
+    "be-8-9-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.141.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-8-9-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.141.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-16-17-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.198.0",
+      "labels": {
+        "periodic-16": "every 16"
+      },
+      "uses": {}
+    },
+    "be-16-17-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.198.1",
+      "labels": {
+        "periodic-17": "every 17"
+      },
+      "uses": {}
+    },
+    "be-16-17-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.198.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-16-17-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.198.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-16-31-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.199.0",
+      "labels": {
+        "periodic-16": "every 16"
+      },
+      "uses": {}
+    },
+    "be-16-31-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.199.1",
+      "labels": {
+        "periodic-31": "every 31"
+      },
+      "uses": {}
+    },
+    "be-16-31-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.199.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-16-31-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.199.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-16-33-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.201.0",
+      "labels": {
+        "periodic-16": "every 16"
+      },
+      "uses": {}
+    },
+    "be-16-33-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.201.1",
+      "labels": {
+        "periodic-33": "every 33"
+      },
+      "uses": {}
+    },
+    "be-16-33-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.201.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-16-33-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.201.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-32-33-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.246.0",
+      "labels": {
+        "periodic-32": "every 32"
+      },
+      "uses": {}
+    },
+    "be-32-33-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.246.1",
+      "labels": {
+        "periodic-33": "every 33"
+      },
+      "uses": {}
+    },
+    "be-32-33-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.246.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-32-33-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.246.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-32-63-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.247.0",
+      "labels": {
+        "periodic-32": "every 32"
+      },
+      "uses": {}
+    },
+    "be-32-63-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.247.1",
+      "labels": {
+        "periodic-63": "every 63"
+      },
+      "uses": {}
+    },
+    "be-32-63-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.247.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-32-63-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.247.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-32-65-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.249.0",
+      "labels": {
+        "periodic-32": "every 32"
+      },
+      "uses": {}
+    },
+    "be-32-65-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.249.1",
+      "labels": {
+        "periodic-65": "every 65"
+      },
+      "uses": {}
+    },
+    "be-32-65-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.249.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-32-65-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.249.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-65-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.285.0",
+      "labels": {
+        "periodic-64": "every 64"
+      },
+      "uses": {}
+    },
+    "be-64-65-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.285.1",
+      "labels": {
+        "periodic-65": "every 65"
+      },
+      "uses": {}
+    },
+    "be-64-65-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.285.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-65-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.285.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-127-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.286.0",
+      "labels": {
+        "periodic-64": "every 64"
+      },
+      "uses": {}
+    },
+    "be-64-127-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.286.1",
+      "labels": {
+        "periodic-127": "every 127"
+      },
+      "uses": {}
+    },
+    "be-64-127-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.286.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-127-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.286.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-129-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.288.0",
+      "labels": {
+        "periodic-64": "every 64"
+      },
+      "uses": {}
+    },
+    "be-64-129-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.288.1",
+      "labels": {
+        "periodic-129": "every 129"
+      },
+      "uses": {}
+    },
+    "be-64-129-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.288.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-129-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.288.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-255-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.289.0",
+      "labels": {
+        "periodic-64": "every 64"
+      },
+      "uses": {}
+    },
+    "be-64-255-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.289.1",
+      "labels": {
+        "periodic-255": "every 255"
+      },
+      "uses": {}
+    },
+    "be-64-255-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.289.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-64-255-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.289.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-129-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.315.0",
+      "labels": {
+        "periodic-128": "every 128"
+      },
+      "uses": {}
+    },
+    "be-128-129-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.315.1",
+      "labels": {
+        "periodic-129": "every 129"
+      },
+      "uses": {}
+    },
+    "be-128-129-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.315.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-129-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.315.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-255-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.316.0",
+      "labels": {
+        "periodic-128": "every 128"
+      },
+      "uses": {}
+    },
+    "be-128-255-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.316.1",
+      "labels": {
+        "periodic-255": "every 255"
+      },
+      "uses": {}
+    },
+    "be-128-255-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.316.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-255-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.316.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-257-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.318.0",
+      "labels": {
+        "periodic-128": "every 128"
+      },
+      "uses": {}
+    },
+    "be-128-257-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.318.1",
+      "labels": {
+        "periodic-257": "every 257"
+      },
+      "uses": {}
+    },
+    "be-128-257-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.318.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-257-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.318.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-511-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.319.0",
+      "labels": {
+        "periodic-128": "every 128"
+      },
+      "uses": {}
+    },
+    "be-128-511-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.319.1",
+      "labels": {
+        "periodic-511": "every 511"
+      },
+      "uses": {}
+    },
+    "be-128-511-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.319.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-128-511-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.319.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-256-257-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.336.0",
+      "labels": {
+        "periodic-256": "every 256"
+      },
+      "uses": {}
+    },
+    "be-256-257-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.336.1",
+      "labels": {
+        "periodic-257": "every 257"
+      },
+      "uses": {}
+    },
+    "be-256-257-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.336.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-256-257-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.336.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-256-511-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.337.0",
+      "labels": {
+        "periodic-256": "every 256"
+      },
+      "uses": {}
+    },
+    "be-256-511-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.337.1",
+      "labels": {
+        "periodic-511": "every 511"
+      },
+      "uses": {}
+    },
+    "be-256-511-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.337.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-256-511-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.337.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-256-513-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.339.0",
+      "labels": {
+        "periodic-256": "every 256"
+      },
+      "uses": {}
+    },
+    "be-256-513-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.339.1",
+      "labels": {
+        "periodic-513": "every 513"
+      },
+      "uses": {}
+    },
+    "be-256-513-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.339.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-256-513-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.339.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-512-513-finer": {
+      "type": "label",
+      "field": "reported.break_even.rows.348.0",
+      "labels": {
+        "periodic-512": "every 512"
+      },
+      "uses": {}
+    },
+    "be-512-513-coarser": {
+      "type": "label",
+      "field": "reported.break_even.rows.348.1",
+      "labels": {
+        "periodic-513": "every 513"
+      },
+      "uses": {}
+    },
+    "be-512-513-m": {
+      "type": "number",
+      "field": "reported.break_even.rows.348.3",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "be-512-513-m-wr": {
+      "type": "number",
+      "field": "reported.break_even.rows.348.5",
+      "unit": "bytes of checkpoint metadata",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {},
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      }
+    },
+    "body-p512-informative": {
+      "type": "count",
+      "field": "reported.alignment.periodic-512.informative_traces",
+      "unit": "informative routes",
+      "display": {
+        "template": "{value} {unit}",
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    }
+  },
+  "tables": {
+    "periods": {
+      "header": [
+        "Publication period (entries)",
+        "Proof hashes, 406 traces",
+        "Proof hashes, 235 traces with b > 128",
+        "Checkpoints verified",
+        "Hash invocations V (one implementation)",
+        "Informative traces",
+        "Of which start on a multiple of k"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "p1-period"
+          },
+          {
+            "claim": "p1-hashes"
+          },
+          {
+            "claim": "p1-hashes-wr"
+          },
+          {
+            "claim": "p1-checkpoints"
+          },
+          {
+            "claim": "p1-v"
+          },
+          {
+            "claim": "p1-informative"
+          },
+          {
+            "claim": "p1-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p2-period"
+          },
+          {
+            "claim": "p2-hashes"
+          },
+          {
+            "claim": "p2-hashes-wr"
+          },
+          {
+            "claim": "p2-checkpoints"
+          },
+          {
+            "claim": "p2-v"
+          },
+          {
+            "claim": "p2-informative"
+          },
+          {
+            "claim": "p2-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p3-period"
+          },
+          {
+            "claim": "p3-hashes"
+          },
+          {
+            "claim": "p3-hashes-wr"
+          },
+          {
+            "claim": "p3-checkpoints"
+          },
+          {
+            "claim": "p3-v"
+          },
+          {
+            "claim": "p3-informative"
+          },
+          {
+            "claim": "p3-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p4-period"
+          },
+          {
+            "claim": "p4-hashes"
+          },
+          {
+            "claim": "p4-hashes-wr"
+          },
+          {
+            "claim": "p4-checkpoints"
+          },
+          {
+            "claim": "p4-v"
+          },
+          {
+            "claim": "p4-informative"
+          },
+          {
+            "claim": "p4-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p5-period"
+          },
+          {
+            "claim": "p5-hashes"
+          },
+          {
+            "claim": "p5-hashes-wr"
+          },
+          {
+            "claim": "p5-checkpoints"
+          },
+          {
+            "claim": "p5-v"
+          },
+          {
+            "claim": "p5-informative"
+          },
+          {
+            "claim": "p5-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p7-period"
+          },
+          {
+            "claim": "p7-hashes"
+          },
+          {
+            "claim": "p7-hashes-wr"
+          },
+          {
+            "claim": "p7-checkpoints"
+          },
+          {
+            "claim": "p7-v"
+          },
+          {
+            "claim": "p7-informative"
+          },
+          {
+            "claim": "p7-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p8-period"
+          },
+          {
+            "claim": "p8-hashes"
+          },
+          {
+            "claim": "p8-hashes-wr"
+          },
+          {
+            "claim": "p8-checkpoints"
+          },
+          {
+            "claim": "p8-v"
+          },
+          {
+            "claim": "p8-informative"
+          },
+          {
+            "claim": "p8-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p9-period"
+          },
+          {
+            "claim": "p9-hashes"
+          },
+          {
+            "claim": "p9-hashes-wr"
+          },
+          {
+            "claim": "p9-checkpoints"
+          },
+          {
+            "claim": "p9-v"
+          },
+          {
+            "claim": "p9-informative"
+          },
+          {
+            "claim": "p9-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p15-period"
+          },
+          {
+            "claim": "p15-hashes"
+          },
+          {
+            "claim": "p15-hashes-wr"
+          },
+          {
+            "claim": "p15-checkpoints"
+          },
+          {
+            "claim": "p15-v"
+          },
+          {
+            "claim": "p15-informative"
+          },
+          {
+            "claim": "p15-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p16-period"
+          },
+          {
+            "claim": "p16-hashes"
+          },
+          {
+            "claim": "p16-hashes-wr"
+          },
+          {
+            "claim": "p16-checkpoints"
+          },
+          {
+            "claim": "p16-v"
+          },
+          {
+            "claim": "p16-informative"
+          },
+          {
+            "claim": "p16-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p17-period"
+          },
+          {
+            "claim": "p17-hashes"
+          },
+          {
+            "claim": "p17-hashes-wr"
+          },
+          {
+            "claim": "p17-checkpoints"
+          },
+          {
+            "claim": "p17-v"
+          },
+          {
+            "claim": "p17-informative"
+          },
+          {
+            "claim": "p17-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p31-period"
+          },
+          {
+            "claim": "p31-hashes"
+          },
+          {
+            "claim": "p31-hashes-wr"
+          },
+          {
+            "claim": "p31-checkpoints"
+          },
+          {
+            "claim": "p31-v"
+          },
+          {
+            "claim": "p31-informative"
+          },
+          {
+            "claim": "p31-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p32-period"
+          },
+          {
+            "claim": "p32-hashes"
+          },
+          {
+            "claim": "p32-hashes-wr"
+          },
+          {
+            "claim": "p32-checkpoints"
+          },
+          {
+            "claim": "p32-v"
+          },
+          {
+            "claim": "p32-informative"
+          },
+          {
+            "claim": "p32-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p33-period"
+          },
+          {
+            "claim": "p33-hashes"
+          },
+          {
+            "claim": "p33-hashes-wr"
+          },
+          {
+            "claim": "p33-checkpoints"
+          },
+          {
+            "claim": "p33-v"
+          },
+          {
+            "claim": "p33-informative"
+          },
+          {
+            "claim": "p33-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p63-period"
+          },
+          {
+            "claim": "p63-hashes"
+          },
+          {
+            "claim": "p63-hashes-wr"
+          },
+          {
+            "claim": "p63-checkpoints"
+          },
+          {
+            "claim": "p63-v"
+          },
+          {
+            "claim": "p63-informative"
+          },
+          {
+            "claim": "p63-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p64-period"
+          },
+          {
+            "claim": "p64-hashes"
+          },
+          {
+            "claim": "p64-hashes-wr"
+          },
+          {
+            "claim": "p64-checkpoints"
+          },
+          {
+            "claim": "p64-v"
+          },
+          {
+            "claim": "p64-informative"
+          },
+          {
+            "claim": "p64-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p65-period"
+          },
+          {
+            "claim": "p65-hashes"
+          },
+          {
+            "claim": "p65-hashes-wr"
+          },
+          {
+            "claim": "p65-checkpoints"
+          },
+          {
+            "claim": "p65-v"
+          },
+          {
+            "claim": "p65-informative"
+          },
+          {
+            "claim": "p65-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p127-period"
+          },
+          {
+            "claim": "p127-hashes"
+          },
+          {
+            "claim": "p127-hashes-wr"
+          },
+          {
+            "claim": "p127-checkpoints"
+          },
+          {
+            "claim": "p127-v"
+          },
+          {
+            "claim": "p127-informative"
+          },
+          {
+            "claim": "p127-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p128-period"
+          },
+          {
+            "claim": "p128-hashes"
+          },
+          {
+            "claim": "p128-hashes-wr"
+          },
+          {
+            "claim": "p128-checkpoints"
+          },
+          {
+            "claim": "p128-v"
+          },
+          {
+            "claim": "p128-informative"
+          },
+          {
+            "claim": "p128-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p129-period"
+          },
+          {
+            "claim": "p129-hashes"
+          },
+          {
+            "claim": "p129-hashes-wr"
+          },
+          {
+            "claim": "p129-checkpoints"
+          },
+          {
+            "claim": "p129-v"
+          },
+          {
+            "claim": "p129-informative"
+          },
+          {
+            "claim": "p129-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p255-period"
+          },
+          {
+            "claim": "p255-hashes"
+          },
+          {
+            "claim": "p255-hashes-wr"
+          },
+          {
+            "claim": "p255-checkpoints"
+          },
+          {
+            "claim": "p255-v"
+          },
+          {
+            "claim": "p255-informative"
+          },
+          {
+            "claim": "p255-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p256-period"
+          },
+          {
+            "claim": "p256-hashes"
+          },
+          {
+            "claim": "p256-hashes-wr"
+          },
+          {
+            "claim": "p256-checkpoints"
+          },
+          {
+            "claim": "p256-v"
+          },
+          {
+            "claim": "p256-informative"
+          },
+          {
+            "claim": "p256-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p257-period"
+          },
+          {
+            "claim": "p257-hashes"
+          },
+          {
+            "claim": "p257-hashes-wr"
+          },
+          {
+            "claim": "p257-checkpoints"
+          },
+          {
+            "claim": "p257-v"
+          },
+          {
+            "claim": "p257-informative"
+          },
+          {
+            "claim": "p257-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p511-period"
+          },
+          {
+            "claim": "p511-hashes"
+          },
+          {
+            "claim": "p511-hashes-wr"
+          },
+          {
+            "claim": "p511-checkpoints"
+          },
+          {
+            "claim": "p511-v"
+          },
+          {
+            "claim": "p511-informative"
+          },
+          {
+            "claim": "p511-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p512-period"
+          },
+          {
+            "claim": "p512-hashes"
+          },
+          {
+            "claim": "p512-hashes-wr"
+          },
+          {
+            "claim": "p512-checkpoints"
+          },
+          {
+            "claim": "p512-v"
+          },
+          {
+            "claim": "p512-informative"
+          },
+          {
+            "claim": "p512-aligned"
+          }
+        ],
+        [
+          {
+            "claim": "p513-period"
+          },
+          {
+            "claim": "p513-hashes"
+          },
+          {
+            "claim": "p513-hashes-wr"
+          },
+          {
+            "claim": "p513-checkpoints"
+          },
+          {
+            "claim": "p513-v"
+          },
+          {
+            "claim": "p513-informative"
+          },
+          {
+            "claim": "p513-aligned"
+          }
+        ],
+        [
+          "Direct proof",
+          {
+            "claim": "direct-hashes"
+          },
+          {
+            "claim": "direct-hashes-wr"
+          },
+          {
+            "claim": "direct-checkpoints"
+          },
+          {
+            "claim": "direct-v"
+          },
+          "—",
+          "—"
+        ]
+      ]
+    },
+    "h2": {
+      "header": [
+        "j",
+        "Periods",
+        "Traces",
+        "Hash totals",
+        "Verdict",
+        "Without b ≤ 128",
+        "Start on a multiple of 2^j",
+        "Other starts"
+      ],
+      "rows": [
+        [
+          "1",
+          [
+            {
+              "claim": "h2-j1-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j1-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j1-hi"
+            }
+          ],
+          {
+            "claim": "h2-j1-traces"
+          },
+          [
+            {
+              "claim": "h2-j1-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j1-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j1-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j1-holds"
+          },
+          {
+            "claim": "h2-j1-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j1-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j1-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j1-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j1-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "2",
+          [
+            {
+              "claim": "h2-j2-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j2-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j2-hi"
+            }
+          ],
+          {
+            "claim": "h2-j2-traces"
+          },
+          [
+            {
+              "claim": "h2-j2-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j2-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j2-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j2-holds"
+          },
+          {
+            "claim": "h2-j2-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j2-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j2-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j2-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j2-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "3",
+          [
+            {
+              "claim": "h2-j3-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j3-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j3-hi"
+            }
+          ],
+          {
+            "claim": "h2-j3-traces"
+          },
+          [
+            {
+              "claim": "h2-j3-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j3-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j3-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j3-holds"
+          },
+          {
+            "claim": "h2-j3-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j3-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j3-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j3-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j3-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "4",
+          [
+            {
+              "claim": "h2-j4-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j4-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j4-hi"
+            }
+          ],
+          {
+            "claim": "h2-j4-traces"
+          },
+          [
+            {
+              "claim": "h2-j4-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j4-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j4-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j4-holds"
+          },
+          {
+            "claim": "h2-j4-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j4-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j4-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j4-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j4-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "5",
+          [
+            {
+              "claim": "h2-j5-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j5-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j5-hi"
+            }
+          ],
+          {
+            "claim": "h2-j5-traces"
+          },
+          [
+            {
+              "claim": "h2-j5-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j5-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j5-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j5-holds"
+          },
+          {
+            "claim": "h2-j5-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j5-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j5-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j5-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j5-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "6",
+          [
+            {
+              "claim": "h2-j6-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j6-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j6-hi"
+            }
+          ],
+          {
+            "claim": "h2-j6-traces"
+          },
+          [
+            {
+              "claim": "h2-j6-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j6-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j6-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j6-holds"
+          },
+          {
+            "claim": "h2-j6-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j6-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j6-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j6-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j6-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "7",
+          [
+            {
+              "claim": "h2-j7-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j7-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j7-hi"
+            }
+          ],
+          {
+            "claim": "h2-j7-traces"
+          },
+          [
+            {
+              "claim": "h2-j7-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j7-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j7-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j7-holds"
+          },
+          {
+            "claim": "h2-j7-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j7-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j7-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j7-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j7-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "8",
+          [
+            {
+              "claim": "h2-j8-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j8-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j8-hi"
+            }
+          ],
+          {
+            "claim": "h2-j8-traces"
+          },
+          [
+            {
+              "claim": "h2-j8-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j8-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j8-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j8-holds"
+          },
+          {
+            "claim": "h2-j8-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j8-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j8-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j8-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j8-un-traces"
+            },
+            ")"
+          ]
+        ],
+        [
+          "9",
+          [
+            {
+              "claim": "h2-j9-lo"
+            },
+            ", ",
+            {
+              "claim": "h2-j9-mid"
+            },
+            ", ",
+            {
+              "claim": "h2-j9-hi"
+            }
+          ],
+          {
+            "claim": "h2-j9-traces"
+          },
+          [
+            {
+              "claim": "h2-j9-h-lo"
+            },
+            " / ",
+            {
+              "claim": "h2-j9-h-mid"
+            },
+            " / ",
+            {
+              "claim": "h2-j9-h-hi"
+            }
+          ],
+          {
+            "claim": "h2-j9-holds"
+          },
+          {
+            "claim": "h2-j9-holds-wr"
+          },
+          [
+            {
+              "claim": "h2-j9-holds-al"
+            },
+            " (",
+            {
+              "claim": "h2-j9-al-traces"
+            },
+            ")"
+          ],
+          [
+            {
+              "claim": "h2-j9-holds-un"
+            },
+            " (",
+            {
+              "claim": "h2-j9-un-traces"
+            },
+            ")"
+          ]
+        ]
+      ]
+    },
+    "break_even": {
+      "header": [
+        "Finer period",
+        "Coarser period",
+        "Break-even metadata per checkpoint (bytes), 406 traces",
+        "Same, 235 traces with b > 128"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "be-4-5-finer"
+          },
+          {
+            "claim": "be-4-5-coarser"
+          },
+          {
+            "claim": "be-4-5-m"
+          },
+          {
+            "claim": "be-4-5-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-8-9-finer"
+          },
+          {
+            "claim": "be-8-9-coarser"
+          },
+          {
+            "claim": "be-8-9-m"
+          },
+          {
+            "claim": "be-8-9-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-16-17-finer"
+          },
+          {
+            "claim": "be-16-17-coarser"
+          },
+          {
+            "claim": "be-16-17-m"
+          },
+          {
+            "claim": "be-16-17-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-16-31-finer"
+          },
+          {
+            "claim": "be-16-31-coarser"
+          },
+          {
+            "claim": "be-16-31-m"
+          },
+          {
+            "claim": "be-16-31-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-16-33-finer"
+          },
+          {
+            "claim": "be-16-33-coarser"
+          },
+          {
+            "claim": "be-16-33-m"
+          },
+          {
+            "claim": "be-16-33-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-32-33-finer"
+          },
+          {
+            "claim": "be-32-33-coarser"
+          },
+          {
+            "claim": "be-32-33-m"
+          },
+          {
+            "claim": "be-32-33-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-32-63-finer"
+          },
+          {
+            "claim": "be-32-63-coarser"
+          },
+          {
+            "claim": "be-32-63-m"
+          },
+          {
+            "claim": "be-32-63-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-32-65-finer"
+          },
+          {
+            "claim": "be-32-65-coarser"
+          },
+          {
+            "claim": "be-32-65-m"
+          },
+          {
+            "claim": "be-32-65-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-64-65-finer"
+          },
+          {
+            "claim": "be-64-65-coarser"
+          },
+          {
+            "claim": "be-64-65-m"
+          },
+          {
+            "claim": "be-64-65-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-64-127-finer"
+          },
+          {
+            "claim": "be-64-127-coarser"
+          },
+          {
+            "claim": "be-64-127-m"
+          },
+          {
+            "claim": "be-64-127-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-64-129-finer"
+          },
+          {
+            "claim": "be-64-129-coarser"
+          },
+          {
+            "claim": "be-64-129-m"
+          },
+          {
+            "claim": "be-64-129-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-64-255-finer"
+          },
+          {
+            "claim": "be-64-255-coarser"
+          },
+          {
+            "claim": "be-64-255-m"
+          },
+          {
+            "claim": "be-64-255-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-128-129-finer"
+          },
+          {
+            "claim": "be-128-129-coarser"
+          },
+          {
+            "claim": "be-128-129-m"
+          },
+          {
+            "claim": "be-128-129-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-128-255-finer"
+          },
+          {
+            "claim": "be-128-255-coarser"
+          },
+          {
+            "claim": "be-128-255-m"
+          },
+          {
+            "claim": "be-128-255-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-128-257-finer"
+          },
+          {
+            "claim": "be-128-257-coarser"
+          },
+          {
+            "claim": "be-128-257-m"
+          },
+          {
+            "claim": "be-128-257-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-128-511-finer"
+          },
+          {
+            "claim": "be-128-511-coarser"
+          },
+          {
+            "claim": "be-128-511-m"
+          },
+          {
+            "claim": "be-128-511-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-256-257-finer"
+          },
+          {
+            "claim": "be-256-257-coarser"
+          },
+          {
+            "claim": "be-256-257-m"
+          },
+          {
+            "claim": "be-256-257-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-256-511-finer"
+          },
+          {
+            "claim": "be-256-511-coarser"
+          },
+          {
+            "claim": "be-256-511-m"
+          },
+          {
+            "claim": "be-256-511-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-256-513-finer"
+          },
+          {
+            "claim": "be-256-513-coarser"
+          },
+          {
+            "claim": "be-256-513-m"
+          },
+          {
+            "claim": "be-256-513-m-wr"
+          }
+        ],
+        [
+          {
+            "claim": "be-512-513-finer"
+          },
+          {
+            "claim": "be-512-513-coarser"
+          },
+          {
+            "claim": "be-512-513-m"
+          },
+          {
+            "claim": "be-512-513-m-wr"
+          }
+        ]
+      ]
+    }
+  },
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "9162",
+        "reason": "The RFC number of Certificate Transparency version 2.0, a citation, not a result."
+      },
+      {
+        "text": "two",
+        "reason": "Part of the term power of two, which names the registered periods 2^j; a design term, not a result."
+      }
+    ],
+    "excerpt": [
+      {
+        "text": "1,025",
+        "reason": "The registered log size, a design input, not a result."
+      },
+      {
+        "text": "two",
+        "reason": "Part of the term power of two, which names the registered periods 2^j; a design term, not a result."
+      }
+    ]
+  }
+}
