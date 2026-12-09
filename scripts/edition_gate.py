@@ -791,6 +791,7 @@ def restore(root, row, tools, log=print):
         approved = (package / article['source_path']).read_bytes()
         post = root / row['post']
         refuse_symlinks(root, row['post'])
+        refuse_symlinks(root, f"{row['post']}.ots")  # copyfile below would follow a link at the proof's name
         if post.read_bytes() != approved:
             post.write_bytes(approved)
             restored.append(row['post'])
@@ -821,7 +822,7 @@ def restore(root, row, tools, log=print):
         path = figure.get('path')
         if not path:
             continue
-        if (not path.startswith('images/experiments/') or '..' in PurePosixPath(path).parts
+        if (not path.startswith('images/experiments/') or '\0' in path or '..' in PurePosixPath(path).parts
                 or PurePosixPath(path).as_posix() != path):
             raise GateError(f'figure {figure.get("name")!r}: asset {path} is not a normalised path under '
                             'images/experiments/')
