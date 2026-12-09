@@ -75,7 +75,7 @@ It runs in the `reproduce` job of every relevant pull request and of the main pu
 | `experiment.py` | The simulator and the analysis. `--output` writes `result.json`. `--seed-commit SHA` reruns the registered analysis under another seed family, for the fresh-seed replication. |
 | `analytic.py` | The expected estimate per cell: exact Fractions, or the decimal fallback. |
 | `result.json` | The digest-checked result. `blocks` holds the per-block table every reported number is computed from. `reported.design` holds the counts. `reported.h1.contrasts` holds the 10 paired contrasts and their verdicts. `reported.h2` holds the coverage verdicts. `reported.cells` holds bias (simulated, standard error, analytic), coverage, both RMSEs and censored trials per cell. |
-| `claims.json` | `no_article`: no article is bound yet. It defines the protocol's three primary claims. |
+| `claims.json` | `bound`: binds every number in the article draft `_drafts/experiment-randomized-response-participation.md` (D9), including the protocol's three primary claims and both result tables. |
 
 The sizing tool [`participation.py`](../../scripts/experiment-tools/participation.py) gives, for a
 two-group cohort, the analytic bias floor and the expected responses that an RMSE target needs, or

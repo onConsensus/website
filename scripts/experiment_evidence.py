@@ -710,6 +710,11 @@ def verify_article(root, study, result):
                 "records": [], "tables": {}, "marker_tables": 0, "context_tables": spec.get("context_tables", []),
                 "context_numerals": spec.get("context_numerals", {}), "unmarked_body_numerals": None}
     if status == "no_article":
+        # A draft or post for the study must be bound: no_article must not silence the checks on its numbers.
+        existing = sorted([*root.glob(f"_drafts/{study}.md"), *root.glob(f"_posts/*-{study}.md")])
+        if existing:
+            raise fail(f"status no_article, but {existing[0].relative_to(root).as_posix()} exists; "
+                       "bind its numbers and set the status to bound")
         return coverage
     article = article_path(root, spec["article_slug"])
     relative = article.relative_to(root).as_posix()
