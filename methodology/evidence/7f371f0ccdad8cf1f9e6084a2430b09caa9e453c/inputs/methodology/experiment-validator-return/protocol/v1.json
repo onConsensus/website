@@ -1,0 +1,391 @@
+{
+  "schema_version": 1,
+  "study": "experiment-validator-return",
+  "version": 1,
+  "status": "registered",
+  "class": "confirmatory",
+  "data_exposure": "partly_scored",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "Registered before any harness for this study exists: the registering pull request adds this file and nothing else, and no code for the delayed-delivery model has been written or run. Cells already observed by earlier work, which the article must mark: (1) experiment-raft-handover-trace, ten fixed cases equivalent to this grid's d = 0 cells with E back at tick 5 (r = 5) and the r = never cells read at tick 4, canonical delivery order; (2) the council-handover pilot's seed 0 reference (methodology/experiment-council-handover/pilot/reference-*.json), availability cut before the joint entry, 12 ticks; (3) hosted run 47663300311 (delivery seeds 1 to 3, 16 ticks, cut before the joint entry), kept as an exploratory record in methodology/exploratory/council-pilot-47663300311/; (4) hosted run 47662885144, whose harness starts in the joint configuration and proposes only the exit, with E never returning and no delay, on delivery seeds 1 to 3, kept in methodology/exploratory/council-pilot-47662885144/ and superseded by run 47663300311. Run 47662885144 is the closest relative of this grid's d = 0, r = never cells. Both exploratory records carry decision pending_review because the second editor has not yet been named. (5) The 128 validator reply sets of experiment-council-handover/result.json. (6) The #130 planning comment of 6 December 2026 predicted, from reading library source and without any run, thresholds r*(d) near 24, 18 to 20, 12 to 16 and 6 to 12 for d = 0 to 3. That expectation is not a hypothesis of this protocol. No held-out delivery order can have been seen: its seed depends on the freeze commit, which does not exist at registration.",
+  "decision": "Whether a membership controller or an operator runbook may take an outgoing validator offline as soon as the joint configuration is applied, or must keep it serving until the exit from joint consensus is applied; and, if it is taken offline, the latest logical tick by which it must be back for the exit to be applied by the deadline, for each message delay.",
+  "question": "In a seven-node etcd Raft v3.6.0 handover from voters ABCDE to ABCFG, with D offline and one further member m in maintenance, for which return ticks r of outgoing validator E and uniform message delays d does taking E offline at once (arm ret) change whether the exit from joint consensus is applied by logical tick 24, compared with keeping E online (arm keep)?",
+  "hypothesis": "H0: with d = 0, the first tick at which the exit is applied equals the first tick at which the joint-majority predicate jm is true, in every run. H1: for m in {F, G} the two arms never differ. H2: for m in {A, B, C}, arm ret applies the exit by tick 24 exactly when r <= r*(d), with one threshold per delay that is the same for A, B and C and does not increase with d; r*(d) may be any value from 0 to 24, and 0 means no return tick in the grid is early enough. H3: arm keep applies the exit in all 500 pairs. H4: every held-out delivery order gives the same applied or not-applied outcome as the canonical order in every cell. Verdicts are reported under reported.hypotheses as booleans with counter-examples, never as entries of checks: a refuted hypothesis is a result and does not fail the build.",
+  "refuted_by": "H0: any d = 0 run applied earlier or later than its first jm tick. H1: any discordant pair with m in {F, G}. H2: any cell applied at r but not at an earlier r with the same m and d; different thresholds among A, B and C; a threshold that rises with d. H3: any keep run not applied by tick 24. H4: any held-out cell whose outcome differs from its canonical twin. Each refutation is publishable under the same criteria, and so is a map in which the arms differ only at r = never.",
+  "null_result_statement": "In an in-process model of one seven-node handover on etcd Raft v3.6.0 (voters ABCDE to ABCFG, D offline, one further member in maintenance, every message delayed by the same 0 to 3 logical ticks), taking outgoing validator E offline at once and keeping it online applied the exit from joint consensus by logical tick 24 in the same pairs: the policies differed in 0 of 500 enumerated schedule pairs. The counts are cells of a chosen grid, not frequencies, and they do not measure wall-clock availability.",
+  "estimand": "Model fixed before any run: seven nodes, leader A (B when A is in maintenance), valid three-seat authorization, joint configuration applied on all seven with immediate delivery. At tick 0, D and m go offline for the whole run; in arm ret E is offline from tick 0 and active again from the start of tick r (never: not within the horizon); in arm keep E is active throughout; the leader proposes the exit once. A message produced while processing tick t is delivered at tick t + d, and dropped if its sender is offline at t or its receiver is offline at t + d; d = 0 is delivery inside the same drain. Ticks 1 to 24: every active node ticks, due messages are delivered in the block's delivery order, and the network drains. Raft config ElectionTick 1000, HeartbeatTick 1, CheckQuorum false, PreVote true, MaxSizePerMsg 4096, MaxInflightMsgs 16. Outcome: applied by tick 24 when the leader has committed index 4 and at least three of the five incoming voters, the leader among them, have applied index 4 with voters ABCFG and no outgoing voters (the pilot's completion rule); the first tick at which this holds is recorded. Estimand: For each arm, the number of the 500 planned pairs of the canonical grid in which the exit is applied by logical tick 24; the number of discordant pairs in each direction; and, on the two held-out delivery orders, the number of the 1,000 pairs whose applied or not-applied outcome equals the canonical twin's. Exact counts over a finite enumerated grid.",
+  "unit": {
+    "experimental": "one run: maintenance member m, arm (ret or keep), return tick r of E (arm ret only), uniform delay d and one delivery order",
+    "paired": "one pair: the ret run at (m, r, d, order) and the keep run at (m, d, order); one keep run serves the 25 pairs that share m, d and order"
+  },
+  "comparator": "Arm keep: E stays online throughout, with the same maintenance member, delay, delivery order, starting state and single exit proposal.",
+  "oracle": {
+    "description": "oracle.py in the study folder, pure Python, importing nothing from the harness, reads only the schedule (m, arm, r) and the observed first applied tick. Active at tick t: every member except D, m, and E when arm is ret and t < r. jm(t) is true when at least 3 of ABCDE and at least 3 of ABCFG are active. O1 safety, every run: if jm(t) is false for every t <= 24 the exit must not be applied. O2 ordering, every run: the first applied tick is never earlier than the first tick with jm true. O3 agreement: jm equals joint_won on all 128 rows of validator_snapshots in methodology/experiment-council-handover/result.json, an agreement check against the quorum package of the library under test. The oracle does not predict r*(d) for d > 0; that is the measured finding. Hand-worked rows (active set; old majority; new majority; jm): R1 m=A, ret, r=never, t=10: BCFG; BC = 2 of 5, no; BCFG = 4, yes; false. R2 m=A, ret, r=5, t=5: BCEFG; BCE = 3, yes; BCFG = 4, yes; true. R3 m=A, ret, r=5, t=4: BCFG; 2, no; 4, yes; false. R4 m=F, ret, r=never, t=10: ABCG; ABC = 3, yes; ABCG = 4, yes; true. R5 m=C, keep, t=1: ABEFG; ABE = 3, yes; ABFG = 4, yes; true. R6 m=B, ret, r=0 (placebo), t=1: ACEFG; ACE = 3, yes; ACFG = 4, yes; true. The second editor works one of these rows independently in the registering pull request.",
+    "source": "The joint-consensus rule: while in the joint configuration, a decision needs separate majorities of the old voters ABCDE and the new voters ABCFG (Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm, extended version, section 6), applied by hand to the rows above.",
+    "independent_because": "It is written from the published rule and checked against six rows worked by hand, one of them by the second editor; it shares no code with the harness or with etcd Raft and sees only the schedule and the observed tick. O3 is an agreement check between two implementations, not the source of the oracle's independence."
+  },
+  "inclusion": {
+    "kind": "exhaustive_grid",
+    "grid": {
+      "block": [
+        "h1",
+        "h2"
+      ],
+      "maintenance": [
+        "A",
+        "B",
+        "C",
+        "F",
+        "G"
+      ],
+      "return_tick": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "nv"
+      ],
+      "delay": {
+        "from": 0,
+        "to": 3,
+        "step": 1
+      },
+      "arm": [
+        "ret",
+        "keep"
+      ]
+    },
+    "planned_cases": 1088,
+    "case_id": "{block}-{maintenance}-r{return_tick}-d{delay}-{arm}. Arm keep does not depend on r and uses r = na, so each block has 500 ret runs and 20 keep runs; 20 placebo runs use r = 00 with arm ret (E never leaves); 4 negative controls per block are {block}-C-ctl-d{delay}-invalid. 500 + 20 + 20 + 4 = 544 cases per block, 1,088 for the two held-out blocks. Pair ID: {block}-{maintenance}-r{return_tick}-d{delay}. The canonical block is g and uses the same pattern.",
+    "holdout": {
+      "description": "Two held-out delivery orders, blocks h1 and h2. Each is a seeded permutation of the 49 directed node pairs, drawn afresh each tick as in the council-handover pilot's drain(). Each block repeats all 544 runs of the canonical block g, so the held-out set is 1,088 runs and 1,000 pairs. The confirmation tests whether the grid result depends on delivery order, and is described as a robustness check of the grid result.",
+      "rule": "Reserved by rule at registration: the seed of block h<k> is derived from the freeze commit as given in seed_derivation, which exists only after the implementation pull request has merged. Only the confirm planner in cases.py derives held-out seeds, and only with this protocol's digest on the main ref. The confirmation is the first confirm dispatch for this protocol version in which any shard job started, whatever it shows; a later dispatch is a replication and is labelled so; a dispatch cancelled while waiting ran nothing, does not count, and is listed. A bug fixed after freezing gives a new freeze commit, new orders and a deviation entry that reports the burned run.",
+      "blocks": 2,
+      "cases_per_block": 544
+    },
+    "supporting_enumerations": [
+      {
+        "name": "canonical grid runs, block g (delivery sorted by sender, then receiver, as in the raft-handover-trace drain())",
+        "result_field": "grid.runs",
+        "count": 544
+      }
+    ]
+  },
+  "seed_derivation": {
+    "rule": "seed of block h<k>, k in {1, 2} = int.from_bytes(SHA-256(UTF-8 of '<freeze commit>:<k>')[:8], 'big') with the top bit cleared. Delivery order at tick t in that block is rand.New(rand.NewSource(seed + int64(t)*101)).Perm(49) over the 49 directed pairs, as in the council-handover pilot. The freeze commit is the output of git rev-list -1 --first-parent <source commit> -- followed by the frozen paths main.go, go.mod, go.sum, cases.py, oracle.py, experiment.py and protocol/ of the study folder. It must be a merge made through GitHub's interface whose committer is web-flow with a verified signature; intake checks this in the commits API and commits the response. receipt.json records the freeze commit, both seeds and plan_sha256.",
+    "depends_on": [
+      "freeze commit of methodology/experiment-validator-return (defined in rule), merged after this protocol"
+    ],
+    "shared_within_pair": true
+  },
+  "primary_metric": {
+    "name": "pairs with the exit applied by logical tick 24, per arm, canonical grid",
+    "result_field": "reported.grid.ret_applied",
+    "denominator_field": "reported.grid.planned_pairs",
+    "planned_denominator": 500,
+    "unit": "schedule pairs",
+    "claims": [
+      "ret_applied_by_tick_24",
+      "keep_applied_by_tick_24"
+    ]
+  },
+  "secondary_metrics": [
+    {
+      "name": "keep arm, pairs applied by tick 24, canonical grid",
+      "result_field": "reported.grid.keep_applied",
+      "denominator_field": "reported.grid.planned_pairs",
+      "planned_denominator": 500,
+      "unit": "schedule pairs",
+      "claims": []
+    },
+    {
+      "name": "discordant pairs, keep applied and ret not, canonical grid",
+      "result_field": "reported.grid.discordant_keep_only",
+      "denominator_field": "reported.grid.planned_pairs",
+      "planned_denominator": 500,
+      "unit": "schedule pairs",
+      "claims": [
+        "discordant_pairs"
+      ]
+    },
+    {
+      "name": "discordant pairs, ret applied and keep not, canonical grid",
+      "result_field": "reported.grid.discordant_ret_only",
+      "denominator_field": "reported.grid.planned_pairs",
+      "planned_denominator": 500,
+      "unit": "schedule pairs",
+      "claims": []
+    },
+    {
+      "name": "held-out pairs whose outcome equals the canonical twin's",
+      "result_field": "reported.confirmation.agreeing_pairs",
+      "denominator_field": "reported.confirmation.planned_pairs",
+      "planned_denominator": 1000,
+      "unit": "schedule pairs",
+      "claims": [
+        "heldout_agreeing_pairs"
+      ]
+    }
+  ],
+  "precision": {
+    "kind": "exact"
+  },
+  "stopping_rule": "Exhaustive: every planned case of block g runs once in the reproduce job, and every planned case of h1 and h2 runs once in the single confirmation dispatch. No interim look, no early stop, no early cancellation across cases. experiment.py recomputes every eighth held-out case ID in sorted order and compares trace digests; full regeneration of all 1,632 runs is the methods reviewer's replay under #128.",
+  "missingness": {
+    "censored": "A run that reaches tick 24 without applying the exit is censored. It stays in its denominator, counts as not applied by tick 24, and is reported per arm.",
+    "failed": "A run that panics, times out or yields no trace stays in the denominator, is listed with its failure and blocks the edition. Deterministic failures are final; only a timeout or a lost runner may be replaced by a later attempt, and every replacement is listed and explained.",
+    "missing": "A planned case without a ledger row, or a duplicate case ID, blocks the edition (control ledger_complete)."
+  },
+  "exclusions": [],
+  "multiplicity": "None applies: exact enumeration, no sampling and no inferential test. All five hypotheses and both arms are reported, whatever they show. Control runs (20 placebo and 4 negative per block) are named in advance and are in no denominator.",
+  "controls": [
+    {
+      "name": "oracle_safety",
+      "kind": "oracle",
+      "check": "O1 and O2 hold for every run of the block",
+      "independent_source": "joint-consensus rule, hand-worked rows R1 to R6"
+    },
+    {
+      "name": "oracle_matches_hand_rows_and_128_snapshots",
+      "kind": "oracle",
+      "check": "jm matches 6 of 6 hand-worked rows and joint_won on 128 of 128 validator_snapshots rows",
+      "independent_source": "hand-worked rows R1 to R6; experiment-council-handover/result.json"
+    },
+    {
+      "name": "no_delay_matches_trace_study_and_oracle",
+      "kind": "positive",
+      "check": "cells d = 0, r = never, read at tick 4, reproduce the ten summary rows of experiment-raft-handover-trace/result.json (2 of 5 and 5 of 5 committed); cells d = 0, r = 5, read at tick 8, are all applied; every d = 0 run is applied within four ticks of its first jm tick when that tick is 20 or earlier",
+      "independent_source": "methodology/experiment-raft-handover-trace/result.json"
+    },
+    {
+      "name": "placebo_zero_absence",
+      "kind": "negative",
+      "check": "20 ret runs with r = 00 (E never leaves) each equal their keep twin's trace once the policy label is removed",
+      "independent_source": null
+    },
+    {
+      "name": "invalid_authorization_never_proposed",
+      "kind": "negative",
+      "check": "4 runs, one per delay, m = C, keys A1, A2 and B1 (three valid signatures from two institutions): no proposal event, every node stays at its starting configuration",
+      "independent_source": "authorization threshold of experiment-council-handover"
+    },
+    {
+      "name": "paired_starting_states_match",
+      "kind": "positive",
+      "check": "both arms of every pair share initial_state_sha256",
+      "independent_source": null
+    },
+    {
+      "name": "indices_ordered",
+      "kind": "positive",
+      "check": "applied <= committed <= stored on every node at every recorded tick",
+      "independent_source": null
+    },
+    {
+      "name": "ledger_complete",
+      "kind": "positive",
+      "check": "planned = completed + censored, failed 0, missing 0, no duplicate case IDs",
+      "independent_source": null
+    },
+    {
+      "name": "reported_recomputes",
+      "kind": "positive",
+      "check": "every number under reported equals a recount from the serialized runs",
+      "independent_source": null
+    },
+    {
+      "name": "heldout_sample_digests_match",
+      "kind": "positive",
+      "check": "every eighth held-out case ID in sorted order, re-run by experiment.py, reproduces its recorded trace SHA-256",
+      "independent_source": null
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-validator-return",
+    "runtimes": {
+      "go": "1.27.4",
+      "python": "3.12.12"
+    },
+    "modules": [
+      {
+        "path": "go.etcd.io/raft/v3",
+        "version": "v3.6.0",
+        "sum": "h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ="
+      },
+      {
+        "path": "github.com/gogo/protobuf",
+        "version": "v1.3.2",
+        "sum": "h1:Ov1cvc58UF3b5XjBnZv7+opcTcQFZebYjWzi34vdm4Q="
+      },
+      {
+        "path": "github.com/golang/protobuf",
+        "version": "v1.5.4",
+        "sum": "h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek="
+      },
+      {
+        "path": "google.golang.org/protobuf",
+        "version": "v1.33.0",
+        "sum": "h1:uNO2rsAINq/JlFpSdYEKIZ0uKD/R9cpdv0T+yoGwGmI="
+      }
+    ]
+  },
+  "inputs": [
+    {
+      "path": "methodology/experiment-raft-handover-trace/council.json",
+      "sha256": "5191dc32d809728e1fd8e6f64027aa7635d1261cb9bc65c3b32aac69da4ea674",
+      "source": "Repository fixture of experiment-raft-handover-trace",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "council roster and seats; read as is"
+    },
+    {
+      "path": "methodology/experiment-council-handover/main.go",
+      "sha256": "3532986967bfa063cbcc6d717e15ccc10cdfd621ff9f920748348afb35a3f345",
+      "source": "Repository source of experiment-council-handover",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "public test keys are rederived with its issue() rule from fixed text seeds; no other use"
+    },
+    {
+      "path": "methodology/experiment-council-handover/result.json",
+      "sha256": "9ecae2e9b5d9cff33628df20d9da17b50b440da22374fb0a5ab270a5f4799eb8",
+      "source": "Repository result of experiment-council-handover",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "validator_snapshots read for oracle check O3; no change"
+    },
+    {
+      "path": "methodology/experiment-raft-handover-trace/result.json",
+      "sha256": "367cb9617dfeec7bca4af7808bb9681402f7d4c906f4e2e4569c9c22e1376932",
+      "source": "Repository result of experiment-raft-handover-trace",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "summary rows read for the no-delay bridge control; no change"
+    },
+    {
+      "path": "methodology/experiment-council-handover/pilot/main.go",
+      "sha256": "0c83335e27e6a13d1f3acbdbbd2bfd9962ec1f450ffe0b5a8778afa3658ee204",
+      "source": "Repository source of the council-handover pilot",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "reference for the seeded per-tick delivery permutation and the completion rule; not executed by this study"
+    },
+    {
+      "path": "_third_party/go-modules/go.etcd.io/raft/v3/@v/v3.6.0.zip",
+      "sha256": "ab9b6ce6e21003c688ab129f93dde62037cde3d98eff5bae9320117d739e7750",
+      "source": "https://pkg.go.dev/go.etcd.io/raft/v3@v3.6.0",
+      "version": "v3.6.0",
+      "license": "Apache-2.0 per _third_party/licenses.json, matched from the licence text; confirmed_by is still null",
+      "redistributable": true,
+      "retrieved": "2026-12-06",
+      "transformations": "none; staged module zip, read through GOPROXY=file://"
+    },
+    {
+      "path": "_third_party/go-modules/github.com/gogo/protobuf/@v/v1.3.2.zip",
+      "sha256": "dd2b73f163c8183941626360196c8f844addd95423d341a0412e1b22d0104ff7",
+      "source": "https://pkg.go.dev/github.com/gogo/protobuf@v1.3.2",
+      "version": "v1.3.2",
+      "license": "BSD-3-Clause per _third_party/licenses.json, matched from the licence text; confirmed_by is still null",
+      "redistributable": true,
+      "retrieved": "2026-12-06",
+      "transformations": "none; staged module zip, read through GOPROXY=file://"
+    },
+    {
+      "path": "_third_party/go-modules/github.com/golang/protobuf/@v/v1.5.4.zip",
+      "sha256": "9a2f43d3eac8ceda506ebbeb4f229254b87235ce90346692a0e233614182190b",
+      "source": "https://pkg.go.dev/github.com/golang/protobuf@v1.5.4",
+      "version": "v1.5.4",
+      "license": "BSD-3-Clause per _third_party/licenses.json, matched from the licence text; confirmed_by is still null",
+      "redistributable": true,
+      "retrieved": "2026-12-06",
+      "transformations": "none; staged module zip, read through GOPROXY=file://"
+    },
+    {
+      "path": "_third_party/go-modules/google.golang.org/protobuf/@v/v1.33.0.zip",
+      "sha256": "2cc1c98e12903009bd4bf0d5e938a421ca2f88ae87b0fc50004b2c7598b1fd24",
+      "source": "https://pkg.go.dev/google.golang.org/protobuf@v1.33.0",
+      "version": "v1.33.0",
+      "license": "BSD-3-Clause per _third_party/licenses.json, matched from the licence text; confirmed_by is still null",
+      "redistributable": true,
+      "retrieved": "2026-12-06",
+      "transformations": "none; staged module zip, read through GOPROXY=file://"
+    }
+  ],
+  "revision_to_cite": [
+    {
+      "subject": "this protocol",
+      "revision": "the commit that registers methodology/experiment-validator-return/protocol/v1.json on main, and the file's SHA-256"
+    },
+    {
+      "subject": "harness",
+      "revision": "the freeze commit defined in seed_derivation"
+    },
+    {
+      "subject": "confirmation dispatch",
+      "revision": "source commit and run ID of the confirm dispatch, cited with the committed confirmation/<run_id>/provenance/"
+    },
+    {
+      "subject": "go.etcd.io/raft/v3",
+      "revision": "v3.6.0 h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ="
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-validator-return/result.json",
+    "methodology/experiment-validator-return/confirmation",
+    "methodology/experiment-validator-return/fixture/case.json",
+    "methodology/experiment-validator-return/fixture/expected-status.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 4,
+    "minutes_per_shard": 10,
+    "max_parallel": 2,
+    "compressed_mib": 25
+  },
+  "limits": [
+    "An in-process model of one seven-node handover on etcd Raft v3.6.0, not a live cluster: logical ticks, not wall-clock time.",
+    "Outside the claim: other cluster sizes and rosters, a second absent shared voter, leader loss, per-link or random delays, message loss on live links, and any measure of availability in operation.",
+    "Counts are cells of a chosen grid. They are not frequencies and must never be worded as a rate of anything in operation.",
+    "The held-out set varies only the delivery order. It is a robustness check of the grid result, not a test of other delay patterns; uneven per-link delays would be a second registered study.",
+    "Git history shows that the held-out orders did not exist before the freeze; it cannot show that nobody ran other cells of the canonical grid locally. What was run during development is recorded in the implementation pull request.",
+    "ElectionTick 1000 with CheckQuorum off rules out elections inside the horizon; results say nothing about leader changes."
+  ],
+  "narrowest_claim": "In an in-process model of one seven-node handover on etcd Raft v3.6.0 (voters ABCDE to ABCFG, D offline, one further member in maintenance, every message delayed by the same 0 to 3 logical ticks), taking outgoing validator E offline at once left the exit from joint consensus unapplied at logical tick 24 in X of the 500 enumerated schedule pairs, against Y of 500 when E stayed online (20 distinct runs). The policies differed in Z pairs, all with a shared voter in maintenance and E back later than tick r*(d). The same outcomes held in 1,000 further pairs on two delivery orders fixed only after the code was frozen. X, Y and Z count cells of a chosen grid. They are not frequencies, and they do not measure wall-clock availability. If H4 fails, the fourth sentence becomes: On two further delivery orders, N of 1,000 pairs had a different outcome, followed by the cells.",
+  "downstream_example": {
+    "command": "python -m unittest discover -s scripts/experiment-tools -p 'test_handover_status.py' -v",
+    "path": "scripts/experiment-tools/handover_status.py"
+  },
+  "dates": {
+    "subject": null
+  }
+}
