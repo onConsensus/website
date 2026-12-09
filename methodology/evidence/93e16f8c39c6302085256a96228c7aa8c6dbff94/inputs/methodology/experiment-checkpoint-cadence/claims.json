@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "study": "experiment-checkpoint-cadence",
+  "article_slug": null,
+  "prefix": "checkpoint-cadence",
+  "status": "no_article",
+  "primary": [
+    "cheaper-than-direct"
+  ],
+  "claims": {
+    "cheaper-than-direct": {
+      "type": "ratio",
+      "field": "reported.h1.cheaper_than_direct",
+      "denominator": "reported.h1.informative_routes",
+      "unit": "periodic routes",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {},
+      "domain": "Informative periodic routes that needed fewer consistency-proof hashes than the direct proof of the same trace; a synthetic 1,025-entry RFC 9162 log over ASCII release-0000 onward with SHA-256, the 406 pairs of start and end sizes at or next to a power of two, and 26 publication periods aligned at multiples of k (7,215 informative routes), per protocol v1; proof hashes only, no metadata, signatures or latency; exact enumeration, no interval"
+    }
+  }
+}
