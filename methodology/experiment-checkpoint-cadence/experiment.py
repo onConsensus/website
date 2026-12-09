@@ -449,6 +449,105 @@ def table_totals_match(reported, table):
     return True
 
 
+def table_comparisons(table):
+    """Control reported_recomputed, third path: direct totals, H2 and the break-even table, from the CSV alone.
+
+    Written apart from summarise() and table_totals(). The hash size comes from hashlib, not DIGEST_BYTES.
+    A trace (a, b) is retrospective when b <= 128; a periodic route is informative when it has more than one
+    hop; H2 strata split on a % (2^j) and on a % k for any of the three periods. Returns the direct totals as
+    {(metric, scope): total}, the H2 blocks keyed like reported["h2"], the break-even columns and rows, and the
+    per-trace direct lengths as [a, b, H].
+    """
+    hash_bytes = hashlib.sha256().digest_size
+    grid = defaultdict(dict)
+    for line in table.decode("ascii").splitlines()[1:]:
+        _, a, b, policy, h, c, v = line.split(",")
+        grid[int(a), int(b)][policy] = (int(h), int(c), int(v))
+    traces = sorted(grid)
+    scopes = (("all", traces), ("without_retrospective", [t for t in traces if t[1] > RETROSPECTIVE_LIMIT]))
+
+    direct = {(metric, scope): sum(grid[t]["direct"][index] for t in chosen)
+              for scope, chosen in scopes
+              for index, metric in enumerate(("hashes", "checkpoints", "verifier_hashes"))}
+
+    def block(chosen, ks):
+        hashes = [sum(grid[t][f"periodic-{k}"][0] for t in chosen) for k in ks]
+        if not chosen:
+            return {"traces": 0, "hashes": hashes, "holds": None, "empty": True}
+        return {"traces": len(chosen), "hashes": hashes, "holds": hashes[1] < min(hashes[0], hashes[2])}
+
+    h2 = {}
+    for j in range(1, 10):
+        ks = [2 ** j - 1, 2 ** j, 2 ** j + 1]
+        blocks = {}
+        for scope, chosen in scopes:
+            hit = [t for t in chosen if min(grid[t][f"periodic-{k}"][1] for k in ks) > 1]
+            blocks[scope] = {**block(hit, ks),
+                             "strata": {"aligned": block([t for t in hit if t[0] % ks[1] == 0], ks),
+                                        "unaligned": block([t for t in hit if t[0] % ks[1] != 0], ks)},
+                             "strata_any_period": {
+                                 "any_aligned": block([t for t in hit if 0 in [t[0] % k for k in ks]], ks),
+                                 "none_aligned": block([t for t in hit if 0 not in [t[0] % k for k in ks]], ks)}}
+        h2[f"j{j}"] = {"periods": ks, **blocks["all"], "without_retrospective": blocks["without_retrospective"]}
+
+    def outcome(fine, coarse):
+        dh, dc = fine[0] - coarse[0], fine[1] - coarse[1]
+        if dh == 0 and dc == 0:
+            return "equal", None
+        if dh <= 0 and dc <= 0:
+            return "finer_dominates", None
+        if dh >= 0 and dc >= 0:
+            return "coarser_dominates", None
+        if dh < 0:
+            return "trade_off", Fraction(-dh * hash_bytes, dc)
+        return "reverse_trade_off", None
+
+    names = ("finer_dominates", "equal", "coarser_dominates", "trade_off", "reverse_trade_off")
+    columns = ["finer", "coarser"]
+    for suffix in ("", "_without_retrospective"):
+        columns += [f"outcome_on_totals{suffix}", f"break_even_metadata_bytes{suffix}"]
+    for suffix in ("", "_without_retrospective"):
+        columns += [f"traces_{name}{suffix}" for name in names]
+    policies = [f"periodic-{k}" for k in sorted(PERIODS)] + ["direct"]
+    rows = []
+    for i, finer in enumerate(policies):
+        for coarser in policies[i + 1:]:
+            row = [finer, coarser]
+            for _, chosen in scopes:
+                fine = [sum(grid[t][finer][index] for t in chosen) for index in (0, 1)]
+                coarse = [sum(grid[t][coarser][index] for t in chosen) for index in (0, 1)]
+                row += list(outcome(fine, coarse))
+            for _, chosen in scopes:
+                seen = Counter(outcome(grid[t][finer], grid[t][coarser])[0] for t in chosen)
+                row += [seen[name] for name in names]
+            rows.append(row)
+    lengths = [[a, b, grid[a, b]["direct"][0]] for a, b in traces]
+    return direct, h2, columns, rows, lengths
+
+
+def table_comparisons_match(reported, table):
+    direct, h2, columns, rows, lengths = table_comparisons(table)
+    # The per-trace direct lengths are the protocol's comparator; sums alone would miss values moved between traces.
+    if reported["direct"] != lengths:
+        return False
+    for (metric, scope), total in direct.items():
+        if reported["totals"][metric]["direct"][scope] != total:
+            return False
+    if reported["h2"] != h2:
+        return False
+    if reported["break_even"]["columns"] != columns:
+        return False
+    reported_rows = reported["break_even"]["rows"]
+    if len(reported_rows) != len(rows):
+        return False
+    for got, want in zip(reported_rows, rows):
+        # M* is reported as an exact fraction "n" or "n/d"; compare it as a number.
+        got = [Fraction(cell) if index in (3, 5) and cell is not None else cell for index, cell in enumerate(got)]
+        if got != want:
+            return False
+    return True
+
+
 def recount(reported, table):
     """Control reported_recomputed: rebuild the rows from the CSV route table and compare."""
     lines = table.decode("ascii").splitlines()
@@ -462,7 +561,7 @@ def recount(reported, table):
     # distinct_hops needs the checkpoint lists, which the table does not carry; accounting checks it.
     grid = {key: value for key, value in reported["grid"].items() if key != "distinct_hops"}
     return (grid == expected["grid"] and all(reported[key] == expected[key] for key in expected if key != "grid")
-            and table_totals_match(reported, table))
+            and table_totals_match(reported, table) and table_comparisons_match(reported, table))
 
 
 def study():
