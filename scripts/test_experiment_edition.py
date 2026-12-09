@@ -889,6 +889,26 @@ class ReleasedTests(EditionTestCase):
             warnings = self.passes()
         self.assertTrue(any('current checker rejects' in w for w in warnings), warnings)
 
+    def test_released_edition_stays_a_stale_warning_under_for_release(self):
+        self.release_with()
+        self.manifest = json.loads((self.root / MANIFEST).read_text())
+        article = self.root / '_drafts' / f'{STUDY}.md'
+        article.write_bytes(article.read_bytes() + b'\nMain moved on.\n')
+        problems, warnings = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertEqual([], problems)
+        self.assertTrue(any(w.startswith('rule 5: stale') for w in warnings), warnings)
+
+    def test_checker_drift_and_rejection_stay_warnings_under_for_release(self):
+        with patch.object(tool.evidence, 'verify_article', side_effect=ValueError('checker changed')):
+            problems, warnings = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertEqual([], problems)
+        self.assertTrue(any('current checker rejects' in w for w in warnings), warnings)
+        drifted = {'records': [{'claim': 'other', 'region': 'body', 'expected': 'x'}]}
+        with patch.object(tool.evidence, 'verify_article', return_value=drifted):
+            problems, warnings = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertEqual([], problems)
+        self.assertTrue(any('renders the article differently' in w for w in warnings), warnings)
+
     def test_exploratory_edition_is_never_released(self):
         self.mutate(lambda m: m['edition'].update({'class': 'exploratory'}))
         with self.assertRaisesRegex(tool.EditionError, 'exploratory'):

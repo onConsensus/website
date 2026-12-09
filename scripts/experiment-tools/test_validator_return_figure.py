@@ -53,6 +53,9 @@ class ValidatorReturnFigureTests(unittest.TestCase):
             tag = re.search(rf'<(?:img|source)\b[^>]*{re.escape(file)}[^>]*>', draft)
             self.assertIsNotNone(tag, name)
             self.assertIn(f'width="{width}" height="{height}"', tag.group(0), name)
+        source = re.search(r'<source\b[^>]*>', draft).group(0)
+        self.assertIn('media="(max-width: 599px)"', source)  # phones get the narrow file
+        self.assertIn(figure.VARIANTS["narrow"][0], source)
 
     def test_refusals(self):
         cases = {
@@ -77,6 +80,7 @@ class ValidatorReturnFigureTests(unittest.TestCase):
 
     def test_check_exit_codes(self):
         with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp).resolve()  # main() resolves its own path; a symlinked TMPDIR (macOS) must match
             images = Path(temp) / "images/experiments"
             with mock.patch.object(figure, "IMAGES", images), mock.patch.object(figure, "ROOT", Path(temp)), \
                     mock.patch.object(figure, "__file__", str(Path(temp) / "scripts/tool.py")):

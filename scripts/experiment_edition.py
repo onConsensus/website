@@ -29,9 +29,9 @@ owner decision 14. A released edition is held to its own package, never to
 today's checker (design decision 6); for a candidate the current checker runs
 too and a difference is reported as a warning. A candidate whose article or
 claims.json has changed since it was built is reported as stale: a warning for
-plain verify, a problem for verify --for-release (the release gate). Checks that read git history
-pass trivially on a history that does not reach the commits they need, as in a
-one-commit replay checkout.
+plain verify, a problem for verify --for-release (the release gate). Checks that
+read git history pass trivially on a history that does not reach the commits
+they need, as in a one-commit replay checkout.
 
 `index` writes _data/research_editions.json, derived from the manifests. Each
 study's entry carries the fields scripts/edition_gate.py reads (version,

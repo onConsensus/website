@@ -1000,6 +1000,35 @@ class ProtocolTests(unittest.TestCase):
         target.write_text(target.read_text().replace('"planned_cases": 10', '"planned_cases": NaN'))
         self.fails('NaN is not JSON')
 
+    def test_a_declared_figure_asset_is_an_input_and_must_exist(self):
+        study = 'experiment-figure-asset'
+        folder = self.root / 'methodology' / study
+        folder.mkdir(parents=True, exist_ok=True)
+        claims = {'article_slug': None, 'figures': {'chart': {'data_table': 't', 'asset': 'images/experiments/chart.svg'}}}
+        (folder / 'claims.json').write_text(json.dumps(claims))
+        with self.assertRaisesRegex(ValueError, "figure 'chart' declares asset 'images/experiments/chart.svg', "
+                                                "which is not a committed file"):
+            evidence.input_files(self.root, (study,))
+        asset = self.root / 'images/experiments/chart.svg'
+        asset.parent.mkdir(parents=True)
+        asset.write_text('<svg/>\n')
+        before = evidence.input_files(self.root, (study,))
+        self.assertEqual(evidence.digest(asset), before['images/experiments/chart.svg'])
+        asset.write_text('<svg><title>changed</title></svg>\n')
+        after = evidence.input_files(self.root, (study,))
+        self.assertNotEqual(before['images/experiments/chart.svg'], after['images/experiments/chart.svg'])
+        del claims['figures']['chart']['asset']  # a figure without an asset adds nothing
+        (folder / 'claims.json').write_text(json.dumps(claims))
+        self.assertNotIn('images/experiments/chart.svg', evidence.input_files(self.root, (study,)))
+
+    def test_only_the_validator_return_figure_asset_joins_the_real_inputs(self):
+        spec = importlib.util.spec_from_file_location('run_experiments_registry', ROOT / 'scripts/run_experiments.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        inputs = evidence.input_files(ROOT, module.STUDIES)
+        assets = sorted(path for path in inputs if path.startswith('images/'))
+        self.assertEqual(['images/experiments/validator-return-thresholds.svg'], assets)
+
     def test_protocols_of_unlisted_folders_join_the_input_closure(self):
         self.write('methodology/experiment-not-yet-coded/protocol/v1.json', study='experiment-not-yet-coded')
         inputs = evidence.input_files(self.root, ())

@@ -177,13 +177,14 @@ class ScienceCoverageTests(unittest.TestCase):
         self.assertEqual([], [p for p in narrowed if not NARROW.fullmatch(p)])
 
     def test_study_figures_are_science(self):
-        path = 'images/experiments/validator-return-thresholds.svg'
-        found, rules = lanes.classify(path)
-        self.assertIn('science', found)
-        self.assertIn('S03', rules)
-        self.assertIn('editorial', found)  # still an image: images/** (E07)
-        self.assertIn(path, self.science([path]))
-        self.assertTrue(ci.relevant([path]))
+        for path in ('images/experiments/validator-return-thresholds.svg',
+                     'images/experiments/validator-return-thresholds-narrow.svg'):
+            found, rules = lanes.classify(path)
+            self.assertIn('science', found, path)
+            self.assertIn('S03', rules, path)
+            self.assertIn('editorial', found, path)  # still an image: images/** (E07)
+            self.assertIn(path, self.science([path]))
+            self.assertTrue(ci.relevant([path]), path)
         self.assertFalse(ci.relevant(['images/posts/x.svg']))
 
     def test_widened_relevance_and_status_pins(self):
