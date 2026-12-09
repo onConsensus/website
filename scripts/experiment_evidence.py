@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import re
 import subprocess
@@ -861,6 +861,11 @@ def input_files(root, studies):
             asset = figure.get("asset")
             if asset is None:
                 continue
+            # Under images/experiments/, which routes to science (ci_lanes S03) and which check_archive_ledger.py
+            # materialises; and spelled once, so the receipt key is the path git and the package use.
+            if not asset.startswith("images/experiments/") or PurePosixPath(asset).as_posix() != asset:
+                raise ValueError(f"methodology/{study}/claims.json: figure {name!r} asset {asset!r} must be a "
+                                 "normalised path under images/experiments/")
             if not (root / asset).is_file():
                 raise ValueError(f"methodology/{study}/claims.json: figure {name!r} declares asset {asset!r}, "
                                  "which is not a committed file")
