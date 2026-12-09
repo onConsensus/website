@@ -45,6 +45,12 @@ case by case:
 `V` has one implementation only. It is bounded by control `v_bound` and anchored by the hand-worked
 counts in control `rfc_examples`.
 
+**Recount.** Control `reported_recomputed` rebuilds `reported` from the CSV route table in two ways. It runs
+`summarise()` on the parsed rows. It also runs `table_totals()`, a separate single pass over the table that
+recomputes every per-policy stratum total and trace count and the H1 counts, over all traces and without the
+retrospective ones. It then checks that the aligned and unaligned totals add up to each policy's total. A fault
+shared by `summarise()` and `reported` still fails the second path.
+
 It runs in the `reproduce` job of every relevant pull request and of the main push. A pass takes about
 1 s on a laptop. No bounded dispatch is needed.
 
@@ -76,15 +82,18 @@ replays it against the upstream verifier. A developer can read the same JSON fro
 
 ## Reading the result
 
-**Without the retrospective traces.** Every total, stratum, H2 block and break-even outcome on totals is also
-given `without_retrospective`. That leaves out the 171 traces with both sizes at or below 128, keeping 235.
+**Without the retrospective traces.** Every total, stratum, H2 block, the H1 counts, the break-even outcome on
+totals and the per-trace break-even counts are also given `without_retrospective`. That leaves out the 171
+traces with both sizes at or below 128, keeping 235. Without them, H1 counts 5,282 informative routes: 0
+cheaper than direct, 309 equal and 4,973 dearer.
 
 **H2 strata.** The protocol defines the alignment strata per period `k`. For H2 at a given `j`, both
 strata use the centre period `2^j`: traces whose start is a multiple of `2^j`, and traces whose start is
 not. The "unaligned" stratum still includes starts that are multiples of `2^j − 1` or `2^j + 1`. As a
 robustness check, `strata_any_period` splits the same traces another way: a start that is a multiple of any
 of the three periods, or of none. The verdicts do not change. H2 holds for `j` = 2 to 9 in both splits and
-fails for `j` = 1. At `j` = 1 every start is a multiple of period 1, so the "none" side is empty.
+fails for `j` = 1. At `j` = 1 every start is a multiple of period 1, so the "none" side is empty. An empty
+stratum has no verdict: it reports `"traces": 0`, `"holds": null` and `"empty": true`.
 
 **Break-even table.** The protocol defines the break-even metadata size `M*` for two periods on one trace.
 There are 351 pairs of policies, and over 406 traces that would mean 142,506 entries. So `result.json`
@@ -92,7 +101,8 @@ gives, for each pair:
 
 - an added quantity, not defined by the protocol: the outcome and `M*` on the per-policy totals, over all 406
   traces and without the retrospective ones. `M*` is an exact fraction, given only for a trade-off;
-- the per-trace outcome counts over the 406 traces, which follow the protocol's definition.
+- the per-trace outcome counts over the 406 traces, which follow the protocol's definition, and the same counts
+  over the 235 traces without the retrospective ones (columns ending `_without_retrospective`).
 
 The per-trace outcomes are:
 
