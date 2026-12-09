@@ -96,8 +96,10 @@ All three need only Python.
 
 The protocol's first choice is exact arithmetic inside a ±12 sd window, finished in Fractions. "If that
 exceeds the suite budget, decimal arithmetic at a fixed precision is the deterministic fallback." The
-exact windowed path took 4 to 6 s per participation pattern on a laptop, about 50 s for the 14
-distinct patterns of the 16 large-stratum cells, more than three times the 15 s budget. The large strata therefore use the fallback:
+exact windowed path took 4 to 6 s per participation pattern on a laptop. The 16 large-stratum cells have
+14 distinct patterns; the two complete patterns cost almost nothing, so 12 non-trivial patterns took
+about 50 s or more together, more than three times the 15 s budget. The large strata therefore use the
+fallback:
 
 - the integer weights `C(N, m) a^m (b − a)^(N − m)` for `p = a/b` are exact, and each is divided once by
   `b^N` at 50 significant digits, rounding half to even;
@@ -109,8 +111,8 @@ Each large cell then takes about 0.15 to 0.2 s. Two comparisons bound its error 
 `R = E[m1/m | m ≥ 1]`. Inside the same window, decimal and Fraction arithmetic agree within 1e-49 on
 all 14 large patterns; the largest gap is 9.9e-50, in large-skewed 14/6. Against sums over every
 `(m1, m2)`, the window's truncation moves R by at most about 4e-30. The #248 review measured 3.84e-30, in
-large-even 14/2 and 2/14, below each cell's exact tail bound. The small stratum is always summed in full in Fractions, so its values are exact and its
-tail is 0.
+large-even 14/2 and 2/14, below each cell's exact tail bound. The small stratum is always summed in full
+in Fractions, so its values are exact and its tail is 0.
 
 So in the large strata, the "exact expectation" of the protocol's narrowest claim (its Y) is this
 50-digit decimal value, not a rational number. The registered sentence stays as written; `claims.json`
@@ -145,9 +147,11 @@ These are implementation choices, not departures. Each is fixed in the code.
    `result.json` keeps per-block sums, and every reported number is computed from them.
    Control `reported_recomputed` reruns the same `summarise()` on a JSON round trip of the table, so it
    guards only determinism and serialisation: it cannot catch an error in `summarise()` itself. The
-   independent recount is in `test_participation.py`. It recomputes bias, standard error, coverage,
-   both RMSEs, censored counts, contrasts and verdicts from a hand-built block table without calling
-   `summarise()`, and requires the same values.
+   independent recount is in `test_participation.py`. From a hand-built block table and hand-built
+   analytic values, without calling `summarise()`, it rebuilds the whole `reported` tree: the design
+   block, every per-cell field (simulated and analytic bias, the analytic decimal, exact form and tail,
+   coverage counts and rate, both RMSEs, censored counts) and every contrast and H2 field and count. A
+   test requires the two trees to have the same fields and compares them field by field.
 10. **Sizing tool.** `participation.py` covers two groups, as the analytic model does. It adds the
     variance with privacy.py's convention, `f(1 − f)/((1 − 2f)² m)` per expected response, so complete
     participation reproduces `privacy.plan()`'s 1,875 reports for a 2-point target at f = 1/4. It does not
@@ -168,7 +172,8 @@ These are implementation choices, not departures. Each is fixed in the code.
    the 15 participation cells and the 3 aligned cells. The complete cells serve another role, the
    control against the parent's closed form 3/(4N) (`complete_participation`). The control therefore
    checks the uniform, uneven and aligned cells, and every aligned cell's whole positives. No outcome had
-   been seen when this was decided. The deviation is recorded at the edition step (D9).
+   been seen when this was decided. The deviation is recorded here; it goes into the edition record at
+   D9b (`--deviation`), where the owner's approval is owed.
 
 ## The registered run
 
@@ -185,7 +190,9 @@ commit. During development the simulator ran only under other seed families (`00
 characters) and with test doubles. Those runs printed control verdicts, counts and wall time, but no
 outcome values. Nothing that can change an outcome was edited after the registered run. The later
 suite, archive and replay runs, locally and in CI, regenerated identical bytes deterministically. The
-run was made from the working tree that became commit 050e1ec (parent 84c68e2).
+run was made from the working tree that became commit 050e1ec (parent 84c68e2). The implementer knew
+the registered seed family while writing the simulator (the protocol's own limit); the D9 fresh-seed
+replication, with seed commit `e4119ba`, addresses that and is still to be run.
 
 In the two large uniform cells, whose exact bias is 0, the decimal fallback leaves a residue: −4e-51 in
 `large-even-p08-08` and −4.5e-37 in `large-skewed-p08-08`. Both are far below the 1e-12 tail bound and

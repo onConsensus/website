@@ -2,7 +2,9 @@
 
 Data exposure: every simulation here uses the development seed families below and
 reduced trials. None runs under the registered seed commit, which the study's
-experiment.py uses only when it writes result.json.
+experiment.py uses only when it writes result.json, or under e4119ba, the seed commit
+of the D9 fresh-seed replication, which addresses the protocol's limit that the
+implementer knew the registered seed family.
 """
 
 from fractions import Fraction as F
@@ -251,12 +253,15 @@ def _noise(block, scale):
 def hand_built_table(blocks=16, completed=100):
     """A per-block table for all 21 cells with chosen block means, written without the simulator.
 
-    large-even contrasts: p10-06 supported (+2 points, tight), p12-04 refuted (0, tight), p14-02 inconclusive
-    (+0.5 points, wide) and a precision miss. Coverage: p10-06 95 of 100 (H2 refuted), p06-10 exactly 90 of
-    100 (refuted at the boundary), every other cell 80 (supported). Small cells carry 2 censored trials.
+    large-even contrasts: p10-06 supported (+2 points, tight); p12-04 refuted (0, tight); p14-02 inconclusive
+    (+0.5 points, wide) and a precision miss; p06-10 refuted just inside +0.5 points (+0.45) and p04-12
+    supported just outside -0.5 points (-0.55), so a minimum difference of 0.4 or 0.6 points changes a verdict.
+    Coverage: p10-06 95 of 100 (H2 refuted), p06-10 exactly 90 of 100 (refuted at the boundary), every other
+    cell 80 (supported). Small cells carry 2 censored trials per block.
     """
     shift = {"large-even-p10-06": (0.02, 0.0001), "large-even-p12-04": (0.0, 0.0001),
-             "large-even-p14-02": (0.005, 0.002)}
+             "large-even-p14-02": (0.005, 0.002), "large-even-p06-10": (0.0045, 0.00001),
+             "large-even-p04-12": (-0.0055, 0.00001)}
     covered = {"large-even-p10-06": 95, "large-even-p06-10": 90}
     table = {}
     for stratum in METHOD.STRATA:
@@ -280,35 +285,55 @@ def hand_built_table(blocks=16, completed=100):
 
 
 def hand_built_analytic():
+    """Analytic values in the run's two shapes: exact Fractions (small stratum) and 50-digit Decimals with no
+    exact form (large strata), every value and every large-stratum tail nonzero."""
+    from decimal import Decimal
     out = {}
     for stratum in METHOD.STRATA:
-        for cell in stratum.cells:
-            value = F(0) if cell.role != "uneven" else F(cell.response[0] - cell.response[1], 400)
-            out[f"{stratum.name}-{cell.name}"] = {"exact": value, "value": value, "tail": F(0)}
+        for index, cell in enumerate(stratum.cells):
+            key = f"{stratum.name}-{cell.name}"
+            exact = F(cell.response[0] - cell.response[1], 400) + F(index + 1, 10 ** 9)
+            if stratum.exact:
+                out[key] = {"exact": exact, "value": exact, "tail": F(0)}
+            else:
+                digits = Decimal(exact.numerator) / Decimal(exact.denominator)   # default context: 28 digits
+                out[key] = {"exact": None, "value": digits + Decimal(index + 1).scaleb(-45),
+                            "tail": F(index + 1, 10 ** 16)}
     return out
 
 
 def recount(table, analytic, trials, blocks):
-    """Every reported number, from the protocol's definitions, without summarise() or its helpers."""
-    out = {"bias": {}, "coverage": {}, "rmse_cohort": {}, "rmse_respondents": {}, "censored": {},
-           "contrasts": {}, "h2": {}}
+    """The whole reported tree, from the protocol's definitions, without summarise() or its helpers.
+
+    Floats are left unrounded; mismatches() allows the 8-place rounding. Constants are the protocol's literals.
+    """
+    out = {"bias": {}, "coverage": {}, "rmse_cohort": {}, "rmse_respondents": {}, "censored": {}}
     means = {key: [r["sum_error"] / r["completed"] for r in rows] for key, rows in table.items()}
-    for key, rows in table.items():
-        completed = sum(r["completed"] for r in rows)
-        out["bias"][key] = (float(sum(F(r["sum_error"]) for r in rows)) / completed,
-                            statistics.stdev(means[key]) / math.sqrt(blocks))
-        out["coverage"][key] = sum(r["covered"] for r in rows) / completed
-        out["rmse_cohort"][key] = math.sqrt(float(sum(F(r["sum_cohort_sq"]) for r in rows)) / completed)
-        out["rmse_respondents"][key] = math.sqrt(float(sum(F(r["sum_respondent_sq"]) for r in rows)) / completed)
-        out["censored"][key] = (sum(r["censored"] for r in rows), completed, trials * blocks)
+    exact = {key: F(value["value"]) for key, value in analytic.items()}      # Decimal and Fraction, exactly
+    contrasts, h2 = {}, {}
     for stratum in METHOD.STRATA:
-        if stratum.name == "small":
-            continue
-        uniform = f"{stratum.name}-p08-08"
         for cell in stratum.cells:
-            if cell.role != "uneven":
-                continue
             key = f"{stratum.name}-{cell.name}"
+            rows = table[key]
+            completed = sum(r["completed"] for r in rows)
+            covered = sum(r["covered"] for r in rows)
+            value = analytic[key]
+            out["bias"][key] = {
+                "simulated": float(sum(F(r["sum_error"]) for r in rows)) / completed,
+                "standard_error": statistics.stdev(means[key]) / math.sqrt(blocks),
+                "analytic": float(exact[key]),
+                "analytic_decimal": round(exact[key] * 10 ** 20),            # compared as a 20-place number
+                "analytic_exact": None if value["exact"] is None else str(F(value["exact"])),
+                "analytic_tail": float(F(value["tail"])),
+                "response_sixteenths": list(cell.response), "positives": list(cell.positives), "role": cell.role}
+            out["coverage"][key] = {"covered": covered, "completed": completed, "rate": covered / completed}
+            out["rmse_cohort"][key] = math.sqrt(float(sum(F(r["sum_cohort_sq"]) for r in rows)) / completed)
+            out["rmse_respondents"][key] = math.sqrt(float(sum(F(r["sum_respondent_sq"]) for r in rows)) / completed)
+            out["censored"][key] = {"censored": sum(r["censored"] for r in rows), "completed": completed,
+                                    "trials": trials * blocks}
+            if stratum.name == "small" or cell.role != "uneven":
+                continue
+            uniform = f"{stratum.name}-p08-08"
             d = [a - b for a, b in zip(means[key], means[uniform])]
             mean = statistics.fmean(d)
             half = 3.286039 * statistics.stdev(d) / math.sqrt(blocks)   # protocol: t(15), Bonferroni over 10
@@ -319,47 +344,81 @@ def recount(table, analytic, trials, blocks):
                 verdict = "refuted"
             else:
                 verdict = "inconclusive"
-            out["contrasts"][key] = (mean, half, verdict, half > 0.001)
-            covered = sum(r["covered"] for r in table[key])
-            completed = sum(r["completed"] for r in table[key])
-            out["h2"][key] = "supported" if covered * 10 < 9 * completed else "refuted"  # fewer than 90%
-    return out
+            contrasts[key] = {"against": uniform, "difference": mean, "half_width": half, "interval": [low, high],
+                              "analytic_difference": float(exact[key] - exact[uniform]), "verdict": verdict,
+                              "precision_miss": half > 0.001}
+            h2[key] = {"coverage": covered / completed, "covered": covered, "completed": completed,
+                       "verdict": "supported" if covered * 10 < 9 * completed else "refuted"}  # fewer than 90%
+    cells = sum(len(stratum.cells) for stratum in METHOD.STRATA)
+    count = lambda items, name: sum(item["verdict"] == name for item in items.values())
+    return {"design": {"cells": cells, "trials_per_cell": trials * blocks, "blocks": blocks,
+                       "trials_per_block": trials, "cohorts": len(METHOD.STRATA) * trials * blocks,
+                       "contrasts": len(contrasts), "cell_trials": cells * trials * blocks},
+            "h1": {"contrasts": contrasts, "supported": count(contrasts, "supported"),
+                   "refuted": count(contrasts, "refuted"), "inconclusive": count(contrasts, "inconclusive"),
+                   "precision_misses": sum(c["precision_miss"] for c in contrasts.values()),
+                   "multiplier": 3.286039, "minimum_meaningful_difference": 0.005},
+            "h2": {"cells": h2, "supported": count(h2, "supported"), "refuted": count(h2, "refuted"),
+                   "threshold": "9/10"},
+            "cells": out}
 
 
-def mismatches(reported, counted):
-    """Differences between summarise() output and the independent recount (8-place rounding allowed)."""
-    close = lambda a, b: abs(a - b) <= 6e-9
-    wrong = []
-    cells = reported["cells"]
-    for key, (bias, se) in counted["bias"].items():
-        if not (close(cells["bias"][key]["simulated"], bias) and close(cells["bias"][key]["standard_error"], se)):
-            wrong.append(f"bias {key}")
-        if not close(cells["coverage"][key]["rate"], counted["coverage"][key]):
-            wrong.append(f"coverage {key}")
-        for name in ("rmse_cohort", "rmse_respondents"):
-            if not close(cells[name][key], counted[name][key]):
-                wrong.append(f"{name} {key}")
-        c = cells["censored"][key]
-        if (c["censored"], c["completed"], c["trials"]) != counted["censored"][key]:
-            wrong.append(f"censored {key}")
-    contrasts = reported["h1"]["contrasts"]
-    if set(contrasts) != set(counted["contrasts"]):
-        wrong.append("contrast set")
-    for key, (mean, half, verdict, miss) in counted["contrasts"].items():
-        c = contrasts.get(key, {})
-        if not (close(c.get("difference", 1e9), mean) and close(c.get("half_width", 1e9), half)
-                and c.get("verdict") == verdict and c.get("precision_miss") == miss):
-            wrong.append(f"h1 {key}")
-        if reported["h2"]["cells"][key]["verdict"] != counted["h2"][key]:
-            wrong.append(f"h2 {key}")
-    verdicts = [v[2] for v in counted["contrasts"].values()]
-    for name in ("supported", "refuted", "inconclusive"):
-        if reported["h1"][name] != verdicts.count(name):
-            wrong.append(f"h1 {name} count")
-    for name in ("supported", "refuted"):
-        if reported["h2"][name] != list(counted["h2"].values()).count(name):
-            wrong.append(f"h2 {name} count")
-    return wrong
+ANALYTIC_FIELDS = {"analytic", "analytic_tail", "analytic_difference"}
+
+
+def mismatches(reported, counted, path=""):
+    """Every difference between summarise() output and the recount, key by key; no field goes unchecked.
+
+    Simulated floats may differ by the 8-place rounding. Analytic floats must agree to 1e-12 relative.
+    analytic_decimal must be the analytic value rounded to 20 places.
+    """
+    if isinstance(counted, dict):
+        if not isinstance(reported, dict) or set(reported) != set(counted):
+            return [f"{path}: keys {sorted(set(reported) ^ set(counted)) if isinstance(reported, dict) else reported}"]
+        return [m for key in counted for m in mismatches(reported[key], counted[key], f"{path}.{key}")]
+    if isinstance(counted, list):
+        if not isinstance(reported, list) or len(reported) != len(counted):
+            return [path]
+        return [m for i, (a, b) in enumerate(zip(reported, counted)) for m in mismatches(a, b, f"{path}[{i}]")]
+    name = path.rsplit(".", 1)[-1]
+    if name == "analytic_decimal":
+        ok = isinstance(reported, str) and F(reported) * 10 ** 20 == counted
+    elif isinstance(counted, bool) or counted is None or isinstance(counted, str):
+        ok = type(reported) is type(counted) and reported == counted
+    elif isinstance(counted, int):
+        ok = type(reported) is int and reported == counted
+    elif name in ANALYTIC_FIELDS:
+        ok = isinstance(reported, float) and math.isclose(reported, counted, rel_tol=1e-12, abs_tol=0.0)
+    else:
+        ok = isinstance(reported, (int, float)) and abs(reported - counted) <= 6e-9
+    return [] if ok else [path]
+
+
+def summarise_mutations():
+    """The eight changes to summarise()'s output that the #250 review found unchecked, applied to a copy."""
+    def h(reported, f):
+        reported = json.loads(json.dumps(reported))
+        f(reported)
+        return reported
+    cells = lambda r: r["cells"]
+    first_contrast = lambda r: r["h1"]["contrasts"]["large-even-p10-06"]
+    return {
+        "analytic_difference sign": lambda r: h(r, lambda x: first_contrast(x).update(
+            analytic_difference=-first_contrast(x)["analytic_difference"])),
+        "analytic negated": lambda r: h(r, lambda x: [v.update(analytic=-v["analytic"])
+                                                      for v in cells(x)["bias"].values()]),
+        "analytic_tail zero": lambda r: h(r, lambda x: [v.update(analytic_tail=0.0)
+                                                        for v in cells(x)["bias"].values()]),
+        "interval reversed": lambda r: h(r, lambda x: first_contrast(x).update(
+            interval=first_contrast(x)["interval"][::-1])),
+        "precision_misses zero": lambda r: h(r, lambda x: x["h1"].update(precision_misses=0)),
+        "h2 coverage 1 - rate": lambda r: h(r, lambda x: [v.update(coverage=1 - v["coverage"])
+                                                          for v in x["h2"]["cells"].values()]),
+        "h2 covered + 1": lambda r: h(r, lambda x: [v.update(covered=v["covered"] + 1)
+                                                    for v in x["h2"]["cells"].values()]),
+        "coverage covered + 1": lambda r: h(r, lambda x: [v.update(covered=v["covered"] + 1)
+                                                          for v in cells(x)["coverage"].values()]),
+    }
 
 
 class RecountAndDecisionRuleTests(unittest.TestCase):
@@ -385,8 +444,11 @@ class RecountAndDecisionRuleTests(unittest.TestCase):
         self.assertEqual(h2["large-even-p10-06"]["verdict"], "refuted")
         self.assertEqual(h2["large-even-p06-10"]["verdict"], "refuted")   # exactly 90%: "90% or more" refutes
         self.assertEqual(h2["large-even-p02-14"]["verdict"], "supported")
+        self.assertEqual(contrasts["large-even-p06-10"]["verdict"], "refuted")      # +0.45 points, inside
+        self.assertEqual(contrasts["large-even-p04-12"]["verdict"], "supported")    # -0.55 points, outside
         self.assertEqual((self.reported["h1"]["supported"], self.reported["h1"]["refuted"],
-                          self.reported["h1"]["inconclusive"]), (8, 1, 1))
+                          self.reported["h1"]["inconclusive"], self.reported["h1"]["precision_misses"]),
+                         (7, 2, 1, 1))
 
     def test_the_recount_catches_changed_reported_numbers(self):
         for change in ("bias", "coverage", "h2"):
@@ -403,8 +465,52 @@ class RecountAndDecisionRuleTests(unittest.TestCase):
                     cell["verdict"] = "supported" if cell["verdict"] == "refuted" else "refuted"
                 self.assertNotEqual(mismatches(reported, self.counted), [])
 
+    def test_every_field_summarise_reports_is_recounted(self):
+        def leaves(tree, path=""):
+            if isinstance(tree, dict):
+                return {leaf for key, value in tree.items() for leaf in leaves(value, f"{path}.{key}")}
+            return {path}
+        self.assertEqual(leaves(self.reported), leaves(self.counted))
+
+    def test_the_review_mutations_of_summarise_output_are_caught(self):
+        for name, mutate in summarise_mutations().items():
+            with self.subTest(name):
+                self.assertNotEqual(mismatches(mutate(self.reported), self.counted), [])
+
+    def test_the_analytic_fields_take_both_shapes(self):
+        bias = self.reported["cells"]["bias"]
+        self.assertIsNone(bias["large-even-p14-02"]["analytic_exact"])
+        self.assertGreater(bias["large-even-p14-02"]["analytic_tail"], 0)
+        self.assertIsNotNone(bias["small-p03-01"]["analytic_exact"])
+        self.assertEqual(bias["small-p03-01"]["analytic_tail"], 0)
+
+    def test_control_tolerances_are_caught_by_a_table_near_the_limits(self):
+        """One cell 5.5 standard errors from its analytic value; complete cells' MSE 8.5% above 3/(4N)."""
+        table = hand_built_table(self.BLOCKS, self.TRIALS)
+        analytic = {}
+        for key, rows in table.items():
+            completed = sum(r["completed"] for r in rows)
+            bias = float(sum(F(r["sum_error"]) for r in rows)) / completed
+            se = statistics.stdev([r["sum_error"] / r["completed"] for r in rows]) / math.sqrt(self.BLOCKS)
+            target = bias - (5.5 * se if key == "large-even-p10-06" else 0.0)
+            analytic[key] = {"exact": F(target), "value": F(target), "tail": F(0)}
+        for stratum in METHOD.STRATA:
+            expected = F(3, 4 * sum(stratum.sizes))
+            for row in table[f"{stratum.name}-p16-16"]:
+                row["sum_cohort_sq"] = float(expected * F(1085, 1000)) * row["completed"]
+        reported = METHOD.summarise(table, analytic, self.TRIALS, self.BLOCKS)
+        settings = METHOD.Settings(seed_commit=DEV, blocks=self.BLOCKS, trials=self.TRIALS, replication=True)
+        checks = lambda: METHOD.controls(table, analytic, reported, True, settings)
+        self.assertFalse(checks()["simulation_matches_analytic"])
+        self.assertFalse(checks()["complete_participation"])
+        with mock.patch.object(METHOD, "TOLERANCE_SE", 6):
+            self.assertTrue(checks()["simulation_matches_analytic"])
+        with mock.patch.object(METHOD, "MSE_TOLERANCE", F(9, 100)):
+            self.assertTrue(checks()["complete_participation"])
+
     def test_changed_decision_constants_are_caught_by_the_recount(self):
-        for name, value in (("T_MULTIPLIER", 2.131450), ("MINIMUM_DIFFERENCE", 0.008),
+        for name, value in (("T_MULTIPLIER", 2.131450), ("MINIMUM_DIFFERENCE", 0.004),
+                            ("MINIMUM_DIFFERENCE", 0.006), ("MINIMUM_DIFFERENCE", 0.008),
                             ("TARGET_HALF_WIDTH", 0.003), ("COVERAGE_THRESHOLD", F(19, 20))):
             with self.subTest(name), mock.patch.object(METHOD, name, value):
                 reported = METHOD.summarise(self.table, self.analytic, self.TRIALS, self.BLOCKS)
