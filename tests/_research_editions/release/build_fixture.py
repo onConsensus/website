@@ -39,10 +39,13 @@ def sha256(raw):
 
 
 class FixtureRepository:
-    def __init__(self, directory):
+    def __init__(self, directory, prepare=None):
+        """prepare(root), when given, edits the copied fixture study before its first commit (a test variant)."""
         self.root = Path(directory)
         self.clock = 0
         shutil.copytree(HERE / 'fixture', self.root)
+        if prepare is not None:
+            prepare(self.root)
         shutil.copytree(ROOT / 'methodology/schemas', self.root / 'methodology/schemas')
         shutil.copyfile(ROOT / release.DATA_LICENSE_FILE, self.root / release.DATA_LICENSE_FILE)  # every bundle carries it
         (self.root / '_data').mkdir()
@@ -80,7 +83,7 @@ class FixtureRepository:
         shutil.rmtree(run, ignore_errors=True)
         run.mkdir()
         (run / f'{STUDY}.json').write_bytes(self.result)
-        result = json.loads(self.result)
+        result = json.loads(self.result, parse_float=evidence.Decimal)  # as run_experiments.py reads it
         coverage = evidence.verify_article(self.root, STUDY, result)
         receipt = {'schema_version': 2, 'source_commit': self.source, 'source_modified': False, 'run_id': '1',
                    'attempt': '1', 'event': 'push', 'actor': 'rehearsal-fixture',
@@ -94,7 +97,7 @@ class FixtureRepository:
     def manifest(self):
         package = f'methodology/evidence/{self.source}'
         protocol = f'methodology/{STUDY}/protocol/v1.json'
-        result = json.loads(self.result)
+        result = json.loads(self.result, parse_float=evidence.Decimal)  # as run_experiments.py reads it
         coverage = evidence.verify_article(self.root, STUDY, result)
         read = lambda path: (self.root / path).read_bytes()
         edition = {
