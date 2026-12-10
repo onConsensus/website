@@ -64,9 +64,9 @@ class SelectionTests(unittest.TestCase):
 
 
 class FaultTests(unittest.TestCase):
-    def faulted(self, name, replacement):
+    def faulted(self, name, replacement, only=ONLY):
         with unittest.mock.patch.object(experiment, name, replacement):
-            return experiment.run(only=ONLY)[1]
+            return experiment.run(only=only)[1]
 
     def faulted_parent(self, name, replacement):
         with unittest.mock.patch.object(experiment.parent, name, replacement):
@@ -103,7 +103,9 @@ class FaultTests(unittest.TestCase):
 
     # Controls with no fault test before #270. Each fault leaves the run complete and trips the named control;
     # where a control has several conjuncts, each conjunct has its own fault, and each test was checked by removing
-    # its conjunct (the test then fails). Each of these tests also asserts that only its named control fails.
+    # its conjunct or turning its equality into >= or <= (the test then fails). Each of these tests also asserts that
+    # only its named control fails. A conjunct narrowed to a subset that still holds the faulted item (one split, the
+    # first fold, one species) is not caught.
 
     def assertOnlyFails(self, checks, *names):
         """The witness: exactly the named controls fail, and every other control still passes."""
@@ -115,16 +117,18 @@ class FaultTests(unittest.TestCase):
         return {sum(r["year"] < year for r in rows) for year in (2008, 2009)}
 
     def test_a_complete_row_count_off_the_registered_one_trips_the_data_pin(self):
-        # The registered count (342) read as 343: the data are unchanged, so the parent regression still holds.
+        # The registered count (342) read as 343 and as 341: the data are unchanged, so the parent regression still
+        # holds. Both directions, so neither >= nor <= in place of == survives.
         original = experiment.load_protocol
-
-        def protocol():
-            spec = original()
-            for item in spec["inclusion"]["supporting_enumerations"]:
-                if item["result_field"] == "reported.data.complete_rows":
-                    item["count"] += 1
-            return spec
-        self.assertOnlyFails(self.faulted("load_protocol", protocol), "data_pin_and_parent_regression")
+        for offset in (1, -1):
+            def protocol():
+                spec = original()
+                for item in spec["inclusion"]["supporting_enumerations"]:
+                    if item["result_field"] == "reported.data.complete_rows":
+                        item["count"] += offset
+                return spec
+            with self.subTest(offset=offset):
+                self.assertOnlyFails(self.faulted("load_protocol", protocol), "data_pin_and_parent_regression")
 
     def test_fold_moments_off_the_parent_trip_the_parent_regression(self):
         # Means of zero in the parent folds only: the fold models leave the parent's tables, while the splits'
@@ -177,6 +181,33 @@ class FaultTests(unittest.TestCase):
                 counts[row["label"]] = counts.get(row["label"], 0) + 1
             return min(counts, key=lambda k: (counts[k], k))
         self.assertOnlyFails(self.faulted("separate_majority", minority), "majority_baseline")
+
+    @staticmethod
+    def counted_as(species):
+        """A separate majority that names the right species (so `predicts` holds) but whose comparison with a
+        scored row's label matches only `species`: it changes correct_on_scored alone."""
+        original = experiment.separate_majority
+
+        class Label(int):
+            def __eq__(self, other):
+                return other == species
+
+            __hash__ = int.__hash__
+
+        return lambda fit_rows: Label(original(fit_rows))
+
+    def test_a_baseline_count_above_the_registered_one_trips_majority_baseline(self):
+        # S8 and S11 score Adelie rows only and register 0 correct for the Gentoo baseline; counting Adelie raises
+        # the count to every scored row. The wrong-species test above cannot do this, since any other species
+        # also scores 0 there.
+        adelie = experiment.SPECIES.index("Adelie")
+        self.assertOnlyFails(self.faulted("separate_majority", self.counted_as(adelie)), "majority_baseline")
+
+    def test_a_baseline_count_below_the_registered_one_trips_majority_baseline(self):
+        # S9's Adelie baseline registers 16 of 16 correct; counting a species never scored there gives 0.
+        gentoo = experiment.SPECIES.index("Gentoo")
+        self.assertOnlyFails(self.faulted("separate_majority", self.counted_as(gentoo), only=("S9",)),
+                             "majority_baseline")
 
     def test_a_fold_model_not_ahead_of_the_baseline_trips_majority_baseline(self):
         # A band wider than the parent's margin over the baseline (61 of 114, 65 of 119 records).
