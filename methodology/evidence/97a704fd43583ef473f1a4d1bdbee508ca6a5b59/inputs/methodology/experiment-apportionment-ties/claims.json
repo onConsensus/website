@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "study": "experiment-apportionment-ties",
+  "article_slug": null,
+  "prefix": "apportionment-ties",
+  "status": "no_article",
+  "primary": [
+    "loss-index",
+    "loss-larger-weight",
+    "loss-smaller-weight"
+  ],
+  "claims": {
+    "loss-index": {
+      "type": "ratio",
+      "field": "reported.sweep.hamilton.losses.index",
+      "denominator": "reported.sweep.transitions",
+      "unit": "enlargements",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {},
+      "domain": "Hamilton enlargements that remove a seat from some group when ties go by label order (index rule); every ordered split of 30 or 31 weight units among three or four groups (8,555 profiles) and every one-seat enlargement h to h + 1 for h = 0 to the total weight minus one (261,145 transitions), per protocol v1; positive integer weights, no minimum seat; exact enumeration, no interval"
+    },
+    "loss-larger-weight": {
+      "type": "ratio",
+      "field": "reported.sweep.hamilton.losses.larger_weight",
+      "denominator": "reported.sweep.transitions",
+      "unit": "enlargements",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {},
+      "domain": "Hamilton enlargements that remove a seat from some group when ties go to the larger weight, then label order; every ordered split of 30 or 31 weight units among three or four groups (8,555 profiles) and every one-seat enlargement h to h + 1 for h = 0 to the total weight minus one (261,145 transitions), per protocol v1; positive integer weights, no minimum seat; exact enumeration, no interval"
+    },
+    "loss-smaller-weight": {
+      "type": "ratio",
+      "field": "reported.sweep.hamilton.losses.smaller_weight",
+      "denominator": "reported.sweep.transitions",
+      "unit": "enlargements",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {},
+      "domain": "Hamilton enlargements that remove a seat from some group when ties go to the smaller weight, then label order; every ordered split of 30 or 31 weight units among three or four groups (8,555 profiles) and every one-seat enlargement h to h + 1 for h = 0 to the total weight minus one (261,145 transitions), per protocol v1; positive integer weights, no minimum seat; exact enumeration, no interval"
+    },
+    "loss-every-order": {
+      "type": "ratio",
+      "field": "reported.sweep.hamilton.loss_under_every_order",
+      "denominator": "reported.sweep.transitions",
+      "unit": "enlargements",
+      "display": {
+        "template": "{value} of {denominator} {unit}",
+        "grouping": true
+      },
+      "uses": {},
+      "domain": "Hamilton enlargements that remove a seat from some group under every one of the n! priority orders; every ordered split of 30 or 31 weight units among three or four groups (8,555 profiles) and every one-seat enlargement h to h + 1 for h = 0 to the total weight minus one (261,145 transitions), per protocol v1; positive integer weights, no minimum seat; exact enumeration, no interval"
+    }
+  }
+}
