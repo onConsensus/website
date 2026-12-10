@@ -81,10 +81,40 @@ python3 scripts/intake_run_artifact.py dispatch-collect RUN_ID --out /tmp/sweep-
 ```
 
 ```bash
+python3 scripts/intake_run_artifact.py dispatch-check /tmp/sweep-RUN_ID
+```
+
+```bash
 python3 scripts/intake_run_artifact.py dispatch-record /tmp/sweep-RUN_ID
 ```
 
-`dispatch-record` writes `sweep/<run_id>/`, which is the folder `experiment.py` reads.
+```bash
+python3 -I scripts/intake_run_artifact.py dispatch-verify methodology/experiment-apportionment-ties/sweep/RUN_ID
+```
+
+```bash
+python3 -I methodology/experiment-apportionment-ties/experiment.py --output methodology/experiment-apportionment-ties/result.json
+```
+
+`dispatch-check` runs the run checks (D1 to D3 and D5 to D9; there is no D4 here) and writes nothing.
+`dispatch-record` runs the same checks, then writes `sweep/<run_id>/`, which is the folder `experiment.py` reads.
+It refuses if that folder already exists.
+
+`dispatch-verify` re-checks the committed folder offline. It checks:
+
+- the receipt against the run record;
+- that the accounting is complete and of the same plan;
+- that the ledger has as many distinct case IDs as the accounting plans;
+- the outcomes against the ledger;
+- D5 to D8 again.
+
+It does not compare the IDs with the planned blocks or read each row's status. `experiment.py` does. Regenerating
+`result.json` reports the sweep totals under `reported.sweep`, with status `verified`. If the record lacks a
+planned block, repeats one, or holds a block that is not `completed`, the suite refuses: a registered control
+fails, `experiment.py` exits with an error and `result.json` is not rewritten. The intake check D3 accepts
+`censored` blocks (planned = completed + censored), and the protocol says none can occur. So a record with a
+censored block passes intake and is refused only here. Run this step before committing the record. Commit the
+record and the regenerated `result.json` in the same pull request.
 
 ## Files
 
