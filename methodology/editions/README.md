@@ -133,9 +133,10 @@ The numbers follow the #126 plan.
      `methodology/<study>/` files, figures, withheld posts and their derived
      files, `_data/audio.yml` and the appendix data. The proof's source in
      `timestamps/history/` is read, not written, and is refused the same way.
-     Derived files are not taken from an underscore folder below the top
-     level, which Jekyll does not serve (such as `tests/_research_editions`),
-     except a nested `_posts/`.
+     Derived files are not taken from `tests/_research_editions`, the
+     gate's own fixtures, which Jekyll does not serve. Every other folder is
+     searched, including underscore folders inside collections such as
+     `_papers/`, which Jekyll does serve.
    - For a candidate, a difference in today's checker output is a warning.
 6. **Cases and denominator:**
    - `planned` is not the sum of the outcomes, or differs from the protocol;

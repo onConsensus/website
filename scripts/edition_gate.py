@@ -302,16 +302,15 @@ WALK_SKIPPED = {'.git', '.bundle', '_site', 'vendor', 'node_modules', '.jekyll-c
 DERIVED_KEPT = {'methodology', 'timestamps', '_drafts', '_posts'}
 
 
-def unserved(name):
-    """A folder below the top level that Jekyll neither copies nor reads, so a withheld post has nothing to remove
-    from it: an underscore folder (such as tests/_research_editions, whose fixtures are named like a study's slug)
-    other than a nested _posts/, whose files Jekyll does read."""
-    return name.startswith('_') and name != '_posts'
+# The gate's own test fixtures. Jekyll does not serve this folder (an underscore folder inside the ordinary folder
+# tests/), and its files are named like a study's slug, so a withheld post must not remove them. Only this exact
+# path is skipped: an underscore folder inside a collection (say _papers/sub/_x/) is served, so no general rule is.
+FIXTURE_ROOTS = {'tests/_research_editions'}
 # Folders the enforcing gate reads from or writes to. A symlink anywhere in them, or at the folder itself, makes
 # enforce fail closed before any file changes (scan_symlinks): restore, withhold, the audio entry, the proof copy
 # and the appendix write must only ever touch the repository's own files. When a post is withheld, the whole tree
 # but WALK_SKIPPED is scanned too (walked_symlinks), since its derived files can sit anywhere. That scan is wider
-# than derived_files()' walk: it also enters the top-level DERIVED_KEPT folders and the unserved() ones below them.
+# than derived_files()' walk: it also enters the top-level DERIVED_KEPT folders and FIXTURE_ROOTS.
 GATE_FOLDERS = ('_posts', '_data', 'timestamps', 'methodology', 'images')
 
 
@@ -356,7 +355,8 @@ def derived_files(root, slug):
         if relative == Path('.'):
             directories[:] = [d for d in directories if d not in WALK_SKIPPED and d not in DERIVED_KEPT]
         else:
-            directories[:] = [d for d in directories if d not in WALK_SKIPPED and not unserved(d)]
+            directories[:] = [d for d in directories if d not in WALK_SKIPPED
+                              and (relative / d).as_posix() not in FIXTURE_ROOTS]
         for name in names:
             if name == slug or name.startswith(slug + '.'):
                 found.append((relative / name).as_posix())
@@ -824,7 +824,7 @@ def check_figure_paths(root, row):
 
 def walked_symlinks(root):
     """Every symlink in the tree but WALK_SKIPPED: a superset of derived_files()' walk, which also skips the top-level
-    DERIVED_KEPT folders (_drafts, _posts, methodology, timestamps) and unserved() folders below the top level. A
+    DERIVED_KEPT folders (_drafts, _posts, methodology, timestamps) and FIXTURE_ROOTS (tests/_research_editions). A
     linked folder there would hide a withheld post's derived files from the walk; a linked file would be removed
     through. Relative paths, sorted."""
     root = Path(root)

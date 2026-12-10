@@ -1472,13 +1472,17 @@ class EnforceTests(GateTests):
         self.assertEqual([self.study], self.state()['withheld'])
         self.assertEqual(b'outside the repository\n', target.read_bytes())
 
-    def test_withholding_keeps_unserved_fixtures_and_removes_served_files(self):
-        # Jekyll serves scripts/ and tests/mobile/ but not tests/_research_editions/ (an underscore folder).
+    def test_withholding_keeps_the_gate_fixtures_and_removes_served_files(self):
+        # Jekyll serves scripts/, tests/mobile/ and underscore folders inside a collection (copied to the site root),
+        # but not tests/_research_editions/, the gate's fixtures.
         self.unrelease()
         kept = (f'tests/_research_editions/release/fixture/_drafts/{self.study}.md',
                 f'tests/_research_editions/{self.study}.json')
         removed = (f'scripts/{self.study}.py', f'scripts/experiment-tools/{self.study}.csv',
-                   f'tests/mobile/{self.study}.json', f'feed/_posts/{self.study}.pdf')
+                   f'tests/mobile/{self.study}.json', f'feed/_posts/{self.study}.pdf',
+                   f'_papers/sub/_x/{self.study}.pdf', f'_lists/a/b/_c/{self.study}.lst',
+                   f'_papers/_x/{self.study}.top', f'feed/.hidden/{self.study}.bin',
+                   f'tests/_other/{self.study}.json')
         for path in (*kept, *removed):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             (self.root / path).write_text('fixture')
