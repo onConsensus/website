@@ -276,8 +276,10 @@ class CheckpointRouteTests(unittest.TestCase):
         - an integer goes up by one and down by one;
         - a boolean is negated;
         - a text value gets a suffix;
-        - an M* cell (an exact fraction as text) goes up by one, down by one and up by 1/7, and keeps its numerator
-          over a denominator one larger, so a comparison that rounds, or that reads only the numerator, is caught;
+        - an M* cell (an exact fraction as text) goes up by one, down by one and up by 1/7, keeps its numerator
+          over a denominator one larger (a comparison that reads only the numerator is caught), and moves by
+          1/(10^9 d) for a value n/d, far below any rounding step or tolerance (a comparison that rounds to a few
+          decimals, or accepts a difference up to 1/1000, is caught);
         - None and a value swap places: an absent M* becomes "1", an absent H2 verdict becomes True, and a present
           M* or H2 verdict becomes None, so a comparison that treats None as a wildcard is caught.
         """
@@ -309,7 +311,8 @@ class CheckpointRouteTests(unittest.TestCase):
             if is_m_star(path):
                 fraction = METHOD.Fraction(value)
                 same_numerator = METHOD.Fraction(fraction.numerator, fraction.denominator + 1)
-                return [METHOD.ratio(fraction + step) for step in (1, -1, METHOD.Fraction(1, 7))] + [
+                tiny = METHOD.Fraction(1, fraction.denominator * 10 ** 9)
+                return [METHOD.ratio(fraction + step) for step in (1, -1, METHOD.Fraction(1, 7), tiny)] + [
                     METHOD.ratio(same_numerator), None]
             return [value + "-changed"]
 
@@ -369,6 +372,65 @@ class CheckpointRouteTests(unittest.TestCase):
                 changed = copy.deepcopy(reported)
                 remove(changed)
                 self.assertFalse(matches(changed))
+
+    def test_inner_lists_and_order_are_compared(self):
+        """One entry more or fewer inside an inner list (a break-even row, a direct [a, b, H] entry, an H2
+        block's hashes and periods), and two entries swapped in an ordered list. A comparison that zips the
+        inner lists, or that sorts either side first, would accept each of these."""
+        matches = self._through_the_entry_point()
+        reported = RESULT["reported"]
+        rows = reported["break_even"]["rows"]
+        trade = next(i for i, row in enumerate(rows) if "trade_off" in row)
+        changes = {
+            "cell appended to a break-even row": lambda r: r["break_even"]["rows"][trade].append(0),
+            "last cell of a break-even row dropped": lambda r: r["break_even"]["rows"][trade].pop(),
+            "value appended to a direct entry": lambda r: r["direct"][0].append(0),
+            "length dropped from a direct entry": lambda r: r["direct"][0].pop(),
+            "value appended to h2 hashes": lambda r: r["h2"]["j4"]["hashes"].append(0),
+            "last h2 hash dropped": lambda r: r["h2"]["j4"]["hashes"].pop(),
+            "value appended to h2 hashes, one stratum": lambda r: r["h2"]["j2"]["strata"]["unaligned"]["hashes"]
+            .append(0),
+            "value appended to h2 periods": lambda r: r["h2"]["j4"]["periods"].append(0),
+            "last h2 period dropped": lambda r: r["h2"]["j4"]["periods"].pop(),
+            "two direct entries swapped": lambda r: r["direct"].insert(0, r["direct"].pop(1)),
+            "two break-even rows swapped": lambda r: r["break_even"]["rows"].insert(0, r["break_even"]["rows"].pop(1)),
+        }
+        for name, change in changes.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                change(changed)
+                self.assertNotEqual(changed, reported)
+                self.assertFalse(matches(changed))
+
+    def test_each_call_recounts_its_own_table(self):
+        """table_comparisons_match recounts the table it is given on every call: after a match against the real
+        table, a table with one direct length changed must fail, and the real table must match again."""
+        routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
+        table = METHOD.route_table(routes)
+        changed = copy.deepcopy(routes)
+        one = next(r for r in changed if (r["a"], r["b"], r["policy"]) == (3, 9, "direct"))
+        one["H"] += 1
+        other = METHOD.route_table(changed)
+        self.assertNotEqual(other, table)
+        self.assertTrue(METHOD.table_comparisons_match(RESULT["reported"], table))
+        self.assertFalse(METHOD.table_comparisons_match(RESULT["reported"], other))
+        self.assertTrue(METHOD.table_comparisons_match(RESULT["reported"], table))
+
+    def test_h2_verdicts_on_a_constructed_table(self):
+        """On the real routes, H2's verdict "the middle period has strictly fewer hashes than both neighbours"
+        gives the same output as "<=" or as a comparison with the larger neighbour only. A one-trace table with
+        set hash counts separates them: j1 ties (5, 5, 7), j3 beats only the larger neighbour (3, 5, 7), j4 holds
+        (9, 8, 9). Both scopes hold the trace, since b > 128."""
+        hashes = {1: 5, 2: 5, 3: 7, 7: 3, 8: 5, 9: 7, 15: 9, 16: 8, 17: 9}
+        routes = [{"id": f"a200-b1000-{policy}", "a": 200, "b": 1000, "policy": policy,
+                   "H": 10 if policy == "direct" else hashes.get(int(policy.split("-")[1]), 10), "C": 2, "V": 0}
+                  for policy in METHOD.POLICIES]
+        _, h2, _, _, _ = METHOD.table_comparisons(METHOD.route_table(routes))
+        expected = {"j1": ([5, 5, 7], False), "j3": ([3, 5, 7], False), "j4": ([9, 8, 9], True)}
+        for block, (counts, holds) in expected.items():
+            for scope in (h2[block], h2[block]["without_retrospective"]):
+                with self.subTest(block):
+                    self.assertEqual((scope["traces"], scope["hashes"], scope["holds"]), (1, counts, holds))
 
     def test_the_third_recount_path_takes_the_hash_size_from_hashlib(self):
         routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]

@@ -55,9 +55,10 @@ over all traces and without the retrospective ones:
   trace counts and the H1 counts. The control then checks that the aligned and unaligned totals add up to each
   policy's total.
 - `table_comparisons()`, written apart from both, recomputes the 406 per-trace direct lengths
-  (`reported.direct`), the direct policy's totals, every H2 block (periods, hash sums, trace counts, verdicts and
-  empty markers, overall and in both stratum splits) and the break-even rows and column labels: the outcome and M\*
-  on totals, and the per-trace outcome counts. The break-even `basis` text is compared by the first path only.
+  (`reported.direct`), the direct policy's totals, every H2 block (periods, hash sums, trace counts,
+  verdicts and empty markers, overall and in both stratum splits) and the break-even rows and column
+  labels: the outcome and M\* on totals, and the per-trace outcome counts. The break-even `basis` text is
+  compared by the first path only.
   It takes the hash size from `hashlib`, not from `DIGEST_BYTES`.
 
 So a fault shared by `summarise()` and `reported` fails the second or third path in every section except
