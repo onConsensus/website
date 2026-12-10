@@ -1,0 +1,550 @@
+{
+  "authority_delays_seconds": {
+    "primary": 0,
+    "secondary": 120
+  },
+  "cases": [
+    {
+      "activate_second": 300,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 839,
+              "fetch_tick": 239,
+              "source": "secondary"
+            },
+            "query_tick": 600,
+            "signed_rrset": {
+              "expiry_tick": 960,
+              "fetch_tick": 600,
+              "source": "primary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              300,
+              420
+            ]
+          ],
+          "query_seconds": 120
+        }
+      },
+      "plan": "ttls_only",
+      "profile": "long_ttl_signed_last",
+      "record": "short",
+      "remove_second": 900,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 300,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 2400,
+              "fetch_tick": 1800,
+              "source": "primary"
+            },
+            "query_tick": 1800,
+            "signed_rrset": {
+              "expiry_tick": 2219,
+              "fetch_tick": 1019,
+              "source": "secondary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              900,
+              1110
+            ]
+          ],
+          "query_seconds": 210
+        },
+        "old_only_new": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 839,
+              "fetch_tick": 239,
+              "source": "secondary"
+            },
+            "query_tick": 780,
+            "signed_rrset": {
+              "expiry_tick": 1980,
+              "fetch_tick": 780,
+              "source": "primary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              390,
+              420
+            ]
+          ],
+          "query_seconds": 30
+        }
+      },
+      "plan": "ttls_only",
+      "profile": "long_ttl_signed_last",
+      "record": "long",
+      "remove_second": 900,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "propagation_at_both_ends",
+      "profile": "long_ttl_signed_last",
+      "record": "short",
+      "remove_second": 1140,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 2880,
+              "fetch_tick": 2280,
+              "source": "primary"
+            },
+            "query_tick": 2280,
+            "signed_rrset": {
+              "expiry_tick": 2459,
+              "fetch_tick": 1259,
+              "source": "secondary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              1140,
+              1230
+            ]
+          ],
+          "query_seconds": 90
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "propagation_at_both_ends",
+      "profile": "long_ttl_signed_last",
+      "record": "long",
+      "remove_second": 1140,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "global_maxima",
+      "profile": "long_ttl_signed_last",
+      "record": "short",
+      "remove_second": 1230,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "global_maxima",
+      "profile": "long_ttl_signed_last",
+      "record": "long",
+      "remove_second": 1230,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 419,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 839,
+              "fetch_tick": 239,
+              "source": "secondary"
+            },
+            "query_tick": 838,
+            "signed_rrset": {
+              "expiry_tick": 1198,
+              "fetch_tick": 838,
+              "source": "primary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              419,
+              420
+            ]
+          ],
+          "query_seconds": 1
+        }
+      },
+      "plan": "one_second_early_at_both_ends",
+      "profile": "long_ttl_signed_last",
+      "record": "short",
+      "remove_second": 1228,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 419,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 3056,
+              "fetch_tick": 2456,
+              "source": "primary"
+            },
+            "query_tick": 2456,
+            "signed_rrset": {
+              "expiry_tick": 2457,
+              "fetch_tick": 1257,
+              "source": "secondary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              1228,
+              1229
+            ]
+          ],
+          "query_seconds": 1
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "one_second_early_at_both_ends",
+      "profile": "long_ttl_signed_last",
+      "record": "long",
+      "remove_second": 1228,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 300,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 839,
+              "fetch_tick": 239,
+              "source": "secondary"
+            },
+            "query_tick": 780,
+            "signed_rrset": {
+              "expiry_tick": 1140,
+              "fetch_tick": 780,
+              "source": "primary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              390,
+              420
+            ]
+          ],
+          "query_seconds": 30
+        }
+      },
+      "plan": "ttls_only",
+      "profile": "long_ttl_signed_first",
+      "record": "short",
+      "remove_second": 900,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 300,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 2400,
+              "fetch_tick": 1800,
+              "source": "primary"
+            },
+            "query_tick": 1800,
+            "signed_rrset": {
+              "expiry_tick": 2039,
+              "fetch_tick": 839,
+              "source": "secondary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              900,
+              1020
+            ]
+          ],
+          "query_seconds": 120
+        },
+        "old_only_new": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 839,
+              "fetch_tick": 239,
+              "source": "secondary"
+            },
+            "query_tick": 600,
+            "signed_rrset": {
+              "expiry_tick": 1800,
+              "fetch_tick": 600,
+              "source": "primary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              300,
+              420
+            ]
+          ],
+          "query_seconds": 120
+        }
+      },
+      "plan": "ttls_only",
+      "profile": "long_ttl_signed_first",
+      "record": "long",
+      "remove_second": 900,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "propagation_at_both_ends",
+      "profile": "long_ttl_signed_first",
+      "record": "short",
+      "remove_second": 1140,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "propagation_at_both_ends",
+      "profile": "long_ttl_signed_first",
+      "record": "long",
+      "remove_second": 1140,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "global_maxima",
+      "profile": "long_ttl_signed_first",
+      "record": "short",
+      "remove_second": 1230,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 420,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "global_maxima",
+      "profile": "long_ttl_signed_first",
+      "record": "long",
+      "remove_second": 1230,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 600
+    },
+    {
+      "activate_second": 419,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        }
+      },
+      "plan": "one_second_early_at_both_ends",
+      "profile": "long_ttl_signed_first",
+      "record": "short",
+      "remove_second": 1228,
+      "resign_delay_seconds": 90,
+      "signed_data_ttl_seconds": 180
+    },
+    {
+      "activate_second": 419,
+      "mismatches": {
+        "new_only_old": {
+          "first_witness": null,
+          "query_intervals_seconds": [],
+          "query_seconds": 0
+        },
+        "old_only_new": {
+          "first_witness": {
+            "dnskey": {
+              "expiry_tick": 839,
+              "fetch_tick": 239,
+              "source": "secondary"
+            },
+            "query_tick": 838,
+            "signed_rrset": {
+              "expiry_tick": 2038,
+              "fetch_tick": 838,
+              "source": "primary"
+            }
+          },
+          "query_intervals_seconds": [
+            [
+              419,
+              420
+            ]
+          ],
+          "query_seconds": 1
+        }
+      },
+      "plan": "one_second_early_at_both_ends",
+      "profile": "long_ttl_signed_first",
+      "record": "long",
+      "remove_second": 1228,
+      "resign_delay_seconds": 0,
+      "signed_data_ttl_seconds": 600
+    }
+  ],
+  "checks": {
+    "all_enumerated_intervals_match_independent_endpoint_formulas": true,
+    "all_sixteen_plan_profile_record_combinations_present": true,
+    "one_second_early_exposes_both_boundaries_in_long_late_profile": true,
+    "reported_values_match_rows": true,
+    "safe_plan_has_no_mismatch_for_either_record_in_either_profile": true,
+    "witness_fetches_precede_or_equal_query_and_query_precedes_expiry": true
+  },
+  "key_ttl_seconds": 300,
+  "mismatch_labels": {
+    "new_only_old": "new-only DNSKEY set with an old-key signature",
+    "old_only_new": "old-only DNSKEY set with a new-key signature"
+  },
+  "observation": "Integer seconds; intervals [start, end); independent unexpired fills.",
+  "per_record_bounds": [
+    {
+      "profile": "long_ttl_signed_last",
+      "publication_wait_seconds": 420,
+      "retention_seconds_for_listed_records": 810
+    },
+    {
+      "profile": "long_ttl_signed_first",
+      "publication_wait_seconds": 420,
+      "retention_seconds_for_listed_records": 720
+    }
+  ],
+  "reported": {
+    "retention_after_activation_seconds": {
+      "global_maxima": 810,
+      "one_second_early_at_both_ends": 809,
+      "propagation_at_both_ends": 720,
+      "ttls_only": 600
+    }
+  },
+  "study": "experiment-dnssec-rollover-cache",
+  "ticks_per_second": 2
+}
