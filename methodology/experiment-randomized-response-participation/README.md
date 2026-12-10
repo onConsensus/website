@@ -154,13 +154,16 @@ These are implementation choices, not departures. Each is fixed in the code.
    test requires the two trees to have the same fields in the same order and compares them field by field:
    simulated values must equal the recount rounded to 8 places, and the analytic decimal must be the exact
    text the decimal module gives for the value rounded half to even at 20 places, which the test rebuilds
-   from the module's documented rules. A test checks that no two cells in the table share their block
-   means, sums of squares or analytic value: each uneven cell has its own offset and noise phase, the
-   respondent sums vary by block, completed trials vary by block, and contrast means do not terminate. The
-   analytic values include signed and unsigned zeros, an exact tie at 20 places and values that round
-   differently if divided at fewer than 50 digits. Named mutations of `summarise()` (wrong cell, wrong
-   pooling, wrong rounding, wrong order) must each fail the comparison, and a further test checks that the
-   comparison reports each kind of changed field at its own path.
+   from the module's documented rules. The table gives each cell its own block means, spread, completed
+   and censored trials, coverage and sums of squares, and its own analytic value and tail. A test checks that
+   every field `summarise()` derives per cell takes a different value in each cell (21, or 10 for the
+   contrasts and H2; 16 tails, since the small stratum's are exactly 0), and another that reading any per-cell
+   field from another cell fails the comparison. The analytic values include a negative zero, a positive
+   value that prints as 0E-20, an exact tie at 20 places and values that round differently if divided at fewer than 50 digits. Named
+   mutations of `summarise()` (wrong cell, wrong pooling, wrong rounding, wrong order) must each fail the
+   comparison, and a further test checks that the comparison reports each kind of changed field at its own
+   path. Separately, the analytic fields computed from the registered model must equal the committed
+   `result.json`, which pins the 50-digit precision.
 10. **Sizing tool.** `participation.py` covers two groups, as the analytic model does. It adds the
     variance with privacy.py's convention, `f(1 − f)/((1 − 2f)² m)` per expected response, so complete
     participation reproduces `privacy.plan()`'s 1,875 reports for a 2-point target at f = 1/4. It does not
