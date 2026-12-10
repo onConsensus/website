@@ -104,10 +104,12 @@ class FaultTests(unittest.TestCase):
     # Controls with no fault test before #270. Each fault leaves the run complete and trips the named control;
     # where a control has several conjuncts, each conjunct has its own fault, and each test was checked by removing
     # its conjunct or turning its equality into >= or <= (the test then fails). Each of these tests also asserts that
-    # only its named control fails. Not caught: a conjunct narrowed to a subset that still holds the faulted item (one
-    # split, the first fold, one species); all() turned into any() where every fault breaks every item at once; and
-    # reported_recomputed's scored, absent, beaten and h2_total counts and the full-run enumerations, which have no
-    # fault of their own here.
+    # only its named control fails. Two tests are not faults: a clean run of an interior split beside another majority
+    # and a band at the parent's exact margin, where every control must pass. Not caught: a conjunct narrowed to a
+    # subset that still holds the faulted item (one split, the first fold, one species); all() turned into any() where
+    # every fault breaks every item at once; data_pin's comparison of the fold matrices and of the correct counts with
+    # the parent's, each dropped on its own; and reported_recomputed's scored, absent, beaten and h2_total counts and
+    # the full-run enumerations, which have no fault of their own here.
 
     def assertOnlyFails(self, checks, *names):
         """The witness: exactly the named controls fail, and every other control still passes."""
@@ -188,7 +190,7 @@ class FaultTests(unittest.TestCase):
     def counted_as(species):
         """A separate majority that names the right species (so `predicts` holds) but whose comparison with a
         scored row's label matches only `species`: it changes correct_on_scored alone. Sound because the control
-        only indexes SPECIES with it and compares labels to it with ==; != and dict lookups would bypass Label."""
+        only indexes SPECIES with it and compares labels to it with ==; != would bypass Label.__eq__."""
         original = experiment.separate_majority
 
         class Label(int):
@@ -215,14 +217,16 @@ class FaultTests(unittest.TestCase):
     def test_the_baseline_count_holds_on_an_interior_split_beside_another_majority(self):
         # S3 registers 52 of 119 for Adelie, neither none nor all, so a count of all-or-nothing (len * all, len * any)
         # fails it; S8's majority is Gentoo, so one separate majority reused for every split fails too.
-        self.assertTrue(all(experiment.run(only=("S3", "S8"))[1].values()))
+        checks = experiment.run(only=("S3", "S8"))[1]
+        self.assertEqual([name for name, ok in checks.items() if not ok], [])
 
     def test_a_band_at_the_parent_margin_still_passes(self):
-        # The parent beats its baseline by exactly 61 records on one fold: "ahead by BAND or more" holds at 61.
-        self.assertTrue(all(self.faulted("BAND", 61).values()))
+        # The parent beats its baseline by exactly 61 records on the 2008 fold (its smallest margin; 2009's is 62):
+        # "ahead by BAND or more" holds at 61.
+        self.assertEqual([name for name, ok in self.faulted("BAND", 61).items() if not ok], [])
 
     def test_a_fold_model_not_ahead_of_the_baseline_trips_majority_baseline(self):
-        # A band wider than the parent's margin over the baseline (61 of 114, 65 of 119 records).
+        # A band wider than every parent margin over the baseline (61 on the 2008 fold, at least 62 on 2009).
         self.assertOnlyFails(self.faulted("BAND", 70), "majority_baseline")
 
     def test_non_finite_weights_trip_majority_baseline(self):
