@@ -81,10 +81,28 @@ python3 scripts/intake_run_artifact.py dispatch-collect RUN_ID --out /tmp/sweep-
 ```
 
 ```bash
+python3 scripts/intake_run_artifact.py dispatch-check /tmp/sweep-RUN_ID
+```
+
+```bash
 python3 scripts/intake_run_artifact.py dispatch-record /tmp/sweep-RUN_ID
 ```
 
-`dispatch-record` writes `sweep/<run_id>/`, which is the folder `experiment.py` reads.
+```bash
+python3 -I scripts/intake_run_artifact.py dispatch-verify methodology/experiment-apportionment-ties/sweep/RUN_ID
+```
+
+```bash
+python3 methodology/experiment-apportionment-ties/experiment.py --output methodology/experiment-apportionment-ties/result.json
+```
+
+`dispatch-check` runs the checks that `dispatch-record` runs and writes nothing. `dispatch-record` writes
+`sweep/<run_id>/`, which is the folder `experiment.py` reads. `dispatch-verify` re-checks that folder offline. It
+checks the receipt against the run record, that the accounting is complete and of the same plan, one ledger row
+per planned block, the outcomes against the ledger, and D5 to D8 again. Regenerating `result.json` then reports
+the sweep totals under `reported.sweep`. Its status must be `verified` and every check must be true. A record
+with a missing, failed, censored or duplicated block leaves the status `invalid`. Commit the record and the
+regenerated `result.json` in the same pull request.
 
 ## Files
 
