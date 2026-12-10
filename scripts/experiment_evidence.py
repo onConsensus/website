@@ -717,7 +717,7 @@ def verify_article(root, study, result):
         existing = sorted([*root.glob(f"_drafts/{study}.md"), *root.glob(f"_posts/*-{study}.md")])
         if existing:
             raise fail(f"status no_article, but {existing[0].relative_to(root).as_posix()} exists; "
-                       "bind its numbers and set the status to bound")
+                       "bind its numbers and set the status to bound, or delete the article to retire it")
         return coverage
     article = article_path(root, spec["article_slug"])
     relative = article.relative_to(root).as_posix()

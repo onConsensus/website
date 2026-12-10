@@ -68,6 +68,10 @@ class FaultTests(unittest.TestCase):
         with unittest.mock.patch.object(experiment, name, replacement):
             return experiment.run(only=ONLY)[1]
 
+    def faulted_parent(self, name, replacement):
+        with unittest.mock.patch.object(experiment.parent, name, replacement):
+            return experiment.run(only=ONLY)[1]
+
     def test_clean_subset_passes(self):
         self.assertTrue(all(experiment.run(only=ONLY)[1].values()))
 
@@ -96,6 +100,42 @@ class FaultTests(unittest.TestCase):
             text = original(predictions)
             return ("C" if text[0] != "C" else "A") + text[1:]
         self.assertFalse(self.faulted("encode", flipped)["confusion_recount"])
+
+    # The five controls below had no fault test. Each fault leaves the run complete and trips the named control.
+
+    def test_two_local_steps_in_the_one_step_control_trip_one_step_fedavg_equals_pooled(self):
+        original = experiment.schedule
+        checks = self.faulted("schedule", lambda name: (2, experiment.STEPS // 2) if name == "fedavg-1" else original(name))
+        self.assertFalse(checks["one_step_fedavg_equals_pooled"])
+
+    def test_a_float_step_off_the_registered_rate_trips_exact_first_step(self):
+        with unittest.mock.patch.object(experiment.parent, "RATE", experiment.RATE * (1 + 1e-9)):
+            checks = experiment.run(only=ONLY)[1]
+        self.assertFalse(checks["exact_first_step"])
+
+    def test_a_gradient_wrong_only_away_from_zero_trips_finite_difference_gradient(self):
+        # Scaled scores give the same probabilities (1/3 each) at zero weights, so the exact first step still
+        # passes; after four steps the parent's gradient no longer matches the separate loss.
+        original = experiment.parent.probabilities
+        checks = self.faulted_parent("probabilities", lambda weights, x: original([1.05 * w for w in weights], x))
+        self.assertTrue(checks["exact_first_step"])
+        self.assertFalse(checks["finite_difference_gradient"])
+
+    def test_non_finite_weights_trip_majority_baseline(self):
+        original = experiment.train
+
+        def broken(records, name):
+            weights, budget = original(records, name)
+            return ([float("nan")] + weights[1:] if name == "fedavg-32" else weights), budget
+        self.assertFalse(self.faulted("train", broken)["majority_baseline"])
+
+    def test_a_dropped_held_out_row_trips_exposure_labels(self):
+        original = experiment.build_split
+
+        def short(rows, definition):
+            split = original(rows, definition)
+            return {**split, "held": split["held"][:-1]}
+        self.assertFalse(self.faulted("build_split", short)["exposure_labels"])
 
     def test_a_changed_parent_result_is_refused(self):
         with unittest.mock.patch.object(experiment, "PARENT_RESULT_SHA", "0" * 64):
