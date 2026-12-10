@@ -124,12 +124,19 @@ The numbers follow the #126 plan.
      the publication gate restores the approved bytes, pinned figures
      included. Before it changes any file, the enforcing gate fails closed
      on a symlink in `_posts`, `_data`, `timestamps`, `methodology` or
-     `images` (and, when it withholds a post, anywhere in the tree it removes
-     derived files from), and on a figure path that is not a normalised path
-     under `images/experiments/`. Each write also refuses a symlink at, or on
-     the way to, its own path: the article and its `.ots` proof and the
-     proof's source, `methodology/<study>/` files, figures, withheld posts
-     and their derived files, `_data/audio.yml` and the appendix data.
+     `images` (and, when it withholds a post, anywhere in the repository
+     outside `.git` and the build, cache and vendor folders, `_drafts`
+     included), and
+     on a figure path that is not a normalised path under
+     `images/experiments/`. Each write also refuses a symlink at, or on the
+     way to, its own path: the article and its `.ots` proof,
+     `methodology/<study>/` files, figures, withheld posts and their derived
+     files, `_data/audio.yml` and the appendix data. The proof's source in
+     `timestamps/history/` is read, not written, and is refused the same way.
+     Derived files are not taken from `tests/_research_editions`, the
+     gate's own fixtures, which Jekyll does not serve. Every other folder is
+     searched, including underscore folders inside collections such as
+     `_papers/`, which Jekyll does serve.
    - For a candidate, a difference in today's checker output is a warning.
 6. **Cases and denominator:**
    - `planned` is not the sum of the outcomes, or differs from the protocol;

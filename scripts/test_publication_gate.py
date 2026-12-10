@@ -1279,7 +1279,8 @@ class EnforceTests(GateTests):
         history.mkdir(parents=True, exist_ok=True)
         secret = self.outside('secret.txt')
         (history / f'{approved_sha}.ots').symlink_to(secret)
-        with self.assertRaisesRegex(gate.GateError, f'symlink timestamps/history/{self.study}/{approved_sha}.ots'):
+        with self.assertRaisesRegex(gate.GateError,
+                                    f'refusing to read through the symlink timestamps/history/{self.study}/'):
             gate.restore(self.root, row, gate.release_tools(), log=lambda line: None)
         proof = self.root / f'{self.module.POST}.ots'
         self.assertFalse(proof.exists() and proof.read_bytes() == secret.read_bytes())
@@ -1458,6 +1459,39 @@ class EnforceTests(GateTests):
         self.assertEqual('# narration\nother-essay:\n  url: "/audio/other-essay.mp3"\n'
                          'last-essay:\n  url: "/audio/last-essay.mp3"\n',
                          (self.root / '_data/audio.yml').read_text())
+
+    def test_the_walked_scan_skips_vendor_and_node_modules(self):
+        # Bundler and npm trees hold links the gate never walks: they must not block a withheld post.
+        self.unrelease()
+        target = self.outside('gem.rb')
+        for link in ('vendor/bundle/gem.rb', 'assets/js/node_modules/pkg/index.js', 'node_modules/.bin/tool'):
+            (self.root / link).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / link).symlink_to(target)
+        self.assertEqual([], gate.walked_symlinks(self.root))
+        self.assertEqual(0, self.enforce())
+        self.assertEqual([self.study], self.state()['withheld'])
+        self.assertEqual(b'outside the repository\n', target.read_bytes())
+
+    def test_withholding_keeps_the_gate_fixtures_and_removes_served_files(self):
+        # Jekyll serves scripts/, tests/mobile/ and underscore folders inside a collection (copied to the site root),
+        # but not tests/_research_editions/, the gate's fixtures.
+        self.unrelease()
+        kept = (f'tests/_research_editions/release/fixture/_drafts/{self.study}.md',
+                f'tests/_research_editions/{self.study}.json')
+        removed = (f'scripts/{self.study}.py', f'scripts/experiment-tools/{self.study}.csv',
+                   f'tests/mobile/{self.study}.json', f'feed/_posts/{self.study}.pdf',
+                   f'_papers/sub/_x/{self.study}.pdf', f'_lists/a/b/_c/{self.study}.lst',
+                   f'_papers/_x/{self.study}.top', f'feed/.hidden/{self.study}.bin',
+                   f'tests/_other/{self.study}.json')
+        for path in (*kept, *removed):
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / path).write_text('fixture')
+        self.assertEqual(sorted(removed), [p for p in gate.derived_files(self.root, self.study) if p in removed])
+        self.assertEqual(0, self.enforce())
+        for path in kept:
+            self.assertTrue((self.root / path).exists(), path)
+        for path in removed:
+            self.assertFalse((self.root / path).exists(), path)
 
 
 class AppendixTests(EnforceTests):

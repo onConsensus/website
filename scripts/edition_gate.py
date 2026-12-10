@@ -298,11 +298,19 @@ POST_NAME = re.compile(r'(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.(?:md|m
 MANIFEST_PATH = re.compile(r'methodology/editions/([a-z0-9]+(?:-[a-z0-9]+)*)/v(\d+\.\d+)/edition\.json')
 SIGNER_WORKFLOW = '.github/workflows/research-release.yml'
 WALK_SKIPPED = {'.git', '.bundle', '_site', 'vendor', 'node_modules', '.jekyll-cache', '.sass-cache'}
+# Top-level folders derived_files() does not enter: the post and its sources.
 DERIVED_KEPT = {'methodology', 'timestamps', '_drafts', '_posts'}
+
+
+# The gate's own test fixtures. Jekyll does not serve this folder (an underscore folder inside the ordinary folder
+# tests/), and its files are named like a study's slug, so a withheld post must not remove them. Only this exact
+# path is skipped: an underscore folder inside a collection (say _papers/sub/_x/) is served, so no general rule is.
+FIXTURE_ROOTS = {'tests/_research_editions'}
 # Folders the enforcing gate reads from or writes to. A symlink anywhere in them, or at the folder itself, makes
 # enforce fail closed before any file changes (scan_symlinks): restore, withhold, the audio entry, the proof copy
 # and the appendix write must only ever touch the repository's own files. When a post is withheld, the whole tree
-# derived_files() walks is scanned too (walked_symlinks), since its derived files can sit anywhere.
+# but WALK_SKIPPED is scanned too (walked_symlinks), since its derived files can sit anywhere. That scan is wider
+# than derived_files()' walk: it also enters the top-level DERIVED_KEPT folders and FIXTURE_ROOTS.
 GATE_FOLDERS = ('_posts', '_data', 'timestamps', 'methodology', 'images')
 
 
@@ -347,7 +355,8 @@ def derived_files(root, slug):
         if relative == Path('.'):
             directories[:] = [d for d in directories if d not in WALK_SKIPPED and d not in DERIVED_KEPT]
         else:
-            directories[:] = [d for d in directories if d not in WALK_SKIPPED]
+            directories[:] = [d for d in directories if d not in WALK_SKIPPED
+                              and (relative / d).as_posix() not in FIXTURE_ROOTS]
         for name in names:
             if name == slug or name.startswith(slug + '.'):
                 found.append((relative / name).as_posix())
@@ -773,14 +782,15 @@ def report_markdown(report, mode='report'):
 
 
 
-def refuse_symlinks(root, relative):
-    """Fail closed if RELATIVE, or any folder on the way to it, is a symlink: the gate reads, writes and removes
-    only the repository's own files (restore, withhold, the audio entry, the appendix), never through a link."""
+def refuse_symlinks(root, relative, action='write through'):
+    """Fail closed if RELATIVE, or any folder on the way to it, is a symlink: the gate writes and removes only the
+    repository's own files (restore, withhold, the audio entry, the appendix), never through a link. restore() also
+    calls it, with ACTION 'read through', on the proof it copies from timestamps/history/."""
     current = Path(root)
     for part in PurePosixPath(relative).parts:
         current = current / part
         if current.is_symlink():
-            raise GateError(f'{relative}: refusing to write through the symlink {current.relative_to(root)}')
+            raise GateError(f'{relative}: refusing to {action} the symlink {current.relative_to(root)}')
 
 
 def scan_symlinks(root, folders=GATE_FOLDERS):
@@ -813,8 +823,10 @@ def check_figure_paths(root, row):
 
 
 def walked_symlinks(root):
-    """Every symlink in the tree derived_files() walks (all but WALK_SKIPPED). A linked folder there would hide a
-    withheld post's derived files from the walk; a linked file would be removed through. Relative paths, sorted."""
+    """Every symlink in the tree but WALK_SKIPPED: a superset of derived_files()' walk, which also skips the top-level
+    DERIVED_KEPT folders (_drafts, _posts, methodology, timestamps) and FIXTURE_ROOTS (tests/_research_editions). A
+    linked folder there would hide a withheld post's derived files from the walk; a linked file would be removed
+    through. Relative paths, sorted."""
     root = Path(root)
     found = []
     for folder, directories, names in os.walk(root):
@@ -847,7 +859,7 @@ def restore(root, row, tools, log=print):
                              key=lambda path: (path.stem != article['sha256'], path.name))
             proof = Path(f'{post}.ots')
             if history:
-                refuse_symlinks(root, history[0].relative_to(root).as_posix())  # the source is read, too
+                refuse_symlinks(root, history[0].relative_to(root).as_posix(), 'read through')
                 shutil.copyfile(history[0], proof)
                 restored.append(f"{row['post']}.ots (from {history[0].relative_to(root).as_posix()})")
             elif proof.exists():
@@ -945,8 +957,8 @@ def enforce(root, report, log=print):
         # withhold() removes derived files from the whole walked tree (audio/, feed/, signatures/, the root).
         linked = walked_symlinks(root)
         if linked:
-            raise GateError(f"symlinks in the tree a withheld post's derived files are removed from: "
-                            f"{', '.join(linked)}")
+            raise GateError(f"symlinks in the repository tree (all but {', '.join(sorted(WALK_SKIPPED))}); a "
+                            f"withheld post's derived files are removed from part of it: {', '.join(linked)}")
     for row in report['rows']:
         if row['verdict'] == 'pass' and row['current']:
             check_figure_paths(root, row)
@@ -1285,9 +1297,10 @@ def release_guard(root, base, head, build_type):
 def run_gate(arguments, get=fetch):
     """Report mode never fails the deploy: an error in the gate itself is printed as a warning.
 
-    Enforce mode fails closed: an unverifiable released edition, a symlink under the gate's folders or a
-    malformed figure path exits 1 before any file changes, and any other error in the gate exits 1, possibly after
-    some approved bytes were restored. Either way the deploy stops and the previous deployment keeps serving."""
+    Enforce mode fails closed: an unverifiable released edition, a symlink under the gate's folders, a symlink
+    anywhere in the walked tree when a post is withheld, or a malformed figure path exits 1 before any file
+    changes. Any other error in the gate exits 1, possibly after some approved bytes were restored. Either way the
+    deploy stops and the previous deployment keeps serving."""
     if arguments.mode == 'enforce':
         return run_enforce(arguments, get)
     try:
