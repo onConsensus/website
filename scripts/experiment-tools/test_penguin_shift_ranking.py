@@ -104,8 +104,10 @@ class FaultTests(unittest.TestCase):
     # Controls with no fault test before #270. Each fault leaves the run complete and trips the named control;
     # where a control has several conjuncts, each conjunct has its own fault, and each test was checked by removing
     # its conjunct or turning its equality into >= or <= (the test then fails). Each of these tests also asserts that
-    # only its named control fails. A conjunct narrowed to a subset that still holds the faulted item (one split, the
-    # first fold, one species) is not caught.
+    # only its named control fails. Not caught: a conjunct narrowed to a subset that still holds the faulted item (one
+    # split, the first fold, one species); all() turned into any() where every fault breaks every item at once; and
+    # reported_recomputed's scored, absent, beaten and h2_total counts and the full-run enumerations, which have no
+    # fault of their own here.
 
     def assertOnlyFails(self, checks, *names):
         """The witness: exactly the named controls fail, and every other control still passes."""
@@ -185,7 +187,8 @@ class FaultTests(unittest.TestCase):
     @staticmethod
     def counted_as(species):
         """A separate majority that names the right species (so `predicts` holds) but whose comparison with a
-        scored row's label matches only `species`: it changes correct_on_scored alone."""
+        scored row's label matches only `species`: it changes correct_on_scored alone. Sound because the control
+        only indexes SPECIES with it and compares labels to it with ==; != and dict lookups would bypass Label."""
         original = experiment.separate_majority
 
         class Label(int):
@@ -198,8 +201,8 @@ class FaultTests(unittest.TestCase):
 
     def test_a_baseline_count_above_the_registered_one_trips_majority_baseline(self):
         # S8 and S11 score Adelie rows only and register 0 correct for the Gentoo baseline; counting Adelie raises
-        # the count to every scored row. The wrong-species test above cannot do this, since any other species
-        # also scores 0 there.
+        # the count to every scored row. The wrong-species test above trips `predicts` instead: its minority pick,
+        # Chinstrap, also scores 0 there, so it leaves the count unchanged.
         adelie = experiment.SPECIES.index("Adelie")
         self.assertOnlyFails(self.faulted("separate_majority", self.counted_as(adelie)), "majority_baseline")
 
@@ -208,6 +211,15 @@ class FaultTests(unittest.TestCase):
         gentoo = experiment.SPECIES.index("Gentoo")
         self.assertOnlyFails(self.faulted("separate_majority", self.counted_as(gentoo), only=("S9",)),
                              "majority_baseline")
+
+    def test_the_baseline_count_holds_on_an_interior_split_beside_another_majority(self):
+        # S3 registers 52 of 119 for Adelie, neither none nor all, so a count of all-or-nothing (len * all, len * any)
+        # fails it; S8's majority is Gentoo, so one separate majority reused for every split fails too.
+        self.assertTrue(all(experiment.run(only=("S3", "S8"))[1].values()))
+
+    def test_a_band_at_the_parent_margin_still_passes(self):
+        # The parent beats its baseline by exactly 61 records on one fold: "ahead by BAND or more" holds at 61.
+        self.assertTrue(all(self.faulted("BAND", 61).values()))
 
     def test_a_fold_model_not_ahead_of_the_baseline_trips_majority_baseline(self):
         # A band wider than the parent's margin over the baseline (61 of 114, 65 of 119 records).
@@ -219,7 +231,7 @@ class FaultTests(unittest.TestCase):
         def broken(records, name):
             weights, budget = original(records, name)
             return ([float("nan")] + weights[1:] if name == "fedavg-32" else weights), budget
-        self.assertFalse(self.faulted("train", broken)["majority_baseline"])
+        self.assertOnlyFails(self.faulted("train", broken), "majority_baseline")
 
     def test_a_miscounted_report_trips_reported_recomputed(self):
         # The existing recount test calls recompute_reported() directly; this one goes through the control.
