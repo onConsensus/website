@@ -1,0 +1,471 @@
+{
+  "schema_version": 1,
+  "study": "experiment-checkpoint-cadence",
+  "version": 1,
+  "status": "registered",
+  "class": "confirmatory",
+  "data_exposure": "partly_scored",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "Registered before any code for this study exists: the registering pull request adds this file and nothing else. Already published and partly scored: the parent study experiment-checkpoint-consistency computed every consistency proof length for size pairs up to 128, every three-size itinerary up to 128, and four routes from 64 to 128 (direct 1 hash, through 96 4 hashes, through 65 9 hashes, every size 319 hashes). 171 of this study's 406 traces have both sizes at or below 128; every total is reported with and without them. Planning pass for #123 (6 December 2026): the planner counted routes and hops and computed no hash totals; the review recounted the route, hop and denominator counts. The author of this file recounted the same structural numbers (sizes, traces, routes, hops, distinct hops, the nine H2 denominators, the alignment strata for periods 15 to 17) from the definitions below, and hand-worked the three RFC example verifications in control rfc_examples; no proof length or hash total of a new trace was computed.",
+  "decision": "For a log operator: whether to publish checkpoints at a power-of-two-aligned period, and how much each period costs a client that verifies every checkpoint it is offered. For a client or witness author: how many proof bytes and hash operations are saved by verifying one consistency proof to the latest checkpoint instead of chaining through every published one.",
+  "question": "In a 1,025-entry log built as RFC 9162 specifies, for clients that catch up between sizes at or next to a power of two, does verifying every checkpoint published every k entries ever cost fewer proof hashes than one direct consistency proof, and are power-of-two periods cheaper than their neighbours?",
+  "hypothesis": "H1: no informative periodic route uses fewer proof hashes than the direct proof for the same trace. H2, for each j = 1 ... 9 separately: summed over the traces on which periods 2^j - 1, 2^j and 2^j + 1 are all informative, period 2^j has a lower hash total than period 2^j - 1 and than period 2^j + 1.",
+  "refuted_by": "H1: one informative periodic route among the 7,215 with fewer hashes than its trace's direct proof. H2 for a given j: either neighbour's total is lower than or equal to the total of 2^j. All nine H2 verdicts are reported, overall and within each alignment stratum, whatever they show.",
+  "null_result_statement": "On these traces no periodic schedule beat a single direct proof, and power-of-two periods were not cheaper than their neighbours; cadence can be chosen on other grounds.",
+  "estimand": "Model fixed before any run. Log: leaves release-0000 to release-1024 (ASCII), SHA-256, leaf and node hashing as RFC 9162 section 2.1.1, nodes hashed with the leaf_hash() and parent_hash() of experiment-merkle-inclusion; consistency proofs are the node ranges of the parent's proof_ranges() (RFC 9162 section 2.1.4.1). Sizes B = {2^j - 1, 2^j, 2^j + 1 : j = 1 ... 10}, 29 distinct values from 1 to 1,025. A trace is a pair (a, b) of sizes in B with a < b: 406 traces. Policies: direct, and periodic-k for each k in B with k <= 513 (26 periods, periodic-1 is every-update delivery). Under periodic-k the log has published every multiple of k; the client holds a verified checkpoint at a, verifies one consistency proof to each published size strictly between a and b in increasing order, then one to b. a and b are available under every policy whether or not they are multiples of k: a is the client's last verified state and b is the head it catches up to. A route is a trace under a policy (10,962 routes); a hop is one proof between consecutive sizes of a route. A periodic route with no published size strictly between a and b equals the direct route and is degenerate (3,341); the other 7,215 periodic routes are informative. Outcomes per route: H, the number of hashes in all its proofs (proof bytes are 32 x H); C, the number of checkpoints verified, equal to the number of hops; V, the number of hash invocations the study's verifier makes while following the RFC 9162 section 2.1.4.2 consistency-verification steps (one or two per path node after the first, as the steps prescribe; leaf hashing excluded). Checkpoint metadata is reported as C and never folded into bytes. Aggregation is uniform over the enumerated traces; this is the modeled demand. Alignment strata, per period k: traces whose start a is a multiple of k, and traces whose start is not. Break-even: for two periods k1 < k2 on the same trace with H_k1 < H_k2, M* = 32 x (H_k2 - H_k1) / (C_k1 - C_k2) bytes of metadata per checkpoint below which the finer period costs fewer total bytes; where the finer period has more hashes and more checkpoints it is marked dominated. Estimand: for H1, the number of informative periodic routes with H below the direct route's H; for H2, the nine paired comparisons of per-period hash totals.",
+  "unit": {
+    "experimental": "one route: a trace (start size a, end size b) served under one policy",
+    "paired": "the trace: all 27 policies run on the same start, end and log"
+  },
+  "comparator": "The direct policy: one consistency proof from a to b on the same trace.",
+  "oracle": {
+    "description": "proof.VerifyConsistency in github.com/transparency-dev/merkle v0.0.2, reached through the parent study's verify(), which runs go run -mod=readonly in methodology/experiment-checkpoint-consistency with that folder's main.go, go.mod and go.sum. Every distinct hop proof (3,641) and every negative fixture is verified by it. It rejects a proof whose length differs from the expected one, so acceptance also fixes H. A second verifier, verifier.py in the study folder, written from RFC 9162 section 2.1.4.2, must give the same verdict on every case; it also counts V. V has no second implementation: it is bounded by control v_bound and anchored by the hand-worked counts in control rfc_examples.",
+    "source": "github.com/transparency-dev/merkle v0.0.2, proof/verify.go (Apache-2.0); RFC 9162 section 2.1.4.2",
+    "independent_because": "The upstream verifier is third-party code that shares nothing with the study's proof generator (the parent's proof_ranges() and the study's range hashing). verifier.py is written from the RFC text, not from either."
+  },
+  "inclusion": {
+    "kind": "exhaustive_grid",
+    "grid": {
+      "start": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        15,
+        16,
+        17,
+        31,
+        32,
+        33,
+        63,
+        64,
+        65,
+        127,
+        128,
+        129,
+        255,
+        256,
+        257,
+        511,
+        512,
+        513,
+        1023,
+        1024,
+        1025
+      ],
+      "end": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        15,
+        16,
+        17,
+        31,
+        32,
+        33,
+        63,
+        64,
+        65,
+        127,
+        128,
+        129,
+        255,
+        256,
+        257,
+        511,
+        512,
+        513,
+        1023,
+        1024,
+        1025
+      ],
+      "policy": [
+        "direct",
+        "periodic-1",
+        "periodic-2",
+        "periodic-3",
+        "periodic-4",
+        "periodic-5",
+        "periodic-7",
+        "periodic-8",
+        "periodic-9",
+        "periodic-15",
+        "periodic-16",
+        "periodic-17",
+        "periodic-31",
+        "periodic-32",
+        "periodic-33",
+        "periodic-63",
+        "periodic-64",
+        "periodic-65",
+        "periodic-127",
+        "periodic-128",
+        "periodic-129",
+        "periodic-255",
+        "periodic-256",
+        "periodic-257",
+        "periodic-511",
+        "periodic-512",
+        "periodic-513"
+      ]
+    },
+    "planned_cases": 10962,
+    "case_id": "a{start}-b{end}-{policy}, only for start < end: 406 traces x 27 policies = 10,962 routes. Example: a65-b1025-periodic-64. The trace (pair) ID is a{start}-b{end}.",
+    "holdout": null,
+    "supporting_enumerations": [
+      {
+        "name": "boundary sizes",
+        "result_field": "reported.grid.sizes",
+        "count": 29
+      },
+      {
+        "name": "traces a < b",
+        "result_field": "reported.grid.traces",
+        "count": 406
+      },
+      {
+        "name": "degenerate periodic routes (no published size strictly inside the trace)",
+        "result_field": "reported.grid.degenerate_routes",
+        "count": 3341
+      },
+      {
+        "name": "hops over all routes",
+        "result_field": "reported.grid.hops",
+        "count": 381750
+      },
+      {
+        "name": "distinct hops, each verified by the upstream oracle",
+        "result_field": "reported.grid.distinct_hops",
+        "count": 3641
+      },
+      {
+        "name": "hops in the longest route",
+        "result_field": "reported.grid.longest_route_hops",
+        "count": 1024
+      },
+      {
+        "name": "traces with both sizes at or below 128 (already covered by the parent)",
+        "result_field": "reported.grid.retrospective_traces",
+        "count": 171
+      }
+    ]
+  },
+  "seed_derivation": null,
+  "primary_metric": {
+    "name": "informative periodic routes with fewer hashes than the direct proof of the same trace",
+    "result_field": "reported.h1.cheaper_than_direct",
+    "denominator_field": "reported.h1.informative_routes",
+    "planned_denominator": 7215,
+    "unit": "routes",
+    "claims": [
+      "cheaper-than-direct"
+    ]
+  },
+  "secondary_metrics": [
+    {
+      "name": "H2 for j = 1: periods 1, 2 and 3, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j1",
+      "denominator_field": "reported.h2.j1.traces",
+      "planned_denominator": 375,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 2: periods 3, 4 and 5, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j2",
+      "denominator_field": "reported.h2.j2.traces",
+      "planned_denominator": 367,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 3: periods 7, 8 and 9, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j3",
+      "denominator_field": "reported.h2.j3.traces",
+      "planned_denominator": 352,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 4: periods 15, 16 and 17, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j4",
+      "denominator_field": "reported.h2.j4.traces",
+      "planned_denominator": 328,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 5: periods 31, 32 and 33, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j5",
+      "denominator_field": "reported.h2.j5.traces",
+      "planned_denominator": 295,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 6: periods 63, 64 and 65, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j6",
+      "denominator_field": "reported.h2.j6.traces",
+      "planned_denominator": 253,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 7: periods 127, 128 and 129, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j7",
+      "denominator_field": "reported.h2.j7.traces",
+      "planned_denominator": 202,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 8: periods 255, 256 and 257, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j8",
+      "denominator_field": "reported.h2.j8.traces",
+      "planned_denominator": 142,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "H2 for j = 9: periods 511, 512 and 513, hash totals over the traces on which all three are informative",
+      "result_field": "reported.h2.j9",
+      "denominator_field": "reported.h2.j9.traces",
+      "planned_denominator": 73,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "hash totals H per policy over all traces, also by alignment stratum",
+      "result_field": "reported.totals.hashes",
+      "denominator_field": "reported.grid.traces",
+      "planned_denominator": 406,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "checkpoints verified C per policy over all traces",
+      "result_field": "reported.totals.checkpoints",
+      "denominator_field": "reported.grid.traces",
+      "planned_denominator": 406,
+      "unit": "traces",
+      "claims": []
+    },
+    {
+      "name": "verifier hash invocations V per policy over all traces (one implementation; see oracle)",
+      "result_field": "reported.totals.verifier_hashes",
+      "denominator_field": "reported.grid.traces",
+      "planned_denominator": 406,
+      "unit": "traces",
+      "claims": []
+    }
+  ],
+  "precision": {
+    "kind": "exact"
+  },
+  "stopping_rule": "Exhaustive: every planned route is computed once in the reproduce job of each relevant pull request and of the main push. No interim look and no early stop. Results are reported whatever they show.",
+  "missingness": {
+    "censored": "None possible: every route is computed exactly and has no horizon.",
+    "failed": "A hop the upstream verifier rejects, or a disagreement between the two verifiers, fails control oracle_accepts_every_hop and blocks the edition; nothing is dropped.",
+    "missing": "A planned route without a row, or a duplicate route ID, fails control accounting and blocks the edition."
+  },
+  "exclusions": [],
+  "multiplicity": "No inferential test: exact enumeration. H1 is one count. H2 is nine paired comparisons, all nine reported overall and within each alignment stratum, none selected. No adjustment applies.",
+  "controls": [
+    {
+      "name": "oracle_accepts_every_hop",
+      "kind": "oracle",
+      "check": "the upstream verifier and verifier.py both accept all 3,641 distinct hop proofs and agree case by case",
+      "independent_source": "github.com/transparency-dev/merkle v0.0.2 proof.VerifyConsistency"
+    },
+    {
+      "name": "negative_fixtures_rejected",
+      "kind": "negative",
+      "check": "both verifiers reject each of: a truncated path, an extra node, two nodes swapped, a wrong old root, a wrong new root, and a history whose first leaf was replaced; each on one small hop and on 513 -> 1,025; expected verdicts follow the parent's nine fixtures",
+      "independent_source": "github.com/transparency-dev/merkle v0.0.2; methodology/experiment-checkpoint-consistency/result.json fixtures"
+    },
+    {
+      "name": "roots_match_inclusion_archive",
+      "kind": "positive",
+      "check": "the study's root equals experiment-merkle-inclusion's archived root_sha256 at the 25 boundary sizes that result holds; at 65, 511, 512, 513 and at every intermediate published size the study's range hashing equals that study's roster_root()",
+      "independent_source": "methodology/experiment-merkle-inclusion/result.json and its roster_root()"
+    },
+    {
+      "name": "rfc_examples",
+      "kind": "positive",
+      "check": "the parent's proof_ranges() gives the RFC example paths for 3, 4 and 6 of 7 (4, 1 and 3 nodes), and verifier.py counts V = 4, 1 and 3 for them, hand-worked from the RFC 9162 section 2.1.4.2 steps: 3 -> 7, fn = 2 and sn = 6, nodes 2 to 4 take 1, 2 and 1 hashes; 4 -> 7, 4 is a power of two so the old root is prepended, fn and sn shift from 3 and 6 to 0 and 1, the one node takes 1 hash; 6 -> 7, fn and sn shift from 5 and 6 to 2 and 3, nodes 2 and 3 take 1 and 2 hashes",
+      "independent_source": "RFC 9162 sections 2.1.4 and 2.1.4.2, hand-worked"
+    },
+    {
+      "name": "accounting",
+      "kind": "positive",
+      "check": "10,962 routes, 3,341 degenerate, 7,215 informative, 381,750 hops, 3,641 distinct hops, longest route 1,024 hops; every route strictly increases from a to b and visits every published size in between; the nine H2 denominators equal 375, 367, 352, 328, 295, 253, 202, 142 and 73, and the per-period stratum denominators equal those recomputed from the definitions",
+      "independent_source": null
+    },
+    {
+      "name": "parent_regression",
+      "kind": "positive",
+      "check": "64 -> 128: direct 1 hash, periodic-32 (through 96) 4 hashes and periodic-1 319 hashes, equal to the parent's committed routes",
+      "independent_source": "methodology/experiment-checkpoint-consistency/result.json"
+    },
+    {
+      "name": "doubling_costs_one_hash",
+      "kind": "positive",
+      "check": "a direct hop from 2^j to 2^(j+1) costs one hash for j = 0 ... 9",
+      "independent_source": "RFC 9162 section 2.1.4.1"
+    },
+    {
+      "name": "v_bound",
+      "kind": "positive",
+      "check": "for every hop with a received path of p nodes, p - 1 <= V <= 2p (the steps make one or two hashes per node after the first, and the old root is prepended when the old size is a power of two)",
+      "independent_source": "RFC 9162 section 2.1.4.2"
+    },
+    {
+      "name": "reported_recomputed",
+      "kind": "positive",
+      "check": "every number in reported equals the value recomputed from the route table in the same run",
+      "independent_source": null
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-checkpoint-cadence",
+    "runtimes": {
+      "python": "3.12.12",
+      "go": "1.27.4"
+    },
+    "modules": [
+      {
+        "path": "github.com/transparency-dev/merkle",
+        "version": "v0.0.2",
+        "sum": "h1:Q9nBoQcZcgPamMkGn7ghV8XiTZ/kRxn1yCG81+twTK4="
+      }
+    ]
+  },
+  "inputs": [
+    {
+      "path": "methodology/experiment-checkpoint-consistency/experiment.py",
+      "sha256": "e224aaecf0310c39e2bb3a7cc837212c077c52287f1adde86c1d68ed53a21271",
+      "source": "Repository source of the parent study experiment-checkpoint-consistency",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "proof_ranges() and verify() loaded by path; no code is copied"
+    },
+    {
+      "path": "methodology/experiment-checkpoint-consistency/main.go",
+      "sha256": "201dea8d2f5d3d07b7b9edc96bfe80b0de62b6057317c73d9cc4adf58d3849b7",
+      "source": "Repository source of the parent study's Go verifier",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "run as is by the parent's verify()"
+    },
+    {
+      "path": "methodology/experiment-checkpoint-consistency/go.mod",
+      "sha256": "4772207327c9ac142b14c095fca9624f01abba6f0d0eb5e804cbe7b522acc998",
+      "source": "Parent study's Go module file",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "used as is"
+    },
+    {
+      "path": "methodology/experiment-checkpoint-consistency/go.sum",
+      "sha256": "d4db73741bf62b3721885c532bcc31395f5e08497de580e6516fc5728cd9d04e",
+      "source": "Parent study's Go checksums, pinning github.com/transparency-dev/merkle v0.0.2",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "used as is"
+    },
+    {
+      "path": "methodology/experiment-checkpoint-consistency/result.json",
+      "sha256": "e09eff54c5908e759878888839eac50c885ccfc05419edf2796e907dd1ea362d",
+      "source": "Committed result of the parent study",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "routes and fixtures read as is for the parent regression"
+    },
+    {
+      "path": "methodology/experiment-merkle-inclusion/experiment.py",
+      "sha256": "9741bba0dc922e6e695f410128313516ce4a643367bd54f63c2fe573e038afbd",
+      "source": "Repository source of experiment-merkle-inclusion",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "leaf_hash(), parent_hash() and roster_root() loaded by path"
+    },
+    {
+      "path": "methodology/experiment-merkle-inclusion/result.json",
+      "sha256": "7aea935669cb661c7271ccc8fcfc6e9fdee397f9f2cf9b1019f46ef684aede02",
+      "source": "Committed result of experiment-merkle-inclusion",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "archived roots read as is for control roots_match_inclusion_archive"
+    }
+  ],
+  "revision_to_cite": [
+    {
+      "subject": "this protocol",
+      "revision": "the commit that registers methodology/experiment-checkpoint-cadence/protocol/v1.json on main, and the file's SHA-256"
+    },
+    {
+      "subject": "implementation",
+      "revision": "the merge commit of the implementation pull request (D5)"
+    },
+    {
+      "subject": "parent studies",
+      "revision": "the blobs of methodology/experiment-checkpoint-consistency/ and methodology/experiment-merkle-inclusion/ in the evidence package the edition pins"
+    },
+    {
+      "subject": "github.com/transparency-dev/merkle",
+      "revision": "v0.0.2 h1:Q9nBoQcZcgPamMkGn7ghV8XiTZ/kRxn1yCG81+twTK4="
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-checkpoint-cadence/result.json",
+    "scripts/experiment-tools/consistency-vectors.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 1,
+    "minutes_per_shard": 10,
+    "max_parallel": 1,
+    "compressed_mib": 1
+  },
+  "limits": [
+    "A synthetic log of 1,025 entries and the 29 sizes at or next to a power of two. Nothing is claimed for larger logs, other client sizes, other publication phases, cached or tiled proofs.",
+    "Uniform weight over the enumerated traces is the modeled demand, not an observed one. The trace set gives power-of-two periods more starts on a published checkpoint (period 16: 61 of 344 informative traces; period 15: 24 of 349; period 17: 21 of 330), so every per-period total is also reported by alignment stratum and the article does not generalise to clients at other sizes.",
+    "Bytes count proof hashes only. Checkpoint metadata, signatures, transport and latency are excluded; C is reported so a reader can add metadata at any size. Nothing is claimed about cryptographic strength.",
+    "V is counted by one implementation of the RFC steps; it is bounded and anchored by hand-worked cases but has no independent second count.",
+    "Suite budget (K13): the study runs in the reproduce job with a target of 15 s per pass (estimated 1 to 10 s). If the implementation measures more on the hosted runner, a v2 protocol with a registered sub-grid and a bounded-dispatch sweep is needed before any result is used.",
+    "The implementation author sees the outcome before merge because it is computed in that pull request. For an exhaustive deterministic grid the outcome is fixed by the definitions above, so this cannot select a result.",
+    "A single-study receipt (--study) does not record Go, because the oracle runs in the parent's folder; the full-suite receipt records the Go version and the module checksums of that folder."
+  ],
+  "narrowest_claim": "In a synthetic 1,025-entry log built as RFC 9162 specifies, over the 406 pairs of start and end sizes at or next to a power of two, a client that verified every checkpoint published every k entries received X_k hash bytes in total, against Y for one direct proof per trace; N of 7,215 periodic routes needed fewer hashes than the direct proof. The sentence excludes latency, signatures, metadata bytes, cryptographic strength and clients at other sizes.",
+  "downstream_example": {
+    "command": "python3 scripts/experiment-tools/checkpoint_route.py --start 65 --end 1025 --period 64",
+    "path": "scripts/experiment-tools/checkpoint_route.py"
+  },
+  "dates": {
+    "subject": null
+  }
+}
