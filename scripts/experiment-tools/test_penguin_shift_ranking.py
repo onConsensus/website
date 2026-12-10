@@ -101,25 +101,82 @@ class FaultTests(unittest.TestCase):
             return ("C" if text[0] != "C" else "A") + text[1:]
         self.assertFalse(self.faulted("encode", flipped)["confusion_recount"])
 
-    # The five controls below had no fault test. Each fault leaves the run complete and trips the named control.
+    # Controls with no fault test before #270. Each fault leaves the run complete and trips the named control;
+    # where a control has several conjuncts, each conjunct has its own fault, and each test was checked by removing
+    # its conjunct (the test then fails).
 
-    def test_two_local_steps_in_the_one_step_control_trip_one_step_fedavg_equals_pooled(self):
-        original = experiment.schedule
-        checks = self.faulted("schedule", lambda name: (2, experiment.STEPS // 2) if name == "fedavg-1" else original(name))
-        self.assertFalse(checks["one_step_fedavg_equals_pooled"])
+    @staticmethod
+    def fold_sizes():
+        rows, _ = experiment.load_rows()
+        return {sum(r["year"] < year for r in rows) for year in (2008, 2009)}
 
-    def test_a_float_step_off_the_registered_rate_trips_exact_first_step(self):
-        with unittest.mock.patch.object(experiment.parent, "RATE", experiment.RATE * (1 + 1e-9)):
-            checks = experiment.run(only=ONLY)[1]
+    def test_a_complete_row_count_off_the_registered_one_trips_the_data_pin(self):
+        # The registered count (342) read as 343: the data are unchanged, so the parent regression still holds.
+        original = experiment.load_protocol
+
+        def protocol():
+            spec = original()
+            for item in spec["inclusion"]["supporting_enumerations"]:
+                if item["result_field"] == "reported.data.complete_rows":
+                    item["count"] += 1
+            return spec
+        self.assertFalse(self.faulted("load_protocol", protocol)["data_pin_and_parent_regression"])
+
+    def test_fold_moments_off_the_parent_trip_the_parent_regression(self):
+        # Means of zero leave the oracle's own check consistent but move the fold models off the parent's tables.
+        original = experiment.two_pass_moments
+        checks = self.faulted("two_pass_moments", lambda rows: ([0.0] * 4, original(rows)[1]))
+        self.assertFalse(checks["data_pin_and_parent_regression"])
+
+    def nudged_one_step(self, folds):
+        """FedAvg-1 weights moved by 1e-9 in one coordinate, in the folds only or in the splits only."""
+        original, sizes = experiment.train, self.fold_sizes()
+
+        def nudged(records, name):
+            weights, budget = original(records, name)
+            if name == "fedavg-1" and (len(records) in sizes) == folds:
+                weights = [weights[0] + 1e-9] + weights[1:]
+            return weights, budget
+        return self.faulted("train", nudged)["one_step_fedavg_equals_pooled"]
+
+    def test_a_1e_9_gap_in_the_splits_only_trips_one_step_fedavg_equals_pooled(self):
+        self.assertFalse(self.nudged_one_step(folds=False))
+
+    def test_a_1e_9_gap_in_the_folds_only_trips_one_step_fedavg_equals_pooled(self):
+        self.assertFalse(self.nudged_one_step(folds=True))
+
+    def test_one_coordinate_of_the_first_step_off_trips_exact_first_step(self):
+        original = experiment.parent.step
+
+        def step(weights, records):
+            out = original(weights, records)
+            return out[:7] + [out[7] + 1e-9] + out[8:] if not any(weights) else out
+        checks = self.faulted_parent("step", step)
         self.assertFalse(checks["exact_first_step"])
+        self.assertTrue(checks["finite_difference_gradient"])
 
-    def test_a_gradient_wrong_only_away_from_zero_trips_finite_difference_gradient(self):
-        # Scaled scores give the same probabilities (1/3 each) at zero weights, so the exact first step still
-        # passes; after four steps the parent's gradient no longer matches the separate loss.
-        original = experiment.parent.probabilities
-        checks = self.faulted_parent("probabilities", lambda weights, x: original([1.05 * w for w in weights], x))
+    def test_one_gradient_coordinate_off_by_1e_5_trips_finite_difference_gradient(self):
+        # Only away from zero weights, so the exact first step still passes.
+        original = experiment.parent.step
+
+        def step(weights, records):
+            out = original(weights, records)
+            return out[:11] + [out[11] - experiment.RATE * 1e-5] + out[12:] if any(weights) else out
+        checks = self.faulted_parent("step", step)
         self.assertTrue(checks["exact_first_step"])
         self.assertFalse(checks["finite_difference_gradient"])
+
+    def test_a_wrong_separate_majority_trips_majority_baseline(self):
+        def minority(fit_rows):
+            counts = {}
+            for row in fit_rows:
+                counts[row["label"]] = counts.get(row["label"], 0) + 1
+            return min(counts, key=lambda k: (counts[k], k))
+        self.assertFalse(self.faulted("separate_majority", minority)["majority_baseline"])
+
+    def test_a_fold_model_not_ahead_of_the_baseline_trips_majority_baseline(self):
+        # A band wider than the parent's margin over the baseline (61 of 114, 65 of 119 records).
+        self.assertFalse(self.faulted("BAND", 70)["majority_baseline"])
 
     def test_non_finite_weights_trip_majority_baseline(self):
         original = experiment.train
@@ -129,13 +186,39 @@ class FaultTests(unittest.TestCase):
             return ([float("nan")] + weights[1:] if name == "fedavg-32" else weights), budget
         self.assertFalse(self.faulted("train", broken)["majority_baseline"])
 
-    def test_a_dropped_held_out_row_trips_exposure_labels(self):
+    def test_a_miscounted_report_trips_reported_recomputed(self):
+        # The existing recount test calls recompute_reported() directly; this one goes through the control.
+        original = experiment.report
+
+        def report(*args):
+            reported = original(*args)
+            reported["h2"]["tied_comparisons"] -= 1
+            return reported
+        self.assertFalse(self.faulted("report", report)["reported_recomputed"])
+
+    def relabelled(self, split, from_year, to_year):
+        """One held-out row of one split moved to another season: counts by species are kept."""
         original = experiment.build_split
 
-        def short(rows, definition):
-            split = original(rows, definition)
-            return {**split, "held": split["held"][:-1]}
-        self.assertFalse(self.faulted("build_split", short)["exposure_labels"])
+        def build(rows, definition):
+            result = original(rows, definition)
+            if definition["split"] != split:
+                return result
+            held = list(result["held"])
+            i = next(i for i, row in enumerate(held) if row["year"] == from_year)
+            held[i] = {**held[i], "year": to_year}
+            return {**result, "held": held}
+        return self.faulted("build_split", build)
+
+    def test_one_exposed_row_relabelled_unexposed_trips_exposure_labels(self):
+        checks = self.relabelled("S11", 2009, 2007)
+        self.assertFalse(checks["exposure_labels"])
+        self.assertTrue(checks["split_integrity"])
+
+    def test_one_unexposed_row_relabelled_exposed_trips_exposure_labels(self):
+        checks = self.relabelled("S8", 2007, 2008)
+        self.assertFalse(checks["exposure_labels"])
+        self.assertTrue(checks["split_integrity"])
 
     def test_a_changed_parent_result_is_refused(self):
         with unittest.mock.patch.object(experiment, "PARENT_RESULT_SHA", "0" * 64):
