@@ -1,4 +1,5 @@
 import copy
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -254,13 +255,35 @@ class CheckpointRouteTests(unittest.TestCase):
                     for metric in ("hashes", "checkpoints", "verifier_hashes"):
                         self.assertEqual(changed["totals"][metric], reported["totals"][metric])
 
-    def test_every_value_the_third_path_compares_is_checked(self):
-        """Change each compared leaf in turn: per-trace direct lengths, direct totals, every leaf of every H2
-        block, every break-even column label and every break-even cell. Each change must fail the match."""
+    def _through_the_entry_point(self):
+        """The route table, its third-path recount and a function that runs table_comparisons_match, the entry
+        point recount() calls, with that recount reused (patched in) so each call is cheap."""
         routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
-        expected = METHOD.table_comparisons(METHOD.route_table(routes))
+        table = METHOD.route_table(routes)
+        expected = METHOD.table_comparisons(table)
+        self.assertTrue(METHOD.table_comparisons_match(RESULT["reported"], table))
+
+        def matches(reported):
+            with mock.patch.object(METHOD, "table_comparisons", lambda given: expected if given is table else None):
+                return METHOD.table_comparisons_match(reported, table)
+        return matches
+
+    def test_every_value_the_third_path_compares_is_checked(self):
+        """Change each compared leaf in turn, through table_comparisons_match: the per-trace direct lengths, the
+        direct totals, every leaf of every H2 block, every break-even column label and every break-even cell.
+
+        Each leaf gets every change that applies to it, and each change must fail the match:
+        - an integer goes up by one and down by one;
+        - a boolean is negated;
+        - a text value gets a suffix;
+        - an M* cell (an exact fraction as text) goes up by one, down by one and up by 1/7, and keeps its numerator
+          over a denominator one larger, so a comparison that rounds, or that reads only the numerator, is caught;
+        - None and a value swap places: an absent M* becomes "1", an absent H2 verdict becomes True, and a present
+          M* or H2 verdict becomes None, so a comparison that treats None as a wildcard is caught.
+        """
+        matches = self._through_the_entry_point()
         reported = copy.deepcopy(RESULT["reported"])
-        self.assertTrue(METHOD.comparisons_match(reported, expected))
+        self.assertTrue(matches(reported))
 
         def leaves(value, path):
             if isinstance(value, dict):
@@ -272,17 +295,23 @@ class CheckpointRouteTests(unittest.TestCase):
             else:
                 yield path
 
-        def changed(value, path):
-            if isinstance(value, bool):
-                return not value
-            if isinstance(value, int):
-                return value + 1
+        def is_m_star(path):
+            return path[:2] == ["break_even", "rows"] and path[-1] in (3, 5)
+
+        def changes(value, path):
+            nullable = is_m_star(path) or path[-1] == "holds"
             if value is None:
-                # An M* cell or a verdict that is absent: give it a value of the type its neighbours carry.
-                return True if path[-1] == "holds" else "1"
-            if path[:2] == ["break_even", "rows"] and path[-1] in (3, 5):
-                return METHOD.ratio(METHOD.Fraction(value) + 1)
-            return value + "-changed"
+                return [True if path[-1] == "holds" else "1"]
+            if isinstance(value, bool):
+                return [not value] + ([None] if nullable else [])
+            if isinstance(value, int):
+                return [value + 1, value - 1]
+            if is_m_star(path):
+                fraction = METHOD.Fraction(value)
+                same_numerator = METHOD.Fraction(fraction.numerator, fraction.denominator + 1)
+                return [METHOD.ratio(fraction + step) for step in (1, -1, METHOD.Fraction(1, 7))] + [
+                    METHOD.ratio(same_numerator), None]
+            return [value + "-changed"]
 
         paths = list(leaves(reported["direct"], ["direct"]))
         paths += [["totals", metric, "direct", scope] for metric in ("hashes", "checkpoints", "verifier_hashes")
@@ -293,18 +322,53 @@ class CheckpointRouteTests(unittest.TestCase):
         rows, columns = reported["break_even"]["rows"], reported["break_even"]["columns"]
         self.assertEqual(sum(path[:2] == ["break_even", "rows"] for path in paths), len(rows) * len(columns))
 
-        missed = []
+        missed, kinds = [], Counter()
         for path in paths:
             parent = reported
             for key in path[:-1]:
                 parent = parent[key]
             original = parent[path[-1]]
-            parent[path[-1]] = changed(original, path)
-            if METHOD.comparisons_match(reported, expected):
-                missed.append(path)
+            for value in changes(original, path):
+                kinds["to None" if value is None else "from None" if original is None else type(original).__name__] += 1
+                parent[path[-1]] = value
+                if matches(reported):
+                    missed.append((path, value))
             parent[path[-1]] = original
-        self.assertTrue(METHOD.comparisons_match(reported, expected))
+        self.assertTrue(matches(reported))
         self.assertEqual(missed, [])
+        # Every kind of change was exercised.
+        self.assertTrue(all(kinds[kind] for kind in ("int", "bool", "str", "to None", "from None")), kinds)
+
+    def test_an_extra_entry_in_any_compared_list_or_h2_fails(self):
+        """Appended entries: a direct length, a column label, a break-even row and an H2 block. A comparison that
+        zips two lists, or only walks the expected H2 blocks, would accept each of these."""
+        matches = self._through_the_entry_point()
+        reported = RESULT["reported"]
+        self.assertTrue(matches(copy.deepcopy(reported)))
+        additions = {
+            "direct length": lambda r: r["direct"].append(list(r["direct"][-1])),
+            "column label": lambda r: r["break_even"]["columns"].append("extra"),
+            "break-even row": lambda r: r["break_even"]["rows"].append(list(r["break_even"]["rows"][-1])),
+            "h2 block": lambda r: r["h2"].__setitem__("j10", copy.deepcopy(r["h2"]["j9"])),
+            "key in an h2 block": lambda r: r["h2"]["j4"].__setitem__("extra", 0),
+        }
+        for name, add in additions.items():
+            with self.subTest(name):
+                changed = copy.deepcopy(reported)
+                add(changed)
+                self.assertFalse(matches(changed))
+        # Fewer entries fail too.
+        removals = {
+            "direct length": lambda r: r["direct"].pop(),
+            "column label": lambda r: r["break_even"]["columns"].pop(),
+            "break-even row": lambda r: r["break_even"]["rows"].pop(),
+            "h2 block": lambda r: r["h2"].pop("j9"),
+        }
+        for name, remove in removals.items():
+            with self.subTest(f"removed {name}"):
+                changed = copy.deepcopy(reported)
+                remove(changed)
+                self.assertFalse(matches(changed))
 
     def test_the_third_recount_path_takes_the_hash_size_from_hashlib(self):
         routes = [METHOD.route(a, b, policy) for a, b, _ in RESULT["reported"]["direct"] for policy in METHOD.POLICIES]
