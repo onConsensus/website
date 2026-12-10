@@ -133,6 +133,47 @@ class AssembleTests(Case):
         self.assertEqual(TAG, keys['tag'])
 
 
+def bind_a_decimal(root):
+    """Fixture variant: the result reports a decimal share and the article binds it (a "number" claim)."""
+    study = root / 'methodology' / STUDY
+    script = study / 'experiment.py'
+    script.write_text(script.read_text().replace(
+        "'ready_cases': ready}", "'ready_cases': ready, 'share': len(ready) / len(CASES)}"))
+    claims = json.loads((study / 'claims.json').read_text())
+    claims['claims']['share'] = {'type': 'number', 'field': 'reported.share', 'unit': 'of the fixture cases',
+                                 'rounding': {'mode': 'half_even', 'places': 1}, 'display': {'template': '{value}'},
+                                 'uses': {'body': 1}}
+    (study / 'claims.json').write_text(json.dumps(claims, indent=2) + '\n')
+    article = root / build_fixture.ARTICLE
+    article.write_text(article.read_text() + '\nThe ready share is <span data-result="fixture:share">0.8</span>.\n')
+
+
+class DecimalResultTests(unittest.TestCase):
+    """A bound decimal value assembles: check_package reads the result with exact digits, as verify does."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._temporary = tempfile.TemporaryDirectory()
+        cls.fixture = build_fixture.FixtureRepository(Path(cls._temporary.name) / 'repo', prepare=bind_a_decimal)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._temporary.cleanup()
+
+    def test_the_result_is_read_with_exact_digits(self):
+        manifest = self.fixture.read_manifest()
+        result = release.check_package(release.Tree(self.fixture.root, self.fixture.candidate), manifest['edition'])
+        self.assertEqual(release.evidence.Decimal('0.8'), result['reported']['share'])
+        self.assertIsInstance(result['reported']['share'], release.evidence.Decimal)
+
+    def test_a_bound_decimal_value_assembles(self):
+        out = Path(self._temporary.name) / 'out'
+        outcome = self.fixture.assemble(out)
+        self.assertEqual(self.fixture.read_manifest()['edition_digest'], outcome['edition_digest'])
+        rows = (out / TABLES).read_text().splitlines()
+        self.assertIn('share,number,body,reported.share,4/5,,,of the fixture cases,0.8', rows)
+
+
 class AssembleRefusalTests(Case):
     def test_candidate_without_the_data_licence_is_refused(self):
         (self.fixture.root / release.DATA_LICENSE_FILE).unlink()

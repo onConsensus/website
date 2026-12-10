@@ -318,7 +318,9 @@ def check_package(tree, edition):
         if run['role'] == 'primary' and run['receipt_sha256'] not in (None, receipt_digest):
             raise PackageError(f'primary run {run["run_id"]} cites receipt {run["receipt_sha256"]}, '
                                f'the package holds {receipt_digest}')
-    return json.loads(raw)
+    # Exact digits, as verify (rule 4) and run_experiments.py read a result: check_article binds this result with
+    # evidence.verify_article, which refuses a float, so a bound decimal value would fail assembly otherwise.
+    return json.loads(raw, parse_float=evidence.Decimal)
 
 
 def check_protocol(tree, edition):
