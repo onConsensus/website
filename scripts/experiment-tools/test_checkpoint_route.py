@@ -278,9 +278,9 @@ class CheckpointRouteTests(unittest.TestCase):
         - a text value gets a suffix;
         - an M* cell (an exact fraction as text) goes up by one, down by one and up by 1/7, keeps its numerator
           over a denominator one larger (a comparison that reads only the numerator is caught), and moves by
-          1/(10^9 d) and by 1/(10^40 d) for a value n/d, so a comparison that converts M* to a float, uses
-          math.isclose, accepts a fixed tolerance or rounds to a fixed number of decimals (up to a few dozen) is
-          caught;
+          1/(10^9 d) and by 1/(10^40 d) for a value n/d (the smallest step is about 1.6e-44), so a comparison
+          that converts M* to a float, uses math.isclose, or accepts a tolerance or rounding coarser than about
+          1e-44 (43 decimals) is caught;
         - None and a value swap places: an absent M* becomes "1", an absent H2 verdict becomes True, and a present
           M* or H2 verdict becomes None, so a comparison that treats None as a wildcard is caught.
         """
@@ -355,6 +355,9 @@ class CheckpointRouteTests(unittest.TestCase):
             "break-even row": lambda r: r["break_even"]["rows"].append(list(r["break_even"]["rows"][-1])),
             "h2 block": lambda r: r["h2"].__setitem__("j10", copy.deepcopy(r["h2"]["j9"])),
             "key in an h2 block": lambda r: r["h2"]["j4"].__setitem__("extra", 0),
+            "key in an h2 stratum": lambda r: r["h2"]["j4"]["strata"]["aligned"].__setitem__("extra", 0),
+            "key in an h2 block without retrospective": lambda r: r["h2"]["j4"]["without_retrospective"]
+            .__setitem__("extra", 0),
         }
         for name, add in additions.items():
             with self.subTest(name):
@@ -377,8 +380,9 @@ class CheckpointRouteTests(unittest.TestCase):
     def test_inner_lists_and_order_are_compared(self):
         """One entry more or fewer inside an inner list (a break-even row, a direct [a, b, H] entry, an H2
         block's hashes and periods), and two entries swapped, both in the outer ordered lists and inside an inner
-        list (a direct entry, an H2 block's hashes and periods). A comparison that zips the inner lists, or that
-        sorts an outer or an inner list on either side first, would accept at least one of these."""
+        list (a direct entry; an H2 block's hashes and periods; the hashes of an H2 stratum and of the block
+        without the retrospective traces). A comparison that zips the inner lists, or that sorts an outer or an
+        inner list on either side first, would accept at least one of these."""
         matches = self._through_the_entry_point()
         reported = RESULT["reported"]
         rows = reported["break_even"]["rows"]
@@ -399,6 +403,10 @@ class CheckpointRouteTests(unittest.TestCase):
             "a and b swapped inside a direct entry": lambda r: r["direct"][0].insert(0, r["direct"][0].pop(1)),
             "two h2 hashes swapped": lambda r: r["h2"]["j4"]["hashes"].insert(0, r["h2"]["j4"]["hashes"].pop(1)),
             "two h2 periods swapped": lambda r: r["h2"]["j4"]["periods"].insert(0, r["h2"]["j4"]["periods"].pop(1)),
+            "two h2 hashes swapped, one stratum": lambda r: r["h2"]["j4"]["strata"]["aligned"]["hashes"]
+            .insert(0, r["h2"]["j4"]["strata"]["aligned"]["hashes"].pop(1)),
+            "two h2 hashes swapped, without retrospective": lambda r: r["h2"]["j4"]["without_retrospective"]
+            ["hashes"].insert(0, r["h2"]["j4"]["without_retrospective"]["hashes"].pop(1)),
         }
         for name, change in changes.items():
             with self.subTest(name):
@@ -407,15 +415,23 @@ class CheckpointRouteTests(unittest.TestCase):
                 self.assertNotEqual(changed, reported)
                 self.assertFalse(matches(changed))
 
-    def test_a_missing_compared_entry_is_not_a_match(self):
-        """Remove an entry the third path reads by key or index. The check may fail with an exception or
-        return False, but must not report a match: a comparison that treats a lookup error as agreement is
+    def test_a_missing_or_malformed_compared_entry_is_not_a_match(self):
+        """Remove an entry the third path reads by key, replace one with None, or make an M* cell non-numeric.
+        The check may fail with an exception or return False, but must not report a match: a comparison that
+        treats a KeyError, TypeError or ValueError as agreement, or that skips or defaults a missing total, is
         caught."""
         matches = self._through_the_entry_point()
         reported = RESULT["reported"]
         removals = {
             "direct total": lambda r: r["totals"]["hashes"]["direct"].pop("all"),
+            "direct total without retrospective": lambda r: r["totals"]["hashes"]["direct"].pop(
+                "without_retrospective"),
             "direct totals of one metric": lambda r: r["totals"]["checkpoints"].pop("direct"),
+            "direct verifier totals": lambda r: r["totals"]["verifier_hashes"].pop("direct"),
+            "totals of one metric set to None": lambda r: r["totals"].__setitem__("checkpoints", None),
+            "break_even set to None": lambda r: r.__setitem__("break_even", None),
+            "non-numeric M* cell": lambda r: r["break_even"]["rows"][next(
+                i for i, row in enumerate(r["break_even"]["rows"]) if row[3] is not None)].__setitem__(3, "x"),
             "h2": lambda r: r.pop("h2"),
             "break-even columns": lambda r: r["break_even"].pop("columns"),
             "break-even rows": lambda r: r["break_even"].pop("rows"),
@@ -427,7 +443,7 @@ class CheckpointRouteTests(unittest.TestCase):
                 remove(changed)
                 try:
                     matched = matches(changed)
-                except (KeyError, IndexError, TypeError):
+                except (KeyError, IndexError, TypeError, ValueError):
                     matched = False
                 self.assertIs(matched, False)
 
