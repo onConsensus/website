@@ -1382,6 +1382,15 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(['methodology/café.txt'], paths)
         self.assertEqual({'run': 'true', 'pilot': 'false', 'archive': 'true'}, outputs)
 
+    def test_push_of_a_name_that_is_not_utf8_is_listed_and_decided(self):
+        def add(root, git):
+            (root / 'methodology' / os.fsdecode(b'caf\xe9.txt')).write_text('x\n')
+
+        outputs, paths = self.push(add)  # check=True: a strict decode would stop the relevance job
+        # The stray byte is kept as a backslash escape: no surrogate that a later print could not encode.
+        self.assertEqual(['methodology/caf\\xe9.txt'], paths)
+        self.assertEqual({'run': 'true', 'pilot': 'false', 'archive': 'true'}, outputs)
+
     def test_push_of_an_unrelated_path_still_skips(self):
         def edit(root, git):
             (root / 'docs').mkdir()

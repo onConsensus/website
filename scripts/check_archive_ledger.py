@@ -17,6 +17,7 @@ import argparse
 import ast
 import importlib.util
 import json
+import os
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -59,7 +60,7 @@ def materialise(root, commit, destination):
             continue
         meta, name = entry.split(b'\t', 1)
         mode, kind, blob = meta.decode().split()
-        path = name.decode()
+        path = os.fsdecode(name)  # the name as the file system spells it, UTF-8 or not
         if kind != 'blob' or path.startswith(EVIDENCE):
             continue
         if path.startswith(MATERIALISE) or path in ROOT_FILES:

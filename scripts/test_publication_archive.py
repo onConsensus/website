@@ -250,6 +250,14 @@ class LedgerTests(unittest.TestCase):
         f.write('docs/café.txt', 'x\n')
         self.assertNotIn(f.commit('the same name outside the science trees'), self.statuses())
 
+    def test_a_science_path_that_is_not_utf8_is_a_ledger_row(self):
+        f = self.fixture
+        (f.root / 'methodology' / os.fsdecode(b'caf\xe9.txt')).write_text('x\n')
+        added = f.commit('a name that is not UTF-8')
+        # A strict decode would stop the ledger; the byte is kept as a backslash escape, with no surrogate.
+        self.assertEqual(['methodology/caf\\xe9.txt'], ledger.changed_paths(f.root, added))
+        self.assertIn(added, self.statuses())
+
     def test_command_exits_non_zero_when_a_commit_is_missing(self):
         self.change_method('print("unarchived")\n')
         result = subprocess.run(['python3', str(ROOT / 'scripts/check_archive_ledger.py'), self.base,
