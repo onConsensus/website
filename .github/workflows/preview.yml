@@ -6,25 +6,30 @@ name: pr-preview
 #   1. `build` — checkout the PR HEAD, run the full content pipeline
 #      (changelog, timestamps, methodology, embargoes, permaids,
 #      feeds), and `jekyll build`. Upload `_site/` as an artifact.
-#   2. `deploy` — push the built site to Cloudflare Pages, which
+#   2. `publication` — layout checks and the visual-diff self-test on
+#      the built site.
+#   3. `deploy` — push the built site to Cloudflare Pages, which
 #      issues a unique preview URL of the form
-#      `<commit>.<project>.pages.dev`. The URL is captured as a job
-#      output for the visual-diff step.
-#   3. `visual-diff` — Playwright takes screenshots of a curated set
-#      of pages on the preview build, compares them against baseline
-#      screenshots stored on the `screenshot-baselines` branch, then
-#      pushes the resulting screenshot + diff PNGs to a
-#      `pr-screenshots` branch under `pr/<n>/<sha>/`. The PR comment
-#      then embeds the public raw.githubusercontent.com URLs inline
-#      so reviewers see the diff images without leaving the PR.
+#      `<commit>.<project>.pages.dev`, and comment it on the PR.
+#   4. `visual-diff` — serve the built site locally, screenshot a
+#      curated set of pages with Playwright and compare them with the
+#      `screenshot-baselines` branch, which the `main` refresh in
+#      screenshot-baselines.yml writes with a manifest. A baseline that
+#      disagrees with its own manifest fails the job; a route this PR
+#      adds or removes, a changed viewport and a pixel diff over the
+#      threshold are reported, not failed. Read-only, and independent of
+#      `deploy`, so it also runs on fork PRs and without Cloudflare.
+#   5. `visual-report` — same-repository PRs only: push that run's
+#      screenshot and diff PNGs to the `pr-screenshots` branch under
+#      `pr/<n>/<sha>/`, render the report from the saved results with
+#      inline raw.githubusercontent.com images, and comment it.
 #
-# Required repository secrets
+# Required repository secrets (deploy only)
 #   CLOUDFLARE_API_TOKEN     — token with Pages:Edit scope.
 #   CLOUDFLARE_ACCOUNT_ID    — Cloudflare account UUID.
 #
-# If those secrets are not configured (e.g. a fork), the `deploy` and
-# `visual-diff` jobs skip cleanly and the workflow reports success on
-# the build alone — opens the door for adopters to enable when ready.
+# If those secrets are not configured, or on a fork, `deploy` skips
+# cleanly; the build, layout checks and visual diff still run.
 
 on:
   pull_request:
@@ -32,7 +37,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write       # push diff PNGs to `pr-screenshots`
+  contents: read        # `visual-report` alone may push, to `pr-screenshots`
   pull-requests: write
   deployments: write
 
@@ -180,7 +185,7 @@ jobs:
             const body = [
               "**Preview deploy**: " + url,
               "",
-              "Visual-diff screenshots will be posted in a follow-up comment once the comparator finishes.",
+              "The visual diff compares the built site, not this deploy, and posts its own report.",
             ].join("\n");
             await github.rest.issues.createComment({
               owner: context.repo.owner,
@@ -191,127 +196,135 @@ jobs:
 
   visual-diff:
     name: Visual diff against main
-    needs: deploy
+    # Compares the built site, not the hosted preview: it runs on fork pull
+    # requests and without Cloudflare credentials, and it reads only.
+    needs: build
     runs-on: ubuntu-latest
-    if: needs.deploy.outputs.deployed == 'true'
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: "20"
-
-      - name: Install Playwright
+          name: site
+          path: _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # The same pinned browser as the publication job and the baseline
+      # refresh; pixelmatch 5 is the last release that `require` can load.
+      - name: Install the pinned browser and comparator
         run: |
-          npm init -y >/dev/null
-          npm install --no-save \
-            @playwright/test@^1.47 \
-            pixelmatch@^5.3 \
-            pngjs@^7.0
+          npm install --no-save --no-package-lock playwright@1.62.1 pixelmatch@5.3.0 pngjs@7.0.0
           npx playwright install --with-deps chromium
-
+      - name: Self-test the comparison
+        run: node scripts/visual_diff.js --self-test --compare
+      # Baselines live on the `screenshot-baselines` branch, which only the
+      # `main` refresh writes. Read them into a temporary directory without
+      # touching the checkout; a missing branch fails here.
       - name: Fetch baseline screenshots
-        id: baselines
-        # Baselines live on a long-lived `screenshot-baselines` branch
-        # refreshed by a `main`-branch workflow. Treat absence as a
-        # first-run case and produce baselines from the preview URL
-        # instead of failing.
         run: |
-          mkdir -p baselines
-          if git fetch origin screenshot-baselines:screenshot-baselines 2>/dev/null; then
-            git --work-tree=baselines checkout screenshot-baselines -- screenshots 2>/dev/null || true
-            mv baselines/screenshots/* baselines/ 2>/dev/null || true
-            rmdir baselines/screenshots 2>/dev/null || true
-            echo "baselines_exist=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "[visual-diff] no baselines branch; this run will publish a new baseline"
-            echo "baselines_exist=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin screenshot-baselines
+          mkdir -p "$RUNNER_TEMP/baseline"
+          git archive FETCH_HEAD screenshots | tar -x -C "$RUNNER_TEMP/baseline"
+      # One capture: the report job renders from these results and pushes
+      # these images, so the diff and the report describe the same run.
+      - name: Compare the built site with the baseline
+        run: |
+          set -euo pipefail
+          SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/visual" MODE=compare BASELINE_DIR="$RUNNER_TEMP/baseline/screenshots" node scripts/visual_diff.js
+      - name: Summarise
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f "$RUNNER_TEMP/visual/visual-diff-report.md" ]; then
+            cat "$RUNNER_TEMP/visual/visual-diff-report.md" >> "$GITHUB_STEP_SUMMARY"
           fi
-
-      - name: Publish screenshots & diffs to pr-screenshots branch
-        id: publish
-        # We push images to a separate orphan branch BEFORE generating
-        # the report, so the report can embed raw URLs that already
-        # resolve. The branch is force-rewritten on each PR push but
-        # different PRs share it (subdirectories are namespaced by PR
-        # number + commit SHA), so concurrent PRs do not collide
-        # because we always rebase atop `pr-screenshots`'s tip.
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_SHA:    ${{ github.event.pull_request.head.sha }}
-        run: |
-          # Run the comparator once with no IMAGE_BASE_URL to *produce*
-          # the images, then publish, then re-run to generate the
-          # report with inline embeds. The first invocation skips the
-          # image-bearing report section; only the second one is sent
-          # to the PR comment.
-          PREVIEW_URL="${{ needs.deploy.outputs.preview_url }}" \
-          BASELINES_EXIST="${{ steps.baselines.outputs.baselines_exist }}" \
-          node scripts/visual_diff.js || echo "[visual-diff] comparator emitted infra warnings; continuing to publish"
-
-          # Push the artifacts.
-          repo="${{ github.repository }}"
-          subdir="pr/${PR_NUMBER}/${PR_SHA}"
-          tmp=$(mktemp -d)
-          git clone --branch pr-screenshots --single-branch \
-              "https://x-access-token:${GH_TOKEN}@github.com/${repo}.git" "$tmp" 2>/dev/null || {
-            git -C "$tmp" init -b pr-screenshots
-            git -C "$tmp" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${repo}.git"
-          }
-          mkdir -p "$tmp/$subdir/screenshots" "$tmp/$subdir/diffs"
-          cp -f screenshots/*.png "$tmp/$subdir/screenshots/" 2>/dev/null || true
-          cp -f diffs/*.png       "$tmp/$subdir/diffs/"       2>/dev/null || true
-          git -C "$tmp" config user.email "actions@github.com"
-          git -C "$tmp" config user.name  "github-actions"
-          git -C "$tmp" add "$subdir"
-          git -C "$tmp" commit -m "PR #${PR_NUMBER} screenshots @ ${PR_SHA}" >/dev/null || \
-            { echo "[visual-diff] no image changes to publish"; }
-          # Push with a short retry loop to tolerate concurrent PRs.
-          for i in 1 2 3; do
-            if git -C "$tmp" push origin pr-screenshots; then
-              break
-            fi
-            git -C "$tmp" pull --rebase origin pr-screenshots
-          done
-          base="https://raw.githubusercontent.com/${repo}/pr-screenshots/${subdir}"
-          echo "[visual-diff] publish base: $base"
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-
-      - name: Re-run comparator to produce report with inline embeds
-        env:
-          PREVIEW_URL: ${{ needs.deploy.outputs.preview_url }}
-          BASELINES_EXIST: ${{ steps.baselines.outputs.baselines_exist }}
-          IMAGE_BASE_URL:  ${{ steps.publish.outputs.base }}
-        run: node scripts/visual_diff.js
-
-      - name: Upload diff artifacts
-        if: always()
+      - name: Upload the comparison
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: visual-diff
-          path: |
-            screenshots/
-            diffs/
-            visual-diff-report.md
+          path: ${{ runner.temp }}/visual
+          if-no-files-found: ignore
           retention-days: 14
 
-      - name: Post diff summary on PR
-        if: always()
+  visual-report:
+    name: Publish the visual diff
+    # Writes to `pr-screenshots` and comments, so only for pull requests
+    # from this repository; a fork's run stops at the comparison above.
+    needs: visual-diff
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write       # push images to `pr-screenshots`
+      pull-requests: write  # post the report
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: visual-diff
+          path: ${{ runner.temp }}/visual
+      - name: Publish screenshots and diffs to pr-screenshots
+        id: publish
+        # Different pull requests share the branch under
+        # `pr/<n>/<sha>/`; the push retries on top of its new tip.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          results="$RUNNER_TEMP/visual"
+          subdir="pr/${PR_NUMBER}/${PR_SHA}"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          tmp=$(mktemp -d)
+          if git ls-remote --exit-code --heads "$remote" pr-screenshots >/dev/null; then
+            git clone --quiet --branch pr-screenshots --single-branch "$remote" "$tmp"
+          else
+            git -C "$tmp" init --quiet -b pr-screenshots
+            git -C "$tmp" remote add origin "$remote"
+          fi
+          mkdir -p "$tmp/$subdir/screenshots" "$tmp/$subdir/diffs"
+          find "$results/screenshots" -maxdepth 1 -name '*.png' -exec cp -t "$tmp/$subdir/screenshots/" {} +
+          find "$results/diffs" -maxdepth 1 -name '*.png' -exec cp -t "$tmp/$subdir/diffs/" {} +
+          git -C "$tmp" config user.email "actions@github.com"
+          git -C "$tmp" config user.name  "github-actions"
+          git -C "$tmp" add "$subdir"
+          if git -C "$tmp" diff --cached --quiet; then
+            echo "[visual-report] no image changes to publish"
+          else
+            git -C "$tmp" commit --quiet -m "PR #${PR_NUMBER} screenshots @ ${PR_SHA}"
+            pushed=false
+            for attempt in 1 2 3; do
+              if git -C "$tmp" push --quiet origin pr-screenshots; then pushed=true; break; fi
+              git -C "$tmp" pull --quiet --rebase origin pr-screenshots
+            done
+            if [ "$pushed" != true ]; then
+              echo "::error::could not push to pr-screenshots after 3 attempts"
+              exit 1
+            fi
+          fi
+          echo "base=https://raw.githubusercontent.com/${REPOSITORY}/pr-screenshots/${subdir}" >> "$GITHUB_OUTPUT"
+      - name: Render the report from the saved results
+        env:
+          IMAGE_BASE_URL: ${{ steps.publish.outputs.base }}
+        run: node scripts/visual_diff.js --render "$RUNNER_TEMP/visual"
+      - name: Post the report on the pull request
         uses: actions/github-script@v7
+        env:
+          REPORT: ${{ runner.temp }}/visual/visual-diff-report.md
         with:
           script: |
             const fs = require('fs');
-            if (!fs.existsSync('visual-diff-report.md')) {
-              core.info('no visual-diff-report.md to post');
-              return;
-            }
-            const body = fs.readFileSync('visual-diff-report.md', 'utf8');
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo:  context.repo.repo,
               issue_number: context.issue.number,
-              body
+              body: fs.readFileSync(process.env.REPORT, 'utf8'),
             });

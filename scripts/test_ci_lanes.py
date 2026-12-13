@@ -881,6 +881,52 @@ class GuardTests(unittest.TestCase):
         self.assertNotRegex(publication, r'\n    if:')
         self.assertIn('node scripts/visual_diff.js --self-test', run_commands(publication))
 
+    VISUAL_COMPARE = ('SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/visual" MODE=compare '
+                      'BASELINE_DIR="$RUNNER_TEMP/baseline/screenshots" node scripts/visual_diff.js')
+
+    def test_visual_diff_compares_the_built_site_without_the_deploy(self):
+        job = self.jobs('preview.yml')['visual-diff']
+        self.assertIn('\n    needs: build\n', job)
+        self.assertNotRegex(job, r'\n    if:')
+        for hidden in ('needs.deploy', 'PREVIEW_URL', '|| echo', '|| true', '2>/dev/null'):
+            with self.subTest(hidden=hidden):
+                self.assertNotIn(hidden, job)
+        self.assertIn('\n    permissions:\n      contents: read\n', job)
+        self.assertNotIn(': write', job)
+        self.assertIn('          name: site\n          path: _site\n', job)
+        commands = run_commands(job)
+        self.assertIn('node scripts/visual_diff.js --self-test --compare', commands)
+        self.assertIn(self.VISUAL_COMPARE, commands)
+
+    def test_baselines_are_read_without_touching_the_checkout(self):
+        commands = run_commands(self.jobs('preview.yml')['visual-diff'])
+        fetch = 'git fetch --no-tags --depth=1 origin screenshot-baselines'
+        archive = 'git archive FETCH_HEAD screenshots | tar -x -C "$RUNNER_TEMP/baseline"'
+        self.assertIn('set -euo pipefail', commands)
+        self.assertLess(commands.index(fetch), commands.index(archive))
+        self.assertLess(commands.index(archive), commands.index(self.VISUAL_COMPARE))
+        self.assertFalse([c for c in commands if 'git checkout' in c or '--work-tree' in c])
+
+    def test_the_comparison_runs_once_and_the_report_renders_from_it(self):
+        jobs = self.jobs('preview.yml')
+        captures = [c for job in jobs.values() for c in run_commands(job)
+                    if 'scripts/visual_diff.js' in c and '--self-test' not in c and '--render' not in c]
+        self.assertEqual([self.VISUAL_COMPARE], captures)
+        report = jobs['visual-report']
+        self.assertIn('\n    needs: visual-diff\n', report)
+        self.assertIn('node scripts/visual_diff.js --render "$RUNNER_TEMP/visual"', run_commands(report))
+        self.assertIn('          name: visual-diff\n', report)
+
+    def test_only_the_same_repository_report_job_can_write(self):
+        text = (WORKFLOWS / 'preview.yml').read_text()
+        head = text.split('\njobs:', 1)[0]
+        self.assertIn('\npermissions:\n  contents: read ', head)
+        writers = sorted(name for name, job in self.jobs('preview.yml').items() if 'contents: write' in job)
+        self.assertEqual(['visual-report'], writers)
+        self.assertIn("if: ${{ github.event_name == 'pull_request' && "
+                      "github.event.pull_request.head.repo.full_name == github.repository }}",
+                      self.jobs('preview.yml')['visual-report'])
+
     def test_a_dispatch_from_another_branch_cannot_cancel_the_main_refresh(self):
         blocks = self.concurrency_blocks((WORKFLOWS / 'screenshot-baselines.yml').read_text())
         self.assertEqual(1, len(blocks))
