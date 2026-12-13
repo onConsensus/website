@@ -874,6 +874,11 @@ class GuardTests(unittest.TestCase):
                 self.assertNotEqual(refresh, commented)
                 self.assertNotIn(command, run_commands(commented))
 
+    def test_a_dispatch_from_another_branch_cannot_cancel_the_main_refresh(self):
+        blocks = self.concurrency_blocks((WORKFLOWS / 'screenshot-baselines.yml').read_text())
+        self.assertEqual(1, len(blocks))
+        self.assertRegex(blocks[0], r'\n  group: screenshot-baselines-\$\{\{ github\.ref \}\}\n')
+
     def test_only_main_refreshes_the_baseline(self):
         steps = self.jobs('screenshot-baselines.yml')['refresh'].split('\n      - ')
         push = [step for step in steps if 'git push' in step]

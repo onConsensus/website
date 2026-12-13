@@ -30,8 +30,10 @@ on:
 permissions:
   contents: read
 
+# One group per ref: a newer push to main cancels an older refresh, but a
+# capture-only dispatch from another branch never cancels main's.
 concurrency:
-  group: screenshot-baselines
+  group: screenshot-baselines-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
