@@ -127,6 +127,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Check article widths, navigation and directory layouts
         run: node tests/mobile/check_publication.js
+      # The baseline refresh runs this only after merge; here a PR that
+      # breaks the server mapping or the fail-closed capture fails first.
+      - name: Self-test the visual-diff capture
+        run: node scripts/visual_diff.js --self-test
 
   deploy:
     name: Deploy preview to Cloudflare Pages

@@ -848,6 +848,50 @@ class GuardTests(unittest.TestCase):
             self.assertIn(fail_open, jobs[job], job)
         self.assertIn('needs: [lanes, vale, frontmatter]', jobs['report'])
 
+    def test_baseline_capture_cannot_be_suppressed(self):
+        refresh = self.jobs('screenshot-baselines.yml')['refresh']
+        for hidden in ('|| true', 'http.server', '2>/dev/null'):
+            with self.subTest(hidden=hidden):
+                self.assertNotIn(hidden, refresh)
+
+    BASELINE_CAPTURE = 'SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/baseline" MODE=capture node scripts/visual_diff.js'
+
+    def test_baseline_capture_serves_the_built_site_and_fails_closed(self):
+        commands = run_commands(self.jobs('screenshot-baselines.yml')['refresh'])
+        self.assertIn('node scripts/visual_diff.js --self-test', commands)
+        self.assertIn(self.BASELINE_CAPTURE, commands)
+
+    def test_baseline_is_captured_before_it_is_pushed(self):
+        commands = run_commands(self.jobs('screenshot-baselines.yml')['refresh'])
+        self.assertIn(self.BASELINE_CAPTURE, commands)
+        self.assertLess(commands.index(self.BASELINE_CAPTURE), commands.index('git push -f origin screenshot-baselines'))
+
+    def test_baseline_checks_ignore_commented_commands(self):
+        refresh = self.jobs('screenshot-baselines.yml')['refresh']
+        for command in ('node scripts/visual_diff.js --self-test', self.BASELINE_CAPTURE):
+            with self.subTest(command=command):
+                commented = refresh.replace(f'          {command}\n', f'          # {command}\n')
+                self.assertNotEqual(refresh, commented)
+                self.assertNotIn(command, run_commands(commented))
+
+    def test_visual_diff_self_test_runs_before_merge(self):
+        head = (WORKFLOWS / 'preview.yml').read_text().split('\njobs:', 1)[0]
+        self.assertRegex(head, r'\non:\n  pull_request:\n')
+        publication = self.jobs('preview.yml')['publication']
+        self.assertNotRegex(publication, r'\n    if:')
+        self.assertIn('node scripts/visual_diff.js --self-test', run_commands(publication))
+
+    def test_a_dispatch_from_another_branch_cannot_cancel_the_main_refresh(self):
+        blocks = self.concurrency_blocks((WORKFLOWS / 'screenshot-baselines.yml').read_text())
+        self.assertEqual(1, len(blocks))
+        self.assertRegex(blocks[0], r'\n  group: screenshot-baselines-\$\{\{ github\.ref \}\}\n')
+
+    def test_only_main_refreshes_the_baseline(self):
+        steps = self.jobs('screenshot-baselines.yml')['refresh'].split('\n      - ')
+        push = [step for step in steps if 'git push' in step]
+        self.assertEqual(1, len(push))
+        self.assertIn("\n        if: github.ref == 'refs/heads/main'\n", push[0])
+
     def test_every_python_test_file_is_run_by_a_workflow(self):
         names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))
         self.assertIn('test_publication_archive.py', names)
