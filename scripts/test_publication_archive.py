@@ -1,7 +1,9 @@
-"""Tests for opt-in archive dedupe, the index's checked-value count and the archive ledger (B16)."""
+"""Tests for opt-in archive dedupe, the index's checked-value count, the archive ledger (B16) and the push retry."""
 import hashlib
 import json
+import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -254,6 +256,199 @@ class LedgerTests(unittest.TestCase):
                                  '--root', str(self.fixture.root)], capture_output=True, text=True)
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn('missing', result.stdout)
+
+
+class RetryTests(unittest.TestCase):
+    """scripts/archive_evidence_with_retry.sh against a bare origin.
+
+    A pre-push hook in the writing clone lands a competing commit on origin before the first push is
+    sent, so that push is always rejected and the second attempt always sees the new tip."""
+
+    command = ['bash', 'scripts/archive_evidence_with_retry.sh']
+    method = f'methodology/{STUDY}/experiment.py'
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name)
+        f = self.fixture = Fixture(temporary.name)
+        for name in ('archive_experiment_evidence.py', 'replay_experiment_evidence.py',
+                     'archive_evidence_with_retry.sh'):
+            shutil.copy(ROOT / 'scripts' / name, f.root / 'scripts' / name)
+        f.write('README.md', 'fixture\n')
+        f.write('.gitignore', '__pycache__/\n')
+        self.first = f.commit('tools')
+        _, run = f.run()
+        f.archive_and_commit(run)  # the index links the study to the first commit
+        f.write(self.method, 'print("second method")\n')
+        self.source = f.commit('change the method')
+        self.origin = self.directory / 'origin.git'
+        subprocess.run(['git', 'init', '-q', '--bare', str(self.origin)], check=True)
+        f.git('remote', 'add', 'origin', str(self.origin))
+        self.push()
+        _, self.results = f.run()  # the verified run of self.source that the archive job receives
+
+    def push(self):
+        subprocess.run(['git', 'push', '-q', 'origin', 'HEAD:refs/heads/main'], cwd=self.fixture.root, check=True,
+                       capture_output=True)
+        return self.tip()
+
+    def remote(self, *args):
+        return subprocess.check_output(['git', '-C', str(self.origin), *args], text=True).strip()
+
+    def tip(self):
+        return self.remote('rev-parse', 'refs/heads/main')
+
+    def remote_index(self):
+        return json.loads(self.remote('show', 'main:_data/experiment_evidence.json'))
+
+    def packages(self):
+        listing = self.remote('ls-tree', '--name-only', 'main', 'methodology/evidence/').split()
+        return [Path(path).name for path in listing]
+
+    def written(self):
+        """The paths the newest commit on origin changed."""
+        return self.remote('diff', '--name-only', '--no-renames', 'main~1', 'main').splitlines()
+
+    def competitor(self, path, text):
+        """A second clone holding one commit that changes PATH and is not pushed yet."""
+        other = self.directory / 'other'
+        identity = ['-c', 'user.name=Other', '-c', 'user.email=other@example.invalid', '-c', 'commit.gpgsign=false']
+        subprocess.run(['git', 'clone', '-q', '--branch', 'main', str(self.origin), str(other)], check=True,
+                       capture_output=True)
+        (other / path).write_text(text)
+        subprocess.run(['git', '-C', str(other), *identity, 'commit', '-qam', f'competing edit of {path}'], check=True)
+        return subprocess.check_output(['git', '-C', str(other), 'rev-parse', 'HEAD'], text=True).strip()
+
+    def race(self, path, text):
+        """Make the first push lose: the competing commit reaches origin while that push is being sent."""
+        commit = self.competitor(path, text)
+        marker, other = self.directory / 'raced', self.directory / 'other'
+        hook = self.fixture.root / '.git/hooks/pre-push'
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text('#!/bin/sh\n'
+                        f'[ -e {shlex.quote(str(marker))} ] && exit 0\n'
+                        f': > {shlex.quote(str(marker))}\n'
+                        'unset $(git rev-parse --local-env-vars)\n'
+                        f'git -C {shlex.quote(str(other))} push -q origin HEAD:refs/heads/main\n')
+        hook.chmod(0o755)
+        return commit
+
+    def archive(self, results=None, **variables):
+        env = {**os.environ, 'GIT_AUTHOR_NAME': 'Bot', 'GIT_AUTHOR_EMAIL': 'bot@example.invalid',
+               'GIT_COMMITTER_NAME': 'Bot', 'GIT_COMMITTER_EMAIL': 'bot@example.invalid', 'GIT_CONFIG_COUNT': '1',
+               'GIT_CONFIG_KEY_0': 'commit.gpgsign', 'GIT_CONFIG_VALUE_0': 'false', 'PUSH_BACKOFF': '0', **variables}
+        return subprocess.run([*self.command, str(results or self.results), 'main'], cwd=self.fixture.root, env=env,
+                              capture_output=True, text=True)
+
+    def test_without_a_race_one_commit_is_pushed_and_a_second_run_adds_nothing(self):
+        result = self.archive()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(self.source, self.remote('rev-parse', 'main~1'))
+        self.assertEqual(self.source, self.remote_index()[STUDY]['source_commit'])
+        self.assertEqual(sorted([self.first, self.source]), sorted(self.packages()))
+        tip = self.tip()
+        result = self.archive()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('nothing to archive on main', result.stdout)
+        self.assertEqual(tip, self.tip())
+
+    def test_a_competing_study_change_keeps_the_package_and_leaves_the_link(self):
+        competing = self.race(self.method, 'print("third method")\n')
+        result = self.archive()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('push to main rejected (attempt 1/4)', result.stdout)
+        self.assertEqual(competing, self.remote('rev-parse', 'main~1'))
+        # The run is preserved, but the tip's study file is no longer the one the run used, so the index
+        # keeps its earlier link. A rebase of the first attempt's commit would have linked self.source here.
+        self.assertIn(self.source, self.packages())
+        self.assertEqual('print("third method")', self.remote('show', f'main:{self.method}'))
+        self.assertEqual(self.first, self.remote_index()[STUDY]['source_commit'])
+        written = self.written()
+        self.assertTrue(written)
+        self.assertEqual([], [path for path in written
+                              if not path.startswith(f'methodology/evidence/{self.source}/')])
+
+    def test_a_competing_unrelated_change_still_links_the_run(self):
+        competing = self.race('README.md', 'changed by someone else\n')
+        result = self.archive()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('push to main rejected (attempt 1/4)', result.stdout)
+        self.assertEqual(competing, self.remote('rev-parse', 'main~1'))
+        self.assertEqual('changed by someone else', self.remote('show', 'main:README.md'))
+        self.assertEqual(self.source, self.remote_index()[STUDY]['source_commit'])
+        self.assertIn('_data/experiment_evidence.json', self.written())
+        self.assertEqual([], [path for path in self.written() if path != '_data/experiment_evidence.json'
+                              and not path.startswith(f'methodology/evidence/{self.source}/')])
+
+    def test_a_competing_change_of_the_script_itself_does_not_derail_the_run(self):
+        competing = self.race('scripts/archive_evidence_with_retry.sh', '#!/bin/sh\nexit 99\n')
+        result = self.archive()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(competing, self.remote('rev-parse', 'main~1'))
+        self.assertEqual(self.source, self.remote_index()[STUDY]['source_commit'])
+
+    def test_a_package_with_different_science_stops_without_a_retry(self):
+        _, other = self.fixture.run(result=b'{"checks":{"control":true},"extra":1}\n')
+        self.fixture.archive_and_commit(self.results)
+        tip = self.push()
+        result = self.archive(other)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(f'evidence for {self.source} is already archived with different scientific content',
+                      result.stderr)
+        self.assertNotIn('rejected', result.stdout)
+        self.assertEqual(tip, self.tip())
+
+    def test_a_stray_file_in_the_working_tree_stops_before_anything_is_archived(self):
+        tip = self.tip()
+        for path, text in (('README.md', 'edited locally\n'), ('notes.txt', 'untracked\n')):
+            with self.subTest(path=path):
+                self.fixture.write(path, text)
+                result = self.archive()
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn('the working tree differs from origin/main before archiving', result.stderr)
+                self.assertEqual(tip, self.tip())
+                self.assertEqual([self.first], self.packages())
+                self.fixture.git('reset', '-q', '--hard')
+                self.fixture.git('clean', '-fdq')
+
+    def test_an_archiver_that_writes_elsewhere_or_changes_a_package_is_refused(self):
+        stubs = {
+            'a path it may not write': "(root / 'README.md').write_text('changed by the archiver\\n')\n",
+            'a path it may not write ': "(root / '_data/other.json').write_text('{}\\n')\n",
+            'packages are add-only': "target = next((root / 'methodology/evidence').glob('*/receipt.json'))\n"
+                                     "target.write_text(target.read_text() + '\\n')\n",
+            'packages are add-only ': "next((root / 'methodology/evidence').glob('*/receipt.json')).unlink()\n",
+        }
+        for message, body in stubs.items():
+            with self.subTest(message=message):
+                self.fixture.git('reset', '-q', '--hard')
+                self.fixture.git('clean', '-fdq')
+                self.fixture.write('scripts/archive_experiment_evidence.py',
+                                   'from pathlib import Path\nroot = Path(__file__).resolve().parents[1]\n' + body)
+                self.fixture.commit('a faulty archiver')
+                tip = self.push()
+                result = self.archive()
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn(message.strip(), result.stderr)
+                self.assertEqual(tip, self.tip())
+
+    def test_one_attempt_and_a_rejected_push_fails(self):
+        competing = self.race('README.md', 'changed by someone else\n')
+        result = self.archive(PUSH_ATTEMPTS='1')
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn('could not push to main after 1 attempts', result.stderr)
+        self.assertEqual(competing, self.tip())
+        self.assertEqual([self.first], self.packages())
+
+    def test_attempts_must_be_a_positive_integer(self):
+        tip = self.tip()
+        for value in ('0', 'many', '-1', '1.5'):
+            with self.subTest(value=value):
+                result = self.archive(PUSH_ATTEMPTS=value)
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn('PUSH_ATTEMPTS must be a positive integer', result.stderr)
+                self.assertEqual(tip, self.tip())
 
 
 if __name__ == '__main__':

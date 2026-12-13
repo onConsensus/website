@@ -52,7 +52,8 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
     ('S01', ['methodology/**'], {S}, 'studies and their evidence'),
     ('S02', ['scripts/experiment-tools/**', 'scripts/*experiment*.py', 'scripts/{run_experiments.py,'
              'run_council_pilot.py,build_methodology.rb,case_ledger.py,test_case_ledger.py,intake_run_artifact.py,'
-             'test_intake_run_artifact.py,stage_go_modules.py}', '_third_party/**'], {S}, 'experiment code'),
+             'test_intake_run_artifact.py,stage_go_modules.py,archive_evidence_with_retry.sh}', '_third_party/**'], {S},
+     'experiment code'),
     ('S03', ['images/experiments/**'], {S}, 'study figures drawn from a result; their tests run in science'),
     ('U01', ['_layouts/**', '_includes/**'], {U, S}, 'templates; post.html and article includes are evidence inputs'),
     ('U02', ['_sass/**', 'assets/**', 'js/**', 'admin/**', 'screenshots/**', 'tests/mobile/**',

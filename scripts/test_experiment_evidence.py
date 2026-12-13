@@ -1445,6 +1445,18 @@ class StatusTests(unittest.TestCase):
         self.assertIn('archive_experiment_evidence.py --skip-identical', archive_job)
         self.assertIn('queue: max', archive_job)
         self.assertIn('cancel-in-progress: false', archive_job)
+        # A rejected push is archived again on the new tip (the script), never rebased or merged.
+        self.assertIn('          bash scripts/archive_evidence_with_retry.sh _experiment-results main\n', archive_job)
+        for command in ('pull --rebase', 'git rebase', 'git merge', 'git pull', 'git push', 'git commit'):
+            self.assertNotIn(command, archive_job)
+        script = (ROOT / 'scripts/archive_evidence_with_retry.sh').read_text()
+        self.assertIn('python3 -B scripts/archive_experiment_evidence.py --skip-identical "$results"\n', script)
+        commands = [line for line in script.splitlines() if not line.lstrip().startswith('#')]
+        for command in ('rebase', 'merge', 'git pull', '--force'):
+            self.assertEqual([], [line for line in commands if command in line], command)
+        # Bash has read the whole file before the first checkout can replace it.
+        self.assertTrue(script.endswith('\nmain "$@"; exit $?\n'))
+        self.assertTrue(ci.relevant(['scripts/archive_evidence_with_retry.sh']))
         # The reproduce self-test keeps archiving without the flag.
         self.assertIn('python scripts/archive_experiment_evidence.py _experiment-results\n', source)
 

@@ -159,7 +159,8 @@ class ScienceCoverageTests(unittest.TestCase):
                  '_layouts/post.html', '_includes/methodology-appendix.html', '_includes/article-card.html',
                  '_config.yml', 'Gemfile', 'Gemfile.lock', '.github/workflows/experiments.yml',
                  '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py',
-                 'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py']
+                 'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py',
+                 'scripts/archive_evidence_with_retry.sh']
         reasons = self.science(paths)
         self.assertEqual([], [p for p in paths if p not in reasons])
 
@@ -193,7 +194,8 @@ class ScienceCoverageTests(unittest.TestCase):
         for path in ('_third_party/go-modules/x', '_authors/a.md', '_series/s.md', 'feed.xml', 'atom.xml', 'feed.json',
                      'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb', 'scripts/stage_go_modules.py',
                      'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py', '_drafts/new-study.md',
-                     'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py'):
+                     'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py',
+                     'scripts/archive_evidence_with_retry.sh'):
             self.assertTrue(ci.relevant([path]), path)
         for path in ('README.md', 'scripts/build_feeds.rb', 'scripts/experiments/x.py', 'scripts/experiment_notes.md'):
             self.assertFalse(ci.relevant([path]), path)
