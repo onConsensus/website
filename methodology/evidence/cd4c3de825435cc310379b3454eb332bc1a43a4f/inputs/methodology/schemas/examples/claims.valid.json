@@ -1,0 +1,74 @@
+{
+  "schema_version": 2,
+  "study": "experiment-example",
+  "article_slug": "experiment-example",
+  "prefix": "example",
+  "status": "bound",
+  "primary": [
+    "retire"
+  ],
+  "claims": {
+    "retire": {
+      "type": "ratio",
+      "field": "reported.retire_ready",
+      "denominator": "reported.paired_cases",
+      "unit": "maintenance cases",
+      "uses": {
+        "excerpt": 1,
+        "body": 1
+      },
+      "domain": "five specified maintenance cases"
+    },
+    "c-status": {
+      "type": "boolean",
+      "field": "cases.2.joint_won",
+      "labels": {
+        "true": "Joint majority",
+        "false": "Pending"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "share": {
+      "type": "percent",
+      "field": "reported.retire_ready",
+      "denominator": "reported.paired_cases",
+      "unit": "of maintenance cases",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "style": "digits",
+        "template": "{value}% {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    }
+  },
+  "tables": {
+    "cases": {
+      "header": [
+        "Case",
+        "Verdict"
+      ],
+      "rows": [
+        [
+          "C",
+          {
+            "claim": "c-status"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": []
+  }
+}

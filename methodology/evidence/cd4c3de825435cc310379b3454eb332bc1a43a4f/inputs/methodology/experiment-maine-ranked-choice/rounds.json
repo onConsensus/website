@@ -1,0 +1,62 @@
+{
+  "election": "Maine 2018 U.S. House District 2",
+  "source": {
+    "url": "https://www3.maine.gov/sos/sites/maine.gov.sos/files/content/assets/updated-summary-report-CD2.xls",
+    "workbook_sha256": "0fa571606ca07669489749c7202ec7eac7509a8bd92fe00cdb9ad5feeb8960f0",
+    "worksheet": "RCV Report",
+    "rows": "9-12, 14-19",
+    "generated": "2018-11-21 19:36",
+    "certified": "2018-11-26"
+  },
+  "candidates": {
+    "Bond": {
+      "round_1": 16552,
+      "transfer": -16552,
+      "round_2": 0
+    },
+    "Golden": {
+      "round_1": 132013,
+      "transfer": 10427,
+      "round_2": 142440
+    },
+    "Hoar": {
+      "round_1": 6875,
+      "transfer": -6875,
+      "round_2": 0
+    },
+    "Poliquin": {
+      "round_1": 134184,
+      "transfer": 4747,
+      "round_2": 138931
+    }
+  },
+  "inactive": {
+    "overvotes": {
+      "round_1": 435,
+      "transfer": 98,
+      "round_2": 533
+    },
+    "undervotes": {
+      "round_1": 6018,
+      "transfer": 7820,
+      "round_2": 13838
+    },
+    "exhausted_choices": {
+      "round_1": 0,
+      "transfer": 335,
+      "round_2": 335
+    }
+  },
+  "reported_continuing": {
+    "round_1": 289624,
+    "round_2": 281371
+  },
+  "reported_total": {
+    "round_1": 296077,
+    "round_2": 296077
+  },
+  "reported_threshold": {
+    "round_1": 144813,
+    "round_2": 140686
+  }
+}

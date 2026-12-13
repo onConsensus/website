@@ -1,0 +1,464 @@
+{
+  "schema_version": 2,
+  "study": "experiment-council-voting-power",
+  "article_slug": "experiment-council-voting-power",
+  "prefix": "council-voting-power",
+  "status": "bound",
+  "primary": [
+    "lu-pivotal"
+  ],
+  "claims": {
+    "lu-pivotal": {
+      "type": "ratio",
+      "field": "rules.other_qualified_majority.members.LU.pivotal_orders",
+      "denominator": "total_orders",
+      "unit": "possible orders",
+      "uses": {
+        "excerpt": 1
+      },
+      "domain": "all 720 orders of the six EEC Council members, 1957 treaty weights, quota 12, with the four-member minimum of the other qualified-majority procedure"
+    },
+    "rules-subtitle": {
+      "type": "count",
+      "field": "rules",
+      "unit": "voting rules",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "coalitions-excerpt": {
+      "type": "count",
+      "field": "total_coalitions",
+      "unit": "possible coalitions",
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "changed": {
+      "type": "count",
+      "field": "reported.coalitions_with_changed_verdict",
+      "unit": "coalitions",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "minimum": {
+      "type": "count",
+      "field": "rules.other_qualified_majority.minimum_affirmative_members",
+      "unit": "countries",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "groups": {
+      "type": "count",
+      "field": "total_coalitions",
+      "unit": "possible groups",
+      "uses": {
+        "body": 1
+      }
+    },
+    "orders": {
+      "type": "count",
+      "field": "total_orders",
+      "unit": "orders",
+      "uses": {
+        "body": 1
+      }
+    },
+    "weight-only-wins": {
+      "type": "ratio",
+      "field": "rules.commission_proposal.winning_coalitions",
+      "denominator": "total_coalitions",
+      "unit": "coalitions",
+      "display": {
+        "template": "{value} of the {denominator} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "minimum-wins": {
+      "type": "count",
+      "field": "rules.other_qualified_majority.winning_coalitions",
+      "unit": "coalitions",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "minimal-before": {
+      "type": "count",
+      "field": "rules.commission_proposal.minimal_winning_coalitions",
+      "unit": "coalitions",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "minimal-after": {
+      "type": "count",
+      "field": "rules.other_qualified_majority.minimal_winning_coalitions",
+      "unit": "coalitions",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "other-configurations": {
+      "type": "count",
+      "field": "other_member_configurations_per_member",
+      "unit": "possible ways",
+      "uses": {
+        "body": 1
+      }
+    },
+    "lu-orders": {
+      "type": "count",
+      "field": "rules.other_qualified_majority.members.LU.pivotal_orders",
+      "unit": "orders",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "changed-pivots": {
+      "type": "ratio",
+      "field": "orders_with_changed_pivot",
+      "denominator": "total_orders",
+      "unit": "paired orders",
+      "display": {
+        "template": "{value} of {denominator}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "lu-absolute": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.LU.absolute_banzhaf",
+      "uses": {
+        "body": 1
+      }
+    },
+    "all-swings": {
+      "type": "count",
+      "field": "rules.other_qualified_majority.total_swings",
+      "unit": "swings",
+      "uses": {
+        "body": 1
+      }
+    },
+    "lu-normalized": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.LU.normalized_banzhaf",
+      "uses": {
+        "body": 1
+      }
+    },
+    "lu-shapley": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.LU.shapley_shubik",
+      "uses": {
+        "body": 1
+      }
+    },
+    "de-swings-cp": {
+      "type": "label",
+      "field": "rules.commission_proposal.members.DE.swings",
+      "uses": {}
+    },
+    "de-swings-oq": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.DE.swings",
+      "uses": {}
+    },
+    "de-pivotal-orders-cp": {
+      "type": "label",
+      "field": "rules.commission_proposal.members.DE.pivotal_orders",
+      "uses": {}
+    },
+    "de-pivotal-orders-oq": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.DE.pivotal_orders",
+      "uses": {}
+    },
+    "be-swings-cp": {
+      "type": "label",
+      "field": "rules.commission_proposal.members.BE.swings",
+      "uses": {}
+    },
+    "be-swings-oq": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.BE.swings",
+      "uses": {}
+    },
+    "be-pivotal-orders-cp": {
+      "type": "label",
+      "field": "rules.commission_proposal.members.BE.pivotal_orders",
+      "uses": {}
+    },
+    "be-pivotal-orders-oq": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.BE.pivotal_orders",
+      "uses": {}
+    },
+    "lu-swings-cp": {
+      "type": "label",
+      "field": "rules.commission_proposal.members.LU.swings",
+      "uses": {}
+    },
+    "lu-swings-oq": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.LU.swings",
+      "uses": {}
+    },
+    "lu-pivotal-orders-cp": {
+      "type": "label",
+      "field": "rules.commission_proposal.members.LU.pivotal_orders",
+      "uses": {}
+    },
+    "lu-pivotal-orders-oq": {
+      "type": "label",
+      "field": "rules.other_qualified_majority.members.LU.pivotal_orders",
+      "uses": {}
+    },
+    "fixture-32-weight": {
+      "type": "label",
+      "field": "coalitions.32.weight",
+      "uses": {}
+    },
+    "fixture-32-members": {
+      "type": "count",
+      "field": "coalitions.32.affirmative_members",
+      "unit": "members",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "fixture-32-commission-proposal": {
+      "type": "boolean",
+      "field": "coalitions.32.commission_proposal",
+      "labels": {
+        "true": "Pass",
+        "false": "Fail"
+      },
+      "uses": {}
+    },
+    "fixture-32-other-qualified-majority": {
+      "type": "boolean",
+      "field": "coalitions.32.other_qualified_majority",
+      "labels": {
+        "true": "Pass",
+        "false": "Fail"
+      },
+      "uses": {}
+    },
+    "fixture-52-weight": {
+      "type": "label",
+      "field": "coalitions.52.weight",
+      "uses": {}
+    },
+    "fixture-52-members": {
+      "type": "count",
+      "field": "coalitions.52.affirmative_members",
+      "unit": "members",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "fixture-52-commission-proposal": {
+      "type": "boolean",
+      "field": "coalitions.52.commission_proposal",
+      "labels": {
+        "true": "Pass",
+        "false": "Fail"
+      },
+      "uses": {}
+    },
+    "fixture-52-other-qualified-majority": {
+      "type": "boolean",
+      "field": "coalitions.52.other_qualified_majority",
+      "labels": {
+        "true": "Pass",
+        "false": "Fail"
+      },
+      "uses": {}
+    },
+    "fixture-47-weight": {
+      "type": "label",
+      "field": "coalitions.47.weight",
+      "uses": {}
+    },
+    "fixture-47-members": {
+      "type": "count",
+      "field": "coalitions.47.affirmative_members",
+      "unit": "members",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "fixture-47-commission-proposal": {
+      "type": "boolean",
+      "field": "coalitions.47.commission_proposal",
+      "labels": {
+        "true": "Pass",
+        "false": "Fail"
+      },
+      "uses": {}
+    },
+    "fixture-47-other-qualified-majority": {
+      "type": "boolean",
+      "field": "coalitions.47.other_qualified_majority",
+      "labels": {
+        "true": "Pass",
+        "false": "Fail"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "power": {
+      "header": [
+        "Member, individually",
+        "Decisive groups out of 32, weight only",
+        "Decisive groups out of 32, with four-member minimum",
+        "Pivotal orders out of 720, weight only",
+        "Pivotal orders out of 720, with four-member minimum"
+      ],
+      "rows": [
+        [
+          "Germany, France or Italy",
+          {
+            "claim": "de-swings-cp"
+          },
+          {
+            "claim": "de-swings-oq"
+          },
+          {
+            "claim": "de-pivotal-orders-cp"
+          },
+          {
+            "claim": "de-pivotal-orders-oq"
+          }
+        ],
+        [
+          "Belgium or the Netherlands",
+          {
+            "claim": "be-swings-cp"
+          },
+          {
+            "claim": "be-swings-oq"
+          },
+          {
+            "claim": "be-pivotal-orders-cp"
+          },
+          {
+            "claim": "be-pivotal-orders-oq"
+          }
+        ],
+        [
+          "Luxembourg",
+          {
+            "claim": "lu-swings-cp"
+          },
+          {
+            "claim": "lu-swings-oq"
+          },
+          {
+            "claim": "lu-pivotal-orders-cp"
+          },
+          {
+            "claim": "lu-pivotal-orders-oq"
+          }
+        ]
+      ]
+    },
+    "fixtures": {
+      "header": [
+        "Affirmative members",
+        "Weight",
+        "Members",
+        "Commission-proposal procedure",
+        "Other qualified-majority procedure"
+      ],
+      "rows": [
+        [
+          "Germany, France, Italy",
+          {
+            "claim": "fixture-32-weight"
+          },
+          {
+            "claim": "fixture-32-members"
+          },
+          {
+            "claim": "fixture-32-commission-proposal"
+          },
+          {
+            "claim": "fixture-32-other-qualified-majority"
+          }
+        ],
+        [
+          "Germany, France, Italy, Luxembourg",
+          {
+            "claim": "fixture-52-weight"
+          },
+          {
+            "claim": "fixture-52-members"
+          },
+          {
+            "claim": "fixture-52-commission-proposal"
+          },
+          {
+            "claim": "fixture-52-other-qualified-majority"
+          }
+        ],
+        [
+          "Germany, Belgium, Netherlands, Luxembourg",
+          {
+            "claim": "fixture-47-weight"
+          },
+          {
+            "claim": "fixture-47-members"
+          },
+          {
+            "claim": "fixture-47-commission-proposal"
+          },
+          {
+            "claim": "fixture-47-other-qualified-majority"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": []
+  }
+}

@@ -1,0 +1,1855 @@
+{
+  "schema_version": 2,
+  "study": "experiment-randomized-response-participation",
+  "article_slug": "experiment-randomized-response-participation",
+  "prefix": "randomized-response-participation",
+  "status": "bound",
+  "primary": [
+    "bias-large-even-p14-02",
+    "analytic-bias-large-even-p14-02",
+    "bias-large-even-uniform"
+  ],
+  "claims": {
+    "bias-large-even-p14-02": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p14-02.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}",
+        "sign": "always"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "Simulated bias of the randomized-response estimate against the whole cohort's rate when group 1 responds with probability 14/16 and group 2 with 2/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every participation and aligned cell, per protocol v1; mean over 32,768 seeded trials conditional on at least one response; standard error from 16 block means in reported.cells.bias; per-cell bias (reported.cells.bias), unadjusted for multiplicity; only the 10 H1 contrasts carry simultaneous 95% Bonferroni intervals"
+    },
+    "analytic-bias-large-even-p14-02": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p14-02.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}",
+        "sign": "always"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "Expected bias of the randomized-response estimate against the whole cohort's rate when group 1 responds with probability 14/16 and group 2 with 2/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every participation and aligned cell, per protocol v1; analytic.py's registered decimal fallback at 50 significant digits (the protocol's 'exact expectation' Y is this decimal value, not a rational), conditional on at least one response; no sampling error"
+    },
+    "bias-large-even-uniform": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p08-08.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}",
+        "sign": "always"
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "Simulated bias of the randomized-response estimate against the whole cohort's rate when both groups respond with probability 8/16; a synthetic cohort of two groups of 2,048 members with true rates 25% and 6.25% (cohort rate 5/32), randomized response with flip probability 1/4, members responding independently in sixteenths with 2,048 expected responses in every participation and aligned cell, per protocol v1; mean over 32,768 seeded trials conditional on at least one response; standard error from 16 block means in reported.cells.bias; per-cell bias (reported.cells.bias), unadjusted for multiplicity; only the 10 H1 contrasts carry simultaneous 95% Bonferroni intervals"
+    },
+    "excerpt-bias": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p14-02.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}",
+        "sign": "always"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "trials": {
+      "type": "count",
+      "field": "reported.design.trials_per_cell",
+      "unit": "simulated trials",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "expected-reports": {
+      "type": "count",
+      "field": "model.strata.large-even.expected_responses",
+      "unit": "reports",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "cells": {
+      "type": "count",
+      "field": "reported.design.cells",
+      "unit": "cells",
+      "uses": {
+        "body": 1
+      }
+    },
+    "uniform-se": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p08-08.standard_error",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 3
+      },
+      "display": {
+        "template": "{value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h1-supported": {
+      "type": "ratio",
+      "field": "reported.h1.supported",
+      "denominator": "reported.h1.contrasts",
+      "unit": "contrasts",
+      "uses": {
+        "body": 1
+      }
+    },
+    "h1-precision-misses": {
+      "type": "count",
+      "field": "reported.h1.precision_misses",
+      "unit": "precision misses",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "h2-supported": {
+      "type": "ratio",
+      "field": "reported.h2.supported",
+      "denominator": "reported.h2.cells",
+      "unit": "uneven cells",
+      "uses": {
+        "body": 1
+      }
+    },
+    "rmse-cohort-e14": {
+      "type": "percent",
+      "field": "reported.cells.rmse_cohort.large-even-p14-02",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "rmse-respondents-e14": {
+      "type": "percent",
+      "field": "reported.cells.rmse_respondents.large-even-p14-02",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "rmse-cohort-uniform": {
+      "type": "percent",
+      "field": "reported.cells.rmse_cohort.large-even-p08-08",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "small-censored": {
+      "type": "count",
+      "field": "reported.cells.censored.small-p02-02.censored",
+      "unit": "trials",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "controls": {
+      "type": "count",
+      "field": "checks",
+      "unit": "controls",
+      "display": {
+        "style": "words",
+        "template": "all {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "r1-e14-02": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p14-02.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-e14-02": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p14-02.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-e14-02": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p14-02.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-e14-02": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p14-02.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-e14-02": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p14-02.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-e14-02": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p14-02.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-e14-02": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-even-p14-02.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-e14-02": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-even-p14-02.covered",
+      "denominator": "reported.h2.cells.large-even-p14-02.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-e14-02": {
+      "type": "label",
+      "field": "reported.h2.cells.large-even-p14-02.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-e12-04": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p12-04.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-e12-04": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p12-04.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-e12-04": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p12-04.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-e12-04": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p12-04.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-e12-04": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p12-04.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-e12-04": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p12-04.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-e12-04": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-even-p12-04.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-e12-04": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-even-p12-04.covered",
+      "denominator": "reported.h2.cells.large-even-p12-04.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-e12-04": {
+      "type": "label",
+      "field": "reported.h2.cells.large-even-p12-04.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-e10-06": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p10-06.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-e10-06": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p10-06.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-e10-06": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p10-06.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-e10-06": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p10-06.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-e10-06": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p10-06.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-e10-06": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p10-06.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-e10-06": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-even-p10-06.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-e10-06": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-even-p10-06.covered",
+      "denominator": "reported.h2.cells.large-even-p10-06.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-e10-06": {
+      "type": "label",
+      "field": "reported.h2.cells.large-even-p10-06.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-e06-10": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p06-10.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-e06-10": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p06-10.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-e06-10": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p06-10.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-e06-10": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p06-10.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-e06-10": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p06-10.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-e06-10": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p06-10.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-e06-10": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-even-p06-10.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-e06-10": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-even-p06-10.covered",
+      "denominator": "reported.h2.cells.large-even-p06-10.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-e06-10": {
+      "type": "label",
+      "field": "reported.h2.cells.large-even-p06-10.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-e04-12": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p04-12.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-e04-12": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p04-12.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-e04-12": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p04-12.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-e04-12": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p04-12.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-e04-12": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p04-12.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-e04-12": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p04-12.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-e04-12": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-even-p04-12.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-e04-12": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-even-p04-12.covered",
+      "denominator": "reported.h2.cells.large-even-p04-12.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-e04-12": {
+      "type": "label",
+      "field": "reported.h2.cells.large-even-p04-12.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-e02-14": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p02-14.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-e02-14": {
+      "type": "count",
+      "field": "reported.cells.bias.large-even-p02-14.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-e02-14": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p02-14.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-e02-14": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-even-p02-14.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-e02-14": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p02-14.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-e02-14": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-even-p02-14.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-e02-14": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-even-p02-14.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-e02-14": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-even-p02-14.covered",
+      "denominator": "reported.h2.cells.large-even-p02-14.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-e02-14": {
+      "type": "label",
+      "field": "reported.h2.cells.large-even-p02-14.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-s14-06": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p14-06.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-s14-06": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p14-06.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-s14-06": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p14-06.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-s14-06": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p14-06.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-s14-06": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p14-06.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-s14-06": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p14-06.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-s14-06": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-skewed-p14-06.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-s14-06": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-skewed-p14-06.covered",
+      "denominator": "reported.h2.cells.large-skewed-p14-06.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-s14-06": {
+      "type": "label",
+      "field": "reported.h2.cells.large-skewed-p14-06.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-s11-07": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p11-07.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-s11-07": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p11-07.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-s11-07": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p11-07.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-s11-07": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p11-07.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-s11-07": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p11-07.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-s11-07": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p11-07.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-s11-07": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-skewed-p11-07.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-s11-07": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-skewed-p11-07.covered",
+      "denominator": "reported.h2.cells.large-skewed-p11-07.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-s11-07": {
+      "type": "label",
+      "field": "reported.h2.cells.large-skewed-p11-07.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-s05-09": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p05-09.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-s05-09": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p05-09.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-s05-09": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p05-09.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-s05-09": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p05-09.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-s05-09": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p05-09.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-s05-09": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p05-09.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-s05-09": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-skewed-p05-09.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-s05-09": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-skewed-p05-09.covered",
+      "denominator": "reported.h2.cells.large-skewed-p05-09.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-s05-09": {
+      "type": "label",
+      "field": "reported.h2.cells.large-skewed-p05-09.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "r1-s02-10": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p02-10.response_sixteenths.0",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "r2-s02-10": {
+      "type": "count",
+      "field": "reported.cells.bias.large-skewed-p02-10.response_sixteenths.1",
+      "unit": "sixteenths",
+      "display": {
+        "template": "{value}/16"
+      },
+      "uses": {}
+    },
+    "sim-s02-10": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p02-10.simulated",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "exact-s02-10": {
+      "type": "percent",
+      "field": "reported.cells.bias.large-skewed-p02-10.analytic",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "lo-s02-10": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p02-10.interval.0",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "hi-s02-10": {
+      "type": "percent",
+      "field": "reported.h1.contrasts.large-skewed-p02-10.interval.1",
+      "unit": "percentage points",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {}
+    },
+    "h1-s02-10": {
+      "type": "label",
+      "field": "reported.h1.contrasts.large-skewed-p02-10.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    },
+    "cov-s02-10": {
+      "type": "percent",
+      "field": "reported.h2.cells.large-skewed-p02-10.covered",
+      "denominator": "reported.h2.cells.large-skewed-p02-10.completed",
+      "unit": "of trials",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {}
+    },
+    "h2-s02-10": {
+      "type": "label",
+      "field": "reported.h2.cells.large-skewed-p02-10.verdict",
+      "labels": {
+        "supported": "supported",
+        "refuted": "refuted",
+        "inconclusive": "inconclusive"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "contrasts": {
+      "header": [
+        "Groups",
+        "Response rates",
+        "Simulated bias (points)",
+        "Difference from equal rates (points)",
+        "H1"
+      ],
+      "rows": [
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e14-02"
+            },
+            " and ",
+            {
+              "claim": "r2-e14-02"
+            }
+          ],
+          {
+            "claim": "sim-e14-02"
+          },
+          [
+            {
+              "claim": "lo-e14-02"
+            },
+            " to ",
+            {
+              "claim": "hi-e14-02"
+            }
+          ],
+          {
+            "claim": "h1-e14-02"
+          }
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e12-04"
+            },
+            " and ",
+            {
+              "claim": "r2-e12-04"
+            }
+          ],
+          {
+            "claim": "sim-e12-04"
+          },
+          [
+            {
+              "claim": "lo-e12-04"
+            },
+            " to ",
+            {
+              "claim": "hi-e12-04"
+            }
+          ],
+          {
+            "claim": "h1-e12-04"
+          }
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e10-06"
+            },
+            " and ",
+            {
+              "claim": "r2-e10-06"
+            }
+          ],
+          {
+            "claim": "sim-e10-06"
+          },
+          [
+            {
+              "claim": "lo-e10-06"
+            },
+            " to ",
+            {
+              "claim": "hi-e10-06"
+            }
+          ],
+          {
+            "claim": "h1-e10-06"
+          }
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e06-10"
+            },
+            " and ",
+            {
+              "claim": "r2-e06-10"
+            }
+          ],
+          {
+            "claim": "sim-e06-10"
+          },
+          [
+            {
+              "claim": "lo-e06-10"
+            },
+            " to ",
+            {
+              "claim": "hi-e06-10"
+            }
+          ],
+          {
+            "claim": "h1-e06-10"
+          }
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e04-12"
+            },
+            " and ",
+            {
+              "claim": "r2-e04-12"
+            }
+          ],
+          {
+            "claim": "sim-e04-12"
+          },
+          [
+            {
+              "claim": "lo-e04-12"
+            },
+            " to ",
+            {
+              "claim": "hi-e04-12"
+            }
+          ],
+          {
+            "claim": "h1-e04-12"
+          }
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e02-14"
+            },
+            " and ",
+            {
+              "claim": "r2-e02-14"
+            }
+          ],
+          {
+            "claim": "sim-e02-14"
+          },
+          [
+            {
+              "claim": "lo-e02-14"
+            },
+            " to ",
+            {
+              "claim": "hi-e02-14"
+            }
+          ],
+          {
+            "claim": "h1-e02-14"
+          }
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s14-06"
+            },
+            " and ",
+            {
+              "claim": "r2-s14-06"
+            }
+          ],
+          {
+            "claim": "sim-s14-06"
+          },
+          [
+            {
+              "claim": "lo-s14-06"
+            },
+            " to ",
+            {
+              "claim": "hi-s14-06"
+            }
+          ],
+          {
+            "claim": "h1-s14-06"
+          }
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s11-07"
+            },
+            " and ",
+            {
+              "claim": "r2-s11-07"
+            }
+          ],
+          {
+            "claim": "sim-s11-07"
+          },
+          [
+            {
+              "claim": "lo-s11-07"
+            },
+            " to ",
+            {
+              "claim": "hi-s11-07"
+            }
+          ],
+          {
+            "claim": "h1-s11-07"
+          }
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s05-09"
+            },
+            " and ",
+            {
+              "claim": "r2-s05-09"
+            }
+          ],
+          {
+            "claim": "sim-s05-09"
+          },
+          [
+            {
+              "claim": "lo-s05-09"
+            },
+            " to ",
+            {
+              "claim": "hi-s05-09"
+            }
+          ],
+          {
+            "claim": "h1-s05-09"
+          }
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s02-10"
+            },
+            " and ",
+            {
+              "claim": "r2-s02-10"
+            }
+          ],
+          {
+            "claim": "sim-s02-10"
+          },
+          [
+            {
+              "claim": "lo-s02-10"
+            },
+            " to ",
+            {
+              "claim": "hi-s02-10"
+            }
+          ],
+          {
+            "claim": "h1-s02-10"
+          }
+        ]
+      ]
+    },
+    "sizing": {
+      "header": [
+        "Groups",
+        "Response rates",
+        "Analytic bias, the floor (points)",
+        "Interval coverage (H2)",
+        "Two-point RMSE target"
+      ],
+      "rows": [
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e14-02"
+            },
+            " and ",
+            {
+              "claim": "r2-e14-02"
+            }
+          ],
+          {
+            "claim": "exact-e14-02"
+          },
+          [
+            {
+              "claim": "cov-e14-02"
+            },
+            ", ",
+            {
+              "claim": "h2-e14-02"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e12-04"
+            },
+            " and ",
+            {
+              "claim": "r2-e12-04"
+            }
+          ],
+          {
+            "claim": "exact-e12-04"
+          },
+          [
+            {
+              "claim": "cov-e12-04"
+            },
+            ", ",
+            {
+              "claim": "h2-e12-04"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e10-06"
+            },
+            " and ",
+            {
+              "claim": "r2-e10-06"
+            }
+          ],
+          {
+            "claim": "exact-e10-06"
+          },
+          [
+            {
+              "claim": "cov-e10-06"
+            },
+            ", ",
+            {
+              "claim": "h2-e10-06"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e06-10"
+            },
+            " and ",
+            {
+              "claim": "r2-e06-10"
+            }
+          ],
+          {
+            "claim": "exact-e06-10"
+          },
+          [
+            {
+              "claim": "cov-e06-10"
+            },
+            ", ",
+            {
+              "claim": "h2-e06-10"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e04-12"
+            },
+            " and ",
+            {
+              "claim": "r2-e04-12"
+            }
+          ],
+          {
+            "claim": "exact-e04-12"
+          },
+          [
+            {
+              "claim": "cov-e04-12"
+            },
+            ", ",
+            {
+              "claim": "h2-e04-12"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Equal groups",
+          [
+            {
+              "claim": "r1-e02-14"
+            },
+            " and ",
+            {
+              "claim": "r2-e02-14"
+            }
+          ],
+          {
+            "claim": "exact-e02-14"
+          },
+          [
+            {
+              "claim": "cov-e02-14"
+            },
+            ", ",
+            {
+              "claim": "h2-e02-14"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s14-06"
+            },
+            " and ",
+            {
+              "claim": "r2-s14-06"
+            }
+          ],
+          {
+            "claim": "exact-s14-06"
+          },
+          [
+            {
+              "claim": "cov-s14-06"
+            },
+            ", ",
+            {
+              "claim": "h2-s14-06"
+            }
+          ],
+          "unreachable"
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s11-07"
+            },
+            " and ",
+            {
+              "claim": "r2-s11-07"
+            }
+          ],
+          {
+            "claim": "exact-s11-07"
+          },
+          [
+            {
+              "claim": "cov-s11-07"
+            },
+            ", ",
+            {
+              "claim": "h2-s11-07"
+            }
+          ],
+          "more reports than the cohort has"
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s05-09"
+            },
+            " and ",
+            {
+              "claim": "r2-s05-09"
+            }
+          ],
+          {
+            "claim": "exact-s05-09"
+          },
+          [
+            {
+              "claim": "cov-s05-09"
+            },
+            ", ",
+            {
+              "claim": "h2-s05-09"
+            }
+          ],
+          "more reports than the cohort has"
+        ],
+        [
+          "Unequal groups",
+          [
+            {
+              "claim": "r1-s02-10"
+            },
+            " and ",
+            {
+              "claim": "r2-s02-10"
+            }
+          ],
+          {
+            "claim": "exact-s02-10"
+          },
+          [
+            {
+              "claim": "cov-s02-10"
+            },
+            ", ",
+            {
+              "claim": "h2-s02-10"
+            }
+          ],
+          "unreachable"
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": []
+  }
+}

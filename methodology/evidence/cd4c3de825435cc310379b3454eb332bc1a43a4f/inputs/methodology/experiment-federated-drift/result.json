@@ -1,0 +1,176 @@
+{
+  "experiment": "federated_drift",
+  "parameters": {
+    "sample_counts": [
+      60,
+      30,
+      10
+    ],
+    "local_slopes_at_zero": [
+      -1,
+      1,
+      3
+    ],
+    "curvature_profiles": {
+      "shared": [
+        2,
+        2,
+        2
+      ],
+      "unequal": [
+        1,
+        3,
+        5
+      ]
+    },
+    "learning_rate": "1/8",
+    "initial_model": 2,
+    "rounds": 40,
+    "participation": "all clients",
+    "local_solver": "fixed-step full-batch gradient descent",
+    "local_objective": "h_i / 2 * (x + g_i / h_i)^2 + mu / 2 * (x - round_start)^2",
+    "target_objective": "sample-weighted mean of unpenalized local objectives",
+    "arithmetic": "exact fractions during simulation and validation; JSON metrics as binary64"
+  },
+  "checks": {
+    "same_pooled_minimizer_and_curvature": true,
+    "all_round_maps_are_contractions": true,
+    "all_iterated_endpoints_match_closed_form_exactly": true,
+    "one_step_matches_pooled_gradient_descent": true,
+    "shared_curvature_has_zero_fixed_point_error": true,
+    "reported_values_match_rows": true
+  },
+  "reported": {
+    "unequal_16_step_excess_loss_reduction": {
+      "numerator": 0.11172728093859073,
+      "denominator": 0.15795287121349663
+    },
+    "local_gradient_evaluations": {
+      "1": 120,
+      "4": 480,
+      "16": 1920
+    }
+  },
+  "rows": [
+    {
+      "curvature_profile": "shared",
+      "method": "FedAvg",
+      "local_steps": 1,
+      "mu": 0,
+      "model_after_40_rounds": 2.0113170323274993e-05,
+      "fixed_point": 0.0,
+      "round_contraction": 0.75,
+      "excess_pooled_loss": 4.045396204530699e-10
+    },
+    {
+      "curvature_profile": "shared",
+      "method": "FedProx",
+      "local_steps": 1,
+      "mu": 2,
+      "model_after_40_rounds": 2.0113170323274993e-05,
+      "fixed_point": 0.0,
+      "round_contraction": 0.75,
+      "excess_pooled_loss": 4.045396204530699e-10
+    },
+    {
+      "curvature_profile": "shared",
+      "method": "FedAvg",
+      "local_steps": 4,
+      "mu": 0,
+      "model_after_40_rounds": 2.045653806453923e-20,
+      "fixed_point": 0.0,
+      "round_contraction": 0.31640625,
+      "excess_pooled_loss": 4.184699495859425e-40
+    },
+    {
+      "curvature_profile": "shared",
+      "method": "FedProx",
+      "local_steps": 4,
+      "mu": 2,
+      "model_after_40_rounds": 2.0558324554942584e-11,
+      "fixed_point": 0.0,
+      "round_contraction": 0.53125,
+      "excess_pooled_loss": 4.226447085063552e-22
+    },
+    {
+      "curvature_profile": "shared",
+      "method": "FedAvg",
+      "local_steps": 16,
+      "mu": 0,
+      "model_after_40_rounds": 2.188963733830766e-80,
+      "fixed_point": 0.0,
+      "round_contraction": 0.010022595757618546,
+      "excess_pooled_loss": 4.791562228026328e-160
+    },
+    {
+      "curvature_profile": "shared",
+      "method": "FedProx",
+      "local_steps": 16,
+      "mu": 2,
+      "model_after_40_rounds": 1.820099956977188e-12,
+      "fixed_point": 0.0,
+      "round_contraction": 0.5000076293945312,
+      "excess_pooled_loss": 3.312763853388362e-24
+    },
+    {
+      "curvature_profile": "unequal",
+      "method": "FedAvg",
+      "local_steps": 1,
+      "mu": 0,
+      "model_after_40_rounds": 2.0113170323274993e-05,
+      "fixed_point": 0.0,
+      "round_contraction": 0.75,
+      "excess_pooled_loss": 4.045396204530699e-10
+    },
+    {
+      "curvature_profile": "unequal",
+      "method": "FedProx",
+      "local_steps": 1,
+      "mu": 2,
+      "model_after_40_rounds": 2.0113170323274993e-05,
+      "fixed_point": 0.0,
+      "round_contraction": 0.75,
+      "excess_pooled_loss": 4.045396204530699e-10
+    },
+    {
+      "curvature_profile": "unequal",
+      "method": "FedAvg",
+      "local_steps": 4,
+      "mu": 0,
+      "model_after_40_rounds": 0.17440442312383142,
+      "fixed_point": 0.1744044231238312,
+      "round_contraction": 0.399462890625,
+      "excess_pooled_loss": 0.030416902805156423
+    },
+    {
+      "curvature_profile": "unequal",
+      "method": "FedProx",
+      "local_steps": 4,
+      "mu": 2,
+      "model_after_40_rounds": 0.1625131632735094,
+      "fixed_point": 0.1625131625131625,
+      "round_contraction": 0.582666015625,
+      "excess_pooled_loss": 0.026410528237162324
+    },
+    {
+      "curvature_profile": "unequal",
+      "method": "FedAvg",
+      "local_steps": 16,
+      "mu": 0,
+      "model_after_40_rounds": 0.39743285120067345,
+      "fixed_point": 0.39743285120067345,
+      "round_contraction": 0.07100289783188955,
+      "excess_pooled_loss": 0.15795287121349663
+    },
+    {
+      "curvature_profile": "unequal",
+      "method": "FedProx",
+      "local_steps": 16,
+      "mu": 2,
+      "model_after_40_rounds": 0.21500137272795705,
+      "fixed_point": 0.21500137266121505,
+      "round_contraction": 0.5486798763165588,
+      "excess_pooled_loss": 0.046225590274905914
+    }
+  ]
+}

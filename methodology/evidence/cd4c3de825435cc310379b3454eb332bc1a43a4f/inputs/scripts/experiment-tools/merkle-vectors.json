@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "algorithm": "RFC 9162 binary Merkle inclusion with SHA-256",
+  "specification": "https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1.3",
+  "encoding": "Hexadecimal strings encode bytes. leaf_hex gives the original record bytes. Leaf prefix 00 and interior prefix 01 are single bytes. siblings_hex is ordered from leaf toward root. Indices are zero-based.",
+  "vectors": [
+    {
+      "id": "size-1-leaf-0",
+      "tree_size": 1,
+      "leaf_index": 0,
+      "leaf_hex": "72656c656173652d30303030",
+      "root_hex": "1b667304070dbcc2c57cf3c019d313e38449e4311f73a3626554da7cf033cd3e",
+      "siblings_hex": [],
+      "expected": true
+    },
+    {
+      "id": "size-3-leaf-0",
+      "tree_size": 3,
+      "leaf_index": 0,
+      "leaf_hex": "72656c656173652d30303030",
+      "root_hex": "75859520e11b1fefb5eecfa809225e93a46f0a43d2ae14381a300a00a37714c1",
+      "siblings_hex": [
+        "57740c184a9faea0a1e563e49a133d10edf8a25389ba7f651cb25d6dc6e825f1",
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-3-leaf-2",
+      "tree_size": 3,
+      "leaf_index": 2,
+      "leaf_hex": "72656c656173652d30303032",
+      "root_hex": "75859520e11b1fefb5eecfa809225e93a46f0a43d2ae14381a300a00a37714c1",
+      "siblings_hex": [
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-4-leaf-1",
+      "tree_size": 4,
+      "leaf_index": 1,
+      "leaf_hex": "72656c656173652d30303031",
+      "root_hex": "dab4337019fd1af58e9de76d55eabe0292d5efd2bead6d209f831b9a8c096157",
+      "siblings_hex": [
+        "1b667304070dbcc2c57cf3c019d313e38449e4311f73a3626554da7cf033cd3e",
+        "4dedff33eea33a4f33daa922b92b23b1063838dfad5f698e790d68772557ebb7"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-5-leaf-3",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-5-leaf-4",
+      "tree_size": 5,
+      "leaf_index": 4,
+      "leaf_hex": "72656c656173652d30303034",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "dab4337019fd1af58e9de76d55eabe0292d5efd2bead6d209f831b9a8c096157"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-1024-leaf-0",
+      "tree_size": 1024,
+      "leaf_index": 0,
+      "leaf_hex": "72656c656173652d30303030",
+      "root_hex": "7627c06c3ddf603ee6ff040977fe31c6a26224ea1c430df99d3419cc765db941",
+      "siblings_hex": [
+        "57740c184a9faea0a1e563e49a133d10edf8a25389ba7f651cb25d6dc6e825f1",
+        "4dedff33eea33a4f33daa922b92b23b1063838dfad5f698e790d68772557ebb7",
+        "5ab0af9bef043e95abb88cf5f20ed0edbe4350e44ee63729e66ee32b9ad0381b",
+        "f8d86690eb87293612a20d3fbbd00372a2431c08fa80f945a4263b2dd06f8577",
+        "1568f92992646a56f1af705abe5e6f97c682c498f8eb7db68a3c8a5d701b246f",
+        "79ef242f1b98f3df8810f5b25a215091f2ddb3198fb74dfde02b3d3482931161",
+        "39ee49afd4fe853ed2ab586c8ab190d139faddaaca47138c99e4d88d1e87465e",
+        "49e618ac4f4ce79493415a4de88eb3bb052a3ec936dcf94300d8e08a1deef75b",
+        "37b440cf3aab02353e9e30b70e39084c17246adf66ae452a0386e5dd40f8739d",
+        "89ca13e9978990637b3f6991c45b003c9a780f8a3ebfe487716953ec3c657f18"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-1025-leaf-0",
+      "tree_size": 1025,
+      "leaf_index": 0,
+      "leaf_hex": "72656c656173652d30303030",
+      "root_hex": "c8f69b30f9904cef74f85971b9b325b1a412344bb900169947691a32cb1a3fc5",
+      "siblings_hex": [
+        "57740c184a9faea0a1e563e49a133d10edf8a25389ba7f651cb25d6dc6e825f1",
+        "4dedff33eea33a4f33daa922b92b23b1063838dfad5f698e790d68772557ebb7",
+        "5ab0af9bef043e95abb88cf5f20ed0edbe4350e44ee63729e66ee32b9ad0381b",
+        "f8d86690eb87293612a20d3fbbd00372a2431c08fa80f945a4263b2dd06f8577",
+        "1568f92992646a56f1af705abe5e6f97c682c498f8eb7db68a3c8a5d701b246f",
+        "79ef242f1b98f3df8810f5b25a215091f2ddb3198fb74dfde02b3d3482931161",
+        "39ee49afd4fe853ed2ab586c8ab190d139faddaaca47138c99e4d88d1e87465e",
+        "49e618ac4f4ce79493415a4de88eb3bb052a3ec936dcf94300d8e08a1deef75b",
+        "37b440cf3aab02353e9e30b70e39084c17246adf66ae452a0386e5dd40f8739d",
+        "89ca13e9978990637b3f6991c45b003c9a780f8a3ebfe487716953ec3c657f18",
+        "a08544a111a4ff4cd7371131b596e14c6c70d18b5513490849bf32ed8a56a89c"
+      ],
+      "expected": true
+    },
+    {
+      "id": "size-1025-leaf-1024",
+      "tree_size": 1025,
+      "leaf_index": 1024,
+      "leaf_hex": "72656c656173652d31303234",
+      "root_hex": "c8f69b30f9904cef74f85971b9b325b1a412344bb900169947691a32cb1a3fc5",
+      "siblings_hex": [
+        "7627c06c3ddf603ee6ff040977fe31c6a26224ea1c430df99d3419cc765db941"
+      ],
+      "expected": true
+    },
+    {
+      "id": "wrong-record",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303032",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": false
+    },
+    {
+      "id": "wrong-index",
+      "tree_size": 5,
+      "leaf_index": 2,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": false
+    },
+    {
+      "id": "index-out-of-bounds",
+      "tree_size": 5,
+      "leaf_index": 5,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": false
+    },
+    {
+      "id": "wrong-tree-size",
+      "tree_size": 4,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": false
+    },
+    {
+      "id": "reversed-siblings",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156"
+      ],
+      "expected": false
+    },
+    {
+      "id": "missing-sibling",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31"
+      ],
+      "expected": false
+    },
+    {
+      "id": "extra-sibling",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8",
+        "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09"
+      ],
+      "expected": false
+    },
+    {
+      "id": "short-digest",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "a322de7594fd8eefa5e146a63d65402f85bb5864c8d319370e1063f6c9622d09",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b51",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": false
+    },
+    {
+      "id": "wrong-root",
+      "tree_size": 5,
+      "leaf_index": 3,
+      "leaf_hex": "72656c656173652d30303033",
+      "root_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "siblings_hex": [
+        "18234329c50189e02fb84bdab1f2591bb5991a0bc2415ad8cfbd6797485b5156",
+        "4b1837c9627434d6acabd7f07f7dc6619a30c5c91da4abaf4ee1ff10a6450f31",
+        "99886c69d06fbc2eaa569ac1cafd756269db9fe98d13cf00daa00b466896e0b8"
+      ],
+      "expected": false
+    }
+  ]
+}
