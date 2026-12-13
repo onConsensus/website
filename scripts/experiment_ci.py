@@ -22,6 +22,9 @@ FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scr
          # Bounded dispatch and run intake (#129): their tests run in reproduce.
          'scripts/case_ledger.py', 'scripts/test_case_ledger.py', 'scripts/intake_run_artifact.py',
          'scripts/test_intake_run_artifact.py', '.github/workflows/bounded-dispatch.yml',
+         # The archive ledger and the archive tests: reproduce runs them, and archive needs reproduce.
+         'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py',
+         'scripts/archive_evidence_with_retry.sh',
          # Read by the staged rendered_claims build and its checks, or route pull requests (scripts/ci_lanes.py).
          'feed.xml', 'atom.xml', 'feed.json', 'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb',
          'scripts/stage_go_modules.py', 'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py'}
@@ -44,9 +47,15 @@ def relevant(paths):
                for p in paths)
 
 
-def changed_paths(base, head, no_renames=False):
-    command = ['git', 'diff', '--name-only', *(['--no-renames'] if no_renames else []), base, head, '--']
-    return subprocess.check_output(command, text=True).splitlines()
+def changed_paths(base, head, no_renames=True):
+    """Every path that differs between two commits: the same list for a push and a pull request.
+
+    --no-renames lists both sides of a move, so a file moved out of a science tree still counts. -z stops
+    git quoting a name with a non-ASCII or control character, which would then match no prefix. Bytes that
+    are not UTF-8 are kept as a backslash escape, so every name can be printed. `no_renames` is accepted
+    for older callers and no longer changes the listing."""
+    command = ['git', 'diff', '--name-only', '--no-renames', '-z', base, head, '--']
+    return [name.decode('utf-8', 'backslashreplace') for name in subprocess.check_output(command).split(b'\0') if name]
 
 
 def pr_relevant(paths, base, root='.'):
@@ -153,7 +162,7 @@ def main():
             paths, run = [], True
         else:
             pr = event_name == 'pull_request'
-            paths = changed_paths(base, head, no_renames=pr)
+            paths = changed_paths(base, head)
             run = pr_relevant(paths, base) if pr else relevant(paths)
     outputs = decide(event_name, paths, run, os.environ.get('STUDY'))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:

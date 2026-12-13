@@ -17,6 +17,7 @@ import argparse
 import ast
 import importlib.util
 import json
+import os
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -44,7 +45,10 @@ def changed_paths(root, commit):
     parents = git(root, 'rev-list', '--parents', '-n', '1', commit).split()[1:]
     if not parents:
         return None
-    return git(root, 'diff', '--name-only', parents[0], commit, '--').splitlines()
+    # Both sides of a move and no quoted names, as in experiment_ci.changed_paths. The listing is today's
+    # code; only the relevance rule comes from the commit itself (relevant_at).
+    listing = git(root, 'diff', '--name-only', '--no-renames', '-z', parents[0], commit, '--', text=False)
+    return [name.decode('utf-8', 'backslashreplace') for name in listing.split(b'\0') if name]
 
 
 def materialise(root, commit, destination):
@@ -56,7 +60,7 @@ def materialise(root, commit, destination):
             continue
         meta, name = entry.split(b'\t', 1)
         mode, kind, blob = meta.decode().split()
-        path = name.decode()
+        path = os.fsdecode(name)  # the name as the file system spells it, UTF-8 or not
         if kind != 'blob' or path.startswith(EVIDENCE):
             continue
         if path.startswith(MATERIALISE) or path in ROOT_FILES:

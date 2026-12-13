@@ -1,10 +1,12 @@
 """Tests for the pull-request lane router (scripts/ci_lanes.py) and its use by experiment_ci."""
 import datetime
+import fnmatch
 import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -27,6 +29,126 @@ lanes = load('ci_lanes')
 ci = load('experiment_ci')
 evidence = load('experiment_evidence')
 TODAY = datetime.date(2026, 6, 15)
+
+
+# How the workflows run the Python tests ---------------------------------------------------------------------
+def run_commands(text):
+    """The shell lines of every step-level `run:` in a workflow, `\\` continuations joined.
+
+    Only these can run a test. A test file named in `on.paths`, in a YAML comment, or under a `run:` key that
+    is not a key of a step (an input under `with:`, a line of some other block scalar) is not run."""
+    lines, commands = text.split('\n'), []
+    steps = item = None  # the indent of the enclosing `steps:` key, and of the steps listed under it
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#'):
+            continue
+        indent = len(line) - len(stripped)
+        if steps is not None and indent <= steps:
+            steps = item = None
+        if stripped == 'steps:':
+            steps, item = indent, None
+            continue
+        if steps is not None and item is None and stripped.startswith('- '):
+            item = indent
+        match = re.match(r'(- )?run:(?: (.*))?$', stripped)
+        block = None
+        if match and item is not None and indent == (item if match.group(1) else item + 2):
+            block = [(match.group(2) or '').strip()]
+        if re.search(r'(?:^|[:-]) *[|>][+-]?$', stripped):  # a block scalar: a step's script, or text to skip
+            key = indent + len(match.group(1) or '') if match else indent
+            body = []
+            while index < len(lines) and (not lines[index].strip()
+                                          or len(lines[index]) - len(lines[index].lstrip()) > key):
+                body.append(lines[index])
+                index += 1
+            block = body if block is not None else None
+        if block is not None:
+            script = '\n'.join(line for line in block if not line.lstrip().startswith('#'))
+            commands += [' '.join(line.split()) for line in script.replace('\\\n', ' ').split('\n') if line.strip()]
+    return commands
+
+
+def unittest_arguments(command):
+    """The argument lists of the `python -m unittest` calls one shell line makes.
+
+    The line is split as the shell splits it, so a trailing comment is dropped and a quoted string stays one
+    word: `echo "python -m unittest x"` calls nothing. A line the splitter cannot read calls nothing."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        words = list(lexer)
+    except ValueError:
+        return []
+    simple, calls = [[]], []
+    for word in words:
+        if set(word) <= set('();|&'):
+            simple.append([])
+        else:
+            simple[-1].append(word)
+    for words in simple:
+        while words and re.fullmatch(r'[A-Za-z_]\w*=.*', words[0]):
+            words = words[1:]
+        if not words or not re.fullmatch(r'python(\d+(\.\d+)*)?', PurePosixPath(words[0]).name):
+            continue
+        for at in range(1, len(words) - 1):
+            if words[at:at + 2] == ['-m', 'unittest']:
+                calls.append(words[at + 2:])
+            if not words[at].startswith('-') or words[at] == '-m':
+                break
+    return calls
+
+
+UNITTEST_VALUES = {'s': 'start', 'p': 'pattern', 't': 'top', 'k': 'filter'}
+UNITTEST_LONG_VALUES = {'--start-directory': 'start', '--pattern': 'pattern', '--top-level-directory': 'top',
+                        '--durations': 'durations'}
+
+
+def unittest_options(arguments):
+    """(options that take a value, positional arguments) of a unittest command line, in any order and spelling."""
+    options, positional = {}, []
+    arguments = list(arguments)
+    while arguments:
+        argument = arguments.pop(0)
+        if argument.startswith('--'):
+            name, attached, value = argument.partition('=')
+            known = [key for long, key in UNITTEST_LONG_VALUES.items() if len(name) > 2 and long.startswith(name)]
+            if known:
+                options[known[0]] = value if attached else arguments.pop(0) if arguments else ''
+        elif argument.startswith('-') and len(argument) > 1:
+            for at, letter in enumerate(argument[1:], 2):
+                if letter in UNITTEST_VALUES:  # the rest of the word is the value, or else the next word is
+                    options[UNITTEST_VALUES[letter]] = argument[at:] or (arguments.pop(0) if arguments else '')
+                    break
+        else:
+            positional.append(argument)
+    return options, positional
+
+
+def selected_tests(commands, names):
+    """The scripts/test_*.py files a list of shell lines runs through unittest.
+
+    `discover` selects by its start directory and pattern. The default pattern, test*.py, applies only when
+    the command gives no pattern at all: a pattern written in any other way must never read as 'every file'."""
+    selected = set()
+    for command in commands:
+        for arguments in unittest_arguments(command):
+            options, positional = unittest_options(arguments[1:] if arguments[:1] == ['discover'] else arguments)
+            if arguments[:1] == ['discover']:
+                start = options.get('start', positional[0] if positional else '.')
+                pattern = options.get('pattern', positional[1] if len(positional) > 1 else 'test*.py')
+                if PurePosixPath(start).parts == ('scripts',):
+                    selected |= {name for name in names if fnmatch.fnmatch(name, pattern)}
+                continue
+            for target in positional:
+                if PurePosixPath(target).parent.parts == ('scripts',):  # scripts/test_x.py
+                    selected.add(PurePosixPath(target).name)
+                parts = target.split('.')  # test_x, test_x.Class, scripts.test_x.Class.method
+                selected |= {f'{part}.py' for at, part in enumerate(parts) if parts[:at] in ([], ['scripts'])}
+    return selected & set(names)
 NARROW = re.compile(r'(?:_drafts|_posts)/[^/]+\.md|_posts/[^/]+\.md\.ots|assets/.*|js/.*')
 GIT = ['git', '-c', 'user.name=ci-lanes-test', '-c', 'user.email=ci-lanes@example.invalid',
        '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main']
@@ -157,7 +279,9 @@ class ScienceCoverageTests(unittest.TestCase):
                  'scripts/run_experiments.py', 'scripts/run_council_pilot.py', 'scripts/build_methodology.rb',
                  '_layouts/post.html', '_includes/methodology-appendix.html', '_includes/article-card.html',
                  '_config.yml', 'Gemfile', 'Gemfile.lock', '.github/workflows/experiments.yml',
-                 '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py']
+                 '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py',
+                 'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py',
+                 'scripts/archive_evidence_with_retry.sh']
         reasons = self.science(paths)
         self.assertEqual([], [p for p in paths if p not in reasons])
 
@@ -190,7 +314,9 @@ class ScienceCoverageTests(unittest.TestCase):
     def test_widened_relevance_and_status_pins(self):
         for path in ('_third_party/go-modules/x', '_authors/a.md', '_series/s.md', 'feed.xml', 'atom.xml', 'feed.json',
                      'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb', 'scripts/stage_go_modules.py',
-                     'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py', '_drafts/new-study.md'):
+                     'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py', '_drafts/new-study.md',
+                     'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py',
+                     'scripts/archive_evidence_with_retry.sh'):
             self.assertTrue(ci.relevant([path]), path)
         for path in ('README.md', 'scripts/build_feeds.rb', 'scripts/experiments/x.py', 'scripts/experiment_notes.md'):
             self.assertFalse(ci.relevant([path]), path)
@@ -547,19 +673,88 @@ class RouteTests(RepoCase):
         finally:
             os.chdir(previous)
         self.assertEqual(['_drafts/new-name.md', '_drafts/old-name.md'], sorted(both))
+        # A push lists the same paths as a pull request: git's rename detection would hide the old side.
+        self.assertEqual(both, plain)
         legacy = subprocess.check_output(['git', 'diff', '--name-only', repo.base, head, '--'], cwd=repo.root,
                                          text=True).splitlines()
-        self.assertEqual(legacy, plain)
+        self.assertEqual(['_drafts/new-name.md'], legacy)
 
-    def run_route(self, repo, event_name, event):
+    def test_changed_paths_are_literal_names(self):
+        repo = self.repo()
+        odd = b'docs/caf\xe9.txt'
+        repo.write('methodology/café.txt', 'x\n')
+        repo.write('docs/a\nb.txt', 'x\n')
+        (repo.root / 'docs').joinpath(os.fsdecode(odd[5:])).write_text('x\n')
+        head = repo.commit('names git would quote')
+        previous = os.getcwd()
+        os.chdir(repo.root)
+        try:
+            paths = ci.changed_paths(repo.base, head)
+        finally:
+            os.chdir(previous)
+        self.assertEqual(sorted(['docs/a\nb.txt', 'docs/caf\\xe9.txt', 'methodology/café.txt']), sorted(paths))
+        for path in paths:
+            path.encode('utf-8')  # printable anywhere: no surrogate from a name that is not UTF-8
+
+    def run_route(self, repo, event_name, event, python=('-I',), **variables):
         events = repo.root / '.event.json'
         events.write_text(json.dumps(event))
         out, summary = repo.root / '.out', repo.root / '.summary'
+        for file in (out, summary):
+            file.unlink(missing_ok=True)
         env = {**os.environ, 'GITHUB_EVENT_NAME': event_name, 'GITHUB_EVENT_PATH': str(events),
-               'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary)}
-        subprocess.run([sys.executable, '-I', str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
-                       check=True, capture_output=True, text=True)
-        return dict(line.split('=', 1) for line in out.read_text().splitlines()), summary.read_text()
+               'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary), **variables}
+        run = subprocess.run([sys.executable, *python, str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
+                             check=True, capture_output=True, text=True)
+        self.stdout = run.stdout
+        return (dict(line.split('=', 1) for line in out.read_text().splitlines()),
+                summary.read_text(encoding='utf-8'))
+
+    def pull_request(self, repo, head, **options):
+        event = {'pull_request': {'base': {'sha': repo.base}, 'head': {'sha': head}}}
+        return self.run_route(repo, 'pull_request', event, **options)
+
+    def test_a_non_ascii_name_is_routed_by_its_own_rule(self):
+        repo = self.repo()
+        repo.write('methodology/café.txt', 'x\n')
+        outputs, summary = self.pull_request(repo, repo.commit('head'))
+        # Not U00: git would quote the name, the quoted string matched no rule and every lane ran.
+        self.assertEqual({'editorial': 'false', 'science': 'true', 'ui': 'false', 'release': 'false',
+                          'infra': 'false'}, outputs)
+        self.assertIn('| `methodology/café.txt` | S01 |', summary)
+        self.assertNotIn('::warning', self.stdout)
+
+    def test_the_summary_is_utf8_whatever_the_locale(self):
+        repo = self.repo()
+        repo.write('methodology/café.txt', 'x\n')
+        # Not -I, which would ignore PYTHONUTF8: in the C locale a file opened without an encoding is ASCII,
+        # and writing the name would stop the route job after the lane outputs were written.
+        outputs, summary = self.pull_request(repo, repo.commit('head'), python=('-B',), LC_ALL='C', PYTHONUTF8='0',
+                                             PYTHONCOERCECLOCALE='0')
+        self.assertEqual('true', outputs['science'])
+        self.assertIn('| `methodology/café.txt` | S01 |', summary)
+
+    def test_a_line_break_in_a_name_cannot_forge_a_workflow_command(self):
+        repo = self.repo()
+        repo.write('docs/a\r\n::error file=README.md::injected, 100%', 'x\n')
+        outputs, summary = self.pull_request(repo, repo.commit('head'))
+        self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
+        # A carriage return ends a line as a line feed does (splitlines, and the runner's log reader).
+        commands = [line for line in self.stdout.splitlines() if line.lstrip().startswith('::')]
+        self.assertEqual(['::warning file=docs/a%0D%0A%3A%3Aerror file=README.md%3A%3Ainjected%2C 100%25::'
+                          'docs/a%0D%0A::error file=README.md::injected, 100%25 matches no CI-lane rule; '
+                          'every lane runs. Add a rule to scripts/ci_lanes.py.'], commands)
+        self.assertEqual([], [line for line in summary.splitlines() if line.lstrip().startswith('::')])
+        self.assertIn('| `docs/a\\r\\n::error file=README.md::injected, 100%` | U00 |', summary)
+
+    def test_a_name_that_is_not_utf8_still_routes(self):
+        repo = self.repo()
+        (repo.root / 'docs').mkdir()
+        (repo.root / 'docs' / os.fsdecode(b'caf\xe9.txt')).write_text('x\n')
+        outputs, summary = self.pull_request(repo, repo.commit('head'))  # check=True: the route job exits 0
+        self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
+        self.assertIn('| `docs/caf\\xe9.txt` | U00 |', summary)
+        self.assertIn('::warning file=docs/caf\\xe9.txt::', self.stdout)
 
     def test_route_writes_every_lane(self):
         repo = self.repo()
@@ -652,6 +847,80 @@ class GuardTests(unittest.TestCase):
             self.assertIn('needs: lanes\n', jobs[job])
             self.assertIn(fail_open, jobs[job], job)
         self.assertIn('needs: [lanes, vale, frontmatter]', jobs['report'])
+
+    def test_every_python_test_file_is_run_by_a_workflow(self):
+        names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))
+        self.assertIn('test_publication_archive.py', names)
+        commands = [command for path in sorted(WORKFLOWS.glob('*.yml'))
+                    for command in run_commands(path.read_text())]
+        unrun = [name for name in names if name not in selected_tests(commands, names)]
+        self.assertEqual([], unrun, 'no workflow run: step selects these test files')
+
+    def test_a_test_file_named_outside_a_run_step_is_not_counted(self):
+        names = ['test_a.py', 'test_b.py', 'test_c.py', 'test_d.py', 'test_e.py', 'test_f.py']
+        workflow = '\n'.join([
+            'on:', '  pull_request:', '    paths:', "      - 'scripts/test_a.py'", 'jobs:', '  one:', '    steps:',
+            "      # python -m unittest discover -s scripts -p 'test_a.py'",
+            '      - name: python -m unittest scripts/test_a.py',
+            '        run: |',
+            "          # python -m unittest discover -s scripts -p 'test_a.py'",
+            '          python -m unittest discover \\',
+            "            -s scripts -p 'test_b*.py' -v",
+            '',
+            '          python3 -m unittest -v scripts/test_c.py',
+            '          ls scripts/test_a.py',
+            '      - run: python -m unittest test_d.SomeTests',
+            "      - run: python -m unittest discover -s scripts/experiment-tools -p 'test_e.py'",
+            '        env:',
+            '          NOTE: python -m unittest scripts/test_f.py', ''])
+        commands = run_commands(workflow)
+        self.assertEqual({'test_b.py', 'test_c.py', 'test_d.py'}, selected_tests(commands, names))
+        self.assertEqual(set(names), selected_tests(['python -m unittest discover -s scripts'], names))
+
+    def step(self, *lines):
+        return '\n'.join(['jobs:', '  one:', '    steps:', '      - name: a step', *lines, ''])
+
+    def test_a_discover_pattern_is_read_however_it_is_written(self):
+        # One selector the guard cannot read must not count as test*.py, which would pass every file.
+        names = ['test_a.py', 'test_b.py', 'test_c.py']
+        for arguments in ("-s scripts -p 'test_a.py' -v", '-s scripts -p "test_a.py" -v', '-s scripts -p test_a.py',
+                          "-s scripts -v -p 'test_a.py'", "-s scripts -t . -p 'test_a.py'",
+                          "-p 'test_a.py' -s scripts", "--start-directory scripts --pattern 'test_a.py'",
+                          '--start-directory=scripts --pattern=test_a.py', '-vp test_a.py -s ./scripts/',
+                          '-sscripts -ptest_a.py', "scripts 'test_a.py'", '-s scripts -k SomeTests -p test_a.py'):
+            with self.subTest(arguments=arguments):
+                commands = run_commands(self.step(f'        run: python -m unittest discover {arguments}'))
+                self.assertEqual({'test_a.py'}, selected_tests(commands, names))
+        for arguments, expected in (('-s scripts', set(names)), ('-v -s scripts -k SomeTests', set(names)),
+                                    ("-s scripts -p 'test_[ab].py'", {'test_a.py', 'test_b.py'}),
+                                    ('', set()), ('-p test_a.py', set()), ('-s scripts/tools', set()),
+                                    ('-s scripts -p', set()), ("-s scripts -p 'test_a.py", set())):
+            with self.subTest(arguments=arguments):
+                commands = run_commands(self.step(f'        run: python -m unittest discover {arguments}'))
+                self.assertEqual(expected, selected_tests(commands, names))
+
+    def test_only_a_unittest_call_of_a_step_counts(self):
+        names = ['test_a.py', 'test_b.py']
+        for lines in (['        run: echo "python -m unittest scripts/test_a.py"'],
+                      ['        run: echo python -m unittest scripts/test_a.py'],
+                      ['        run: true  # python -m unittest scripts/test_a.py'],
+                      ["        run: true  # python -m unittest discover -s scripts -p 'test_a.py'"],
+                      ['        run: python scripts/tool.py -m unittest scripts/test_a.py'],
+                      ['        uses: some/action@v1', '        with:',
+                       '          run: python -m unittest scripts/test_a.py'],
+                      ['        with:', '          run: |', '            python -m unittest scripts/test_a.py'],
+                      ['        env:', '          NOTE: |', '            steps:',
+                       '              - run: python -m unittest scripts/test_a.py'],
+                      ['        run: python -m unittest tools/test_a.py other.test_a']):
+            with self.subTest(lines=lines):
+                self.assertEqual(set(), selected_tests(run_commands(self.step(*lines)), names))
+        for lines in (['        run: python -m unittest scripts.test_a'],
+                      ['        run: python3.12 -B -m unittest -v ./scripts/test_a.py'],
+                      ['        run: python -m unittest test_a.SomeTests.test_one  # and a note'],
+                      ['        run: cd . && PYTHONPATH=scripts python -m unittest test_a'],
+                      ['        run: |', '          set -e', '          python -m unittest test_a | tee log']):
+            with self.subTest(lines=lines):
+                self.assertEqual({'test_a.py'}, selected_tests(run_commands(self.step(*lines)), names))
 
     def test_only_one_experiment_workflow(self):
         self.assertEqual(['experiments.yml'], sorted(p.name for p in WORKFLOWS.glob('*experiment*.yml')))

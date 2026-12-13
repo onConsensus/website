@@ -548,9 +548,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.rollback_run_id }}
+          FIXTURE: ${{ inputs.fixture }}
           PUBLISH: ${{ inputs.publish }}
         run: |
-          python3 scripts/edition_gate.py check-dispatch --publish "$PUBLISH" --rollback-run-id "$RUN"
+          python3 scripts/edition_gate.py check-dispatch --fixture "$FIXTURE" --publish "$PUBLISH" --rollback-run-id "$RUN"
           python3 scripts/edition_gate.py rollback-source --run-id "$RUN" | tee -a "$GITHUB_OUTPUT"
 
       - name: Take the run's clock

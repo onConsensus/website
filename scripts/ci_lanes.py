@@ -52,7 +52,8 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
     ('S01', ['methodology/**'], {S}, 'studies and their evidence'),
     ('S02', ['scripts/experiment-tools/**', 'scripts/*experiment*.py', 'scripts/{run_experiments.py,'
              'run_council_pilot.py,build_methodology.rb,case_ledger.py,test_case_ledger.py,intake_run_artifact.py,'
-             'test_intake_run_artifact.py,stage_go_modules.py}', '_third_party/**'], {S}, 'experiment code'),
+             'test_intake_run_artifact.py,stage_go_modules.py,archive_evidence_with_retry.sh}', '_third_party/**'], {S},
+     'experiment code'),
     ('S03', ['images/experiments/**'], {S}, 'study figures drawn from a result; their tests run in science'),
     ('U01', ['_layouts/**', '_includes/**'], {U, S}, 'templates; post.html and article includes are evidence inputs'),
     ('U02', ['_sass/**', 'assets/**', 'js/**', 'admin/**', 'screenshots/**', 'tests/mobile/**',
@@ -513,7 +514,16 @@ def status(needs, lane='editorial', gated=('vale', 'frontmatter')):
 
 
 def _cell(text):
-    return str(text).replace('|', '\\|')
+    return str(text).replace('|', '\\|').replace('\r', '\\r').replace('\n', '\\n')
+
+
+def _command_data(text):
+    """Escape the message of a workflow command, so a changed path cannot start a command of its own."""
+    return str(text).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+
+
+def _command_property(text):
+    return _command_data(text).replace(':', '%3A').replace(',', '%2C')
 
 
 NON_PR_SCIENCE = ("Science is decided by 'Scientific experiments › relevance': on a push, its path filter "
@@ -549,8 +559,8 @@ def summary_markdown(decision):
 def warn_unknown(decision):
     for path, item in decision['paths'].items():
         if item['rules'][:1] == ['U00']:
-            print(f'::warning file={path}::{path} matches no CI-lane rule; every lane runs. '
-                  'Add a rule to scripts/ci_lanes.py.')
+            print(f'::warning file={_command_property(path)}::{_command_data(path)} matches no CI-lane rule; '
+                  'every lane runs. Add a rule to scripts/ci_lanes.py.')
 
 
 def route(root='.'):
@@ -568,7 +578,7 @@ def route(root='.'):
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(''.join(f'{lane}={str(decision["lanes"][lane]).lower()}\n' for lane in LANES))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
-        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
             summary.write(summary_markdown(decision))
     warn_unknown(decision)
     print(json.dumps({'changed_files': paths, **decision}, indent=2))

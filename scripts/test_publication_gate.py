@@ -5,12 +5,14 @@
 The Jekyll tests build tests/_research_editions/nested-posts/ with the site's bundle. They are skipped when
 `bundle` is not installed, unless PUBLICATION_GATE_REQUIRE_JEKYLL=1 (set in publication-gate.yml).
 """
+import contextlib
 import io
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -437,12 +439,34 @@ class RollbackWorkflowTests(unittest.TestCase):
                 self.assertFalse(self.runs(name, context), (name, context['github']['event_name']))
             self.assertTrue(self.runs('build', context))
 
+    def check_dispatch(self, **inputs):
+        """Run the rollback job's own check-dispatch line with its step env filled from the inputs."""
+        block = jobs(self.source)['rollback']
+        step = next(part for part in block.split('\n      - ') if 'check-dispatch' in part)
+        env = dict(re.findall(r'^          ([A-Z_]+): \$\{\{ inputs\.([a-z_]+) \}\}$', step, re.M))
+        line = next(line for line in step.splitlines() if 'check-dispatch' in line)
+        words = shlex.split(line)
+        self.assertEqual(['python3', 'scripts/edition_gate.py'], words[:2])
+        argv = [inputs[env[word[1:]]] if word.startswith('$') else word for word in words[2:]]
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            code = gate.main(argv)
+        return code, errors.getvalue()
+
     def test_rollback_with_a_fixture_reaches_check_dispatch(self):
-        # Not skipped silently: the rollback job runs and check-dispatch refuses the combination.
+        # Not skipped silently: the rollback job runs, its check-dispatch line receives the fixture and
+        # refuses the combination before the reviewed site is looked up.
         both = self.context(rollback_run_id='123', fixture='gate-edition', publish=False)
         self.assertTrue(self.runs('rollback', both))
         self.assertFalse(self.runs('rollback_publish', both))
-        self.assertIn('--rollback-run-id "$RUN"', jobs(self.source)['rollback'])
+        block = jobs(self.source)['rollback']
+        self.assertIn('          FIXTURE: ${{ inputs.fixture }}\n', block)
+        self.assertIn('check-dispatch --fixture "$FIXTURE" --publish "$PUBLISH" --rollback-run-id "$RUN"', block)
+        code, errors = self.check_dispatch(fixture='gate-edition', publish='false', rollback_run_id='123')
+        self.assertEqual(1, code)
+        self.assertIn('a rollback cannot use a fixture', errors)
+        self.assertEqual((0, ''), self.check_dispatch(fixture='', publish='false', rollback_run_id='123'))
+        self.assertEqual((0, ''), self.check_dispatch(fixture='', publish='true', rollback_run_id='123'))
 
     def test_rollback_chain_checks_before_it_publishes(self):
         block = jobs(self.source)['rollback']

@@ -89,6 +89,8 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p 'test_case_ledger.py' -v
           python -m unittest discover -s scripts -p 'test_intake_run_artifact.py' -v
+      - name: Test the archive deduplication and ledger
+        run: python -m unittest discover -s scripts -p 'test_publication_archive.py' -v
       - name: Test replay without temporary Actions artifacts
         run: |
           python scripts/archive_experiment_evidence.py _experiment-results
@@ -276,7 +278,8 @@ jobs:
       cancel-in-progress: false
       # Every eligible candidate waits its turn instead of a newer one
       # cancelling an older waiting job. Order is not guaranteed; the archiver
-      # only relinks the index when the current tree matches the receipt.
+      # only relinks the index when the current tree matches the receipt, and
+      # it runs again on the latest main before every push attempt.
       queue: max
     steps:
       # This write token is never available to a PR. All PR jobs above retain
@@ -301,18 +304,14 @@ jobs:
           python3 scripts/experiment_ci.py unpack "$RUNNER_TEMP/pilot.zip" --digest "$PILOT_DIGEST" --dest _experiment-results/pilot
       - name: Commit compact results, cited inputs, trace and immutable receipt
         run: |
-          # A merge that changes no study input or result adds no package.
-          python3 scripts/archive_experiment_evidence.py --skip-identical _experiment-results
           git config user.name on-consensus-evidence-bot
           git config user.email evidence@onconsensus.com
-          git add methodology/evidence/ _data/experiment_evidence.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'research: archive verified experiment evidence'
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then exit 0; fi
-            git pull --rebase origin main
-          done
-          exit 1
+          # Each attempt checks out the latest main and runs
+          # `archive_experiment_evidence.py --skip-identical` on that tree: a
+          # merge that changes no study input or result adds no package. A
+          # rejected push is archived again from scratch and never rebased, so
+          # the index link is always checked against the tree it lands on.
+          bash scripts/archive_evidence_with_retry.sh _experiment-results main
 
   evidence:
     name: Scientific evidence

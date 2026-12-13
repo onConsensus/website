@@ -668,6 +668,19 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(permission, promote)
         self.assertNotIn('--clobber', self.text)
 
+    def test_promote_needs_the_unit_tests_to_pass(self):
+        jobs = self.jobs()
+        promote = jobs['promote']
+        self.assertIn('    needs: [unit_tests, assemble, replay]\n', promote)
+        # With no status function GitHub applies success() to every need, so a failed, cancelled or
+        # skipped unit_tests job skips promote before the research-editorial approval is requested.
+        conditions = [line for line in promote.splitlines() if line.startswith('    if:')]
+        self.assertEqual(1, len(conditions))
+        for function in ('always()', 'cancelled()', 'failure()'):
+            self.assertNotIn(function, conditions[0])
+        self.assertNotIn('\n    if:', jobs['unit_tests'])
+        self.assertNotIn('continue-on-error', jobs['unit_tests'])
+
     def test_promote_applies_the_rules_before_writing(self):
         promote = self.jobs()['promote']
         order = ['refs/heads/main', 'merge-base --is-ancestor', 'verify-dir', 'edition_release.py approve',
