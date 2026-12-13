@@ -550,19 +550,76 @@ class RouteTests(RepoCase):
         finally:
             os.chdir(previous)
         self.assertEqual(['_drafts/new-name.md', '_drafts/old-name.md'], sorted(both))
+        # A push lists the same paths as a pull request: git's rename detection would hide the old side.
+        self.assertEqual(both, plain)
         legacy = subprocess.check_output(['git', 'diff', '--name-only', repo.base, head, '--'], cwd=repo.root,
                                          text=True).splitlines()
-        self.assertEqual(legacy, plain)
+        self.assertEqual(['_drafts/new-name.md'], legacy)
+
+    def test_changed_paths_are_literal_names(self):
+        repo = self.repo()
+        odd = b'docs/caf\xe9.txt'
+        repo.write('methodology/café.txt', 'x\n')
+        repo.write('docs/a\nb.txt', 'x\n')
+        (repo.root / 'docs').joinpath(os.fsdecode(odd[5:])).write_text('x\n')
+        head = repo.commit('names git would quote')
+        previous = os.getcwd()
+        os.chdir(repo.root)
+        try:
+            paths = ci.changed_paths(repo.base, head)
+        finally:
+            os.chdir(previous)
+        self.assertEqual(sorted(['docs/a\nb.txt', 'docs/caf\\xe9.txt', 'methodology/café.txt']), sorted(paths))
+        for path in paths:
+            path.encode('utf-8')  # printable anywhere: no surrogate from a name that is not UTF-8
 
     def run_route(self, repo, event_name, event):
         events = repo.root / '.event.json'
         events.write_text(json.dumps(event))
         out, summary = repo.root / '.out', repo.root / '.summary'
+        for file in (out, summary):
+            file.unlink(missing_ok=True)
         env = {**os.environ, 'GITHUB_EVENT_NAME': event_name, 'GITHUB_EVENT_PATH': str(events),
                'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary)}
-        subprocess.run([sys.executable, '-I', str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
-                       check=True, capture_output=True, text=True)
-        return dict(line.split('=', 1) for line in out.read_text().splitlines()), summary.read_text()
+        run = subprocess.run([sys.executable, '-I', str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
+                             check=True, capture_output=True, text=True)
+        self.stdout = run.stdout
+        return (dict(line.split('=', 1) for line in out.read_text().splitlines()),
+                summary.read_text(encoding='utf-8'))
+
+    def pull_request(self, repo, head):
+        return self.run_route(repo, 'pull_request', {'pull_request': {'base': {'sha': repo.base}, 'head': {'sha': head}}})
+
+    def test_a_non_ascii_name_is_routed_by_its_own_rule(self):
+        repo = self.repo()
+        repo.write('methodology/café.txt', 'x\n')
+        outputs, summary = self.pull_request(repo, repo.commit('head'))
+        # Not U00: git would quote the name, the quoted string matched no rule and every lane ran.
+        self.assertEqual({'editorial': 'false', 'science': 'true', 'ui': 'false', 'release': 'false',
+                          'infra': 'false'}, outputs)
+        self.assertIn('| `methodology/café.txt` | S01 |', summary)
+        self.assertNotIn('::warning', self.stdout)
+
+    def test_a_newline_in_a_name_cannot_forge_a_workflow_command(self):
+        repo = self.repo()
+        repo.write('docs/a\n::error file=README.md::injected, 100%', 'x\n')
+        outputs, summary = self.pull_request(repo, repo.commit('head'))
+        self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
+        commands = [line for line in self.stdout.splitlines() if line.lstrip().startswith('::')]
+        self.assertEqual(['::warning file=docs/a%0A%3A%3Aerror file=README.md%3A%3Ainjected%2C 100%25::'
+                          'docs/a%0A::error file=README.md::injected, 100%25 matches no CI-lane rule; '
+                          'every lane runs. Add a rule to scripts/ci_lanes.py.'], commands)
+        self.assertEqual([], [line for line in summary.splitlines() if line.lstrip().startswith('::')])
+        self.assertIn('| `docs/a\\n::error file=README.md::injected, 100%` | U00 |', summary)
+
+    def test_a_name_that_is_not_utf8_still_routes(self):
+        repo = self.repo()
+        (repo.root / 'docs').mkdir()
+        (repo.root / 'docs' / os.fsdecode(b'caf\xe9.txt')).write_text('x\n')
+        outputs, summary = self.pull_request(repo, repo.commit('head'))  # check=True: the route job exits 0
+        self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
+        self.assertIn('| `docs/caf\\xe9.txt` | U00 |', summary)
+        self.assertIn('::warning file=docs/caf\\xe9.txt::', self.stdout)
 
     def test_route_writes_every_lane(self):
         repo = self.repo()

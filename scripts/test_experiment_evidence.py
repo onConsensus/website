@@ -1333,6 +1333,65 @@ class StatusTests(unittest.TestCase):
         self.assertEqual({'run': 'true', 'pilot': 'false', 'archive': 'false'}, ci.decide('push', paths, True))
         self.assertEqual('false', ci.decide('push', ['_data/experiment_evidence.json'], True)['archive'])
 
+    def push(self, change):
+        """What `experiment_ci.py relevance` decides for a push of one commit, in a throwaway repository."""
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name) / 'repo'
+
+        def git(*args):
+            return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                                   '-c', 'commit.gpgsign=false', *args], cwd=root, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+
+        def commit(message):
+            git('add', '-A')
+            git('commit', '-qm', message)
+            return git('rev-parse', 'HEAD')
+
+        (root / 'methodology/study').mkdir(parents=True)
+        (root / 'methodology/study/notes.txt').write_text('notes on the study\n' * 20)
+        (root / 'README.md').write_text('readme\n')
+        git('init', '-q')
+        before = commit('base')
+        change(root, git)
+        after = commit('change')
+        event, output = Path(temporary.name) / 'event.json', Path(temporary.name) / 'output'
+        event.write_text(json.dumps({'before': before, 'after': after}))
+        env = {**os.environ, 'GITHUB_EVENT_NAME': 'push', 'GITHUB_EVENT_PATH': str(event),
+               'GITHUB_OUTPUT': str(output)}
+        env.pop('STUDY', None)
+        run = subprocess.run(['python3', '-B', str(ROOT / 'scripts/experiment_ci.py'), 'relevance'], cwd=root,
+                             env=env, check=True, capture_output=True, text=True)
+        outputs = dict(line.split('=', 1) for line in output.read_text().splitlines())
+        return outputs, json.loads(run.stdout)['changed_files']
+
+    def test_push_of_a_move_out_of_a_science_tree_runs_and_archives(self):
+        def move(root, git):
+            (root / 'docs').mkdir()
+            git('mv', 'methodology/study/notes.txt', 'docs/notes.txt')
+
+        outputs, paths = self.push(move)
+        # Rename detection would list only docs/notes.txt, which is not a science path.
+        self.assertEqual(['docs/notes.txt', 'methodology/study/notes.txt'], sorted(paths))
+        self.assertEqual({'run': 'true', 'pilot': 'false', 'archive': 'true'}, outputs)
+
+    def test_push_of_a_non_ascii_science_path_runs_and_archives(self):
+        outputs, paths = self.push(lambda root, git: (root / 'methodology/café.txt').write_text('x\n'))
+        # Without -z git quotes the name, and the quoted string starts with '"' and matches no prefix.
+        self.assertEqual(['methodology/café.txt'], paths)
+        self.assertEqual({'run': 'true', 'pilot': 'false', 'archive': 'true'}, outputs)
+
+    def test_push_of_an_unrelated_path_still_skips(self):
+        def edit(root, git):
+            (root / 'docs').mkdir()
+            (root / 'docs/café.txt').write_text('x\n')
+            (root / 'README.md').write_text('changed\n')
+
+        outputs, paths = self.push(edit)
+        self.assertEqual(['README.md', 'docs/café.txt'], sorted(paths))
+        self.assertEqual({'run': 'false', 'pilot': 'false', 'archive': 'false'}, outputs)
+
     def test_pull_requests_and_dispatches_never_archive(self):
         self.assertEqual('false', ci.decide('pull_request', ['_drafts/x.md'], True)['archive'])
         self.assertEqual('true', ci.decide('workflow_dispatch', [], True, 'council-handover-pilot')['pilot'])

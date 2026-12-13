@@ -44,7 +44,10 @@ def changed_paths(root, commit):
     parents = git(root, 'rev-list', '--parents', '-n', '1', commit).split()[1:]
     if not parents:
         return None
-    return git(root, 'diff', '--name-only', parents[0], commit, '--').splitlines()
+    # Both sides of a move and no quoted names, as in experiment_ci.changed_paths. The listing is today's
+    # code; only the relevance rule comes from the commit itself (relevant_at).
+    listing = git(root, 'diff', '--name-only', '--no-renames', '-z', parents[0], commit, '--', text=False)
+    return [name.decode('utf-8', 'backslashreplace') for name in listing.split(b'\0') if name]
 
 
 def materialise(root, commit, destination):

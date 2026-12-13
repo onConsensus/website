@@ -46,9 +46,15 @@ def relevant(paths):
                for p in paths)
 
 
-def changed_paths(base, head, no_renames=False):
-    command = ['git', 'diff', '--name-only', *(['--no-renames'] if no_renames else []), base, head, '--']
-    return subprocess.check_output(command, text=True).splitlines()
+def changed_paths(base, head, no_renames=True):
+    """Every path that differs between two commits: the same list for a push and a pull request.
+
+    --no-renames lists both sides of a move, so a file moved out of a science tree still counts. -z stops
+    git quoting a name with a non-ASCII or control character, which would then match no prefix. Bytes that
+    are not UTF-8 are kept as a backslash escape, so every name can be printed. `no_renames` is accepted
+    for older callers and no longer changes the listing."""
+    command = ['git', 'diff', '--name-only', '--no-renames', '-z', base, head, '--']
+    return [name.decode('utf-8', 'backslashreplace') for name in subprocess.check_output(command).split(b'\0') if name]
 
 
 def pr_relevant(paths, base, root='.'):
@@ -155,7 +161,7 @@ def main():
             paths, run = [], True
         else:
             pr = event_name == 'pull_request'
-            paths = changed_paths(base, head, no_renames=pr)
+            paths = changed_paths(base, head)
             run = pr_relevant(paths, base) if pr else relevant(paths)
     outputs = decide(event_name, paths, run, os.environ.get('STUDY'))
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:

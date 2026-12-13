@@ -228,6 +228,26 @@ class LedgerTests(unittest.TestCase):
         redrawn = f.commit('redraw the figure')
         self.assertEqual('missing', self.statuses()[redrawn])
 
+    def test_a_move_out_of_a_science_tree_is_a_ledger_row(self):
+        f = self.fixture
+        f.write('methodology/notes/plan.txt', 'notes on the study\n' * 20)
+        self.base = f.commit('notes')
+        (f.root / 'docs').mkdir()
+        f.git('mv', 'methodology/notes/plan.txt', 'docs/plan.txt')
+        moved = f.commit('move the notes out of methodology')
+        # Rename detection lists only docs/plan.txt, and the commit was skipped as unrelated.
+        self.assertEqual(['docs/plan.txt', 'methodology/notes/plan.txt'], sorted(ledger.changed_paths(f.root, moved)))
+        self.assertIn(moved, self.statuses())
+
+    def test_a_non_ascii_science_path_is_a_ledger_row(self):
+        f = self.fixture
+        f.write('methodology/café.txt', 'x\n')
+        added = f.commit('a name git would quote')
+        self.assertEqual(['methodology/café.txt'], ledger.changed_paths(f.root, added))
+        self.assertIn(added, self.statuses())
+        f.write('docs/café.txt', 'x\n')
+        self.assertNotIn(f.commit('the same name outside the science trees'), self.statuses())
+
     def test_command_exits_non_zero_when_a_commit_is_missing(self):
         self.change_method('print("unarchived")\n')
         result = subprocess.run(['python3', str(ROOT / 'scripts/check_archive_ledger.py'), self.base,
