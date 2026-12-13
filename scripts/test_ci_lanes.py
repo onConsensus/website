@@ -696,22 +696,23 @@ class RouteTests(RepoCase):
         for path in paths:
             path.encode('utf-8')  # printable anywhere: no surrogate from a name that is not UTF-8
 
-    def run_route(self, repo, event_name, event):
+    def run_route(self, repo, event_name, event, python=('-I',), **variables):
         events = repo.root / '.event.json'
         events.write_text(json.dumps(event))
         out, summary = repo.root / '.out', repo.root / '.summary'
         for file in (out, summary):
             file.unlink(missing_ok=True)
         env = {**os.environ, 'GITHUB_EVENT_NAME': event_name, 'GITHUB_EVENT_PATH': str(events),
-               'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary)}
-        run = subprocess.run([sys.executable, '-I', str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
+               'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary), **variables}
+        run = subprocess.run([sys.executable, *python, str(SCRIPTS / 'ci_lanes.py'), 'route'], cwd=repo.root, env=env,
                              check=True, capture_output=True, text=True)
         self.stdout = run.stdout
         return (dict(line.split('=', 1) for line in out.read_text().splitlines()),
                 summary.read_text(encoding='utf-8'))
 
-    def pull_request(self, repo, head):
-        return self.run_route(repo, 'pull_request', {'pull_request': {'base': {'sha': repo.base}, 'head': {'sha': head}}})
+    def pull_request(self, repo, head, **options):
+        event = {'pull_request': {'base': {'sha': repo.base}, 'head': {'sha': head}}}
+        return self.run_route(repo, 'pull_request', event, **options)
 
     def test_a_non_ascii_name_is_routed_by_its_own_rule(self):
         repo = self.repo()
@@ -723,17 +724,28 @@ class RouteTests(RepoCase):
         self.assertIn('| `methodology/café.txt` | S01 |', summary)
         self.assertNotIn('::warning', self.stdout)
 
-    def test_a_newline_in_a_name_cannot_forge_a_workflow_command(self):
+    def test_the_summary_is_utf8_whatever_the_locale(self):
         repo = self.repo()
-        repo.write('docs/a\n::error file=README.md::injected, 100%', 'x\n')
+        repo.write('methodology/café.txt', 'x\n')
+        # Not -I, which would ignore PYTHONUTF8: in the C locale a file opened without an encoding is ASCII,
+        # and writing the name would stop the route job after the lane outputs were written.
+        outputs, summary = self.pull_request(repo, repo.commit('head'), python=('-B',), LC_ALL='C', PYTHONUTF8='0',
+                                             PYTHONCOERCECLOCALE='0')
+        self.assertEqual('true', outputs['science'])
+        self.assertIn('| `methodology/café.txt` | S01 |', summary)
+
+    def test_a_line_break_in_a_name_cannot_forge_a_workflow_command(self):
+        repo = self.repo()
+        repo.write('docs/a\r\n::error file=README.md::injected, 100%', 'x\n')
         outputs, summary = self.pull_request(repo, repo.commit('head'))
         self.assertEqual(dict.fromkeys(lanes.LANES, 'true'), outputs)
+        # A carriage return ends a line as a line feed does (splitlines, and the runner's log reader).
         commands = [line for line in self.stdout.splitlines() if line.lstrip().startswith('::')]
-        self.assertEqual(['::warning file=docs/a%0A%3A%3Aerror file=README.md%3A%3Ainjected%2C 100%25::'
-                          'docs/a%0A::error file=README.md::injected, 100%25 matches no CI-lane rule; '
+        self.assertEqual(['::warning file=docs/a%0D%0A%3A%3Aerror file=README.md%3A%3Ainjected%2C 100%25::'
+                          'docs/a%0D%0A::error file=README.md::injected, 100%25 matches no CI-lane rule; '
                           'every lane runs. Add a rule to scripts/ci_lanes.py.'], commands)
         self.assertEqual([], [line for line in summary.splitlines() if line.lstrip().startswith('::')])
-        self.assertIn('| `docs/a\\n::error file=README.md::injected, 100%` | U00 |', summary)
+        self.assertIn('| `docs/a\\r\\n::error file=README.md::injected, 100%` | U00 |', summary)
 
     def test_a_name_that_is_not_utf8_still_routes(self):
         repo = self.repo()

@@ -578,7 +578,7 @@ def route(root='.'):
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(''.join(f'{lane}={str(decision["lanes"][lane]).lower()}\n' for lane in LANES))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
-        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8', errors='backslashreplace') as summary:
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
             summary.write(summary_markdown(decision))
     warn_unknown(decision)
     print(json.dumps({'changed_files': paths, **decision}, indent=2))
