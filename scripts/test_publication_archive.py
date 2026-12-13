@@ -389,12 +389,28 @@ class RetryTests(unittest.TestCase):
         self.assertEqual([], [path for path in self.written() if path != '_data/experiment_evidence.json'
                               and not path.startswith(f'methodology/evidence/{self.source}/')])
 
-    def test_a_competing_change_of_the_script_itself_does_not_derail_the_run(self):
+    def test_a_competing_edit_of_the_script_does_not_stop_the_run(self):
+        # The checkout of the new tip puts a new file in the script's place. Bash keeps reading the one it
+        # opened, so this shows only that the second attempt goes ahead; the next test covers a rewrite.
         competing = self.race('scripts/archive_evidence_with_retry.sh', '#!/bin/sh\nexit 99\n')
         result = self.archive()
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(competing, self.remote('rev-parse', 'main~1'))
         self.assertEqual(self.source, self.remote_index()[STUDY]['source_commit'])
+
+    def test_a_rewrite_of_the_running_script_in_place_is_not_executed(self):
+        competing = self.race('README.md', 'changed by someone else\n')
+        # While the push is being sent, the file bash is running is overwritten where it lies, with lines
+        # that do nothing. Bash reads a script as it goes: without the `main` wrapper it would carry on in
+        # the new text after the loop, skip the error below and exit 0 for a push that never landed.
+        script = self.fixture.root / 'scripts/archive_evidence_with_retry.sh'
+        hook = self.fixture.root / '.git/hooks/pre-push'
+        hook.write_text(hook.read_text() + f'yes : | head -n 20000 > {shlex.quote(str(script))}\n')
+        result = self.archive(PUSH_ATTEMPTS='1')
+        self.assertEqual(':\n' * 20000, script.read_text())
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn('could not push to main after 1 attempts', result.stderr)
+        self.assertEqual(competing, self.tip())
 
     def test_a_package_with_different_science_stops_without_a_retry(self):
         _, other = self.fixture.run(result=b'{"checks":{"control":true},"extra":1}\n')
@@ -420,26 +436,45 @@ class RetryTests(unittest.TestCase):
                 self.fixture.git('reset', '-q', '--hard')
                 self.fixture.git('clean', '-fdq')
 
-    def test_an_archiver_that_writes_elsewhere_or_changes_a_package_is_refused(self):
-        stubs = {
-            'a path it may not write': "(root / 'README.md').write_text('changed by the archiver\\n')\n",
-            'a path it may not write ': "(root / '_data/other.json').write_text('{}\\n')\n",
-            'packages are add-only': "target = next((root / 'methodology/evidence').glob('*/receipt.json'))\n"
-                                     "target.write_text(target.read_text() + '\\n')\n",
-            'packages are add-only ': "next((root / 'methodology/evidence').glob('*/receipt.json')).unlink()\n",
-        }
+    def refused(self, stubs):
+        """Each stub stands in for the archiver; the run must fail with the stub's message and push nothing."""
         for message, body in stubs.items():
             with self.subTest(message=message):
                 self.fixture.git('reset', '-q', '--hard')
                 self.fixture.git('clean', '-fdq')
                 self.fixture.write('scripts/archive_experiment_evidence.py',
-                                   'from pathlib import Path\nroot = Path(__file__).resolve().parents[1]\n' + body)
+                                   'from pathlib import Path\nroot = Path(__file__).resolve().parents[1]\n'
+                                   "package = next((root / 'methodology/evidence').glob('*/receipt.json')).parent\n"
+                                   "index = root / '_data/experiment_evidence.json'\n" + body)
                 self.fixture.commit('a faulty archiver')
                 tip = self.push()
                 result = self.archive()
                 self.assertEqual(1, result.returncode, result.stderr)
                 self.assertIn(message.strip(), result.stderr)
                 self.assertEqual(tip, self.tip())
+
+    def test_an_archiver_that_writes_elsewhere_or_changes_a_package_is_refused(self):
+        self.refused({
+            'a path it may not write': "(root / 'README.md').write_text('changed by the archiver\\n')\n",
+            'a path it may not write ': "(root / '_data/other.json').write_text('{}\\n')\n",
+            'packages are add-only': "(package / 'receipt.json').write_text('{}\\n')\n",
+            'packages are add-only ': "(package / 'receipt.json').unlink()\n",
+            # A file added to a package that is already archived: its inventory no longer matches its manifest.
+            'packages are add-only  ': "(package / 'extra.json').write_text('{}\\n')\n",
+            'packages are add-only   ': "(package / 'results').mkdir(exist_ok=True)\n"
+                                        "(package / 'results/forged.json').write_text('{}\\n')\n",
+        })
+
+    def test_an_archiver_that_removes_or_replaces_the_index_is_refused(self):
+        message = 'the evidence index must stay a regular file holding a JSON object'
+        self.refused({
+            message: 'index.unlink()\n',
+            message + ' ': "index.unlink()\nindex.symlink_to('/etc/passwd')\n",
+            message + '  ': "index.unlink()\nindex.symlink_to(package / 'receipt.json')\n",
+            message + '   ': "index.write_text('not JSON\\n')\n",
+            message + '    ': "index.write_text('[]\\n')\n",
+            message + '     ': 'index.chmod(0o755)\n',
+        })
 
     def test_one_attempt_and_a_rejected_push_fails(self):
         competing = self.race('README.md', 'changed by someone else\n')
@@ -451,12 +486,29 @@ class RetryTests(unittest.TestCase):
 
     def test_attempts_must_be_a_positive_integer(self):
         tip = self.tip()
-        for value in ('0', 'many', '-1', '1.5'):
+        for value in ('0', '00', '000', 'many', '-1', '1.5'):
             with self.subTest(value=value):
                 result = self.archive(PUSH_ATTEMPTS=value)
                 self.assertEqual(1, result.returncode, result.stderr)
                 self.assertIn('PUSH_ATTEMPTS must be a positive integer', result.stderr)
                 self.assertEqual(tip, self.tip())
+
+    def test_the_back_off_must_be_a_whole_number_of_seconds(self):
+        tip = self.tip()
+        for value in ('1.5', 'soon', '-1', '1 2'):
+            with self.subTest(value=value):
+                result = self.archive(PUSH_BACKOFF=value)  # refused at the start, not after a rejected push
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn('PUSH_BACKOFF must be a whole number of seconds', result.stderr)
+                self.assertEqual(tip, self.tip())
+                self.assertEqual([self.first], self.packages())
+
+    def test_leading_zeros_in_the_settings_are_decimal(self):
+        competing = self.race('README.md', 'changed by someone else\n')
+        result = self.archive(PUSH_ATTEMPTS='02', PUSH_BACKOFF='00')  # 08 would be an octal error in bash
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('push to main rejected (attempt 1/2)', result.stdout)
+        self.assertEqual(competing, self.remote('rev-parse', 'main~1'))
 
 
 if __name__ == '__main__':
