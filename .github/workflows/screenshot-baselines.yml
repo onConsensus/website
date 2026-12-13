@@ -18,9 +18,9 @@ name: screenshot-baselines
 #      uploads the artifact but never pushes, and a failed capture
 #      never reaches the push, so the last good baseline stays.
 #
-# The PR preview workflow (`preview.yml`) checks out that branch's
-# `screenshots/` into its own `baselines/` directory before running
-# the comparator against the PR's preview deploy.
+# The `visual-diff` job in `preview.yml` reads that branch's
+# `screenshots/` with `git archive`, checks it against its manifest and
+# compares it with the pull request's own built site.
 
 on:
   push:
