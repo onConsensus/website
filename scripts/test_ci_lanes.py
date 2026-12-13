@@ -1,5 +1,6 @@
 """Tests for the pull-request lane router (scripts/ci_lanes.py) and its use by experiment_ci."""
 import datetime
+import fnmatch
 import importlib.util
 import json
 import os
@@ -157,7 +158,8 @@ class ScienceCoverageTests(unittest.TestCase):
                  'scripts/run_experiments.py', 'scripts/run_council_pilot.py', 'scripts/build_methodology.rb',
                  '_layouts/post.html', '_includes/methodology-appendix.html', '_includes/article-card.html',
                  '_config.yml', 'Gemfile', 'Gemfile.lock', '.github/workflows/experiments.yml',
-                 '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py']
+                 '.github/workflows/bounded-dispatch.yml', 'scripts/case_ledger.py', 'scripts/intake_run_artifact.py',
+                 'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py']
         reasons = self.science(paths)
         self.assertEqual([], [p for p in paths if p not in reasons])
 
@@ -190,7 +192,8 @@ class ScienceCoverageTests(unittest.TestCase):
     def test_widened_relevance_and_status_pins(self):
         for path in ('_third_party/go-modules/x', '_authors/a.md', '_series/s.md', 'feed.xml', 'atom.xml', 'feed.json',
                      'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb', 'scripts/stage_go_modules.py',
-                     'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py', '_drafts/new-study.md'):
+                     'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py', '_drafts/new-study.md',
+                     'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py'):
             self.assertTrue(ci.relevant([path]), path)
         for path in ('README.md', 'scripts/build_feeds.rb', 'scripts/experiments/x.py', 'scripts/experiment_notes.md'):
             self.assertFalse(ci.relevant([path]), path)
@@ -652,6 +655,71 @@ class GuardTests(unittest.TestCase):
             self.assertIn('needs: lanes\n', jobs[job])
             self.assertIn(fail_open, jobs[job], job)
         self.assertIn('needs: [lanes, vale, frontmatter]', jobs['report'])
+
+    def run_commands(self, text):
+        """The shell lines of every `run:` step: comment lines dropped, `\\` continuations joined.
+
+        Only these count as running a test. A test file named in `on.paths` or a comment is not run."""
+        lines, commands = text.split('\n'), []
+        index = 0
+        while index < len(lines):
+            match = re.match(r'( *(?:- )?)run:(?: (.*))?$', lines[index])
+            index += 1
+            if not match:
+                continue
+            indent, value = len(match.group(1)), (match.group(2) or '').strip()
+            block = [value]
+            if re.fullmatch(r'[|>][+-]?', value):
+                block = []
+                while index < len(lines) and (not lines[index].strip()
+                                              or len(lines[index]) - len(lines[index].lstrip()) > indent):
+                    block.append(lines[index])
+                    index += 1
+            script = '\n'.join(line for line in block if not line.lstrip().startswith('#'))
+            commands += [' '.join(line.split()) for line in script.replace('\\\n', ' ').split('\n') if line.strip()]
+        return commands
+
+    def selected_tests(self, commands, names):
+        """The scripts/test_*.py files a list of shell lines runs through unittest."""
+        selected = set()
+        for command in commands:
+            if 'unittest' not in command:
+                continue
+            for folder, pattern in re.findall(r"discover -s (\S+)(?: -p '([^']+)')?", command):
+                if folder.rstrip('/') == 'scripts':
+                    selected |= {name for name in names if fnmatch.fnmatch(name, pattern or 'test*.py')}
+            selected |= {name for name in re.findall(r'(?<![\w/.-])scripts/(test_\w+\.py)(?![\w.])', command)}
+            selected |= {f'{module}.py' for module in re.findall(r'(?<![\w/.-])(test_\w+)\.[A-Z]\w*', command)}
+        return selected & set(names)
+
+    def test_every_python_test_file_is_run_by_a_workflow(self):
+        names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))
+        self.assertIn('test_publication_archive.py', names)
+        commands = [command for path in sorted(WORKFLOWS.glob('*.yml'))
+                    for command in self.run_commands(path.read_text())]
+        unrun = [name for name in names if name not in self.selected_tests(commands, names)]
+        self.assertEqual([], unrun, 'no workflow run: step selects these test files')
+
+    def test_a_test_file_named_outside_a_run_step_is_not_counted(self):
+        names = ['test_a.py', 'test_b.py', 'test_c.py', 'test_d.py', 'test_e.py', 'test_f.py']
+        workflow = '\n'.join([
+            'on:', '  pull_request:', '    paths:', "      - 'scripts/test_a.py'", 'jobs:', '  one:', '    steps:',
+            "      # python -m unittest discover -s scripts -p 'test_a.py'",
+            '      - name: python -m unittest scripts/test_a.py',
+            '        run: |',
+            "          # python -m unittest discover -s scripts -p 'test_a.py'",
+            '          python -m unittest discover \\',
+            "            -s scripts -p 'test_b*.py' -v",
+            '',
+            '          python3 -m unittest -v scripts/test_c.py',
+            '          ls scripts/test_a.py',
+            '      - run: python -m unittest test_d.SomeTests',
+            "      - run: python -m unittest discover -s scripts/experiment-tools -p 'test_e.py'",
+            '        env:',
+            '          NOTE: python -m unittest scripts/test_f.py', ''])
+        commands = self.run_commands(workflow)
+        self.assertEqual({'test_b.py', 'test_c.py', 'test_d.py'}, self.selected_tests(commands, names))
+        self.assertEqual(set(names), self.selected_tests(['python -m unittest discover -s scripts'], names))
 
     def test_only_one_experiment_workflow(self):
         self.assertEqual(['experiments.yml'], sorted(p.name for p in WORKFLOWS.glob('*experiment*.yml')))

@@ -22,6 +22,8 @@ FILES = {'.github/workflows/experiments.yml', 'scripts/run_experiments.py', 'scr
          # Bounded dispatch and run intake (#129): their tests run in reproduce.
          'scripts/case_ledger.py', 'scripts/test_case_ledger.py', 'scripts/intake_run_artifact.py',
          'scripts/test_intake_run_artifact.py', '.github/workflows/bounded-dispatch.yml',
+         # The archive ledger and the archive tests: reproduce runs them, and archive needs reproduce.
+         'scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py',
          # Read by the staged rendered_claims build and its checks, or route pull requests (scripts/ci_lanes.py).
          'feed.xml', 'atom.xml', 'feed.json', 'search.json', 'podcast.xml', 'scripts/validate_frontmatter.rb',
          'scripts/stage_go_modules.py', 'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py'}

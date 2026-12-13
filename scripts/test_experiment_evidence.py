@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -1387,6 +1388,16 @@ class StatusTests(unittest.TestCase):
         self.assertIn('cancel-in-progress: false', archive_job)
         # The reproduce self-test keeps archiving without the flag.
         self.assertIn('python scripts/archive_experiment_evidence.py _experiment-results\n', source)
+
+    def test_reproduce_runs_the_archive_tests_and_archive_needs_it(self):
+        source = (ROOT / '.github/workflows/experiments.yml').read_text()
+        reproduce = source.split('\n  reproduce:\n', 1)[1].split('\n  rendered_claims:\n', 1)[0]
+        self.assertIn("python -m unittest discover -s scripts -p 'test_publication_archive.py' -v\n", reproduce)
+        archive_job = source.split('\n  archive:\n', 1)[1].split('\n  evidence:\n', 1)[0]
+        needs = re.search(r'^    needs: \[(.+)\]$', archive_job, re.M).group(1).split(', ')
+        self.assertIn('reproduce', needs)
+        for path in ('scripts/check_archive_ledger.py', 'scripts/test_publication_archive.py'):
+            self.assertTrue(ci.relevant([path]), path)
 
 
 class BatchThreeBindingTests(unittest.TestCase):

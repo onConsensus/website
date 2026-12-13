@@ -89,6 +89,8 @@ jobs:
         run: |
           python -m unittest discover -s scripts -p 'test_case_ledger.py' -v
           python -m unittest discover -s scripts -p 'test_intake_run_artifact.py' -v
+      - name: Test the archive deduplication and ledger
+        run: python -m unittest discover -s scripts -p 'test_publication_archive.py' -v
       - name: Test replay without temporary Actions artifacts
         run: |
           python scripts/archive_experiment_evidence.py _experiment-results
