@@ -917,6 +917,14 @@ class GuardTests(unittest.TestCase):
         self.assertIn('node scripts/visual_diff.js --render "$RUNNER_TEMP/visual"', run_commands(report))
         self.assertIn('          name: visual-diff\n', report)
 
+    def test_the_report_publishes_a_run_without_pixel_diffs(self):
+        commands = run_commands(self.jobs('preview.yml')['visual-report'])
+        mkdir = [i for i, c in enumerate(commands) if c.startswith('mkdir -p "$results/screenshots" "$results/diffs"')]
+        copies = [i for i, c in enumerate(commands) if c.startswith('find "$results/')]
+        self.assertEqual(1, len(mkdir))
+        self.assertEqual(2, len(copies))
+        self.assertLess(mkdir[0], min(copies))
+
     def test_only_the_same_repository_report_job_can_write(self):
         text = (WORKFLOWS / 'preview.yml').read_text()
         head = text.split('\njobs:', 1)[0]

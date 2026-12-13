@@ -576,6 +576,21 @@ async function selfTest(compare) {
       assert.deepStrictEqual(checkScreenshots(path.join(c.out, 'diffs'), slugs, VIEWPORT), []);
       ok(`compare a capture with itself → exit 0, ${PAGES.length} rows at 0.00%`);
 
+      // An over-threshold diff is flagged and drawn, and still exits 0.
+      c = compareWith('changed', baselineOf('baseline-changed', dir => {
+        const { PNG } = require('pngjs');
+        const black = new PNG({ width: VIEWPORT.width, height: VIEWPORT.height });
+        for (let i = 3; i < black.data.length; i += 4) black.data[i] = 255;
+        fs.writeFileSync(path.join(dir, `${first}.png`), PNG.sync.write(black));
+      }));
+      assert.strictEqual(c.result.status, 0, c.result.stdout + c.result.stderr);
+      const changed = c.saved.rows.find(row => row.slug === first);
+      assert.strictEqual(changed.status, 'ok');
+      assert.ok(changed.diffPct > DIFF_THRESHOLD_PCT, String(changed.diffPct));
+      assert.ok(fs.existsSync(path.join(c.out, 'diffs', `${first}.png`)));
+      assert.match(fs.readFileSync(path.join(c.out, REPORT), 'utf8'), /Pages over the threshold: \*\*1\*\*\./);
+      ok(`${first} against a black baseline → ${changed.diffPct.toFixed(2)}% flagged, exit 0`);
+
       const last = slugs[slugs.length - 1];
       c = compareWith('added', baselineOf('baseline-added', (dir, m) => {
         fs.rmSync(path.join(dir, `${last}.png`));

@@ -290,7 +290,9 @@ jobs:
             git -C "$tmp" init --quiet -b pr-screenshots
             git -C "$tmp" remote add origin "$remote"
           fi
-          mkdir -p "$tmp/$subdir/screenshots" "$tmp/$subdir/diffs"
+          # An artifact keeps files, not empty directories: a run with no
+          # pixel diffs (a changed viewport, only new routes) has no diffs/.
+          mkdir -p "$results/screenshots" "$results/diffs" "$tmp/$subdir/screenshots" "$tmp/$subdir/diffs"
           find "$results/screenshots" -maxdepth 1 -name '*.png' -exec cp -t "$tmp/$subdir/screenshots/" {} +
           find "$results/diffs" -maxdepth 1 -name '*.png' -exec cp -t "$tmp/$subdir/diffs/" {} +
           git -C "$tmp" config user.email "actions@github.com"
