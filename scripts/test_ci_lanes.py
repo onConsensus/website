@@ -848,6 +848,27 @@ class GuardTests(unittest.TestCase):
             self.assertIn(fail_open, jobs[job], job)
         self.assertIn('needs: [lanes, vale, frontmatter]', jobs['report'])
 
+    def test_baseline_capture_cannot_be_suppressed(self):
+        refresh = self.jobs('screenshot-baselines.yml')['refresh']
+        for hidden in ('|| true', 'http.server', '2>/dev/null'):
+            with self.subTest(hidden=hidden):
+                self.assertNotIn(hidden, refresh)
+
+    def test_baseline_capture_serves_the_built_site_and_fails_closed(self):
+        refresh = self.jobs('screenshot-baselines.yml')['refresh']
+        self.assertIn('node scripts/visual_diff.js --self-test\n', refresh)
+        self.assertIn('SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/baseline" MODE=capture node scripts/visual_diff.js\n', refresh)
+
+    def test_baseline_is_captured_before_it_is_pushed(self):
+        refresh = self.jobs('screenshot-baselines.yml')['refresh']
+        self.assertRegex(refresh, r'(?s)MODE=capture node scripts/visual_diff\.js\n.*\n *git push -f origin screenshot-baselines\n')
+
+    def test_only_main_refreshes_the_baseline(self):
+        steps = self.jobs('screenshot-baselines.yml')['refresh'].split('\n      - ')
+        push = [step for step in steps if 'git push' in step]
+        self.assertEqual(1, len(push))
+        self.assertIn("\n        if: github.ref == 'refs/heads/main'\n", push[0])
+
     def test_every_python_test_file_is_run_by_a_workflow(self):
         names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))
         self.assertIn('test_publication_archive.py', names)

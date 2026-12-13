@@ -4,12 +4,19 @@ name: screenshot-baselines
 #
 # How it works
 #   1. Build the site from the latest `main`.
-#   2. Serve `_site/` on a localhost port.
-#   3. Run the same `visual_diff.js` comparator with PREVIEW_URL
-#      pointing at localhost and BASELINES_EXIST=false, which causes
-#      it to capture screenshots without diffing.
-#   4. Push the resulting `screenshots/` directory to a long-lived
-#      `screenshot-baselines` branch (orphan, content-only).
+#   2. `visual_diff.js --self-test` checks the local server and the
+#      capture failure path on a synthetic site.
+#   3. `visual_diff.js` serves `_site/` itself (`serveSite`, which maps
+#      `/a/b` to `a/b.html` as GitHub Pages does) and, with
+#      MODE=capture, screenshots every page into an empty directory
+#      under $RUNNER_TEMP with a `manifest.json` (slugs, viewport,
+#      source commit). Any page that is not captured fails the step.
+#   4. Only on `refs/heads/main`: copy exactly those PNGs and the
+#      manifest into `screenshots/` of the long-lived
+#      `screenshot-baselines` branch (orphan, content-only), check the
+#      count, and force-push. A dispatch from another ref captures and
+#      uploads the artifact but never pushes, and a failed capture
+#      never reaches the push, so the last good baseline stays.
 #
 # The PR preview workflow (`preview.yml`) checks out that branch's
 # `screenshots/` into its own `baselines/` directory before running
@@ -21,7 +28,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: screenshot-baselines
@@ -30,6 +37,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
@@ -38,6 +47,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -63,36 +73,55 @@ jobs:
       - name: Jekyll build
         run: bundle exec jekyll build --trace
 
-      - name: Install Playwright
+      # The same pinned browser as the publication job in preview.yml.
+      # Capture reads image sizes from the PNG header, so it needs
+      # neither pngjs nor pixelmatch.
+      - name: Install the pinned browser
         run: |
-          npm init -y >/dev/null
-          npm install --no-save \
-            @playwright/test@^1.47 \
-            pixelmatch@^5.3 \
-            pngjs@^7.0
+          npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
 
-      - name: Serve _site on localhost
-        run: |
-          (cd _site && python3 -m http.server 4000 >/tmp/server.log 2>&1 &)
-          sleep 2
-          curl -fsSL http://127.0.0.1:4000/ >/dev/null
-
       - name: Capture baselines
-        env:
-          PREVIEW_URL: "http://127.0.0.1:4000"
-          BASELINES_EXIST: "false"
-        run: node scripts/visual_diff.js || true  # no diffing on baselines run
+        run: |
+          set -euo pipefail
+          node scripts/visual_diff.js --self-test
+          SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/baseline" MODE=capture node scripts/visual_diff.js
+
+      - name: Upload the capture
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-baselines
+          path: ${{ runner.temp }}/baseline
+          retention-days: 14
 
       - name: Commit baselines to `screenshot-baselines` branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: |
-          mkdir -p out/screenshots
-          cp screenshots/*.png out/screenshots/ 2>/dev/null || true
-          cd out
+          set -euo pipefail
+          slugs=$(node -p "require('./scripts/visual_diff.js').PAGES.map(p => p.slug).join(' ')")
+          expected=$(echo "$slugs" | wc -w)
+          src="$RUNNER_TEMP/baseline/screenshots"
+          out="$RUNNER_TEMP/baseline-branch"
+          mkdir -p "$out/screenshots"
+          for slug in $slugs; do
+            cp "$src/$slug.png" "$out/screenshots/"
+          done
+          cp "$src/manifest.json" "$out/screenshots/"
+          count=$(find "$out/screenshots" -type f -name '*.png' | wc -l)
+          if [ "$count" -ne "$expected" ]; then
+            echo "::error::baseline has $count images, expected $expected; not pushing"
+            exit 1
+          fi
+          cd "$out"
           git init -b screenshot-baselines >/dev/null
           git config user.email "actions@github.com"
           git config user.name  "github-actions"
           git add screenshots
-          git commit -m "Refresh baselines from ${{ github.sha }}" >/dev/null
-          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git commit -m "Refresh baselines from $SHA" >/dev/null
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
           git push -f origin screenshot-baselines
