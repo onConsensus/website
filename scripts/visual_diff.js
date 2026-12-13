@@ -35,7 +35,8 @@
 // `pr-screenshots` branch and passes that branch's
 // raw.githubusercontent.com base.
 //
-// `node scripts/visual_diff.js --self-test` checks the server, the capture
+// `node scripts/visual_diff.js --self-test` checks the size, stray and
+// missing-file checks on PNG-header fixtures, then the server, the capture
 // failure path and the OUT_DIR refusal on a synthetic site; it needs no
 // built site.
 //
@@ -316,7 +317,44 @@ async function selfTest() {
   });
   const ok = msg => console.log(`[visual-diff] self-test ok: ${msg}`);
 
+  // checkScreenshots on its own fixtures: a real capture never yields a
+  // wrong-sized or stray image, so only these prove the checks exist.
+  // pngSize reads the signature and IHDR alone, so a header is enough.
+  const pngHeader = (width, height) => {
+    const buf = Buffer.alloc(24);
+    buf.writeUInt32BE(0x89504e47, 0);
+    buf.writeUInt32BE(0x0d0a1a0a, 4);
+    buf.writeUInt32BE(13, 8);
+    buf.write('IHDR', 12, 'latin1');
+    buf.writeUInt32BE(width, 16);
+    buf.writeUInt32BE(height, 20);
+    return buf;
+  };
+  const slugs = PAGES.map(p => p.slug);
+  const fixtures = path.join(tmp, 'fixtures');
+  const fixture = name => path.join(fixtures, name);
+  for (const slug of slugs) write(fixture(`${slug}.png`), pngHeader(VIEWPORT.width, VIEWPORT.height));
+  const check = (extra = []) => checkScreenshots(fixtures, slugs, VIEWPORT, extra);
+  const viewport = `${VIEWPORT.width}x${VIEWPORT.height}`;
+  const [first] = slugs;
+
   try {
+    assert.deepStrictEqual(check(), []);
+    write(fixture(`${first}.png`), pngHeader(1, 1));
+    assert.deepStrictEqual(check(), [`${first}.png is 1x1, expected ${viewport}`]);
+    write(fixture(`${first}.png`), pngHeader(VIEWPORT.width * 2, VIEWPORT.height * 2));
+    assert.deepStrictEqual(check(), [`${first}.png is ${VIEWPORT.width * 2}x${VIEWPORT.height * 2}, expected ${viewport}`]);
+    ok(`checkScreenshots: a ${first}.png that is not ${viewport} → reported`);
+    write(fixture(`${first}.png`), pngHeader(VIEWPORT.width, VIEWPORT.height));
+    write(fixture('stray.png'), pngHeader(VIEWPORT.width, VIEWPORT.height));
+    assert.deepStrictEqual(check(), ['unexpected stray.png']);
+    assert.deepStrictEqual(check(['stray.png']), []);
+    ok('checkScreenshots: a stray.png → reported unless allowed');
+    fs.rmSync(fixture('stray.png'));
+    fs.rmSync(fixture(`${first}.png`));
+    assert.deepStrictEqual(check(), [`missing ${first}.png`]);
+    ok(`checkScreenshots: no ${first}.png → reported`);
+
     const server = await serveSite(site);
     const port = server.address().port;
     try {
