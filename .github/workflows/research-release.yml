@@ -237,7 +237,7 @@ jobs:
 
   promote:
     name: Promote behind research-editorial
-    needs: [assemble, replay]
+    needs: [unit_tests, assemble, replay]
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
