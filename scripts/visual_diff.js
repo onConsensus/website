@@ -39,7 +39,7 @@ const PAGES = [
   { slug: 'feed',        url: '/feed/' },
   { slug: 'section',     url: '/sections/research/' },
   { slug: 'article',     url: '/feed/folding-schemes-without-romance' },
-  { slug: 'author',      url: '/m-vellum/' },
+  { slug: 'author',      url: '/m-vellum' },
   { slug: 'series',      url: '/series/notes-on-rollup-centralization/' },
   { slug: 'tags-index',  url: '/tags/' },
   { slug: 'tag',         url: '/tags/zk/' },
