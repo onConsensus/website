@@ -854,14 +854,25 @@ class GuardTests(unittest.TestCase):
             with self.subTest(hidden=hidden):
                 self.assertNotIn(hidden, refresh)
 
+    BASELINE_CAPTURE = 'SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/baseline" MODE=capture node scripts/visual_diff.js'
+
     def test_baseline_capture_serves_the_built_site_and_fails_closed(self):
-        refresh = self.jobs('screenshot-baselines.yml')['refresh']
-        self.assertIn('node scripts/visual_diff.js --self-test\n', refresh)
-        self.assertIn('SITE_DIR=_site OUT_DIR="$RUNNER_TEMP/baseline" MODE=capture node scripts/visual_diff.js\n', refresh)
+        commands = run_commands(self.jobs('screenshot-baselines.yml')['refresh'])
+        self.assertIn('node scripts/visual_diff.js --self-test', commands)
+        self.assertIn(self.BASELINE_CAPTURE, commands)
 
     def test_baseline_is_captured_before_it_is_pushed(self):
+        commands = run_commands(self.jobs('screenshot-baselines.yml')['refresh'])
+        self.assertIn(self.BASELINE_CAPTURE, commands)
+        self.assertLess(commands.index(self.BASELINE_CAPTURE), commands.index('git push -f origin screenshot-baselines'))
+
+    def test_baseline_checks_ignore_commented_commands(self):
         refresh = self.jobs('screenshot-baselines.yml')['refresh']
-        self.assertRegex(refresh, r'(?s)MODE=capture node scripts/visual_diff\.js\n.*\n *git push -f origin screenshot-baselines\n')
+        for command in ('node scripts/visual_diff.js --self-test', self.BASELINE_CAPTURE):
+            with self.subTest(command=command):
+                commented = refresh.replace(f'          {command}\n', f'          # {command}\n')
+                self.assertNotEqual(refresh, commented)
+                self.assertNotIn(command, run_commands(commented))
 
     def test_only_main_refreshes_the_baseline(self):
         steps = self.jobs('screenshot-baselines.yml')['refresh'].split('\n      - ')
