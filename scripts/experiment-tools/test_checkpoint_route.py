@@ -278,9 +278,9 @@ class CheckpointRouteTests(unittest.TestCase):
         - a text value gets a suffix;
         - an M* cell (an exact fraction as text) goes up by one, down by one and up by 1/7, keeps its numerator
           over a denominator one larger (a comparison that reads only the numerator is caught), and moves by
-          1/(10^9 d) and by 1/(10^40 d) for a value n/d (the smallest step is about 1.6e-44), so a comparison
-          that converts M* to a float, uses math.isclose, or accepts a tolerance or rounding coarser than about
-          1e-44 (43 decimals) is caught;
+          1/(10^9 d) and by 1/(10^40 d) for a value n/d (the smallest such step is about 1.635e-44), so a
+          comparison that converts M* to a float, uses math.isclose, or accepts a tolerance or rounding coarser
+          than that smallest step is caught;
         - None and a value swap places: an absent M* becomes "1", an absent H2 verdict becomes True, and a present
           M* or H2 verdict becomes None, so a comparison that treats None as a wildcard is caught.
         """
@@ -380,9 +380,9 @@ class CheckpointRouteTests(unittest.TestCase):
     def test_inner_lists_and_order_are_compared(self):
         """One entry more or fewer inside an inner list (a break-even row, a direct [a, b, H] entry, an H2
         block's hashes and periods), and two entries swapped, both in the outer ordered lists and inside an inner
-        list (a direct entry; an H2 block's hashes and periods; the hashes of an H2 stratum and of the block
-        without the retrospective traces). A comparison that zips the inner lists, or that sorts an outer or an
-        inner list on either side first, would accept at least one of these."""
+        list (the first direct entry; j4's hashes and periods; j4's aligned-stratum hashes and its hashes without
+        the retrospective traces). A comparison that zips the inner lists, or that sorts the outer lists or any of
+        those inner lists on either side first, would accept at least one of these."""
         matches = self._through_the_entry_point()
         reported = RESULT["reported"]
         rows = reported["break_even"]["rows"]
@@ -416,10 +416,12 @@ class CheckpointRouteTests(unittest.TestCase):
                 self.assertFalse(matches(changed))
 
     def test_a_missing_or_malformed_compared_entry_is_not_a_match(self):
-        """Remove an entry the third path reads by key, replace one with None, or make an M* cell non-numeric.
-        The check may fail with an exception or return False, but must not report a match: a comparison that
-        treats a KeyError, TypeError or ValueError as agreement, or that skips or defaults a missing total, is
-        caught."""
+        """Remove the "all" and "without_retrospective" direct hash totals, the whole direct block of the
+        checkpoints and verifier_hashes totals, h2, the break-even columns and rows, or the direct lengths; set
+        the checkpoints totals or break_even to None; or make one M* cell non-numeric. The check may fail with an
+        exception or return False, but must not report a match. A handler around the whole comparison that reads
+        a KeyError, TypeError or ValueError as agreement is caught, and so is a comparison that skips or defaults
+        either missing direct hash total or a missing checkpoints or verifier_hashes direct block."""
         matches = self._through_the_entry_point()
         reported = RESULT["reported"]
         removals = {
