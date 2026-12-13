@@ -874,6 +874,13 @@ class GuardTests(unittest.TestCase):
                 self.assertNotEqual(refresh, commented)
                 self.assertNotIn(command, run_commands(commented))
 
+    def test_visual_diff_self_test_runs_before_merge(self):
+        head = (WORKFLOWS / 'preview.yml').read_text().split('\njobs:', 1)[0]
+        self.assertRegex(head, r'\non:\n  pull_request:\n')
+        publication = self.jobs('preview.yml')['publication']
+        self.assertNotRegex(publication, r'\n    if:')
+        self.assertIn('node scripts/visual_diff.js --self-test', run_commands(publication))
+
     def test_a_dispatch_from_another_branch_cannot_cancel_the_main_refresh(self):
         blocks = self.concurrency_blocks((WORKFLOWS / 'screenshot-baselines.yml').read_text())
         self.assertEqual(1, len(blocks))
