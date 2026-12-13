@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,126 @@ lanes = load('ci_lanes')
 ci = load('experiment_ci')
 evidence = load('experiment_evidence')
 TODAY = datetime.date(2026, 6, 15)
+
+
+# How the workflows run the Python tests ---------------------------------------------------------------------
+def run_commands(text):
+    """The shell lines of every step-level `run:` in a workflow, `\\` continuations joined.
+
+    Only these can run a test. A test file named in `on.paths`, in a YAML comment, or under a `run:` key that
+    is not a key of a step (an input under `with:`, a line of some other block scalar) is not run."""
+    lines, commands = text.split('\n'), []
+    steps = item = None  # the indent of the enclosing `steps:` key, and of the steps listed under it
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#'):
+            continue
+        indent = len(line) - len(stripped)
+        if steps is not None and indent <= steps:
+            steps = item = None
+        if stripped == 'steps:':
+            steps, item = indent, None
+            continue
+        if steps is not None and item is None and stripped.startswith('- '):
+            item = indent
+        match = re.match(r'(- )?run:(?: (.*))?$', stripped)
+        block = None
+        if match and item is not None and indent == (item if match.group(1) else item + 2):
+            block = [(match.group(2) or '').strip()]
+        if re.search(r'(?:^|[:-]) *[|>][+-]?$', stripped):  # a block scalar: a step's script, or text to skip
+            key = indent + len(match.group(1) or '') if match else indent
+            body = []
+            while index < len(lines) and (not lines[index].strip()
+                                          or len(lines[index]) - len(lines[index].lstrip()) > key):
+                body.append(lines[index])
+                index += 1
+            block = body if block is not None else None
+        if block is not None:
+            script = '\n'.join(line for line in block if not line.lstrip().startswith('#'))
+            commands += [' '.join(line.split()) for line in script.replace('\\\n', ' ').split('\n') if line.strip()]
+    return commands
+
+
+def unittest_arguments(command):
+    """The argument lists of the `python -m unittest` calls one shell line makes.
+
+    The line is split as the shell splits it, so a trailing comment is dropped and a quoted string stays one
+    word: `echo "python -m unittest x"` calls nothing. A line the splitter cannot read calls nothing."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        words = list(lexer)
+    except ValueError:
+        return []
+    simple, calls = [[]], []
+    for word in words:
+        if set(word) <= set('();|&'):
+            simple.append([])
+        else:
+            simple[-1].append(word)
+    for words in simple:
+        while words and re.fullmatch(r'[A-Za-z_]\w*=.*', words[0]):
+            words = words[1:]
+        if not words or not re.fullmatch(r'python(\d+(\.\d+)*)?', PurePosixPath(words[0]).name):
+            continue
+        for at in range(1, len(words) - 1):
+            if words[at:at + 2] == ['-m', 'unittest']:
+                calls.append(words[at + 2:])
+            if not words[at].startswith('-') or words[at] == '-m':
+                break
+    return calls
+
+
+UNITTEST_VALUES = {'s': 'start', 'p': 'pattern', 't': 'top', 'k': 'filter'}
+UNITTEST_LONG_VALUES = {'--start-directory': 'start', '--pattern': 'pattern', '--top-level-directory': 'top',
+                        '--durations': 'durations'}
+
+
+def unittest_options(arguments):
+    """(options that take a value, positional arguments) of a unittest command line, in any order and spelling."""
+    options, positional = {}, []
+    arguments = list(arguments)
+    while arguments:
+        argument = arguments.pop(0)
+        if argument.startswith('--'):
+            name, attached, value = argument.partition('=')
+            known = [key for long, key in UNITTEST_LONG_VALUES.items() if len(name) > 2 and long.startswith(name)]
+            if known:
+                options[known[0]] = value if attached else arguments.pop(0) if arguments else ''
+        elif argument.startswith('-') and len(argument) > 1:
+            for at, letter in enumerate(argument[1:], 2):
+                if letter in UNITTEST_VALUES:  # the rest of the word is the value, or else the next word is
+                    options[UNITTEST_VALUES[letter]] = argument[at:] or (arguments.pop(0) if arguments else '')
+                    break
+        else:
+            positional.append(argument)
+    return options, positional
+
+
+def selected_tests(commands, names):
+    """The scripts/test_*.py files a list of shell lines runs through unittest.
+
+    `discover` selects by its start directory and pattern. The default pattern, test*.py, applies only when
+    the command gives no pattern at all: a pattern written in any other way must never read as 'every file'."""
+    selected = set()
+    for command in commands:
+        for arguments in unittest_arguments(command):
+            options, positional = unittest_options(arguments[1:] if arguments[:1] == ['discover'] else arguments)
+            if arguments[:1] == ['discover']:
+                start = options.get('start', positional[0] if positional else '.')
+                pattern = options.get('pattern', positional[1] if len(positional) > 1 else 'test*.py')
+                if PurePosixPath(start).parts == ('scripts',):
+                    selected |= {name for name in names if fnmatch.fnmatch(name, pattern)}
+                continue
+            for target in positional:
+                if PurePosixPath(target).parent.parts == ('scripts',):  # scripts/test_x.py
+                    selected.add(PurePosixPath(target).name)
+                parts = target.split('.')  # test_x, test_x.Class, scripts.test_x.Class.method
+                selected |= {f'{part}.py' for at, part in enumerate(parts) if parts[:at] in ([], ['scripts'])}
+    return selected & set(names)
 NARROW = re.compile(r'(?:_drafts|_posts)/[^/]+\.md|_posts/[^/]+\.md\.ots|assets/.*|js/.*')
 GIT = ['git', '-c', 'user.name=ci-lanes-test', '-c', 'user.email=ci-lanes@example.invalid',
        '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main']
@@ -715,48 +836,12 @@ class GuardTests(unittest.TestCase):
             self.assertIn(fail_open, jobs[job], job)
         self.assertIn('needs: [lanes, vale, frontmatter]', jobs['report'])
 
-    def run_commands(self, text):
-        """The shell lines of every `run:` step: comment lines dropped, `\\` continuations joined.
-
-        Only these count as running a test. A test file named in `on.paths` or a comment is not run."""
-        lines, commands = text.split('\n'), []
-        index = 0
-        while index < len(lines):
-            match = re.match(r'( *(?:- )?)run:(?: (.*))?$', lines[index])
-            index += 1
-            if not match:
-                continue
-            indent, value = len(match.group(1)), (match.group(2) or '').strip()
-            block = [value]
-            if re.fullmatch(r'[|>][+-]?', value):
-                block = []
-                while index < len(lines) and (not lines[index].strip()
-                                              or len(lines[index]) - len(lines[index].lstrip()) > indent):
-                    block.append(lines[index])
-                    index += 1
-            script = '\n'.join(line for line in block if not line.lstrip().startswith('#'))
-            commands += [' '.join(line.split()) for line in script.replace('\\\n', ' ').split('\n') if line.strip()]
-        return commands
-
-    def selected_tests(self, commands, names):
-        """The scripts/test_*.py files a list of shell lines runs through unittest."""
-        selected = set()
-        for command in commands:
-            if 'unittest' not in command:
-                continue
-            for folder, pattern in re.findall(r"discover -s (\S+)(?: -p '([^']+)')?", command):
-                if folder.rstrip('/') == 'scripts':
-                    selected |= {name for name in names if fnmatch.fnmatch(name, pattern or 'test*.py')}
-            selected |= {name for name in re.findall(r'(?<![\w/.-])scripts/(test_\w+\.py)(?![\w.])', command)}
-            selected |= {f'{module}.py' for module in re.findall(r'(?<![\w/.-])(test_\w+)\.[A-Z]\w*', command)}
-        return selected & set(names)
-
     def test_every_python_test_file_is_run_by_a_workflow(self):
         names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))
         self.assertIn('test_publication_archive.py', names)
         commands = [command for path in sorted(WORKFLOWS.glob('*.yml'))
-                    for command in self.run_commands(path.read_text())]
-        unrun = [name for name in names if name not in self.selected_tests(commands, names)]
+                    for command in run_commands(path.read_text())]
+        unrun = [name for name in names if name not in selected_tests(commands, names)]
         self.assertEqual([], unrun, 'no workflow run: step selects these test files')
 
     def test_a_test_file_named_outside_a_run_step_is_not_counted(self):
@@ -776,9 +861,54 @@ class GuardTests(unittest.TestCase):
             "      - run: python -m unittest discover -s scripts/experiment-tools -p 'test_e.py'",
             '        env:',
             '          NOTE: python -m unittest scripts/test_f.py', ''])
-        commands = self.run_commands(workflow)
-        self.assertEqual({'test_b.py', 'test_c.py', 'test_d.py'}, self.selected_tests(commands, names))
-        self.assertEqual(set(names), self.selected_tests(['python -m unittest discover -s scripts'], names))
+        commands = run_commands(workflow)
+        self.assertEqual({'test_b.py', 'test_c.py', 'test_d.py'}, selected_tests(commands, names))
+        self.assertEqual(set(names), selected_tests(['python -m unittest discover -s scripts'], names))
+
+    def step(self, *lines):
+        return '\n'.join(['jobs:', '  one:', '    steps:', '      - name: a step', *lines, ''])
+
+    def test_a_discover_pattern_is_read_however_it_is_written(self):
+        # One selector the guard cannot read must not count as test*.py, which would pass every file.
+        names = ['test_a.py', 'test_b.py', 'test_c.py']
+        for arguments in ("-s scripts -p 'test_a.py' -v", '-s scripts -p "test_a.py" -v', '-s scripts -p test_a.py',
+                          "-s scripts -v -p 'test_a.py'", "-s scripts -t . -p 'test_a.py'",
+                          "-p 'test_a.py' -s scripts", "--start-directory scripts --pattern 'test_a.py'",
+                          '--start-directory=scripts --pattern=test_a.py', '-vp test_a.py -s ./scripts/',
+                          '-sscripts -ptest_a.py', "scripts 'test_a.py'", '-s scripts -k SomeTests -p test_a.py'):
+            with self.subTest(arguments=arguments):
+                commands = run_commands(self.step(f'        run: python -m unittest discover {arguments}'))
+                self.assertEqual({'test_a.py'}, selected_tests(commands, names))
+        for arguments, expected in (('-s scripts', set(names)), ('-v -s scripts -k SomeTests', set(names)),
+                                    ("-s scripts -p 'test_[ab].py'", {'test_a.py', 'test_b.py'}),
+                                    ('', set()), ('-p test_a.py', set()), ('-s scripts/tools', set()),
+                                    ('-s scripts -p', set()), ("-s scripts -p 'test_a.py", set())):
+            with self.subTest(arguments=arguments):
+                commands = run_commands(self.step(f'        run: python -m unittest discover {arguments}'))
+                self.assertEqual(expected, selected_tests(commands, names))
+
+    def test_only_a_unittest_call_of_a_step_counts(self):
+        names = ['test_a.py', 'test_b.py']
+        for lines in (['        run: echo "python -m unittest scripts/test_a.py"'],
+                      ['        run: echo python -m unittest scripts/test_a.py'],
+                      ['        run: true  # python -m unittest scripts/test_a.py'],
+                      ["        run: true  # python -m unittest discover -s scripts -p 'test_a.py'"],
+                      ['        run: python scripts/tool.py -m unittest scripts/test_a.py'],
+                      ['        uses: some/action@v1', '        with:',
+                       '          run: python -m unittest scripts/test_a.py'],
+                      ['        with:', '          run: |', '            python -m unittest scripts/test_a.py'],
+                      ['        env:', '          NOTE: |', '            steps:',
+                       '              - run: python -m unittest scripts/test_a.py'],
+                      ['        run: python -m unittest tools/test_a.py other.test_a']):
+            with self.subTest(lines=lines):
+                self.assertEqual(set(), selected_tests(run_commands(self.step(*lines)), names))
+        for lines in (['        run: python -m unittest scripts.test_a'],
+                      ['        run: python3.12 -B -m unittest -v ./scripts/test_a.py'],
+                      ['        run: python -m unittest test_a.SomeTests.test_one  # and a note'],
+                      ['        run: cd . && PYTHONPATH=scripts python -m unittest test_a'],
+                      ['        run: |', '          set -e', '          python -m unittest test_a | tee log']):
+            with self.subTest(lines=lines):
+                self.assertEqual({'test_a.py'}, selected_tests(run_commands(self.step(*lines)), names))
 
     def test_only_one_experiment_workflow(self):
         self.assertEqual(['experiments.yml'], sorted(p.name for p in WORKFLOWS.glob('*experiment*.yml')))

@@ -1463,7 +1463,15 @@ class StatusTests(unittest.TestCase):
     def test_reproduce_runs_the_archive_tests_and_archive_needs_it(self):
         source = (ROOT / '.github/workflows/experiments.yml').read_text()
         reproduce = source.split('\n  reproduce:\n', 1)[1].split('\n  rendered_claims:\n', 1)[0]
-        self.assertIn("python -m unittest discover -s scripts -p 'test_publication_archive.py' -v\n", reproduce)
+        # Read as the unrun-test guard reads it (test_ci_lanes.py): only a unittest call of a step counts, so
+        # the line cannot pass as a comment, an echo or an input of some other key.
+        spec = importlib.util.spec_from_file_location('ci_lanes_tests', ROOT / 'scripts/test_ci_lanes.py')
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        commands = guard.run_commands('jobs:\n  reproduce:\n' + reproduce)
+        self.assertIn("python -m unittest discover -s scripts -p 'test_publication_archive.py' -v", commands)
+        names = sorted(path.name for path in (ROOT / 'scripts').glob('test_*.py'))
+        self.assertIn('test_publication_archive.py', guard.selected_tests(commands, names))
         archive_job = source.split('\n  archive:\n', 1)[1].split('\n  evidence:\n', 1)[0]
         needs = re.search(r'^    needs: \[(.+)\]$', archive_job, re.M).group(1).split(', ')
         self.assertIn('reproduce', needs)
