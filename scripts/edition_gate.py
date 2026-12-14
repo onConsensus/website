@@ -6,6 +6,8 @@
     edition_gate.py unpack --tar ARTIFACT.tar --out DIR
     edition_gate.py site-digest --site SITE [--record DIR]
     edition_gate.py postverify --url URL --sha256 HEX [--timeout SECONDS] [--interval SECONDS]
+    edition_gate.py postverify-files --url SITE_URL --record DIR [--path PATTERN ...] [--timeout SECONDS]
+                                     [--interval SECONDS]
     edition_gate.py gate --mode report|enforce [--root DIR] [--source github|DIR] [--repository OWNER/NAME]
                          [--served-url URL|auto|none] [--allow-mutable] [--summary FILE] [--state FILE]
     edition_gate.py assert-site --site SITE --state FILE
@@ -20,7 +22,9 @@ beside it: the run's single clock, the commit it built, the run attempt, the emb
 build used, and a sorted SHA-256 list of every file in the site. `verify` unpacks the Pages artifact with
 `unpack`, checks it against that list with `site-digest --record`, and runs scripts/assert_embargo.rb on
 those bytes with the recorded clock and data. `postverify` fetches the served research-editions.json and
-compares it with the bytes the build wrote.
+compares it with the bytes the build wrote. That proves the deployment is live, not that every file a reader
+receives comes from it, so `postverify-files` (#282) then fetches a fixed set of reader-facing files (SERVED_FILES,
+plus the article page of every slug in the recorded embargoes.yml) and compares each with the deploy record.
 
 `gate --mode report` (B10) classifies every post and checks every released research edition, then prints
 what an enforcing gate would do; it changes nothing and always exits 0. `gate --mode enforce` (B11) does it
@@ -39,6 +43,7 @@ with a `.git` or `.github` component left out, because its tar step excludes tho
 """
 import argparse
 import ast
+import fnmatch
 import hashlib
 import json
 import os
@@ -49,6 +54,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import urllib.parse
 import urllib.request
 
 RECORD = 'record.json'
@@ -67,6 +73,13 @@ SKIPPED_NAMES = {'.git', '.github'}
 SHA = re.compile(r'[0-9a-f]{40}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
 CLOCK = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z')
+# Reader-facing files `postverify-files` compares with the deploy record after publish (#282, C3): patterns over
+# the record's paths, matched one path segment at a time. Every pattern must match at least one recorded file,
+# so a renamed or missing file fails loudly. Articles are `feed/<slug>.html` (`permalink: /feed/:slug` in
+# _config.yml); the article page of each slug in the recorded embargoes.yml is added to these.
+SERVED_FILES = ('research-editions.json', 'search.json', 'feed.xml', 'corrections/index.html',
+                'corrections/feed.xml', 'lists/*.pdf', 'lists/*.epub', 'print/*.pdf', 'assets/css/main.css')
+SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 
 
 class GateError(ValueError):
@@ -289,6 +302,83 @@ def postverify(url, expected, timeout=300, interval=15, get=fetch, sleep=time.sl
             return attempt
         if clock() + interval > deadline:
             raise GateError(f'{url} still differs from the deployed artifact after {attempt} attempts')
+        sleep(interval)
+
+
+def embargo_slugs(folder):
+    """The post slugs in FOLDER/embargoes.yml, the top-level keys build_embargoes.rb writes; [] when absent."""
+    path = Path(folder) / 'embargoes.yml'
+    if not path.is_file():
+        return []
+    slugs = []
+    for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        if not line.strip() or line[0] in ' #' or line.rstrip() in ('---', '--- {}'):
+            continue
+        key, colon, rest = line.partition(':')
+        key = key.strip().strip('\'"')
+        if not colon or rest.strip() or not SLUG.fullmatch(key):
+            raise GateError(f'embargoes.yml line {number} is not a post slug: {line!r}')
+        slugs.append(key)
+    return slugs
+
+
+def path_matches(path, pattern):
+    """True when PATH matches PATTERN segment by segment, so `lists/*.pdf` never reaches into a subfolder."""
+    parts, wanted = path.split('/'), pattern.split('/')
+    return len(parts) == len(wanted) and all(fnmatch.fnmatchcase(part, want) for part, want in zip(parts, wanted))
+
+
+def served_selection(folder, patterns=None):
+    """Map each deploy-record path selected by PATTERNS (default: SERVED_FILES and the recorded embargoed
+    articles) to its recorded SHA-256. Refuse an empty selection and any pattern that matches no recorded file."""
+    record, files = read_record(folder)
+    if patterns is None:
+        slugs = embargo_slugs(folder) if 'embargoes.yml' in record.get('data', {}) else []
+        patterns = list(SERVED_FILES) + [f'feed/{slug}.html' for slug in slugs]
+    if not patterns:
+        raise GateError('no served files were selected for checking')
+    selected, unmatched = {}, []
+    for pattern in patterns:
+        hits = [path for path in files if path_matches(path, pattern)]
+        if not hits:
+            unmatched.append(pattern)
+        selected.update((path, files[path]) for path in hits)
+    if unmatched:
+        raise GateError('the deploy record has no file matching: ' + ', '.join(unmatched))
+    return dict(sorted(selected.items()))
+
+
+def postverify_files(url, expected, timeout=300, interval=15, get=None, sleep=time.sleep, clock=time.monotonic):
+    """Fetch each path of EXPECTED ({path: SHA-256}) under the site URL until it hashes to its recorded digest;
+    a path that matches is not fetched again. Raise after TIMEOUT seconds naming every path that still differs.
+    Return the rounds used."""
+    get = get or fetch
+    if not expected:
+        raise GateError('no served files were selected for checking')
+    base = url.rstrip('/') + '/'
+    pending, notes = dict(expected), {}
+    deadline = clock() + timeout
+    attempt = 0
+    while True:
+        attempt += 1
+        stamp = f'{attempt}-{int(time.time())}'
+        for path, digest in list(pending.items()):
+            try:
+                actual = sha256(get(f"{base}{urllib.parse.quote(path)}?postverify={stamp}"))
+                notes[path] = f'served digest {actual}, recorded {digest}'
+            except (OSError, ValueError) as error:
+                actual, notes[path] = None, f'fetch failed: {error}'
+            if actual == digest:
+                del pending[path]
+        waiting = ', '.join(sorted(pending)[:5]) + (' …' if len(pending) > 5 else '')
+        print(f'[postverify-files] round {attempt}: {len(expected) - len(pending)} of {len(expected)} served files '
+              f'match the deploy record' + (f'; still differing: {waiting}' if pending else ''), flush=True)
+        if not pending:
+            return attempt
+        if clock() + interval > deadline:
+            raise GateError(f'{len(pending)} of {len(expected)} served files still differ from the deployed artifact '
+                            f'after {attempt} rounds:\n  ' +
+                            '\n  '.join(f'{path}: {notes[path]}' for path in sorted(pending)))
         sleep(interval)
 
 
@@ -1387,6 +1477,14 @@ def main(argv=None):
     post.add_argument('--sha256', required=True)
     post.add_argument('--timeout', type=float, default=300)
     post.add_argument('--interval', type=float, default=15)
+    post_files = commands.add_parser('postverify-files')
+    post_files.add_argument('--url', required=True, help='the served site root')
+    post_files.add_argument('--record', required=True, help='the deploy record folder of the published site')
+    post_files.add_argument('--path', action='append', dest='patterns',
+                            help='a recorded path or pattern to check (repeatable); default: SERVED_FILES and the '
+                                 'article page of each recorded embargo slug')
+    post_files.add_argument('--timeout', type=float, default=300)
+    post_files.add_argument('--interval', type=float, default=15)
     checking = commands.add_parser('gate')
     checking.add_argument('--mode', choices=['report', 'enforce'], required=True)
     checking.add_argument('--state', help='enforce: write the gate state (editions, withheld slugs) here')
@@ -1458,6 +1556,10 @@ def main(argv=None):
                       f"list digest {outcome['files_sha256']}, commit {outcome['site_commit']}")
             else:
                 print(sha256(file_list(site_files(arguments.site)).encode()))
+        elif arguments.command == 'postverify-files':
+            selected = served_selection(arguments.record, arguments.patterns)
+            rounds = postverify_files(arguments.url, selected, arguments.timeout, arguments.interval)
+            print(f'[postverify-files] {len(selected)} served files match the deploy record ({rounds} rounds)')
         else:
             attempts = postverify(arguments.url, arguments.sha256, arguments.timeout, arguments.interval)
             print(f'[postverify] served research-editions.json matches the artifact ({attempts} attempts)')
