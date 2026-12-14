@@ -1,10 +1,11 @@
 name: publication-gate
 
 # Unit tests for the deploy-time checks (B5, #125): scripts/edition_gate.py,
-# the embargo assertion's clock and data overrides, the nested-posts fixture
-# built with the site's Jekyll, and the shape of deploy.yml (SHA pins, the
-# workflow_run condition on every job, and that only `publish` can write to
-# Pages), and the edition gate (B10, B11) against its fixtures.
+# the embargo assertion's clock and data overrides and its download text
+# check (#282), the nested-posts fixture built with the site's Jekyll, and
+# the shape of deploy.yml (SHA pins, the workflow_run condition on every job,
+# and that only `publish` can write to Pages), and the edition gate (B10, B11)
+# against its fixtures.
 # `fixed_clock` (B11) builds the real site three times with fixture posts at
 # fixed clocks; `release_guard` refuses a pull request that adds a filled
 # release section while Pages is not published by deploy.yml.
@@ -73,6 +74,9 @@ jobs:
 
       - name: Embargo assertion self-test
         run: ruby scripts/assert_embargo.rb --self-test
+
+      - name: Install pdftotext for the download text tests
+        run: command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
 
       - name: Unit tests
         env:
