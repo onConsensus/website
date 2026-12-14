@@ -313,6 +313,14 @@ jobs:
           node scripts/render_print.js
           bundle exec ruby scripts/check_editions.rb _site --source .
 
+      - name: Assert that no withheld text is in the downloads
+        # The PDFs and EPUBs exist only now. Read as text, they must not hold a
+        # sealed body, and a lifted post must be in its month edition and in
+        # the bundles of the lists that name it (#282).
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
+        run: ruby scripts/assert_embargo.rb --downloads _site
+
       - name: Write research-editions.json
         id: editions
         env:
@@ -417,7 +425,12 @@ jobs:
       - name: Assert embargo gating on the artifact, at the build's clock
         env:
           EMBARGO_NOW: ${{ needs.build.outputs.clock }}
-        run: EMBARGO_DATA_DIR="$RUNNER_TEMP/deploy-record" ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
+        # --downloads reads every PDF and EPUB as text: no sealed body and no
+        # post the edition gate withheld may appear in them (#282).
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          EMBARGO_DATA_DIR="$RUNNER_TEMP/deploy-record" ruby scripts/assert_embargo.rb --downloads \
+            --gate-state "$RUNNER_TEMP/deploy-record/edition-gate.json" "$RUNNER_TEMP/site"
 
       - name: Assert the edition gate on the artifact
         # Withheld slugs are absent from every path outside methodology/ and
@@ -607,12 +620,14 @@ jobs:
 
       - name: Assert embargo gating at the current clock
         # With the embargo data the reviewed build used, and with main's
-        # committed data, so an embargo added since then also holds.
+        # committed data, so an embargo added since then also holds; its text
+        # must not be in the reviewed site's PDFs and EPUBs either (#282).
         env:
           EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
-          EMBARGO_DATA_DIR="$RUNNER_TEMP/reviewed/deploy-record" ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
-          EMBARGO_DATA_DIR=_data ruby scripts/assert_embargo.rb "$RUNNER_TEMP/site"
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          EMBARGO_DATA_DIR="$RUNNER_TEMP/reviewed/deploy-record" ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"
+          EMBARGO_DATA_DIR=_data ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"
 
       - name: Keep the checked deploy record for the served-file check
         # rollback_postverify reads it from this run, so it needs no access to

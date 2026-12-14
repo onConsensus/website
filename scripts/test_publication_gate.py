@@ -4,6 +4,7 @@
 
 The Jekyll tests build tests/_research_editions/nested-posts/ with the site's bundle. They are skipped when
 `bundle` is not installed, unless PUBLICATION_GATE_REQUIRE_JEKYLL=1 (set in publication-gate.yml).
+The download text tests need pdftotext (poppler-utils) under the same rule.
 """
 import contextlib
 import io
@@ -646,7 +647,7 @@ class RollbackWorkflowTests(unittest.TestCase):
     def test_rollback_chain_checks_before_it_publishes(self):
         block = jobs(self.source)['rollback']
         order = ['check-dispatch', 'rollback-source', 'actions/download-artifact@', 'site-digest --site',
-                 'rollback-check', 'assert_embargo.rb "$RUNNER_TEMP/site"\n          EMBARGO_DATA_DIR=_data',
+                 'rollback-check', 'assert_embargo.rb --downloads "$RUNNER_TEMP/site"\n          EMBARGO_DATA_DIR=_data',
                  'actions/upload-pages-artifact@']
         positions = [block.index(marker) for marker in order]
         self.assertEqual(sorted(positions), positions)
@@ -655,6 +656,20 @@ class RollbackWorkflowTests(unittest.TestCase):
         self.assertIn('BUILT: ${{ needs.rollback.outputs.attempt }}', jobs(self.source)['rollback_publish'])
         self.assertIn('EXPECTED: ${{ needs.rollback.outputs.editions_sha256 }}',
                       jobs(self.source)['rollback_postverify'])
+
+    def test_downloads_are_read_for_withheld_text_after_rendering(self):
+        build = jobs(self.source)['build']
+        order = ['node scripts/render_print.js', 'ruby scripts/assert_embargo.rb --downloads _site',
+                 'edition_gate.py build-record']
+        positions = [build.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        verify = jobs(self.source)['verify']
+        self.assertIn('command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils', verify)
+        self.assertIn('assert_embargo.rb --downloads \\\n'
+                      '            --gate-state "$RUNNER_TEMP/deploy-record/edition-gate.json" "$RUNNER_TEMP/site"', verify)
+        rollback = jobs(self.source)['rollback']
+        self.assertEqual(2, rollback.count('ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"'))
+        self.assertIn('command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils', rollback)
 
     def test_rollback_keeps_the_checked_record_and_postverify_reads_it_in_the_same_run(self):
         # #282 (C3): rollback_postverify cannot reach the reviewed run's artifacts, so rollback hands it the
@@ -866,6 +881,169 @@ class EmbargoOverrideTests(Folder):
     def test_sealed_page_passes_before_the_recorded_clock(self):
         outcome = self.assert_embargo(self.sealed_site(body=False), '2026-12-15T13:59:59Z', self.data())
         self.assertEqual(0, outcome.returncode, outcome.stdout + outcome.stderr)
+
+
+def tiny_pdf(lines):
+    """A one-page PDF that pdftotext reads back as `lines`."""
+    def escape(text):
+        return text.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+    content = 'BT /F1 9 Tf 40 750 Td 12 TL ' + ' '.join(f'({escape(line)}) Tj T*' for line in lines) + ' ET'
+    objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+               '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R '
+               '/Resources << /Font << /F1 5 0 R >> >> >>',
+               f'<< /Length {len(content)} >>\nstream\n{content}\nendstream',
+               '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    out, offsets = bytearray(b'%PDF-1.4\n'), []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f'{number} 0 obj\n{body}\nendobj\n'.encode()
+    start = len(out)
+    out += f'xref\n0 {len(objects) + 1}\n0000000000 65535 f \n'.encode()
+    out += b''.join(f'{offset:010d} 00000 n \n'.encode() for offset in offsets)
+    out += f'trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()
+    return bytes(out)
+
+
+def tiny_epub(chapters):
+    """An EPUB-shaped ZIP: stored mimetype, deflated chapters."""
+    import zipfile
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w') as archive:
+        archive.writestr('mimetype', 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
+        for index, body in enumerate(chapters, 1):
+            archive.writestr(f'OEBPS/ch-{index:02d}.xhtml', f'<html><body>{body}</body></html>',
+                             compress_type=zipfile.ZIP_DEFLATED)
+    return buffer.getvalue()
+
+
+class DownloadTextTests(Folder):
+    """assert_embargo.rb --downloads (#282): withheld prose stays out of PDFs, EPUBs and HTML editions."""
+
+    SEALED = 'The four operators agreed to hold the disclosure until the window closed.'
+    SIGNED = 'Each operator signed the same statement before the sealed commit was made.'
+    OTHER = 'An unrelated article about light clients and data availability sampling.'
+    RESEARCH = 'The withheld study measured proving latency across three independent markets.'
+    BEFORE, AFTER = '2026-12-15T13:59:59Z', '2026-12-15T14:00:00Z'
+
+    def setUp(self):
+        super().setUp()
+        if not shutil.which('ruby'):
+            self.skipTest('ruby is not installed')
+        if not shutil.which('pdftotext'):
+            if REQUIRE_JEKYLL:
+                self.fail('pdftotext is required (PUBLICATION_GATE_REQUIRE_JEKYLL=1)')
+            self.skipTest('pdftotext is not installed')
+        self.data_dir, self.source_root = self.data(), self.source()
+
+    def source(self):
+        root = self.tmp / 'source'
+        (root / '_posts').mkdir(parents=True)
+        (root / '_lists').mkdir()
+        (root / '_posts/2026-04-30-sealed.md').write_text(
+            f'---\ntitle: Sealed\ndate: 2026-04-30 09:00:00 +0000\nexcerpt: An embargoed commitment.\n---\n\n'
+            f'{self.SEALED}\n\n{self.SIGNED}\n')
+        (root / '_posts/2026-03-01-research.md').write_text(f'---\ntitle: Research\n---\n\n{self.RESEARCH}\n')
+        (root / '_lists/x.md').write_text('---\nslug: x\nentries:\n  - slug: sealed\n---\n')
+        return root
+
+    def sealed_site(self, lifted=False, seal_text='', **downloads):
+        page = (f'<div class="article__body"><p>{self.SEALED}</p></div>' if lifted else
+                f'<article class="article--embargoed"><aside class="embargo-seal">{seal_text}</aside></article>')
+        search = '[{"url": "/feed/sealed"}]' if lifted else '[]'
+        files = {'atom.xml': '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
+                 'feed.xml': '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
+                 'feed.json': '{"items": []}', 'search.json': search,
+                 'corrections/feed.xml': '<rss version="2.0"><channel></channel></rss>',
+                 'feed/sealed.html': page,
+                 'print/2026-04/index.html': f'<p>{self.OTHER}</p>',
+                 'print/2026-04.pdf': tiny_pdf([self.OTHER]),
+                 'lists/x/bundle/index.html': f'<p>{self.OTHER}</p>',
+                 'lists/x.pdf': tiny_pdf([self.OTHER]),
+                 'lists/x.epub': tiny_epub([f'<p>{self.OTHER}</p>'])}
+        files.update(downloads)
+        return self.site(files)
+
+    def check(self, site, clock, *options):
+        environment = {**os.environ, 'EMBARGO_NOW': clock, 'EMBARGO_DATA_DIR': str(self.data_dir),
+                       'EMBARGO_SOURCE_ROOT': str(self.source_root), 'LC_ALL': 'C.UTF-8'}
+        return subprocess.run(['ruby', str(ROOT / 'scripts/assert_embargo.rb'), *options, str(site)],
+                              env=environment, capture_output=True, text=True)
+
+    def assertFails(self, outcome, *messages):
+        self.assertEqual(1, outcome.returncode, outcome.stdout + outcome.stderr)
+        for message in messages:
+            self.assertIn(message, outcome.stderr)
+
+    def test_clean_downloads_pass_while_sealed(self):
+        outcome = self.check(self.sealed_site(), self.BEFORE, '--downloads')
+        self.assertEqual(0, outcome.returncode, outcome.stdout + outcome.stderr)
+        self.assertIn('1 withheld and 0 lifted posts checked in 5 downloads', outcome.stdout)
+
+    def test_sealed_text_in_a_pdf_fails_and_passed_without_the_option(self):
+        site = self.sealed_site(**{'print/2026-04.pdf': tiny_pdf([self.OTHER, self.SEALED[:30], self.SEALED[30:]])})
+        self.assertFails(self.check(site, self.BEFORE, '--downloads'), '[sealed] sealed text appears in print/2026-04.pdf')
+        self.assertEqual(0, self.check(site, self.BEFORE).returncode, 'the page checks alone do not read downloads')
+
+    def test_sealed_text_in_an_epub_chapter_fails(self):
+        site = self.sealed_site(**{'lists/x.epub': tiny_epub([f'<p>{self.OTHER}</p>', f'<p>{self.SIGNED}</p>'])})
+        self.assertFails(self.check(site, self.BEFORE, '--downloads'), 'sealed text appears in lists/x.epub')
+
+    def test_sealed_text_in_an_html_edition_fails_through_markup(self):
+        marked = self.SIGNED.replace('signed', '<em>signed</em>').replace('sealed commit', 'sealed&#x20;commit')
+        site = self.sealed_site(**{'lists/x/bundle/index.html': f'<p>{marked}</p>'})
+        self.assertFails(self.check(site, self.BEFORE, '--downloads'), 'sealed text appears in lists/x/bundle/index.html')
+
+    def test_a_sentence_the_seal_page_shows_is_public(self):
+        site = self.sealed_site(seal_text=self.SEALED, **{'lists/x.pdf': tiny_pdf([self.SEALED])})
+        outcome = self.check(site, self.BEFORE, '--downloads')
+        self.assertEqual(0, outcome.returncode, outcome.stdout + outcome.stderr)
+
+    def test_a_body_the_seal_page_shows_entirely_leaves_nothing_to_check(self):
+        site = self.sealed_site(seal_text=self.SEALED + ' ' + self.SIGNED)
+        self.assertFails(self.check(site, self.BEFORE, '--downloads'), 'has no sentence of eight words or more')
+
+    def test_lifted_post_must_be_in_its_month_and_list_editions(self):
+        present = {'print/2026-04/index.html': f'<p>{self.SEALED}</p><p>{self.SIGNED}</p>',
+                   'print/2026-04.pdf': tiny_pdf([self.SEALED, self.SIGNED]),
+                   'lists/x/bundle/index.html': f'<p>{self.SEALED}</p><p>{self.SIGNED}</p>',
+                   'lists/x.pdf': tiny_pdf([self.SEALED, self.SIGNED]),
+                   'lists/x.epub': tiny_epub([f'<p>{self.SEALED}</p><p>{self.SIGNED}</p>'])}
+        outcome = self.check(self.sealed_site(lifted=True, **present), self.AFTER, '--downloads')
+        self.assertEqual(0, outcome.returncode, outcome.stdout + outcome.stderr)
+        self.assertIn('0 withheld and 1 lifted posts', outcome.stdout)
+        stale = {**present, 'print/2026-04.pdf': tiny_pdf([self.OTHER]), 'lists/x.epub': tiny_epub(['<p>old</p>'])}
+        self.assertFails(self.check(self.sealed_site(lifted=True, **stale), self.AFTER, '--downloads'),
+                         'lifted post missing from print/2026-04.pdf (0 of 2 sentences found)',
+                         'lifted post missing from lists/x.epub')
+
+    def test_lifted_post_needs_a_month_edition(self):
+        site = self.sealed_site(lifted=True)
+        (site / 'print/2026-04/index.html').unlink()
+        self.assertFails(self.check(site, self.AFTER, '--downloads'), 'no month edition')
+
+    def test_gate_withheld_text_in_a_download_fails(self):
+        state = self.tmp / 'state.json'
+        state.write_text(json.dumps({'withheld': ['research']}))
+        clean = self.check(self.sealed_site(), self.BEFORE, '--downloads', '--gate-state', str(state))
+        self.assertEqual(0, clean.returncode, clean.stdout + clean.stderr)
+        site = self.sealed_site(**{'lists/x.pdf': tiny_pdf([self.RESEARCH])})
+        self.assertFails(self.check(site, self.BEFORE, '--downloads', '--gate-state', str(state)),
+                         '[research] withheld text appears in lists/x.pdf')
+
+    def test_gate_withheld_post_without_a_source_fails(self):
+        state = self.tmp / 'state.json'
+        state.write_text(json.dumps({'withheld': ['gone']}))
+        self.assertFails(self.check(self.sealed_site(), self.BEFORE, '--downloads', '--gate-state', str(state)),
+                         "[gone] withheld post's source not found")
+
+    def test_unreadable_downloads_fail(self):
+        site = self.sealed_site(**{'print/2026-04.pdf': b'%PDF-1.4 truncated', 'lists/x.epub': b'not a zip'})
+        self.assertFails(self.check(site, self.BEFORE, '--downloads'),
+                         'cannot read print/2026-04.pdf', 'cannot read lists/x.epub')
+
+    def test_gate_state_needs_the_downloads_option(self):
+        self.assertFails(self.check(self.sealed_site(), self.BEFORE, '--gate-state', 'state.json'),
+                         'only read with --downloads')
 
 
 class NestedPostsTests(Folder):
