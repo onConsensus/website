@@ -142,6 +142,9 @@ The numbers follow the #126 plan.
    - `planned` is not the sum of the outcomes, or differs from the protocol;
    - missing cases;
    - the case ledger file's rows, statuses or case IDs disagree;
+   - for an enumerated ledger built with `--case-counts`, the completed and
+     censored counts differ from the `case_ledger.counts_field` the package
+     result reports;
    - the result denominator differs from the planned one;
    - a primary claim uses another denominator.
 7. **Exclusions:** an excluded case whose rule the protocol does not declare.

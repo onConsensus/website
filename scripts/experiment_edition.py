@@ -19,8 +19,10 @@ never changes the digest.
 the committed Actions records in the edition's provenance/runs/<id>.json
 (written by scripts/collect_run_record.py): the primary run's, and one for each
 registered dispatch given with --dispatch ROLE RUN_ID NOTE. The only
-hand-typed inputs are the --dispatch NOTE, the --deviation text and the
---supersedes NOTICE; verify checks that a note is present, not what it says.
+hand-typed inputs are the --dispatch NOTE, the --deviation text, the
+--supersedes NOTICE and the --case-counts RESULT_FIELD name (whose per-cell
+counts build reads and verify re-derives); verify checks that a note is
+present, not what it says.
 The same inputs give byte-identical output.
 
 `verify` applies the rules of the #126 plan ("What experiment_edition.py
@@ -221,6 +223,33 @@ def denominator_value(result, field):
     return evidence.exact_number(evidence.lookup(result, field))
 
 
+def case_counts(result, field, planned):
+    """(completed, censored) summed from a result field mapping each cell to integer completed, censored and trials.
+
+    Opt-in (build --case-counts): the protocol schema has no machine-readable censored count, so an edition names the
+    field whose per-cell counts its enumerated ledger records. Each cell must satisfy completed + censored = trials,
+    and the trials must sum to the protocol's planned_cases."""
+    try:
+        cells = evidence.lookup(result, field)
+    except (KeyError, IndexError, TypeError, ValueError) as error:
+        raise EditionError(f'case counts field {field} is not in the result ({type(error).__name__}: {error})') from None
+    if not isinstance(cells, dict) or not cells:
+        raise EditionError(f'case counts field {field} is not a non-empty mapping of cells')
+    completed = censored = trials = 0
+    for name, cell in sorted(cells.items()):
+        counts = [cell.get(key) if isinstance(cell, dict) else None for key in ('completed', 'censored', 'trials')]
+        if any(type(value) is not int or value < 0 for value in counts):
+            raise EditionError(f'case counts field {field}.{name} needs non-negative integer completed, censored and '
+                               'trials')
+        if counts[0] + counts[1] != counts[2]:
+            raise EditionError(f'case counts field {field}.{name}: completed {counts[0]} + censored {counts[1]} is not '
+                               f'trials {counts[2]}')
+        completed, censored, trials = completed + counts[0], censored + counts[1], trials + counts[2]
+    if trials != planned:
+        raise EditionError(f'case counts field {field} sums to {trials} trials; the protocol plans {planned} cases')
+    return completed, censored
+
+
 # ---------------------------------------------------------------- digest
 
 def edition_digest(manifest):
@@ -384,7 +413,7 @@ def _dispatch_entries(path, record, role, run_id, note):
 
 
 def build(root, study, version, source, rehearsal=False, protocol_version=None, provenance=None,
-          supersedes=None, deviations=(), raw_data=(), case_ledger=None, dispatches=()):
+          supersedes=None, deviations=(), raw_data=(), case_ledger=None, dispatches=(), case_counts_field=None):
     """The manifest for one edition, derived from the repository at its current state."""
     root = Path(root)
     if not release_tools.STUDY.fullmatch(study) or not release_tools.VERSION.fullmatch(version):
@@ -456,6 +485,11 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
               'completed': inclusion['planned_cases'], 'censored': 0, 'failed': 0, 'missing': 0, 'excluded': [],
               'result_denominator_field': metric['denominator_field'],
               'result_denominator': int(denominator) if denominator.denominator == 1 else str(denominator)}
+    if case_counts_field and case_ledger:
+        raise EditionError('--case-counts records an enumerated ledger; it cannot be combined with --case-ledger')
+    if case_counts_field:
+        completed, censored = case_counts(result, case_counts_field, inclusion['planned_cases'])
+        ledger.update({'completed': completed, 'censored': censored, 'counts_field': case_counts_field})
     if case_ledger:
         rows = ledger_rows(root, case_ledger)
         counts = {status: sum(r['status'] == status for r in rows) for status in ('completed', 'censored', 'failed', 'missing')}
@@ -797,6 +831,19 @@ def case_rules(root, edition, protocol, result):
                         f'{inclusion["planned_cases"]}')
     if ledger['missing']:
         problems.append(f'rule 6: {ledger["missing"]} planned case(s) are missing')
+    if ledger.get('counts_field') is not None:
+        try:
+            counted = case_counts(result, ledger['counts_field'], inclusion['planned_cases'])
+        except EditionError as error:
+            problems.append(f'rule 6: {error}')
+        else:
+            if ledger['kind'] != 'enumerated':
+                problems.append(f'rule 6: case_ledger.counts_field is for an enumerated ledger; this one is '
+                                f'{ledger["kind"]}')
+            elif counted != (ledger['completed'], ledger['censored']):
+                problems.append(f'rule 6: case_ledger records completed {ledger["completed"]} and censored '
+                                f'{ledger["censored"]}; {ledger["counts_field"]} in the result gives {counted[0]} and '
+                                f'{counted[1]}')
     exclusions = {item['id'] for item in protocol['exclusions']}
     excluded = list(ledger['excluded'])
     if ledger['kind'] == 'file':
@@ -1110,6 +1157,9 @@ def main(argv=None):
     make.add_argument('--deviation', nargs=2, action='append', default=[], metavar=('FROM_PROTOCOL', 'REASON'))
     make.add_argument('--raw-data', action='append', default=[])
     make.add_argument('--case-ledger')
+    make.add_argument('--case-counts', metavar='RESULT_FIELD',
+                      help='record the enumerated ledger\'s completed and censored counts from this result field, a '
+                           'mapping of cells to integer completed, censored and trials (verify re-derives them)')
     make.add_argument('--dispatch', nargs=3, action='append', default=[], metavar=('ROLE', 'RUN_ID', 'NOTE'),
                       help=f'a registered dispatch run to list in runs[]; ROLE is one of {list(DISPATCH_ROLES)}; '
                            'save its Actions record with collect_run_record.py first')
@@ -1141,7 +1191,8 @@ def main(argv=None):
                               'notice': notice}
             manifest = build(root, arguments.study, arguments.version, arguments.source, arguments.rehearsal,
                              arguments.protocol_version, arguments.provenance, supersedes, arguments.deviation,
-                             arguments.raw_data, arguments.case_ledger, arguments.dispatch)
+                             arguments.raw_data, arguments.case_ledger, arguments.dispatch,
+                             case_counts_field=arguments.case_counts)
             target = root / manifest_path(arguments.study, arguments.version)
             if target.is_file() and read_json(target)['release'] is not None:
                 raise EditionError(f'{target.relative_to(root)} is released; a change needs a new version')

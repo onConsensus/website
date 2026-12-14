@@ -516,6 +516,11 @@
             "result_denominator": {
               "type": "integer",
               "minimum": 0
+            },
+            "counts_field": {
+              "type": "string",
+              "minLength": 1,
+              "description": "optional (build --case-counts): the result field whose per-cell completed, censored and trials give an enumerated ledger's counts; verify re-derives them"
             }
           },
           "additionalProperties": false,
