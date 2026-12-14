@@ -307,7 +307,7 @@ jobs:
         run: |
           command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
           node scripts/render_print.js
-          bundle exec ruby scripts/check_editions.rb _site
+          bundle exec ruby scripts/check_editions.rb _site --source .
 
       - name: Write research-editions.json
         id: editions
