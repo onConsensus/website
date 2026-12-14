@@ -248,6 +248,165 @@ class PostverifyTests(unittest.TestCase):
             gate.postverify('https://example.invalid/x', '', 0, 1, get=lambda url: b'')
 
 
+class PostverifyFilesTests(Folder):
+    """#282 (C3): after publish, the reader-facing files are compared with the deploy record, not only the manifest."""
+    SERVED = {'index.html': 'home', 'feed/open.html': 'open article', 'feed/sealed.html': 'seal page',
+              'search.json': '[]', 'feed.xml': '<rss/>', 'corrections/index.html': 'corrections',
+              'corrections/feed.xml': '<feed/>', 'lists/a.pdf': b'%PDF-a', 'lists/a.epub': b'PK-a',
+              'lists/a/bundle.html': 'bundle', 'print/2026-12.pdf': b'%PDF-print',
+              'assets/css/main.css': 'body{}'}
+    SELECTED = ['assets/css/main.css', 'corrections/feed.xml', 'corrections/index.html', 'feed.xml',
+                'feed/sealed.html', 'lists/a.epub', 'lists/a.pdf', 'print/2026-12.pdf', 'research-editions.json',
+                'search.json']
+
+    def built(self, files=None, embargoes=None):
+        site = self.site(files or self.SERVED)
+        gate.write_editions(COMMIT, CLOCK, self.tmp / 'absent.json', site / 'research-editions.json')
+        data = self.data()
+        if embargoes is not None:
+            (data / 'embargoes.yml').write_text(embargoes)
+        record = self.tmp / 'record'
+        gate.build_record(site, COMMIT, 1, CLOCK, data, record)
+        return site, record
+
+    def serve(self, site, stale=None):
+        """A fake fetch of SITE: STALE maps a path to the number of fetches that still get older bytes."""
+        stale, calls = dict(stale or {}), []
+
+        def get(url):
+            calls.append(url)
+            base, query = url.split('?', 1)
+            self.assertRegex(query, r'^postverify=\d+-\d+$')
+            path = base[len('https://example.invalid/'):]
+            if stale.get(path, 0) > 0:
+                stale[path] -= 1
+                return b'an older copy'
+            source = site / path
+            if not source.is_file():
+                raise OSError(f'HTTP 404 for {path}')
+            return source.read_bytes()
+        return get, calls
+
+    def run_files(self, selected, get, timeout=60):
+        now = [0.0]
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            return gate.postverify_files('https://example.invalid/', selected, timeout, 15, get=get, sleep=sleep,
+                                         clock=lambda: now[0])
+
+    def test_default_selection_is_the_reader_files_and_each_embargoed_article(self):
+        site, record = self.built()
+        selected = gate.served_selection(record)
+        self.assertEqual(self.SELECTED, list(selected))
+        self.assertEqual(gate.sha256((site / 'feed/sealed.html').read_bytes()), selected['feed/sealed.html'])
+
+    def test_all_selected_files_matching_pass_in_one_round(self):
+        site, record = self.built()
+        get, calls = self.serve(site)
+        self.assertEqual(1, self.run_files(gate.served_selection(record), get))
+        self.assertEqual(len(self.SELECTED), len(calls))
+        self.assertIn('https://example.invalid/lists/a.pdf?postverify=1-', ' '.join(calls))
+
+    def test_a_file_that_is_stale_then_fresh_passes_and_matched_files_are_not_fetched_again(self):
+        site, record = self.built()
+        get, calls = self.serve(site, stale={'search.json': 2})
+        self.assertEqual(3, self.run_files(gate.served_selection(record), get))
+        self.assertEqual(len(self.SELECTED) + 2, len(calls))
+        searches = [url for url in calls if '/search.json?' in url]
+        self.assertEqual(3, len(set(searches)), 'every round carries a different cache-busting query')
+
+    def test_a_file_that_stays_stale_fails_and_is_named(self):
+        site, record = self.built()
+        get, _ = self.serve(site, stale={'lists/a.epub': 1000})
+        (site / 'print/2026-12.pdf').unlink()
+        with self.assertRaises(gate.GateError) as caught:
+            self.run_files(gate.served_selection(record), get, timeout=300)
+        message = str(caught.exception)
+        self.assertIn('2 of 10 served files still differ', message)
+        self.assertIn('lists/a.epub: served digest', message)
+        self.assertIn('print/2026-12.pdf: fetch failed', message)
+        self.assertNotIn('search.json', message)
+
+    def test_an_empty_selection_or_a_pattern_without_a_recorded_file_is_rejected(self):
+        _, record = self.built()
+        with self.assertRaisesRegex(gate.GateError, 'no served files'):
+            gate.served_selection(record, [])
+        with self.assertRaisesRegex(gate.GateError, 'no served files'):
+            self.run_files({}, lambda url: b'')
+        with self.assertRaisesRegex(gate.GateError, r'no file matching: feed/missing\.html, lists/\*\.zip'):
+            gate.served_selection(record, ['search.json', 'feed/missing.html', 'lists/*.zip'])
+        self.assertEqual(['feed/open.html'], list(gate.served_selection(record, ['feed/open.html'])))
+
+    def test_a_default_file_missing_from_the_build_is_rejected(self):
+        files = {name: raw for name, raw in self.SERVED.items() if not name.startswith('print/')}
+        _, record = self.built(files)
+        with self.assertRaisesRegex(gate.GateError, r'no file matching: print/\*\.pdf$'):
+            gate.served_selection(record)
+
+    def test_an_embargoed_slug_without_its_article_page_is_rejected(self):
+        # The gate withholds research posts before build_embargoes.rb runs, so a recorded slug always has a page.
+        _, record = self.built(embargoes='sealed:\n  embargo_until: x\ngone:\n  embargo_until: y\n')
+        with self.assertRaisesRegex(gate.GateError, r'no file matching: feed/gone\.html$'):
+            gate.served_selection(record)
+
+    def test_patterns_match_one_segment_at_a_time(self):
+        _, record = self.built()
+        self.assertEqual(['lists/a.epub', 'lists/a.pdf'], list(gate.served_selection(record, ['lists/*.*'])))
+        self.assertFalse(gate.path_matches('lists/a/bundle.html', 'lists/*.html'))
+        self.assertFalse(gate.path_matches('x/lists/a.pdf', 'lists/*.pdf'))
+
+    def test_embargo_slugs_read_the_written_map(self):
+        cases = {'--- {}\n': [], '---\n': [], '': [],
+                 '---\nsealed:\n  embargo_until: x\n"quoted-slug":\n  a: 1\n# note\n': ['sealed', 'quoted-slug']}
+        for text, slugs in cases.items():
+            (self.tmp / 'embargoes.yml').write_text(text)
+            self.assertEqual(slugs, gate.embargo_slugs(self.tmp), text)
+        for text in ('sealed: {}\n', 'Not A Slug:\n', '- sealed\n', '../x:\n'):
+            (self.tmp / 'embargoes.yml').write_text(text)
+            with self.assertRaisesRegex(gate.GateError, 'not a post slug'):
+                gate.embargo_slugs(self.tmp)
+        self.assertEqual([], gate.embargo_slugs(self.tmp / 'absent'))
+
+    def test_without_recorded_embargo_data_no_article_page_is_selected(self):
+        _, record = self.built()
+        written = json.loads((record / gate.RECORD).read_text())
+        del written['data']['embargoes.yml']
+        (record / gate.RECORD).write_text(gate.pretty(written))
+        self.assertNotIn('feed/sealed.html', gate.served_selection(record))
+
+    def test_an_altered_file_list_is_rejected(self):
+        _, record = self.built()
+        listing = record / gate.FILES
+        listing.write_text(listing.read_text().replace('search.json', 'searc2.json'))
+        with self.assertRaisesRegex(gate.GateError, 'does not match files_sha256'):
+            gate.served_selection(record)
+
+    def test_command_line_against_a_served_copy(self):
+        import functools
+        import http.server
+        import threading
+        site, record = self.built()
+        handler = functools.partial(type('Quiet', (http.server.SimpleHTTPRequestHandler,),
+                                         {'log_message': lambda *args: None}), directory=str(site))
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f'http://127.0.0.1:{server.server_address[1]}'
+        argv = ['postverify-files', '--url', url, '--record', str(record), '--timeout', '0', '--interval', '1']
+        out, errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(errors):
+            self.assertEqual(0, gate.main(argv), errors.getvalue())
+        self.assertIn('10 served files match the deploy record (1 rounds)', out.getvalue())
+        (site / 'corrections/feed.xml').write_text('<feed>an older edition</feed>')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            self.assertEqual(1, gate.main(argv))
+        self.assertIn('corrections/feed.xml: served digest', errors.getvalue())
+
+
 def jobs(source):
     """Split deploy.yml into {job: text}; standard library only, so no YAML parser."""
     body = source.split('\njobs:\n', 1)[1]
@@ -312,6 +471,22 @@ class WorkflowTests(unittest.TestCase):
         self.assertRegex(found['rollback'], r'    permissions:\n      contents: read\n      actions: read\n    outputs')
         self.assertIn('      pages: read', found['build'])
         self.assertRegex(found['verify'], r'    permissions:\n      contents: read\n    steps:')
+        for name in ('postverify', 'rollback_postverify'):
+            self.assertRegex(found[name], r'    permissions:\n      contents: read\n    steps:', name)
+
+    def test_postverify_checks_the_served_files_against_this_runs_record(self):
+        # #282 (C3): after the manifest, the reader-facing files, from the record of the build that was published.
+        block = jobs(self.source)['postverify']
+        order = ['edition_gate.py postverify --url', 'actions/download-artifact@',
+                 'name: deploy-record-${{ needs.build.outputs.attempt }}',
+                 'edition_gate.py postverify-files --url "$PAGE_URL"']
+        positions = [block.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        self.assertIn('--record "$RUNNER_TEMP/deploy-record" --timeout 300 --interval 15', block)
+        self.assertNotIn('run-id:', block, 'the record comes from this run')
+        build = jobs(self.source)['build']
+        self.assertIn('name: deploy-record-${{ github.run_attempt }}', build)
+        self.assertIn('needs: [build, publish]', block)
 
     def test_build_checks_out_main_and_uses_one_clock(self):
         build = jobs(self.source)['build']
@@ -495,6 +670,28 @@ class RollbackWorkflowTests(unittest.TestCase):
         rollback = jobs(self.source)['rollback']
         self.assertEqual(2, rollback.count('ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"'))
         self.assertIn('command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils', rollback)
+
+    def test_rollback_keeps_the_checked_record_and_postverify_reads_it_in_the_same_run(self):
+        # #282 (C3): rollback_postverify cannot reach the reviewed run's artifacts, so rollback hands it the
+        # record it has just checked the site against, as an artifact of this run.
+        block = jobs(self.source)['rollback']
+        order = ['site-digest --site "$RUNNER_TEMP/site" --record "$RUNNER_TEMP/reviewed/deploy-record"',
+                 'rollback-check', 'name: rollback-record-${{ github.run_attempt }}',
+                 'actions/upload-pages-artifact@']
+        positions = [block.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        upload = block.split('Keep the checked deploy record for the served-file check', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn('uses: actions/upload-artifact@', upload)
+        self.assertIn('path: ${{ runner.temp }}/reviewed/deploy-record', upload)
+        self.assertIn('if-no-files-found: error', upload)
+        after = jobs(self.source)['rollback_postverify']
+        order = ['edition_gate.py postverify --url', 'actions/download-artifact@',
+                 'name: rollback-record-${{ needs.rollback.outputs.attempt }}',
+                 'edition_gate.py postverify-files --url "$PAGE_URL"']
+        positions = [after.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        self.assertNotIn('run-id:', after, 'the record comes from this run')
+        self.assertIn('PAGE_URL: ${{ needs.rollback_publish.outputs.page_url }}', after)
 
     def test_verify_keeps_the_reviewed_site_only_on_an_edition_change(self):
         verify = jobs(self.source)['verify']
