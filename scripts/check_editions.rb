@@ -1,8 +1,24 @@
 #!/usr/bin/env ruby
 # Compare the files a Pages build actually publishes with its reader-facing HTML.
 # This also works on a branch-based build that merely copies committed editions.
+#
+#   check_editions.rb [SITE] [--source DIR]
+#
+# With --source (#282), first check the inventory the sources call for, so a
+# missing edition cannot pass just because its HTML is missing too:
+#   - every month with a post in DIR/_posts (the rule of build_print.rb) has
+#     print/YYYY-MM/index.html and print/YYYY-MM.pdf;
+#   - every DIR/_lists/*.md with a `bundle:` has its bundle page and the PDF and
+#     EPUB that `bundle:` names;
+#   - pages link a download exactly when the source holds that file, which is
+#     when Jekyll's static_files sees it: /print/ shows the PDF link, otherwise
+#     "PDF not yet rendered"; a list page shows its PDF and EPUB links, otherwise
+#     none. A deploy renders every PDF after Jekyll, so a new month's first PDF
+#     is published unlinked until it is committed.
 require 'nokogiri'
+require 'date'
 require 'open3'
+require 'yaml'
 require 'zip'
 
 MATH_DELIMITERS = /\\\((.*?)\\\)|\\\[(.*?)\\\]/m
@@ -83,7 +99,91 @@ def pdf_fragment_present?(pages, expected)
   false
 end
 
-site = File.expand_path(ARGV.fetch(0, '_site'))
+def front_matter(path)
+  match = File.read(path, encoding: 'UTF-8').match(/\A---\s*\n(.*?)\n---\s*$/m)
+  match ? (YAML.safe_load(match[1], permitted_classes: [Date, Time]) || {}) : {}
+end
+
+def html_at(site, relative)
+  path = File.join(site, relative)
+  File.file?(path) ? Nokogiri::HTML(File.read(path, encoding: 'UTF-8')) : nil
+end
+
+def links_to?(nodes, target)
+  nodes.any? { |link| link['href'].to_s.end_with?(target) }
+end
+
+# Return one line per edition, download or link the sources call for and the site lacks.
+def inventory_problems(site, source)
+  problems = []
+  months = Dir[File.join(source, '_posts', '*.md')]
+           .filter_map { |path| File.basename(path)[/\A(\d{4}-\d{2})-/, 1] }.uniq.sort
+  archive = html_at(site, 'print/index.html')
+  problems << 'missing the print archive: print/index.html' if archive.nil? && months.any?
+  months.each do |month|
+    pdf = "print/#{month}.pdf"
+    problems << "missing monthly edition: print/#{month}/index.html" unless File.file?(File.join(site, 'print', month, 'index.html'))
+    problems << "missing monthly PDF: #{pdf}" unless File.file?(File.join(site, pdf))
+    next if archive.nil?
+
+    card = archive.css('li.print-edition').find { |item| links_to?(item.css('a'), "/print/#{month}/") }
+    if card.nil?
+      problems << "print/index.html has no entry for #{month}"
+      next
+    end
+    linked = links_to?(card.css('a'), "/#{pdf}")
+    noted = !card.at_css('.print-edition__unavailable').nil?
+    if File.file?(File.join(source, pdf))
+      problems << "print/index.html does not link #{pdf}, which the source holds" unless linked && !noted
+    else
+      problems << "print/index.html links #{pdf}, which the source does not hold" if linked
+      problems << "print/index.html lacks \"PDF not yet rendered\" for #{month}" unless noted
+    end
+  end
+  Dir[File.join(source, '_lists', '*.md')].sort.each do |path|
+    slug = File.basename(path, '.md')
+    bundle = front_matter(path)['bundle']
+    next if bundle.nil?
+
+    problems << "missing list bundle: lists/#{slug}/bundle/index.html" unless File.file?(File.join(site, 'lists', slug, 'bundle', 'index.html'))
+    page = html_at(site, "lists/#{slug}/index.html")
+    problems << "missing list page: lists/#{slug}/index.html" if page.nil?
+    links = page ? page.css('.reading-list__bundle a') : []
+    %w[pdf epub].each do |kind|
+      target = bundle.is_a?(Hash) ? bundle[kind] : nil
+      unless target.is_a?(String) && target.match?(%r{\A/lists/[^/]+\.#{kind}\z})
+        problems << "_lists/#{slug}.md: bundle.#{kind} is not a /lists/*.#{kind} path"
+        next
+      end
+      file = target.delete_prefix('/')
+      problems << "missing list #{kind.upcase}: #{file}" unless File.file?(File.join(site, file))
+      next if page.nil?
+
+      if File.file?(File.join(source, file))
+        problems << "lists/#{slug}/index.html does not link #{file}, which the source holds" unless links_to?(links, target)
+      elsif links_to?(links, target)
+        problems << "lists/#{slug}/index.html links #{file}, which the source does not hold"
+      end
+    end
+  end
+  problems
+end
+
+arguments = ARGV.dup
+source_index = arguments.index('--source')
+source = nil
+if source_index
+  source = arguments.delete_at(source_index + 1) or abort 'check_editions.rb: --source needs a directory'
+  arguments.delete_at(source_index)
+  source = File.expand_path(source)
+  abort "check_editions.rb: no source directory at #{source}" unless File.directory?(source)
+end
+abort "check_editions.rb: unexpected arguments: #{arguments.drop(1).join(' ')}" if arguments.size > 1
+site = File.expand_path(arguments.fetch(0, '_site'))
+if source
+  problems = inventory_problems(site, source)
+  abort "Edition inventory incomplete:\n  #{problems.join("\n  ")}" if problems.any?
+end
 html_editions = Dir[File.join(site, 'print', '*', 'index.html')] +
                 Dir[File.join(site, 'lists', '*', 'bundle', 'index.html')]
 abort 'No HTML editions found' if html_editions.empty?
@@ -94,6 +194,7 @@ html_editions.each do |page|
   list = !doc.at_css('body.list-bundle').nil?
   edition = list ? File.dirname(File.dirname(page)) : File.dirname(page)
   pdf = "#{edition}.pdf"
+  # Without --source an absent PDF is skipped; with it, the inventory has already required it.
   if File.file?(pdf)
     extracted, status = Open3.capture2('pdftotext', '-raw', pdf, '-')
     abort "Unreadable PDF: #{pdf}" unless status.success?
@@ -133,6 +234,7 @@ html_editions.each do |page|
   next unless list
 
   epub = "#{edition}.epub"
+  abort "Missing EPUB: #{epub}" unless File.file?(epub)
   Zip::File.open(epub) do |zip|
     abort "Invalid EPUB container: #{epub}" unless zip.read('mimetype') == 'application/epub+zip'
     package = Nokogiri::XML(zip.read('OEBPS/content.opf')) { |config| config.strict.nonet }
@@ -163,4 +265,5 @@ html_editions.each do |page|
     end
   end
 end
-puts "Verified downloadable editions against #{html_editions.size} HTML editions."
+puts "Verified downloadable editions against #{html_editions.size} HTML editions." +
+     (source ? ' The inventory the sources call for is complete.' : '')
