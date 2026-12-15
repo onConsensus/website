@@ -1,0 +1,43 @@
+{
+  "checks": {
+    "candidate_sums_match_continuing_rows": true,
+    "every_row_transfer_matches_its_change": true,
+    "inactive_growth_matches_lost_continuing": true,
+    "printed_majority_thresholds_match": true,
+    "released_votes_reconcile": true,
+    "total_population_conserved": true
+  },
+  "continuing": {
+    "round_1": 289624,
+    "round_2": 281371
+  },
+  "denominator_comparison": {
+    "all_reported_ballots": {
+      "denominator": 296077,
+      "numerator": 142440,
+      "percent": "48.11"
+    },
+    "final_round_continuing": {
+      "denominator": 281371,
+      "numerator": 142440,
+      "percent": "50.62"
+    },
+    "first_round_continuing": {
+      "denominator": 289624,
+      "numerator": 142440,
+      "percent": "49.18"
+    }
+  },
+  "final_margin": 3509,
+  "gained_votes": {
+    "Golden": 10427,
+    "Poliquin": 4747
+  },
+  "inactive": {
+    "round_1": 6453,
+    "round_2": 14706
+  },
+  "newly_inactive": 8253,
+  "released_votes": 23427,
+  "winner": "Golden"
+}

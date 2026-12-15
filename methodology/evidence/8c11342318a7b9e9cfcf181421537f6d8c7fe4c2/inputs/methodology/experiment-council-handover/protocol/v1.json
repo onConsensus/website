@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "study": "experiment-council-handover",
+  "version": 1,
+  "status": "registered",
+  "class": "retrospective",
+  "data_exposure": "scored",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "Registered after the fact. Every number this protocol governs was computed and read before it was written: (1) result.json and the draft _drafts/experiment-council-handover.md entered main on 6 December 2026 in #113 (commit 7733850), and the first evidence package holding them was archived with #118 (c70f8a2); that draft already reported the results as two of five maintenance cases and all five. (2) The committed/applied follow-up in pilot/ (seed 0, 12 logical ticks, reference-C.json and reference-all.json) was designed and run with those numbers known. (3) Two manually dispatched pilot runs of 6 December, 47662885144 (source 7aeb042, an earlier harness that starts in the joint configuration) and 47663300311 (source 5c1578e, starts from ABCDE with learners F and G), explore profile, seeds 1 to 3, 16 logical ticks. Their artifacts are kept as exploratory records in methodology/exploratory/council-pilot-47662885144/ and methodology/exploratory/council-pilot-47663300311/ (C1, #129, #145). Both records still carry decision \"pending_review\": no independent digest or review has been recorded, so they are cited here only as exploration that happened, not as reviewed evidence, and nothing in this protocol depends on their content. This protocol fixes the analysis, the denominator and the narrowest claim of the existing result so that an edition can be verified against them; it cannot show that the design was chosen before the outcome was seen, and it is not a test of a new prediction.",
+  "decision": "Whether an operator may retire the second outgoing validator (E) before the joint configuration is committed, when four of the five incoming validators answer.",
+  "question": "In a modelled handover from voters A, B, C, D, E to A, B, C, F, G, with D retired, one incoming validator offline for maintenance in turn and every present reply affirmative, in how many of the five maintenance cases does etcd Raft v3.6.0's joint-quorum function report a joint majority when E is also retired, compared with keeping E online through the joint phase?",
+  "hypothesis": "Retrospective, stated from the existing result: retiring D and E leaves a joint majority exactly when the maintenance member is not a shared voter (F or G), so 2 of 5; keeping E online leaves one in 5 of 5; the incoming roster has 4 of 5 voters in every case under both schedules.",
+  "refuted_by": "The early-retirement schedule reaching a joint majority in all five cases; the retaining schedule failing in any case; or the direct roster count disagreeing with the library verdict on any of the 128 reply sets (control etcd_joint_and_component_votes_agree_with_counts_on_all_128_snapshots fails).",
+  "null_result_statement": "In five specified maintenance cases of one modelled handover from validators A, B, C, D, E to A, B, C, F, G, with one incoming validator offline in turn and every present reply affirmative, retiring both D and E before the handover and keeping E online left a joint majority in the same number of cases.",
+  "estimand": "For each maintenance member m in A, B, C, F, G, the joint-quorum verdict (quorum.JointConfig.VoteResult of go.etcd.io/raft/v3/quorum v3.6.0, VoteWon or not) on the reply set of present validators: schedule retire = ABCFG without m; schedule retain = ABCEFG without m. Counted over the five cases per schedule. A snapshot of authenticated affirmative acknowledgements, not a run of the protocol: no clocks, elections, log entries, commits, replication or negative votes.",
+  "unit": {
+    "experimental": "one reply set: maintenance member m and retirement schedule (retire or retain)",
+    "paired": "one maintenance case m, observed under both schedules; D is retired and m is offline in both"
+  },
+  "comparator": "Schedule retain: only D retired, E online and replying through the joint phase, with the same maintenance member.",
+  "oracle": {
+    "description": "A direct count of the two roster intersections: a reply set has a joint majority when at least 3 of ABCDE and at least 3 of ABCFG replied. main.go computes this count beside etcd's joint and per-roster verdicts on all 128 subsets of the seven validators and panics on any disagreement (control etcd_joint_and_component_votes_agree_with_counts_on_all_128_snapshots). The Ed25519 implementation is checked against RFC 8032 section 7.1 test 1 (control rfc8032_section_7_1_test_1). Hand-worked case C: retire, replies A, B, F, G; ABCDE has A, B = 2 of 5, no; ABCFG has A, B, F, G = 4 of 5, yes; no joint majority. Retain, replies A, B, E, F, G; ABCDE has A, B, E = 3 of 5, yes; ABCFG 4 of 5, yes; joint majority. The reviewer works case C independently in the registering pull request.",
+    "source": "The joint-consensus rule: while in the joint configuration a decision needs separate majorities of the old and the new voters (Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm, extended version, section 6), and RFC 8032 section 7.1.",
+    "independent_because": "The count is written from the published rule and does not call the quorum package. It runs inside the same program as the library call, so the hand-worked case C, done again by the reviewer, is the check that does not share code with the harness."
+  },
+  "inclusion": {
+    "kind": "fixed_cases",
+    "grid": null,
+    "planned_cases": 10,
+    "case_id": "{maintenance}-{policy}; pair ID {maintenance}",
+    "holdout": null,
+    "supporting_enumerations": [
+      {
+        "name": "reply sets: every subset of the seven validators",
+        "result_field": "validator_snapshots",
+        "count": 128
+      },
+      {
+        "name": "credential bundles: every choice of three of the six council credentials",
+        "result_field": "governance_bundles",
+        "count": 20
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "A-retire",
+        "pair_id": "A",
+        "description": "A offline for maintenance; D and E retired before the handover",
+        "params": {
+          "maintenance": "A",
+          "policy": "retire"
+        }
+      },
+      {
+        "case_id": "A-retain",
+        "pair_id": "A",
+        "description": "A offline for maintenance; only D retired; E online through the joint phase",
+        "params": {
+          "maintenance": "A",
+          "policy": "retain"
+        }
+      },
+      {
+        "case_id": "B-retire",
+        "pair_id": "B",
+        "description": "B offline for maintenance; D and E retired before the handover",
+        "params": {
+          "maintenance": "B",
+          "policy": "retire"
+        }
+      },
+      {
+        "case_id": "B-retain",
+        "pair_id": "B",
+        "description": "B offline for maintenance; only D retired; E online through the joint phase",
+        "params": {
+          "maintenance": "B",
+          "policy": "retain"
+        }
+      },
+      {
+        "case_id": "C-retire",
+        "pair_id": "C",
+        "description": "C offline for maintenance; D and E retired before the handover",
+        "params": {
+          "maintenance": "C",
+          "policy": "retire"
+        }
+      },
+      {
+        "case_id": "C-retain",
+        "pair_id": "C",
+        "description": "C offline for maintenance; only D retired; E online through the joint phase",
+        "params": {
+          "maintenance": "C",
+          "policy": "retain"
+        }
+      },
+      {
+        "case_id": "F-retire",
+        "pair_id": "F",
+        "description": "F offline for maintenance; D and E retired before the handover",
+        "params": {
+          "maintenance": "F",
+          "policy": "retire"
+        }
+      },
+      {
+        "case_id": "F-retain",
+        "pair_id": "F",
+        "description": "F offline for maintenance; only D retired; E online through the joint phase",
+        "params": {
+          "maintenance": "F",
+          "policy": "retain"
+        }
+      },
+      {
+        "case_id": "G-retire",
+        "pair_id": "G",
+        "description": "G offline for maintenance; D and E retired before the handover",
+        "params": {
+          "maintenance": "G",
+          "policy": "retire"
+        }
+      },
+      {
+        "case_id": "G-retain",
+        "pair_id": "G",
+        "description": "G offline for maintenance; only D retired; E online through the joint phase",
+        "params": {
+          "maintenance": "G",
+          "policy": "retain"
+        }
+      }
+    ]
+  },
+  "seed_derivation": null,
+  "primary_metric": {
+    "name": "maintenance cases with a joint majority, per retirement schedule",
+    "result_field": "retire_both_joint_ready",
+    "denominator_field": "retirement_schedule_pairs",
+    "planned_denominator": 5,
+    "unit": "maintenance cases",
+    "claims": [
+      "retire",
+      "retain"
+    ]
+  },
+  "secondary_metrics": [
+    {
+      "name": "maintenance cases with a joint majority, schedule retain",
+      "result_field": "retain_e_joint_ready",
+      "denominator_field": "retirement_schedule_pairs",
+      "planned_denominator": 5,
+      "unit": "maintenance cases",
+      "claims": []
+    },
+    {
+      "name": "reply sets with both majorities",
+      "result_field": "validator_totals.both",
+      "denominator_field": "validator_snapshots",
+      "planned_denominator": 128,
+      "unit": "reply sets",
+      "claims": []
+    },
+    {
+      "name": "credential bundles that meet the three-institution threshold",
+      "result_field": "institutional_threshold_met",
+      "denominator_field": "governance_bundles",
+      "planned_denominator": 20,
+      "unit": "credential bundles",
+      "claims": []
+    }
+  ],
+  "precision": {
+    "kind": "exact"
+  },
+  "stopping_rule": "Exhaustive and deterministic: every case is computed once in every reproduce job. No interim look and no stopping decision.",
+  "missingness": {
+    "censored": "Not applicable: a snapshot verdict has no time limit.",
+    "failed": "Any failed control panics the program, so no result is written and the suite fails; a partial result cannot be archived.",
+    "missing": "A missing maintenance case panics the program (\"missing retirement scenario in the exhaustive enumeration\")."
+  },
+  "exclusions": [],
+  "multiplicity": "None applies: exact enumeration, no sampling and no inferential test. Both schedules and all five cases are reported.",
+  "controls": [
+    {
+      "name": "etcd_joint_and_component_votes_agree_with_counts_on_all_128_snapshots",
+      "kind": "oracle",
+      "check": "joint, outgoing and incoming verdicts of the quorum package equal the direct counts on 128 of 128 reply sets, and no absent reply counts as a no",
+      "independent_source": "joint-consensus rule, direct roster count"
+    },
+    {
+      "name": "rfc8032_section_7_1_test_1",
+      "kind": "positive",
+      "check": "the Ed25519 implementation reproduces the public key and signature of RFC 8032 section 7.1 test 1",
+      "independent_source": "RFC 8032 section 7.1"
+    },
+    {
+      "name": "changing_stage_or_destination_epoch_rejects_all_13_original_signatures",
+      "kind": "negative",
+      "check": "all 13 signatures fail against the payload with the other purpose or destination epoch 42",
+      "independent_source": null
+    },
+    {
+      "name": "paired_retirement_schedules_preserve_incoming_majority_but_change_joint_readiness",
+      "kind": "positive",
+      "check": "5 pairs, retire 2 of 5, retain 5 of 5, incoming majority in every case",
+      "independent_source": null
+    },
+    {
+      "name": "twenty_three_credential_bundles_including_four_same_seat_pairs",
+      "kind": "positive",
+      "check": "20 bundles of three valid credentials, 16 of them from three institutions",
+      "independent_source": null
+    },
+    {
+      "name": "all_zero_one_two_missing_patterns_have_both_majorities",
+      "kind": "positive",
+      "check": "with 0, 1 or 2 of the seven validators missing, every reply set (1, 7 and 21) has both majorities",
+      "independent_source": null
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-council-handover",
+    "runtimes": {
+      "go": "1.27.4",
+      "python": "3.12.12"
+    },
+    "modules": [
+      {
+        "path": "go.etcd.io/raft/v3",
+        "version": "v3.6.0",
+        "sum": "h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ="
+      }
+    ]
+  },
+  "inputs": [
+    {
+      "path": "methodology/experiment-council-handover/main.go",
+      "sha256": "3532986967bfa063cbcc6d717e15ccc10cdfd621ff9f920748348afb35a3f345",
+      "source": "Repository source of experiment-council-handover",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "none; derives the public test keys from fixed text seeds and embeds the RFC 8032 section 7.1 test 1 vector, whose reuse terms are not yet confirmed (licence table of #128)"
+    },
+    {
+      "path": "methodology/experiment-council-handover/go.mod",
+      "sha256": "b786c4f99d7021cd88b7304490fe0fea341d0f6a911b3ff58a87f0c267a22d47",
+      "source": "Repository module file of experiment-council-handover",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "none"
+    },
+    {
+      "path": "methodology/experiment-council-handover/go.sum",
+      "sha256": "d22ac7f838714c1e10cbf61467eb40e402421c6851d7932ca8a9fee6fc9c1d38",
+      "source": "Repository module checksums of experiment-council-handover",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "none"
+    },
+    {
+      "path": "methodology/experiment-council-handover/experiment.py",
+      "sha256": "f3652218a7aa2e4bebb5961e27c3822e2b37f35775d77ca1d03b892999d3af9a",
+      "source": "Repository wrapper of experiment-council-handover",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "none"
+    },
+    {
+      "path": "_third_party/go-modules/go.etcd.io/raft/v3/@v/v3.6.0.zip",
+      "sha256": "ab9b6ce6e21003c688ab129f93dde62037cde3d98eff5bae9320117d739e7750",
+      "source": "https://pkg.go.dev/go.etcd.io/raft/v3@v3.6.0",
+      "version": "v3.6.0",
+      "license": "Apache-2.0 per _third_party/licenses.json, matched from the licence text; confirmed_by is still null",
+      "redistributable": true,
+      "retrieved": "2026-12-06",
+      "transformations": "none; staged module zip, read through GOPROXY=file://"
+    }
+  ],
+  "revision_to_cite": [
+    {
+      "subject": "this protocol",
+      "revision": "the commit that registers methodology/experiment-council-handover/protocol/v1.json on main, and the file's SHA-256"
+    },
+    {
+      "subject": "result",
+      "revision": "the source commit of the package archived for that merge"
+    },
+    {
+      "subject": "go.etcd.io/raft/v3",
+      "revision": "v3.6.0 h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ="
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-council-handover/result.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 1,
+    "minutes_per_shard": 10,
+    "max_parallel": 1,
+    "compressed_mib": 25
+  },
+  "limits": [
+    "A snapshot of authenticated affirmative replies counted by the quorum package, not a run of the protocol: no clocks, elections, log entries, commits, replication, negative votes or adversarial behaviour.",
+    "Five deliberately chosen maintenance cases of one seven-validator handover. Counts are cases, not frequencies, and say nothing about how often operators go offline together.",
+    "Retrospective: the result and the article draft existed before this protocol, so it fixes the analysis of a known result and is not a test of a new prediction.",
+    "The committed/applied follow-up in pilot/ and the two exploratory pilot runs are outside this protocol and support no claim under it.",
+    "Must not be claimed: availability in production, behaviour of a live cluster, elections, timing."
+  ],
+  "narrowest_claim": "In five specified maintenance cases of one modelled handover from validators A, B, C, D, E to A, B, C, F, G, with one incoming validator offline in turn and every present reply affirmative, retiring both D and E before the handover left a joint majority in 2 of 5 cases, and keeping E online left one in 5 of 5.",
+  "downstream_example": {
+    "command": "python3 scripts/run_council_pilot.py --case C",
+    "path": "scripts/run_council_pilot.py"
+  },
+  "dates": {
+    "subject": null
+  }
+}

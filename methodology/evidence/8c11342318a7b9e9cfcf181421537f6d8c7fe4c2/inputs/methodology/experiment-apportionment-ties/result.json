@@ -1,0 +1,406 @@
+{
+  "checks": {
+    "fixtures": true,
+    "from_zero_no_loss": true,
+    "grid_counts": true,
+    "hamilton_period": true,
+    "hamilton_within_quota": true,
+    "jefferson_house_monotone": true,
+    "label_symmetry": true,
+    "ledger_complete": true,
+    "oracle_tie_sets_and_rule_choice": true,
+    "order_sensitivity_needs_s2": true,
+    "parent_regression": true,
+    "prime_total_hamilton": true,
+    "reported_recomputed": true,
+    "seat_conservation": true,
+    "subgrid_matches_sweep": true
+  },
+  "protocol": "protocol/v1.json",
+  "reported": {
+    "fixtures": {
+      "[1,1,28] Jefferson at 15": true,
+      "[1,4,25] Hamilton tie set at 10": true,
+      "[2,6,22] 7 -> 8": true,
+      "[6,6,2] 10 -> 11": true
+    },
+    "grid": {
+      "allocations": 269700,
+      "blocks": 122,
+      "class_transitions": 17885,
+      "classes": 586,
+      "profiles": 8555,
+      "transitions": 261145
+    },
+    "grid_cells": {
+      "w30-n3": {
+        "allocations": 12586,
+        "class_transitions": 2250,
+        "classes": 75,
+        "formula_classes": 75,
+        "formula_profiles": 406,
+        "profiles": 406,
+        "transitions": 12180
+      },
+      "w30-n4": {
+        "allocations": 113274,
+        "class_transitions": 6180,
+        "classes": 206,
+        "formula_classes": 206,
+        "formula_profiles": 3654,
+        "profiles": 3654,
+        "transitions": 109620
+      },
+      "w31-n3": {
+        "allocations": 13920,
+        "class_transitions": 2480,
+        "classes": 80,
+        "formula_classes": 80,
+        "formula_profiles": 435,
+        "profiles": 435,
+        "transitions": 13485
+      },
+      "w31-n4": {
+        "allocations": 129920,
+        "class_transitions": 6975,
+        "classes": 225,
+        "formula_classes": 225,
+        "formula_profiles": 4060,
+        "profiles": 4060,
+        "transitions": 125860
+      }
+    },
+    "parent_overlap": {
+      "regression": {
+        "allocations_per_rule": 5278,
+        "hamilton_loss_count": 153,
+        "jefferson_loss_count": 0,
+        "jefferson_quota_violation_count": 416,
+        "strict_hamilton_loss_count": 54,
+        "strict_hamilton_transitions": 3570,
+        "transitions": 4872
+      },
+      "transitions": 4872
+    },
+    "subgrid": {
+      "allocations": 12586,
+      "blocks": 30,
+      "cells": {
+        "w30-n3": {
+          "hamilton": {
+            "inconsistent_resolution": 784,
+            "loss_under_every_order": 108,
+            "loss_under_some_order": 492,
+            "losses": {
+              "high_index": 306,
+              "index": 306,
+              "larger_weight": 330,
+              "smaller_weight": 330
+            },
+            "permutation_classes": {
+              "all": 20,
+              "none": 2144,
+              "some": 86
+            },
+            "quota_violations": {
+              "high_index": 0,
+              "index": 0,
+              "larger_weight": 0,
+              "smaller_weight": 0
+            },
+            "strata": {
+              "S0": {
+                "inconsistent_resolution": 108,
+                "loss_under_every_order": 108,
+                "loss_under_some_order": 0,
+                "losses": {
+                  "high_index": 108,
+                  "index": 108,
+                  "larger_weight": 108,
+                  "smaller_weight": 108
+                },
+                "transitions": 9354
+              },
+              "S1": {
+                "inconsistent_resolution": 106,
+                "loss_under_every_order": 0,
+                "loss_under_some_order": 0,
+                "losses": {
+                  "high_index": 0,
+                  "index": 0,
+                  "larger_weight": 0,
+                  "smaller_weight": 0
+                },
+                "transitions": 546
+              },
+              "S2": {
+                "inconsistent_resolution": 570,
+                "loss_under_every_order": 0,
+                "loss_under_some_order": 492,
+                "losses": {
+                  "high_index": 198,
+                  "index": 198,
+                  "larger_weight": 222,
+                  "smaller_weight": 222
+                },
+                "transitions": 2280
+              }
+            }
+          },
+          "jefferson": {
+            "inconsistent_resolution": 625,
+            "loss_under_every_order": 0,
+            "loss_under_some_order": 0,
+            "losses": {
+              "high_index": 0,
+              "index": 0,
+              "larger_weight": 0,
+              "smaller_weight": 0
+            },
+            "permutation_classes": {
+              "all": 0,
+              "none": 2250,
+              "some": 0
+            },
+            "quota_violations": {
+              "high_index": 1141,
+              "index": 1141,
+              "larger_weight": 1500,
+              "smaller_weight": 942
+            },
+            "strata": {
+              "S0": {
+                "inconsistent_resolution": 0,
+                "loss_under_every_order": 0,
+                "loss_under_some_order": 0,
+                "losses": {
+                  "high_index": 0,
+                  "index": 0,
+                  "larger_weight": 0,
+                  "smaller_weight": 0
+                },
+                "transitions": 9465
+              },
+              "S1": {
+                "inconsistent_resolution": 10,
+                "loss_under_every_order": 0,
+                "loss_under_some_order": 0,
+                "losses": {
+                  "high_index": 0,
+                  "index": 0,
+                  "larger_weight": 0,
+                  "smaller_weight": 0
+                },
+                "transitions": 390
+              },
+              "S2": {
+                "inconsistent_resolution": 615,
+                "loss_under_every_order": 0,
+                "loss_under_some_order": 0,
+                "losses": {
+                  "high_index": 0,
+                  "index": 0,
+                  "larger_weight": 0,
+                  "smaller_weight": 0
+                },
+                "transitions": 2325
+              }
+            }
+          },
+          "rule_classes_equal": false,
+          "transitions": 12180
+        }
+      },
+      "class_transitions": 2250,
+      "from_zero": {
+        "blocks": 1,
+        "hamilton": {
+          "loss_under_every_order": 0,
+          "loss_under_some_order": 0,
+          "losses": {
+            "high_index": 0,
+            "index": 0,
+            "larger_weight": 0,
+            "smaller_weight": 0
+          }
+        },
+        "jefferson": {
+          "loss_under_every_order": 0,
+          "loss_under_some_order": 0,
+          "losses": {
+            "high_index": 0,
+            "index": 0,
+            "larger_weight": 0,
+            "smaller_weight": 0
+          }
+        },
+        "transitions": 406
+      },
+      "hamilton": {
+        "inconsistent_resolution": 784,
+        "loss_under_every_order": 108,
+        "loss_under_some_order": 492,
+        "losses": {
+          "high_index": 306,
+          "index": 306,
+          "larger_weight": 330,
+          "smaller_weight": 330
+        },
+        "permutation_classes": {
+          "all": 20,
+          "none": 2144,
+          "some": 86
+        },
+        "quota_violations": {
+          "high_index": 0,
+          "index": 0,
+          "larger_weight": 0,
+          "smaller_weight": 0
+        },
+        "strata": {
+          "S0": {
+            "inconsistent_resolution": 108,
+            "loss_under_every_order": 108,
+            "loss_under_some_order": 0,
+            "losses": {
+              "high_index": 108,
+              "index": 108,
+              "larger_weight": 108,
+              "smaller_weight": 108
+            },
+            "transitions": 9354
+          },
+          "S1": {
+            "inconsistent_resolution": 106,
+            "loss_under_every_order": 0,
+            "loss_under_some_order": 0,
+            "losses": {
+              "high_index": 0,
+              "index": 0,
+              "larger_weight": 0,
+              "smaller_weight": 0
+            },
+            "transitions": 546
+          },
+          "S2": {
+            "inconsistent_resolution": 570,
+            "loss_under_every_order": 0,
+            "loss_under_some_order": 492,
+            "losses": {
+              "high_index": 198,
+              "index": 198,
+              "larger_weight": 222,
+              "smaller_weight": 222
+            },
+            "transitions": 2280
+          }
+        }
+      },
+      "jefferson": {
+        "inconsistent_resolution": 625,
+        "loss_under_every_order": 0,
+        "loss_under_some_order": 0,
+        "losses": {
+          "high_index": 0,
+          "index": 0,
+          "larger_weight": 0,
+          "smaller_weight": 0
+        },
+        "permutation_classes": {
+          "all": 0,
+          "none": 2250,
+          "some": 0
+        },
+        "quota_violations": {
+          "high_index": 1141,
+          "index": 1141,
+          "larger_weight": 1500,
+          "smaller_weight": 942
+        },
+        "strata": {
+          "S0": {
+            "inconsistent_resolution": 0,
+            "loss_under_every_order": 0,
+            "loss_under_some_order": 0,
+            "losses": {
+              "high_index": 0,
+              "index": 0,
+              "larger_weight": 0,
+              "smaller_weight": 0
+            },
+            "transitions": 9465
+          },
+          "S1": {
+            "inconsistent_resolution": 10,
+            "loss_under_every_order": 0,
+            "loss_under_some_order": 0,
+            "losses": {
+              "high_index": 0,
+              "index": 0,
+              "larger_weight": 0,
+              "smaller_weight": 0
+            },
+            "transitions": 390
+          },
+          "S2": {
+            "inconsistent_resolution": 615,
+            "loss_under_every_order": 0,
+            "loss_under_some_order": 0,
+            "losses": {
+              "high_index": 0,
+              "index": 0,
+              "larger_weight": 0,
+              "smaller_weight": 0
+            },
+            "transitions": 2325
+          }
+        }
+      },
+      "transitions": 12180
+    },
+    "suite_blocks": {
+      "w30-n3-h00": "22c8d82ce429237c7dfe93de85c15b191ff84f1c7d6f7aa3683cc7b04346fa50",
+      "w30-n3-h01": "f1d3710c93199306c48d7cbb18a8f0fea12c4b5a1d2e7ee45d49876ad60d6454",
+      "w30-n3-h02": "921feb33bba38d96621a6c588ab5dc476cc9b6955264f7fc2e9813a886b1e8b4",
+      "w30-n3-h03": "55df87178582ee73e9c0e105df17be6205727bbc09c9d721174114d2ac40628a",
+      "w30-n3-h04": "0b986ee34ecabaa8587ab72e9cab6bc04bcec4801c3696ac21a6640d64f5a09c",
+      "w30-n3-h05": "d363e9a6e03560b24d7453c8e3807444931aae85b6a2ad5f01e1d32ef285f384",
+      "w30-n3-h06": "f1d6005f5b6c53309e459c2b46e5c8dcd9763d7282b61d12bde7805705e9e720",
+      "w30-n3-h07": "aebb7ae5de145bd14e7ee44a710430454945abc5f9a856311aea27af6a2f724d",
+      "w30-n3-h08": "be586b4f056377e83efa8f5d5ebd8cafa835c819ae8b63687636e1b74568e5d7",
+      "w30-n3-h09": "3728684d8f57dcef45e59b8ea94f403a0b15c364950ca1db639a432d8def6d03",
+      "w30-n3-h10": "03ce64e80f9a2bf9722fd507e0e5aae9a0c02b077db94a1e2f2acae9f9c9e1b1",
+      "w30-n3-h11": "b9d567f77482144c83ad402c4e20af0be0941ba4e9b4747319b9447ba7af2e2a",
+      "w30-n3-h12": "9e33c0e4f113f58cb4fbb1145f99311d72178b8029073f0a5ea769058374ae6e",
+      "w30-n3-h13": "719c8862741396f79e888866aa65f14db76dc4b6a4bd09d6808afb7e83e3cad7",
+      "w30-n3-h14": "5a47bc56f23c3528f6d29b2772fde7176f2cec52fe91b39072d8e81fa20daa6f",
+      "w30-n3-h15": "512f7de49942765315e130e45bf361992cf6eb7e4a350f3f4918c88b670d2519",
+      "w30-n3-h16": "3087ed266bb260db61679db78cfab25810c9c1c6aac662d09af8cfaba965dc02",
+      "w30-n3-h17": "3115da2bc061823bdcf2f9a046ee47d91ff73c4d1893e36d1a35be9759d1aa12",
+      "w30-n3-h18": "087831a70711db610364d6774a33226b402f2c387da58f6a8b9830f55a4cd14c",
+      "w30-n3-h19": "77b04cc5314c3f10de24172c168d3f75947ac0121e2b1ddfbde886baea0fd1b3",
+      "w30-n3-h20": "69ac45fd8eeb1da3ec65262d25c30f2178bb2af561953a57fd626c464023381d",
+      "w30-n3-h21": "f9985a6c3e257e18ce250db66951ae812aeadd6c1a317312a652af8ca6206c43",
+      "w30-n3-h22": "229acdff164dcb7d2f4fd7e1779f8bb45ebb982330dfddfc1962b654fe7863b2",
+      "w30-n3-h23": "0500d576eb9f40dca73c27c547d402f4bb24a685ebb78022995500e1f706aea5",
+      "w30-n3-h24": "87433b556582827d13e45350f8967f15acc8b1f0edbabba04414ac7d56403ff1",
+      "w30-n3-h25": "7c1f274143963ce13b88e8832075f1a0e471e4361bc0680279a8ece367411244",
+      "w30-n3-h26": "411b20793ad99795939b5a17f67e37382854ab43a21e724869eb81f17e43d89a",
+      "w30-n3-h27": "45551a92316250a86a7c9aedef6ec7ae6c27b1e82d96d95fb03b35934e26031a",
+      "w30-n3-h28": "4e1db788d810a7a8202b7b7b50ca7c08ee76bdb11152c8ea3c747d4e12179a64",
+      "w30-n3-h29": "0c57e3ecc7f15dd57b80c47f9cf629a22ee4456de8f21cdbc5acc1dee094bdb8",
+      "w30-n4-h00": "03b3eaaab988a6f02081764e4d039d479decdb3e0b4a7876750dc8025565e672",
+      "w30-n4-h16": "91e40e0d58427cc3c20802fcd93b298ce63c131a7ad59db762bfbe68860cb7c2",
+      "w31-n3-h02": "0da509e595baa6f4fc65ef39cbeffe117f324d1de70470eaca5efa689d49a9a5",
+      "w31-n3-h18": "1563e21939e2ec33c80fee80bad9b174015ed5381ed2d6685e395dd4cabff930",
+      "w31-n4-h03": "32df3510afc351b1e2e3d9cf025e5960770452f28644732f2efc18a86a5ed79f",
+      "w31-n4-h19": "90735f8f9bf8a21225c83afbbb103ee82dcefee196532c4bbf3ceb36f1ddd6c9"
+    },
+    "sweep": {
+      "note": "No sweep record yet. Until sweep/<run_id>/ is committed, grid_counts' ledger clause, subgrid_matches_sweep and ledger_complete check the plan only, and the sweep totals and H1 are not reported.",
+      "planned_blocks": 122,
+      "status": "not_run"
+    }
+  },
+  "study": "experiment-apportionment-ties"
+}
