@@ -1,0 +1,774 @@
+{
+  "schema_version": 2,
+  "study": "experiment-merkle-inclusion",
+  "article_slug": "experiment-merkle-inclusion",
+  "prefix": "merkle-inclusion",
+  "status": "bound",
+  "primary": [
+    "proofs",
+    "newest-proof"
+  ],
+  "claims": {
+    "title-size": {
+      "type": "count",
+      "field": "cases.72.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}th"
+      },
+      "uses": {
+        "title": 1
+      }
+    },
+    "title-one": {
+      "type": "count",
+      "field": "cases.72.shortest_nodes",
+      "unit": "sibling hash",
+      "display": {
+        "style": "words",
+        "capitalize": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "title": 1
+      }
+    },
+    "subtitle-size": {
+      "type": "count",
+      "field": "cases.71.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}-entry"
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "newest-proof": {
+      "type": "count",
+      "field": "cases.72.shortest_nodes",
+      "unit": "sibling digest",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "subtitle": 1
+      },
+      "domain": "73 RFC 9162 tree sizes (1 to 64, 127 to 129, 255 to 257 and 1,023 to 1,025), SHA-256, one uncached single-leaf inclusion proof for every leaf, sibling digests only; the proof for the newest leaf of the 1,025-leaf tree"
+    },
+    "sizes": {
+      "type": "count",
+      "field": "cases",
+      "unit": "tree sizes",
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "proofs": {
+      "type": "count",
+      "field": "total_verified_paths",
+      "unit": "single-record inclusion proofs",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "excerpt": 1
+      },
+      "domain": "73 RFC 9162 tree sizes (1 to 64, 127 to 129, 255 to 257 and 1,023 to 1,025), SHA-256, one uncached single-leaf inclusion proof for every leaf, sibling digests only"
+    },
+    "excerpt-before": {
+      "type": "count",
+      "field": "cases.71.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-after": {
+      "type": "count",
+      "field": "cases.72.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "ten-digests": {
+      "type": "count",
+      "field": "cases.71.longest_nodes",
+      "unit": "additional SHA-256 digests",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "eleven-digests": {
+      "type": "count",
+      "field": "cases.72.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "just-one": {
+      "type": "count",
+      "field": "cases.72.shortest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "just {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "body-sizes": {
+      "type": "count",
+      "field": "cases",
+      "unit": "selected sizes",
+      "uses": {
+        "body": 1
+      }
+    },
+    "body-proofs": {
+      "type": "count",
+      "field": "total_verified_paths",
+      "unit": "proofs verified",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "ten-pairings": {
+      "type": "count",
+      "field": "cases.71.longest_nodes",
+      "unit": "pairings",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "uniform-mean": {
+      "type": "number",
+      "field": "cases.72.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "run-proofs": {
+      "type": "count",
+      "field": "total_verified_paths",
+      "unit": "proof verifications",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "checks": {
+      "type": "count",
+      "field": "checks",
+      "unit": "checks",
+      "display": {
+        "style": "words",
+        "capitalize": true,
+        "template": "All {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "r127-leaves": {
+      "type": "count",
+      "field": "cases.64.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r127-lo-count": {
+      "type": "count",
+      "field": "cases.64.path_nodes_histogram.6",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r127-lo-nodes": {
+      "type": "count",
+      "field": "cases.64.shortest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r127-hi-count": {
+      "type": "count",
+      "field": "cases.64.path_nodes_histogram.7",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r127-hi-nodes": {
+      "type": "count",
+      "field": "cases.64.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r127-mean": {
+      "type": "number",
+      "field": "cases.64.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r127-roster": {
+      "type": "count",
+      "field": "cases.64.roster_digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "r128-leaves": {
+      "type": "count",
+      "field": "cases.65.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r128-hi-count": {
+      "type": "count",
+      "field": "cases.65.path_nodes_histogram.7",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r128-hi-nodes": {
+      "type": "count",
+      "field": "cases.65.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r128-mean": {
+      "type": "number",
+      "field": "cases.65.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r128-roster": {
+      "type": "count",
+      "field": "cases.65.roster_digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "r129-leaves": {
+      "type": "count",
+      "field": "cases.66.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r129-lo-count": {
+      "type": "count",
+      "field": "cases.66.path_nodes_histogram.1",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r129-lo-nodes": {
+      "type": "count",
+      "field": "cases.66.shortest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r129-hi-count": {
+      "type": "count",
+      "field": "cases.66.path_nodes_histogram.8",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r129-hi-nodes": {
+      "type": "count",
+      "field": "cases.66.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r129-mean": {
+      "type": "number",
+      "field": "cases.66.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r129-roster": {
+      "type": "count",
+      "field": "cases.66.roster_digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "r1023-leaves": {
+      "type": "count",
+      "field": "cases.70.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1023-lo-count": {
+      "type": "count",
+      "field": "cases.70.path_nodes_histogram.9",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1023-lo-nodes": {
+      "type": "count",
+      "field": "cases.70.shortest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1023-hi-count": {
+      "type": "count",
+      "field": "cases.70.path_nodes_histogram.10",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1023-hi-nodes": {
+      "type": "count",
+      "field": "cases.70.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1023-mean": {
+      "type": "number",
+      "field": "cases.70.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1023-roster": {
+      "type": "count",
+      "field": "cases.70.roster_digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "r1024-leaves": {
+      "type": "count",
+      "field": "cases.71.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1024-hi-count": {
+      "type": "count",
+      "field": "cases.71.path_nodes_histogram.10",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1024-hi-nodes": {
+      "type": "count",
+      "field": "cases.71.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1024-mean": {
+      "type": "number",
+      "field": "cases.71.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1024-roster": {
+      "type": "count",
+      "field": "cases.71.roster_digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "r1025-leaves": {
+      "type": "count",
+      "field": "cases.72.leaves",
+      "unit": "entries",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1025-lo-count": {
+      "type": "count",
+      "field": "cases.72.path_nodes_histogram.1",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1025-lo-nodes": {
+      "type": "count",
+      "field": "cases.72.shortest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1025-hi-count": {
+      "type": "count",
+      "field": "cases.72.path_nodes_histogram.11",
+      "unit": "leaves",
+      "display": {
+        "grouping": true,
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1025-hi-nodes": {
+      "type": "count",
+      "field": "cases.72.longest_nodes",
+      "unit": "digests",
+      "display": {
+        "style": "words",
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1025-mean": {
+      "type": "number",
+      "field": "cases.72.mean_digest_bytes",
+      "unit": "bytes",
+      "rounding": {
+        "mode": "half_even",
+        "places": 2
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "r1025-roster": {
+      "type": "count",
+      "field": "cases.72.roster_digest_bytes",
+      "unit": "bytes",
+      "display": {
+        "grouping": true
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "sizes": {
+      "header": [
+        "Log entries",
+        "Leaves at each proof length",
+        "Mean sibling bytes per lookup",
+        "Complete digest roster"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "r127-leaves"
+          },
+          [
+            {
+              "claim": "r127-lo-count"
+            },
+            " at ",
+            {
+              "claim": "r127-lo-nodes"
+            },
+            " digests",
+            ", ",
+            {
+              "claim": "r127-hi-count"
+            },
+            " at ",
+            {
+              "claim": "r127-hi-nodes"
+            }
+          ],
+          {
+            "claim": "r127-mean"
+          },
+          {
+            "claim": "r127-roster"
+          }
+        ],
+        [
+          {
+            "claim": "r128-leaves"
+          },
+          [
+            {
+              "claim": "r128-hi-count"
+            },
+            " at ",
+            {
+              "claim": "r128-hi-nodes"
+            }
+          ],
+          {
+            "claim": "r128-mean"
+          },
+          {
+            "claim": "r128-roster"
+          }
+        ],
+        [
+          {
+            "claim": "r129-leaves"
+          },
+          [
+            {
+              "claim": "r129-lo-count"
+            },
+            " at ",
+            {
+              "claim": "r129-lo-nodes"
+            },
+            ", ",
+            {
+              "claim": "r129-hi-count"
+            },
+            " at ",
+            {
+              "claim": "r129-hi-nodes"
+            }
+          ],
+          {
+            "claim": "r129-mean"
+          },
+          {
+            "claim": "r129-roster"
+          }
+        ],
+        [
+          {
+            "claim": "r1023-leaves"
+          },
+          [
+            {
+              "claim": "r1023-lo-count"
+            },
+            " at ",
+            {
+              "claim": "r1023-lo-nodes"
+            },
+            ", ",
+            {
+              "claim": "r1023-hi-count"
+            },
+            " at ",
+            {
+              "claim": "r1023-hi-nodes"
+            }
+          ],
+          {
+            "claim": "r1023-mean"
+          },
+          {
+            "claim": "r1023-roster"
+          }
+        ],
+        [
+          {
+            "claim": "r1024-leaves"
+          },
+          [
+            {
+              "claim": "r1024-hi-count"
+            },
+            " at ",
+            {
+              "claim": "r1024-hi-nodes"
+            }
+          ],
+          {
+            "claim": "r1024-mean"
+          },
+          {
+            "claim": "r1024-roster"
+          }
+        ],
+        [
+          {
+            "claim": "r1025-leaves"
+          },
+          [
+            {
+              "claim": "r1025-lo-count"
+            },
+            " at ",
+            {
+              "claim": "r1025-lo-nodes"
+            },
+            ", ",
+            {
+              "claim": "r1025-hi-count"
+            },
+            " at ",
+            {
+              "claim": "r1025-hi-nodes"
+            }
+          ],
+          {
+            "claim": "r1025-mean"
+          },
+          {
+            "claim": "r1025-roster"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [
+      {
+        "text": "one",
+        "reason": "\"Adding one record\" describes the append between the two measured sizes, 1,024 and 1,025."
+      }
+    ],
+    "excerpt": []
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "aggregate_artifact": "bounded-47952445659-aggregate-1",
+  "block_seeds": {
+    "h1": 8933246582861264271,
+    "h2": 7977936238066726430
+  },
+  "class": "confirmatory",
+  "freeze_commit": "d9224619cba2c97393136c033e5b157cb2a72337",
+  "h4": {
+    "agreeing_pairs": 1000,
+    "differing_pairs": [],
+    "planned_pairs": 1000
+  },
+  "head_sha": "b95f24730675545a0cbff88ed6b49fd1f8b536a7",
+  "plan_sha256": "b7430e62f97d28ce4b66476ea167ffbbf330338210b5815273f2b5e3694fb4b6",
+  "profile": "confirm",
+  "protocol": {
+    "path": "methodology/experiment-validator-return/protocol/v1.json",
+    "sha256": "5c9b8ecffb4348d481ae56c6ea5ad718a22dbdb9df7d76e3758f0acefcb1d275"
+  },
+  "run_attempt": 1,
+  "run_id": 47952445659,
+  "study": "validator-return"
+}

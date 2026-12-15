@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "study": "experiment-apportionment-ties",
+  "version": 1,
+  "status": "registered",
+  "class": "confirmatory",
+  "data_exposure": "partly_scored",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "Registered before any code for this study exists: the registering pull request adds this file and nothing else. Already published and partly scored: the parent study experiment-apportionment enumerates the 406 ordered triples with total weight 30 at house sizes 3 to 15 under the low-index rule (153 Hamilton losses in 4,872 transitions, 54 of 3,570 with no cutoff tie at either end, 0 Jefferson losses, 416 Jefferson quota violations in 5,278 allocations). Those 4,872 transitions are 1.9% of this grid; every count is reported with and without them. Planning pass for #123 (6 December 2026): the planner ran scratch prototypes of the whole grid, including a five-group tier that is not part of this protocol, and states that they printed denominators, control verdicts and wall time (20.9 s for the four cells with the Hamilton oracle) but no outcome counts for new cells; the scratch files are deleted, so this cannot be audited. The planning review recomputed the grid sizes and the parent's published result and simulated no new-cell outcome. The author of this file computed only the grid sizes by counting compositions and partitions and read only the parent's published counts; no allocation of any new cell was computed.",
+  "decision": "Whether a council charter that adopts Hamilton's largest-remainder rule must also fix a tie rule before the first allocation, and which one, or whether every deterministic tie rule gives the same seat-loss exposure; and whether scripts/experiment-tools/apportionment.py, whose ties go by input order, needs a warning or a tie-rule switch.",
+  "question": "On every ordered split of 30 or 31 weight units among three or four groups, and every one-seat enlargement up to the total weight, does the number of enlargements in which Hamilton's rule takes a seat from some group depend on which deterministic tie rule is used?",
+  "hypothesis": "H1: within each of the four cells (total 30 or 31, three or four groups), the Hamilton loss counts under the index, larger-weight and smaller-weight rule classes are equal.",
+  "refuted_by": "Any cell in which two of the three counts differ. The smallest witness, ordered by (groups, total, house size before, weights), is published whether H1 holds or not.",
+  "null_result_statement": "On this grid the three kinds of deterministic tie rule lose a seat in the same number of enlargements; fixing any one of them in advance is enough.",
+  "estimand": "Definitions fixed before any run. A profile is an ordered tuple (w_1, ..., w_n) of positive integers with sum W, n in {3, 4}, W in {30, 31}. At house size h the quota of group i is q_i = w_i h / W, an exact rational. Hamilton tie set at h: every allocation a with a_i in {floor(q_i), floor(q_i) + 1}, sum h, such that no group rounded down has a larger fractional part than a group rounded up. Jefferson (D'Hondt) tie set at h: every non-negative allocation a with sum h such that max_i w_i / (a_i + 1) <= min over a_i > 0 of w_i / a_i. A method has a cutoff tie at h when its tie set has more than one member; the tied groups are those whose seat count differs across the tie set. A deterministic rule picks one member: Hamilton rounds up the groups with the largest fractional parts, and Jefferson awards seats one at a time to the largest w_i / (a_i + 1); in both, equal values go to the group earlier in the rule's priority order. Rule classes and their priority orders: index uses label order 1, ..., n (low-index); larger-weight puts larger weights first and equal weights in label order; smaller-weight puts smaller weights first and equal weights in label order. The tool also names high-index (label order n, ..., 1), used only by controls. A transition is (profile, h) for h = 0, ..., W - 1 and compares h with h + 1 seats; it is a loss under a rule when some group has fewer seats at h + 1 than at h, both allocations chosen by that rule. Strata, per method: S0 no cutoff tie at h or at h + 1; S1 a cutoff tie at h or h + 1 and, at each end with a tie, all tied groups have equal weight; S2 every other transition. Estimand: for each cell and stratum, the number of transitions that are losses under Hamilton with each rule class (primary), and the same counts for Jefferson (secondary).",
+  "unit": {
+    "experimental": "one transition: an ordered profile and a house size h, compared at h and h + 1 seats",
+    "paired": "the same transition under each rule class and each method; every rule is evaluated on every transition"
+  },
+  "comparator": "The other two rule classes on the same transitions. Jefferson under the same rules is a secondary comparator that is expected to lose no seat under any fixed priority order.",
+  "oracle": {
+    "description": "oracle.py in the study folder, pure Python, importing nothing from experiment.py or the parent study. It compares quotas as cross-multiplied integers (exact rational comparison) and never sorts remainders. Hamilton: it generates every subset of groups to round up, keeps those whose allocation sums to h and never rounds a smaller fractional part up while rounding a larger one down. Jefferson: it generates every allocation that sums to h with a_i >= floor(q_i) for each group (D'Hondt never gives a group less than its lower quota, a standard result that makes this search complete) and keeps those meeting the divisor condition of the estimand. Three checks over every allocation of every profile and h = 0, ..., W, for both methods: the oracle's tie set equals the method's tie set; every rule's allocation is a member; and every rule's allocation equals the member the oracle selects by that rule's stated priority order.",
+    "source": "methodology/experiment-apportionment-ties/oracle.py, reviewed against the textbook definitions of the largest-remainder and highest-averages (D'Hondt) methods",
+    "independent_because": "A different characterisation of the same rules (generate-and-test over a closed-form condition instead of sorting or sequential award), with no shared code. The same person writes both files; the owner's review of oracle.py against the definitions offsets that, and the owner hand-works the fixtures of the controls."
+  },
+  "inclusion": {
+    "kind": "exhaustive_grid",
+    "grid": {
+      "total": [
+        30,
+        31
+      ],
+      "groups": [
+        3,
+        4
+      ],
+      "house_before": {
+        "from": 0,
+        "to": 30,
+        "step": 1
+      }
+    },
+    "planned_cases": 122,
+    "case_id": "w{total}-n{groups}-h{house_before}, house_before written with two digits and only up to total - 1 (h = 30 exists for total 31 only): 30 + 30 + 31 + 31 = 122 blocks. A case is one block: every ordered profile of its cell at that house size, compared at h and h + 1 seats. The block is the case-ledger unit because one ledger line per transition would be about 90 MB; every count and every denominator is over transitions, not blocks. Example: w31-n4-h07.",
+    "holdout": null,
+    "supporting_enumerations": [
+      {
+        "name": "ordered profiles: C(29, 2) + C(29, 3) + C(30, 2) + C(30, 3)",
+        "result_field": "reported.grid.profiles",
+        "count": 8555
+      },
+      {
+        "name": "transitions h -> h + 1 for h = 0 ... W - 1 (the primary denominator)",
+        "result_field": "reported.grid.transitions",
+        "count": 261145
+      },
+      {
+        "name": "allocations per rule and method, h = 0 ... W",
+        "result_field": "reported.grid.allocations",
+        "count": 269700
+      },
+      {
+        "name": "profile classes up to relabelling (partitions of W into exactly n parts)",
+        "result_field": "reported.grid.classes",
+        "count": 586
+      },
+      {
+        "name": "class transitions, for the label-permutation table",
+        "result_field": "reported.grid.class_transitions",
+        "count": 17885
+      },
+      {
+        "name": "suite sub-grid: cell w30-n3, all 30 blocks",
+        "result_field": "reported.subgrid.transitions",
+        "count": 12180
+      },
+      {
+        "name": "parent grid inside the sub-grid: total 30, three groups, h = 3 ... 14",
+        "result_field": "reported.parent_overlap.transitions",
+        "count": 4872
+      }
+    ]
+  },
+  "seed_derivation": null,
+  "primary_metric": {
+    "name": "Hamilton loss transitions per rule class, all four cells",
+    "result_field": "reported.sweep.hamilton.losses.index",
+    "denominator_field": "reported.sweep.transitions",
+    "planned_denominator": 261145,
+    "unit": "transitions",
+    "claims": [
+      "loss-index",
+      "loss-larger-weight",
+      "loss-smaller-weight"
+    ]
+  },
+  "secondary_metrics": [
+    {
+      "name": "Hamilton loss transitions, larger-weight rule",
+      "result_field": "reported.sweep.hamilton.losses.larger_weight",
+      "denominator_field": "reported.sweep.transitions",
+      "planned_denominator": 261145,
+      "unit": "transitions",
+      "claims": []
+    },
+    {
+      "name": "Hamilton loss transitions, smaller-weight rule",
+      "result_field": "reported.sweep.hamilton.losses.smaller_weight",
+      "denominator_field": "reported.sweep.transitions",
+      "planned_denominator": 261145,
+      "unit": "transitions",
+      "claims": []
+    },
+    {
+      "name": "transitions that are losses under Hamilton for every priority order",
+      "result_field": "reported.sweep.hamilton.loss_under_every_order",
+      "denominator_field": "reported.sweep.transitions",
+      "planned_denominator": 261145,
+      "unit": "transitions",
+      "claims": [
+        "loss-every-order"
+      ]
+    },
+    {
+      "name": "transitions where some pair of tie-set members at h and h + 1 shows a loss, Hamilton",
+      "result_field": "reported.sweep.hamilton.inconsistent_resolution",
+      "denominator_field": "reported.sweep.transitions",
+      "planned_denominator": 261145,
+      "unit": "transitions",
+      "claims": []
+    },
+    {
+      "name": "Jefferson loss transitions per rule class",
+      "result_field": "reported.sweep.jefferson.losses",
+      "denominator_field": "reported.sweep.transitions",
+      "planned_denominator": 261145,
+      "unit": "transitions",
+      "claims": []
+    },
+    {
+      "name": "transitions where some pair of tie-set members at h and h + 1 shows a loss, Jefferson",
+      "result_field": "reported.sweep.jefferson.inconsistent_resolution",
+      "denominator_field": "reported.sweep.transitions",
+      "planned_denominator": 261145,
+      "unit": "transitions",
+      "claims": []
+    },
+    {
+      "name": "Jefferson quota violations per rule class",
+      "result_field": "reported.sweep.jefferson.quota_violations",
+      "denominator_field": "reported.sweep.allocations",
+      "planned_denominator": 269700,
+      "unit": "allocations",
+      "claims": []
+    },
+    {
+      "name": "class transitions by the number of priority orders that lose a seat under Hamilton: all, some but not all, none",
+      "result_field": "reported.sweep.hamilton.permutation_classes",
+      "denominator_field": "reported.sweep.class_transitions",
+      "planned_denominator": 17885,
+      "unit": "class transitions",
+      "claims": []
+    }
+  ],
+  "precision": {
+    "kind": "exact"
+  },
+  "stopping_rule": "Exhaustive. The suite runs every block of cell w30-n3 on each relevant pull request and on the main push. The full sweep of all 122 blocks runs once, through bounded-dispatch.yml on main, from a source commit that contains this protocol and the merged implementation, with protocol_sha256 set to this file's SHA-256. No interim look and no early stop. A second dispatch is allowed only to replace blocks that failed by timeout or a lost runner; every attempt and replacement is listed in the sweep record. Results are reported whatever they show.",
+  "missingness": {
+    "censored": "None possible: every allocation is computed exactly and no block has a time horizon.",
+    "failed": "A block that raises, times out or yields no output stays in the plan, is listed with its failure and blocks the edition. Deterministic failures are final; only a timeout or a lost runner may be replaced by a later attempt, and every replacement is listed and explained.",
+    "missing": "A planned block without a ledger line, or a duplicate block ID, blocks the edition (control ledger_complete)."
+  },
+  "exclusions": [],
+  "multiplicity": "None applies: exact enumeration, no sampling and no inferential test. One hypothesis over three counts per cell; every cell, stratum, rule class and method is reported whatever it shows.",
+  "controls": [
+    {
+      "name": "grid_counts",
+      "kind": "positive",
+      "check": "profiles per cell equal C(W - 1, n - 1) (406, 3,654, 435, 4,060), transitions total 261,145, allocations 269,700, classes 586, and the ledger has 122 blocks",
+      "independent_source": "binomial coefficients and partition counts, computed independently of the enumeration"
+    },
+    {
+      "name": "parent_regression",
+      "kind": "positive",
+      "check": "on total 30, three groups, house sizes 3 to 15 under low-index: 153 Hamilton losses of 4,872 transitions, 54 of 3,570 with no cutoff tie at either end, 0 Jefferson losses and 416 Jefferson quota violations of 5,278 allocations, read from the parent's committed result.json; and every allocation there equals the parent's hamilton() and jefferson(), loaded by path",
+      "independent_source": "methodology/experiment-apportionment/result.json"
+    },
+    {
+      "name": "oracle_tie_sets_and_rule_choice",
+      "kind": "oracle",
+      "check": "for both methods and every allocation: the oracle's tie set equals the method's, every rule's allocation is a member, and it equals the member the oracle selects by that rule's priority order",
+      "independent_source": "oracle.py"
+    },
+    {
+      "name": "seat_conservation",
+      "kind": "positive",
+      "check": "every allocation of every rule and method sums to its house size",
+      "independent_source": null
+    },
+    {
+      "name": "hamilton_within_quota",
+      "kind": "positive",
+      "check": "every Hamilton allocation satisfies floor(q_i) <= a_i <= ceil(q_i)",
+      "independent_source": "the definition of the largest-remainder method"
+    },
+    {
+      "name": "jefferson_house_monotone",
+      "kind": "positive",
+      "check": "no Jefferson transition is a loss under any fixed priority order",
+      "independent_source": "house monotonicity of divisor methods"
+    },
+    {
+      "name": "prime_total_hamilton",
+      "kind": "negative",
+      "check": "for total 31, no Hamilton transition is in S2 and the three rule classes have equal Hamilton loss counts in every stratum (with W prime and 0 < h < W, equal fractional parts imply equal weights)",
+      "independent_source": "arithmetic modulo a prime"
+    },
+    {
+      "name": "label_symmetry",
+      "kind": "positive",
+      "check": "low-index and high-index totals are equal in every cell, stratum and method, and every label-symmetric count over ordered profiles equals the sum over classes of orbit size times the per-class value",
+      "independent_source": "relabelling maps one priority order onto its reverse on a grid that contains every ordering"
+    },
+    {
+      "name": "order_sensitivity_needs_s2",
+      "kind": "positive",
+      "check": "every transition on which two fixed priority orders disagree about a loss is in S2 for that method",
+      "independent_source": null
+    },
+    {
+      "name": "hamilton_period",
+      "kind": "positive",
+      "check": "under each rule, Hamilton alloc(h + W) = alloc(h) + weights for h = 0 ... W, checked on every profile",
+      "independent_source": "quotas shift by the weights when h grows by W"
+    },
+    {
+      "name": "fixtures",
+      "kind": "positive",
+      "check": "under Hamilton with low-index, [6, 6, 2] gives [4, 4, 2] at 10 seats and [5, 5, 1] at 11, and [2, 6, 22] gives [1, 1, 5] at 7 and [0, 2, 6] at 8 with no cutoff tie at either end; under Jefferson, [1, 1, 28] at 15 seats gives [0, 0, 15], above its upper quota of 14; [1, 4, 25] at 10 seats has a Hamilton tie set of size 3",
+      "independent_source": "hand-worked by the owner from the definitions; scripts/experiment-tools/test_apportionment.py"
+    },
+    {
+      "name": "subgrid_matches_sweep",
+      "kind": "positive",
+      "check": "the suite's 30 blocks of cell w30-n3 equal the sweep's outputs for the same blocks, and every sixteenth of the other 92 blocks in sorted case-ID order, recomputed in the suite, has the output SHA-256 the sweep ledger records",
+      "independent_source": "the committed sweep record of the bounded dispatch"
+    },
+    {
+      "name": "ledger_complete",
+      "kind": "positive",
+      "check": "the sweep ledger has exactly the 122 planned block IDs, once each, every one completed, with run ID and attempt",
+      "independent_source": null
+    },
+    {
+      "name": "reported_recomputed",
+      "kind": "positive",
+      "check": "every number in reported equals the sum of the per-block tables in the same run",
+      "independent_source": null
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-apportionment-ties",
+    "runtimes": {
+      "python": "3.12.12"
+    },
+    "modules": []
+  },
+  "inputs": [
+    {
+      "path": "methodology/experiment-apportionment/experiment.py",
+      "sha256": "58aeac36cc6286446bb5522e08fe9710e659020e17e91aedfd6a3e1b69a6874b",
+      "source": "Repository source of the parent study experiment-apportionment",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "hamilton() and jefferson() loaded by path for the parent regression only; no code is copied"
+    },
+    {
+      "path": "methodology/experiment-apportionment/result.json",
+      "sha256": "179fbedaf507e70c94df464c68620ed07047e7ea1894aecc051a0df62009c1c0",
+      "source": "Committed result of the parent study experiment-apportionment",
+      "version": "blob at the registering commit",
+      "license": "Repository-authored; code MIT (LICENSE-CODE); licence for generated data not yet stated (owner decision 12)",
+      "redistributable": true,
+      "retrieved": "2026-12-07",
+      "transformations": "published counts read as is for the parent regression"
+    }
+  ],
+  "revision_to_cite": [
+    {
+      "subject": "this protocol",
+      "revision": "the commit that registers methodology/experiment-apportionment-ties/protocol/v1.json on main, and the file's SHA-256"
+    },
+    {
+      "subject": "implementation",
+      "revision": "the merge commit of the implementation pull request (D2)"
+    },
+    {
+      "subject": "full sweep",
+      "revision": "source commit and run ID of the sweep dispatch, cited with the committed methodology/experiment-apportionment-ties/sweep/<run_id>/provenance/"
+    },
+    {
+      "subject": "parent study",
+      "revision": "the blobs of methodology/experiment-apportionment/ in the evidence package the edition pins"
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-apportionment-ties/result.json",
+    "methodology/experiment-apportionment-ties/sweep",
+    "scripts/experiment-tools/tie-vectors.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 4,
+    "minutes_per_shard": 10,
+    "max_parallel": 2,
+    "compressed_mib": 5
+  },
+  "limits": [
+    "Exact counts over a chosen grid: totals 30 and 31, three and four groups, positive integer weights, no minimum seat, house sizes 0 to the total weight. They are cells of the grid, not frequencies, and say nothing about other totals, more groups, seat floors or any real electorate. No interval is reported.",
+    "Hamilton is periodic in the house size, so one period covers every house size for it. Jefferson has no such period: its counts describe house sizes up to the total weight only.",
+    "Ordered profiles are the primary denominator because a label-order rule is defined only on an ordered profile. Counts by class up to relabelling are a secondary table.",
+    "The transition 0 -> 1 seat cannot contain a loss and is reported on its own line.",
+    "Suite budget (K13): each pull request recomputes only cell w30-n3 and a fixed sample of other blocks, with a target of 15 s per pass. The full sweep runs once by bounded dispatch; its complete regeneration is the owner's offline replay. If the fixed sample alone pushes the suite past 15 s per pass, the implementation keeps the 30 blocks of w30-n3, drops the sample and records the measurement; this changes no count.",
+    "The implementation author sees the registered outcome before merge because the result is computed in that pull request. For an exhaustive deterministic grid the outcome is fixed by the definitions above, so this cannot select a result; the limit is stated anyway.",
+    "Five groups (1,562,085 more transitions) are outside this protocol. If wanted, they are a separate protocol version with its own review."
+  ],
+  "narrowest_claim": "Across all 8,555 ordered ways to split 30 or 31 weight units among three or four groups, and all 261,145 one-seat enlargements up to the total weight, Hamilton's rule removed a seat from some group in X enlargements when ties went by label order, X2 when they went to the larger group and X3 when they went to the smaller; Y enlargements lose a seat whatever the tie order. If the three counts are equal the sentence says so.",
+  "downstream_example": {
+    "command": "python3 scripts/experiment-tools/tie_rules.py --weights 1,4,25 --seats 10 --rule smaller-weight",
+    "path": "scripts/experiment-tools/tie_rules.py"
+  },
+  "dates": {
+    "subject": null
+  }
+}
