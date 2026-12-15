@@ -90,6 +90,19 @@ class FigureFixture(EditionFixture):
         return super().commit(message)
 
 
+class CountsFixture(EditionFixture):
+    """The fixture whose result also reports per-cell trial counts: 5 planned cases, 1 of them censored."""
+
+    def commit(self, message):
+        if self.first:
+            script = self.root / f'methodology/{STUDY}/experiment.py'
+            script.write_text(script.read_text().replace(
+                "'ready_cases': ready}",
+                "'ready_cases': ready, 'cells': {'a': {'completed': 3, 'censored': 0, 'trials': 3}, "
+                "'b': {'completed': 1, 'censored': 1, 'trials': 2}}}"))
+        return super().commit(message)
+
+
 class EditionTestCase(unittest.TestCase):
     PROTOCOL_CHANGES = None
     REHEARSAL = True
@@ -745,6 +758,101 @@ class SampledTests(EditionTestCase):
 
     def test_k4_seed_commit_must_be_the_registration_commit(self):
         self.fails(r'rule 3 \(K4\): result.seed_commit None is not the registration commit')
+
+
+class CaseCountsTests(EditionTestCase):
+    """Opt-in enumerated-ledger counts (build --case-counts): recorded from the result, re-derived by rule 6."""
+    FIXTURE = CountsFixture
+
+    def counted(self, field='reported.cells'):
+        manifest = tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_counts_field=field)
+        self.save(manifest)
+        return manifest
+
+    def test_without_the_option_the_ledger_is_unchanged(self):
+        ledger = self.manifest['edition']['case_ledger']
+        self.assertNotIn('counts_field', ledger)
+        self.assertEqual((5, 0), (ledger['completed'], ledger['censored']))
+        self.passes()
+
+    def test_the_counts_come_from_the_result_and_verify(self):
+        ledger = self.counted()['edition']['case_ledger']
+        self.assertEqual(('enumerated', 5, 4, 1, 'reported.cells'),
+                         (ledger['kind'], ledger['planned'], ledger['completed'], ledger['censored'],
+                          ledger['counts_field']))
+        self.passes()
+
+    def test_a_ledger_that_misstates_the_censored_count_is_refused(self):
+        manifest = self.counted()
+        self.manifest = manifest
+        self.mutate(lambda m: m['edition']['case_ledger'].update(completed=5, censored=0))
+        self.fails(r'rule 6: case_ledger records completed 5 and censored 0; reported\.cells in the result gives 4 '
+                   r'and 1')
+
+    def test_a_censored_case_recorded_as_failed_is_refused(self):
+        self.manifest = self.counted()
+        self.mutate(lambda m: m['edition']['case_ledger'].update(completed=4, censored=0, failed=1))
+        self.fails(r'rule 6: case_ledger records completed 4 and censored 0; reported\.cells in the result gives 4 '
+                   r'and 1')
+
+    def test_a_misstated_completed_count_is_refused(self):
+        self.manifest = self.counted()
+        self.mutate(lambda m: m['edition']['case_ledger'].update(completed=3, censored=1, failed=1))
+        self.fails(r'rule 6: case_ledger records completed 3 and censored 1; reported\.cells in the result gives 4 '
+                   r'and 1')
+
+    def test_every_lookup_error_is_an_edition_error(self):
+        result = {'cases': [{'completed': 1}], 'flag': True}
+        for field, kind in (('cases.99', 'IndexError'), ('cases.x', 'ValueError'), ('nope', 'KeyError'),
+                            ('flag.x', 'TypeError')):
+            with self.subTest(field=field), self.assertRaisesRegex(
+                    tool.EditionError, f'case counts field {field} is not in the result \\({kind}'):
+                tool.case_counts(result, field, 1)
+
+    def test_a_field_missing_from_the_result_is_an_edition_error(self):
+        for field in ('reported.nope', 'reported.ready.0', 'checks.five_cases.x'):
+            with self.subTest(field=field), self.assertRaisesRegex(tool.EditionError, f'case counts field {field} '
+                                                                   'is not in the result'):
+                self.counted(field)
+        command = ['--root', str(self.root), 'build', '--study', STUDY, '--version', VERSION, '--source',
+                   self.fixture.source, '--rehearsal', '--case-counts', 'reported.ready.0']
+        with patch('sys.stderr'):
+            self.assertEqual(1, tool.main(command))
+
+    def test_counts_field_on_a_file_ledger_is_named_as_such(self):
+        self.manifest = self.counted()
+        self.mutate(lambda m: m['edition']['case_ledger'].update(kind='file', path='x.jsonl', sha256='0' * 64))
+        self.fails(r'rule 6: case_ledger.counts_field is for an enumerated ledger; this one is file')
+
+    def test_counts_from_another_population_are_refused_at_build(self):
+        with self.assertRaisesRegex(tool.EditionError, r'reported\.cells sums to 5 trials'):
+            tool.case_counts({'reported': {'cells': {'a': {'completed': 5, 'censored': 0, 'trials': 5}}}},
+                             'reported.cells', 6)
+        with self.assertRaisesRegex(tool.EditionError, r'completed 2 \+ censored 0 is not trials 3'):
+            tool.case_counts({'reported': {'cells': {'a': {'completed': 2, 'censored': 0, 'trials': 3}}}},
+                             'reported.cells', 3)
+        with self.assertRaisesRegex(tool.EditionError, 'needs non-negative integer'):
+            tool.case_counts({'reported': {'cells': {'a': {'completed': 4, 'censored': -1, 'trials': 3}}}},
+                             'reported.cells', 3)
+        with self.assertRaisesRegex(tool.EditionError, 'is not a non-empty mapping'):
+            self.counted('reported.ready')
+
+    def test_the_option_cannot_be_combined_with_a_ledger_file(self):
+        with self.assertRaisesRegex(tool.EditionError, 'cannot be combined with --case-ledger'):
+            tool.build(self.root, STUDY, VERSION, self.fixture.source, rehearsal=True, case_ledger='x.jsonl',
+                       case_counts_field='reported.cells')
+
+    def test_the_command_line_builds_and_verifies(self):
+        command = ['--root', str(self.root)]
+        self.assertEqual(0, tool.main([*command, 'build', '--study', STUDY, '--version', VERSION, '--source',
+                                       self.fixture.source, '--rehearsal', '--case-counts', 'reported.cells']))
+        self.assertEqual(1, tool.read_json(self.root / MANIFEST)['edition']['case_ledger']['censored'])
+        self.assertEqual(0, tool.main([*command, 'verify', MANIFEST, '--for-release']))
+        manifest = tool.read_json(self.root / MANIFEST)
+        manifest['edition']['case_ledger']['censored'] = 0
+        manifest['edition']['case_ledger']['completed'] = 5
+        self.save(manifest)
+        self.assertEqual(1, tool.main([*command, 'verify', MANIFEST, '--for-release']))
 
 
 class ReleasedTests(EditionTestCase):

@@ -160,7 +160,9 @@ Editions (#126, the edition tool PR):
 14. `case_ledger.planned` equals `completed + censored + failed + missing`,
     the protocol's `planned_cases` and the ledger's line count. `missing` is
     0. Every excluded case names an exclusion declared in the protocol, and
-    the result's denominator equals `planned_denominator`.
+    the result's denominator equals `planned_denominator`. When an enumerated
+    ledger records `counts_field` (`build --case-counts`), its `completed` and
+    `censored` equal the sums of that result field's per-cell counts.
 15. Attempt numbers have no gaps, and exactly one run has the role `primary`.
 16. Every decision in `release` cites `edition_digest`. Neither `approver`
     nor `reviewer` is among `authors`, except the owner while no second editor
