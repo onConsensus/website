@@ -2145,6 +2145,32 @@
       },
       "uses": {}
     },
+    "j1-winner": {
+      "type": "count",
+      "field": "reported.h2.j1.periods.2",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "every {value} entries",
+        "grouping": true
+      },
+      "uses": {
+        "subtitle": 1,
+        "excerpt": 1
+      }
+    },
+    "j1-middle": {
+      "type": "count",
+      "field": "reported.h2.j1.periods.1",
+      "unit": "entries per publication period",
+      "display": {
+        "template": "every {value} entries",
+        "grouping": true
+      },
+      "uses": {
+        "subtitle": 1,
+        "excerpt": 1
+      }
+    },
     "h2-j1-traces": {
       "type": "count",
       "field": "reported.h2.j1.traces",

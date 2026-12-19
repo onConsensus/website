@@ -1,12 +1,12 @@
 ---
 title: "Catching Up on a Transparency Log: Chaining Through Every Checkpoint Never Beat a Direct Proof"
-subtitle: "In a synthetic RFC 9162 log, verifying each published checkpoint on the way never needed fewer proof hashes than a single direct consistency proof. Power-of-two publication periods were cheaper than their neighbours, except at the smallest scale."
+subtitle: "In a synthetic RFC 9162 log, verifying each published checkpoint on the way never needed fewer proof hashes than a single direct consistency proof. Power-of-two publication periods were cheaper than their neighbours, except at the smallest scale, where publishing every 3 entries beat publishing every 2 entries."
 author: guillaume-lauzier
 slug: experiment-checkpoint-cadence
-date: 2026-12-09 00:00:00 +0000
+date: 2026-12-19 00:00:00 +0000
 section: cryptography
 tags: [merkle-trees, transparency-logs, experiments]
-excerpt: "Catching up on a synthetic 1,025-entry log, a client verified every published checkpoint or a single direct proof. In <span data-result='checkpoint-cadence:cheaper-than-direct'>0 of 7,215 periodic routes</span> did the chain need fewer proof hashes. Periods that are powers of two beat their neighbours, except the smallest."
+excerpt: "Catching up on a synthetic 1,025-entry log, a client verified every published checkpoint or a single direct proof. In <span data-result='checkpoint-cadence:cheaper-than-direct'>0 of 7,215 periodic routes</span> did the chain need fewer proof hashes. Periods that are powers of two beat their neighbours, except the smallest: <span data-result='checkpoint-cadence:j1-winner'>every 3 entries</span> beat <span data-result='checkpoint-cadence:j1-middle'>every 2 entries</span>."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
@@ -35,13 +35,11 @@ We count H, the proof hashes a client receives, at 32 bytes each, and C, the che
 
 ## Registered narrowest claim
 
-> **Awaiting the owner's review.** Protocol v1 fixed the sentence below before any code existed. The owner's review of it, owed on #132 since D4, has not happened yet. Two wordings differ from the registered text. The protocol says "received X_k hash bytes"; `result.json` reports proof hashes, so the sentence points to the hash totals in the table and gives the byte rate. The protocol also counts "pairs of start and end sizes"; the sentence calls each pair a trace, as the rest of this article does.
-
 In a synthetic 1,025-entry log built as RFC 9162 specifies, over the <span data-result="checkpoint-cadence:traces">406 traces</span> whose start and end sizes are at or next to a power of two, a client that verified every checkpoint published every k entries received the proof-hash totals in the table below, at 32 bytes per hash, against <span data-result="checkpoint-cadence:direct-total">2,800 proof hashes</span> for one direct proof per trace; <span data-result="checkpoint-cadence:cheaper-than-direct">0 of 7,215 periodic routes</span> needed fewer hashes than the direct proof. The sentence excludes latency, signatures, metadata bytes, cryptographic strength and clients at other sizes.
 
 ## No cadence beat the direct proof
 
-The first registered hypothesis, H1, was that no informative periodic route needs fewer hashes than the direct proof of its trace. It holds. Of the informative routes, <span data-result="checkpoint-cadence:equal-to-direct">507 routes</span> cost exactly as much as the direct proof and <span data-result="checkpoint-cadence:more-than-direct">6,708 routes</span> cost more. This is the null result the protocol anticipated: on these traces, verifying the checkpoints on the way never saved proof hashes, so a client that only needs the latest state should ask for one direct proof.
+The first registered hypothesis, H1, was that no informative periodic route needs fewer hashes than the direct proof of its trace. It holds. Of the informative routes, <span data-result="checkpoint-cadence:equal-to-direct">507 routes</span> cost exactly as much as the direct proof and <span data-result="checkpoint-cadence:more-than-direct">6,708 routes</span> cost more. This is the first half of the null result the protocol registered, that on these traces no periodic schedule beat a single direct proof. The second half, that power-of-two periods were not cheaper than their neighbours, did not hold; the H2 section below reports it. Verifying the checkpoints on the way never saved proof hashes, so a client that only needs the latest state should ask for one direct proof.
 
 Part of this grid was already scored. The earlier study had computed every proof length for sizes up to 128, and <span data-result="checkpoint-cadence:retrospective">171 traces</span> here lie in that range. Leaving them out changes nothing: <span data-result="checkpoint-cadence:cheaper-wr">0 of 5,282 informative routes</span> were cheaper, and <span data-result="checkpoint-cadence:equal-wr">309 tied</span>.
 
@@ -84,8 +82,6 @@ The column for traces with b > 128 leaves out the retrospective traces. "Informa
 
 The second hypothesis, H2, compares each power of two 2<sup>j</sup> with its neighbours 2<sup>j</sup> − 1 and 2<sup>j</sup> + 1, summed over the traces on which all three periods are informative, for j from 1 to 9. It holds for j = 2 to 9 and fails for j = 1, where period 3 was cheaper than period 2. The verdicts do not change without the retrospective traces.
 
-> **Awaiting the owner's review: the alignment statement.** The protocol registered this caveat on the trace set; the owner has not yet reviewed its wording.
-
 For j = 3 to 8, the trace set favours the power-of-two period. A client whose start size is itself a published checkpoint skips a partial first proof, and every power of two in the size set from 2<sup>j</sup> up is a multiple of 2<sup>j</sup>, so period 2<sup>j</sup> collects those starts. For these j, period 2<sup>j</sup> has more multiples in the set than either neighbour, and each neighbour has at most three. Seven sizes in the set are multiples of 16; two each are multiples of 15 and of 17. The pattern does not hold at j = 1, where period 1 aligns every start; at j = 2, where period 3 has as many multiples in the set as period 4 and more informative traces that start on one of its checkpoints; or at j = 9, where period 511 has more such traces than period 512. Period 16 has <span data-result="checkpoint-cadence:body-p16-aligned">61 of 344 informative traces</span> starting on one of its checkpoints, against <span data-result="checkpoint-cadence:body-p15-aligned">24 of 349</span> for period 15 and <span data-result="checkpoint-cadence:body-p17-aligned">21 of 330</span> for period 17. So every H2 comparison is repeated within two strata: starts on a multiple of 2<sup>j</sup>, the middle period, and other starts. The verdicts are the same in both, with the number of traces in parentheses. A further split, by starts on a multiple of any of the three periods, also leaves the verdicts unchanged; at j = 1 every start is a multiple of period 1, so that split has an empty side with no verdict. These results do not carry over to clients that start at other sizes.
 
 | j | Periods | Traces | Hash totals | Verdict | Without b ≤ 128 | Start on a multiple of the middle period | Other starts |
@@ -106,6 +102,8 @@ Hash totals are given for 2<sup>j</sup> − 1, 2<sup>j</sup> and 2<sup>j</sup> +
 ## When fewer hashes cost more checkpoints
 
 A finer period verifies more checkpoints. If it also needs fewer proof hashes, the cheaper cadence in total bytes depends on how much each checkpoint costs to fetch and check: its signature, size and root. The protocol defines a break-even metadata size M\* for that trade-off. Below it, the finer period costs fewer total bytes. We computed it on the per-period totals, an added quantity that the protocol does not define. Only the pairs in the table below trade off this way on totals, and in every one the finer period is a power of two. In every other pair of policies, on totals, the coarser policy needs no more hashes and no more checkpoints. Per trace, more pairs trade off; `result.json` counts them.
+
+> **Exploratory, not registered.** The protocol defines the break-even size per trace. The values in the table below are computed on per-period totals instead, a quantity the protocol does not define, and are reported as an added, exploratory result.
 
 | Finer period | Coarser period | Break-even metadata per checkpoint (bytes), 406 traces | Same, 235 traces with b > 128 |
 | --- | --- | ---: | ---: |
@@ -134,8 +132,6 @@ A finer period verifies more checkpoints. If it also needs fewer proof hashes, t
 In this grid, against a coarser period with a much larger spacing, the finer power-of-two period wins only below thresholds that run from under ten bytes to a few hundred bytes of metadata per checkpoint. Against its immediate neighbour, the thresholds run from about a hundred to around ten thousand bytes. Whether a deployed checkpoint format falls below a given threshold is outside this study, which does not measure metadata. The per-trace outcomes, counted the way the protocol defines them, are in `result.json`.
 
 ## Hash invocations
-
-> **Awaiting the owner's review: the label on V.** The protocol labels V as counted by one implementation; the owner has not yet reviewed the hand-worked counts that anchor it.
 
 The table's V column counts the hash invocations a verifier makes while following the RFC 9162 verification steps.[^verify] It has one implementation only, the study's own Python verifier, so it is not independently confirmed. It is bounded per proof by a control and anchored by three proofs counted by hand before any code existed. Direct proofs took <span data-result="checkpoint-cadence:body-direct-v">3,124 hash invocations</span> across the grid.
 
