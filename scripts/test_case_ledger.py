@@ -693,6 +693,95 @@ class ApportionmentTiesTests(unittest.TestCase):
                 adapter.summarize(plan, outputs)
 
 
+class ApportionmentTiesStatusTests(Workspace):
+    """#131: aggregate refuses a censored apportionment-ties block (protocol v1: none possible); others keep censored."""
+
+    def ties(self, rows_change=None):
+        shard_out = self.tmp / 'ties-shard'
+        command = [sys.executable, str(ROOT / 'scripts/case_ledger.py'), 'run-shard',
+                   *cli('--study', 'apportionment-ties', '--profile', 'subgrid', '--shards', '1', '--shard', '0',
+                        '--attempt', '1', '--out', str(shard_out))]
+        self.assertEqual(0, subprocess.run(command, capture_output=True, text=True).returncode)
+        if rows_change:
+            self.write_rows(shard_out, rows_change(self.rows(shard_out)))
+        out = self.tmp / 'ties-agg'
+        arguments = cli('--study', 'apportionment-ties', '--profile', 'subgrid', '--shards', '1', '--out', str(out),
+                        '--shard-dir', str(shard_out))
+        with mock.patch('sys.stdout'), mock.patch('sys.stderr'):
+            code = case_ledger.main(['aggregate', *arguments])
+        return out, code, json.loads((out / 'accounting.json').read_text())
+
+    def test_an_all_completed_block_set_aggregates(self):
+        out, code, accounting = self.ties()
+        self.assertEqual((0, [], 30, 0), (code, accounting['problems'], accounting['completed'], accounting['censored']))
+        self.assertTrue((out / 'summary.json').is_file())
+
+    def test_a_censored_block_is_refused_before_a_summary_is_written(self):
+        def censor(rows):
+            rows[0] = {**rows[0], 'status': 'censored'}
+            return rows
+        out, code, accounting = self.ties(censor)
+        self.assertEqual((1, 1), (code, accounting['censored']))
+        self.assertTrue(any(p.startswith('rule 1: apportionment-ties allows only completed cases; 1 other:')
+                            for p in accounting['problems']), accounting['problems'])
+        self.assertFalse((out / 'summary.json').exists())
+
+    def test_only_apportionment_ties_declares_statuses(self):
+        declared = {key: getattr(profile.study, 'statuses', None) for key, profile in case_ledger.ALLOWLIST.items()}
+        self.assertEqual({('apportionment-ties', 'subgrid'): frozenset({'completed'}),
+                          ('apportionment-ties', 'sweep'): frozenset({'completed'})},
+                         {key: value for key, value in declared.items() if value is not None})
+
+    def test_every_other_study_keeps_a_censored_row(self):
+        row = {'case_id': 'c1', 'status': 'censored'}
+        for study, profile in case_ledger.ALLOWLIST:
+            with self.subTest(study=study, profile=profile):
+                problems = case_ledger.status_problems(study, profile, [row])
+                if study == 'apportionment-ties':
+                    self.assertEqual([f'rule 1: apportionment-ties allows only completed cases; 1 other: c1'], problems)
+                else:
+                    self.assertEqual([], problems)
+
+    def test_a_censored_row_in_an_earlier_attempt_is_refused_too(self):
+        rows = [{'case_id': 'b', 'status': 'censored', 'attempt': 1}, {'case_id': 'b', 'status': 'completed', 'attempt': 2}]
+        self.assertEqual(1, len(case_ledger.status_problems('apportionment-ties', 'sweep', rows)))
+
+    def test_a_censored_first_attempt_fails_the_aggregate_even_when_a_retry_completes(self):
+        dirs = []
+        for attempt in (1, 2):
+            shard_out = self.tmp / f'ties-attempt-{attempt}'
+            command = [sys.executable, str(ROOT / 'scripts/case_ledger.py'), 'run-shard',
+                       *cli('--study', 'apportionment-ties', '--profile', 'subgrid', '--shards', '1', '--shard', '0',
+                            '--attempt', str(attempt), '--out', str(shard_out))]
+            self.assertEqual(0, subprocess.run(command, capture_output=True, text=True).returncode)
+            dirs.append(shard_out)
+        rows = self.rows(dirs[0])
+        rows[0] = {**rows[0], 'status': 'censored'}
+        self.write_rows(dirs[0], rows)
+        out = self.tmp / 'ties-retry-agg'
+        arguments = cli('--study', 'apportionment-ties', '--profile', 'subgrid', '--shards', '1', '--out', str(out),
+                        *[a for d in dirs for a in ('--shard-dir', str(d))])
+        with mock.patch('sys.stdout'), mock.patch('sys.stderr'):
+            code = case_ledger.main(['aggregate', *arguments])
+        accounting = json.loads((out / 'accounting.json').read_text())
+        self.assertEqual((1, 0), (code, accounting['censored']))
+        self.assertTrue(any(p.startswith('rule 1: apportionment-ties allows only completed cases; 1 other:')
+                            for p in accounting['problems']), accounting['problems'])
+        self.assertFalse((out / 'summary.json').exists())
+
+    def test_failed_and_missing_rows_are_left_to_the_retry_rules(self):
+        rows = [{'case_id': 'a', 'status': 'failed'}, {'case_id': 'a', 'status': 'completed'},
+                {'case_id': 'b', 'status': 'missing'}]
+        self.assertEqual([], case_ledger.status_problems('apportionment-ties', 'sweep', rows))
+
+    def test_other_studies_keep_censored_cases(self):
+        out, _ = self.run_shard(0, 1, 'faults')
+        _, _, accounting = self.aggregate([out], 1, 'faults')
+        self.assertEqual(1, accounting['censored'])
+        self.assertFalse(any('allows only' in p for p in accounting['problems']), accounting['problems'])
+        self.assertIsNone(getattr(case_ledger.ALLOWLIST[('selftest', 'faults')].study, 'statuses', None))
+
+
 def tearDownModule():
     if Workspace.cache is not None:
         shutil.rmtree(Workspace.cache[0], ignore_errors=True)
