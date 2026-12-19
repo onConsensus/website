@@ -20,7 +20,7 @@ methodology/experiment-randomized-response-participation/result.json by
 verify_article: edit the claims.json binding, never the number.
 AWAITING THE OWNER'S REVIEW: the narrowest sentence and the separation of
 estimator accuracy from privacy (D9 "done when").
-TO RECORD (second editor): the fresh-seed replication, in the marked section.
+TO RECORD (owner): the fresh-seed replication, in the marked section.
 Nothing in this draft is the result of that replication; it has not been run.
 -->
 
@@ -112,7 +112,7 @@ The small stratum is a consistency check, and its simulated values are not claim
 
 ## Fresh-seed replication (to be recorded)
 
-TO RECORD BY THE SECOND EDITOR. This section is a slot, not a result. The protocol's stopping rule calls for one rerun of the registered analysis under a seed family that did not exist while the code was written: the implementation's merge commit. It has not been run. If any verdict differs from the registered run, the edition reports both and the narrowest sentence takes the weaker one.
+TO RECORD BY THE OWNER. This section is a slot, not a result. The protocol's stopping rule calls for one rerun, by the owner, of the registered analysis under a seed family that did not exist while the code was written: the implementation's merge commit. It has not been run. If any verdict differs from the registered run, the edition reports both and the narrowest sentence takes the weaker one.
 
 - **Command:** the one below, run once, in the Codespace or the cold replay.
 - **Seed commit:** `e4119ba3d95931c8b264712b9863aef78df0b15a`, the merge commit of the implementation.
