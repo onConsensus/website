@@ -340,6 +340,7 @@ jobs:
           CLOCK: ${{ steps.clock.outputs.clock }}
           COMMIT: ${{ steps.clock.outputs.commit }}
         run: |
+          python3 scripts/edition_gate.py hidden-files --site _site
           python3 scripts/edition_gate.py build-record --site _site --commit "$COMMIT" \
             --attempt "$GITHUB_RUN_ATTEMPT" --clock "$CLOCK" --data _data --out "$RUNNER_TEMP/deploy-record" \
             --gate-state "$RUNNER_TEMP/edition-gate.json"
@@ -424,6 +425,7 @@ jobs:
         run: |
           python3 scripts/edition_gate.py unpack --tar "$RUNNER_TEMP/pages/artifact.tar" --out "$RUNNER_TEMP/site"
           python3 scripts/edition_gate.py site-digest --site "$RUNNER_TEMP/site" --record "$RUNNER_TEMP/deploy-record"
+          python3 scripts/edition_gate.py hidden-files --site "$RUNNER_TEMP/site"
 
       - name: Assert embargo gating on the artifact, at the build's clock
         env:

@@ -55,6 +55,23 @@ Then `rollback_publish` deploys those bytes (refusing an artifact checked in ano
 2. Record the dispatch run, the run it rolled back to, and the served `research-editions.json` digests before
    and after on the tracking issue.
 
+## The restoration drill
+
+Run it after the first deploy that keeps a `reviewed-site-*` artifact, and again after any change to the rollback
+jobs. Every step is a dispatch with `publish=false`, so nothing is deployed. For each, note the run link, the time from
+dispatch to the end of the `rollback` job, and the outcome.
+
+| Case | `rollback_run_id` | Expected |
+| --- | --- | --- |
+| Known good | the newest run in the list above with `expired` false | `rollback` succeeds and prints the file count and list digest; compare them with that run's `verify` log |
+| Missing | a recent `deploy` run on `main` that is not in the list | refused: "kept no reviewed-site artifact" |
+| Expired | a run whose artifact shows `expired` true | refused: "has expired" |
+| Withdrawn | a run whose site lists an edition `main` has since withdrawn | refused: "withdrawn on main" |
+
+A case that has no such run yet is recorded as not drilled; `scripts/test_publication_gate.py` covers all four on test
+artifacts. When no kept artifact can be used, the fallback is the durable way back: revert the publication commit on
+`main` and let `deploy` rebuild. Rehearse it by reverting on a branch and timing the pull request's `Build site` job.
+
 ## Not yet drilled
 
 The plan's drill runs in a sandbox repository: deploy A, deploy B with fixture edition v1.1, roll back to A's

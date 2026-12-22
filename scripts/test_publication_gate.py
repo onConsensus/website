@@ -843,6 +843,47 @@ class RollbackTests(Folder):
             raise OSError('offline')
         self.assertTrue(gate.edition_list_changed(site, 'https://example.invalid', get=unreachable))
 
+    def packed(self):
+        """A site with its record, packed as upload-pages-artifact does it; returns (site, tar)."""
+        site = self.tmp / 'known-good'
+        for name in (*gate.HIDDEN_FILES, 'index.html'):
+            (site / name).parent.mkdir(parents=True, exist_ok=True)
+            (site / name).write_text(name)
+        gate.write_editions(COMMIT, CLOCK, self.tmp / 'absent.json', site / 'research-editions.json')
+        gate.build_record(site, COMMIT, '1', CLOCK, self.tmp / 'nodata', self.tmp / 'record')
+        tar = self.tmp / 'artifact.tar'
+        subprocess.run(['tar', '--dereference', '--hard-dereference', '--directory', str(site), '-cf', str(tar),
+                        '--exclude=.git', '--exclude=.github', '.'], check=True)
+        return site, tar
+
+    def test_hidden_files_survive_packaging_and_no_others_are_allowed(self):
+        site, tar = self.packed()
+        gate.unpack(tar, self.tmp / 'out')
+        self.assertEqual(sorted(gate.HIDDEN_FILES), gate.check_hidden_files(self.tmp / 'out'))
+        self.assertEqual(sorted(gate.HIDDEN_FILES), gate.check_hidden_files(site))
+        gate.verify_site(self.tmp / 'out', self.tmp / 'record')
+        for extra in ('.env', '.git/config', 'feed/.draft/a.html'):
+            with self.subTest(extra):
+                (site / extra).parent.mkdir(parents=True, exist_ok=True)
+                (site / extra).write_text('x')
+                with self.assertRaisesRegex(gate.GateError, re.escape(extra) + ': not an allowed hidden path'):
+                    gate.check_hidden_files(site)
+                (site / extra).unlink()
+        (site / gate.HIDDEN_FILES[1]).unlink()
+        with self.assertRaisesRegex(gate.GateError, 'policy: missing'):
+            gate.check_hidden_files(site)
+        with self.assertRaisesRegex(gate.GateError, 'no site directory'):
+            gate.check_hidden_files(self.tmp / 'nowhere')
+
+    def test_hidden_files_are_checked_before_packaging_and_after_unpacking(self):
+        build, verify = jobs(WORKFLOW.read_text())['build'], jobs(WORKFLOW.read_text())['verify']
+        preview = jobs((ROOT / '.github/workflows/preview.yml').read_text())['build']
+        for text, check, later in ((build, 'hidden-files --site _site', 'name: Upload a rehearsal site'),
+                                   (preview, 'hidden-files --site _site', 'name: Upload site artifact'),
+                                   (verify, 'hidden-files --site "$RUNNER_TEMP/site"', 'name: Assert embargo gating')):
+            self.assertLess(text.index(check), text.index(later))
+        self.assertLess(verify.index('edition_gate.py unpack'), verify.index('hidden-files'))
+
     def test_tampered_artifact_is_refused_by_the_record(self):
         site = self.tmp / 'reviewed'
         (site / 'feed').mkdir(parents=True)

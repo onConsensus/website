@@ -158,7 +158,10 @@ jobs:
             --clock "$CLOCK" --state "$RUNNER_TEMP/edition-gate.json" \
             --out _site/research-editions.json
           python3 scripts/edition_gate.py assert-site --site _site --state "$RUNNER_TEMP/edition-gate.json"
+          python3 scripts/edition_gate.py hidden-files --site _site
 
+      # upload-artifact leaves hidden paths out, so a preview has no
+      # /.well-known/. The Pages artifact is a tar and keeps it (#282).
       - name: Upload site artifact
         uses: actions/upload-artifact@v4
         with:

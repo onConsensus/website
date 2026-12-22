@@ -70,6 +70,8 @@ REPOSITORY = 'onConsensus/website'
 # the corrected date (#125 plan, owner decision 14; the number of days is the owner's to set).
 SLIP_DAYS = 7
 SKIPPED_NAMES = {'.git', '.github'}
+# The only files the site publishes under a name that starts with a dot (#282). Add a new one here on purpose.
+HIDDEN_FILES = ('.well-known/openpgpkey/onconsensus.com/index.html', '.well-known/openpgpkey/onconsensus.com/policy')
 SHA = re.compile(r'[0-9a-f]{40}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
 CLOCK = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z')
@@ -123,6 +125,20 @@ def site_files(site):
             relative = PurePosixPath(*path.relative_to(site).parts).as_posix()
             files[relative] = sha256(path.read_bytes())
     return dict(sorted(files.items()))
+
+
+def check_hidden_files(site, expected=HIDDEN_FILES):
+    """Refuse a site whose files on hidden paths are not exactly EXPECTED; return them."""
+    if not Path(site).is_dir():
+        raise GateError(f'no site directory at {site}')
+    found = sorted(relative.as_posix() for relative in
+                   (path.relative_to(site) for path in Path(site).rglob('*') if not path.is_dir())
+                   if any(part.startswith('.') for part in relative.parts))
+    problems = [f'{path}: not an allowed hidden path' for path in found if path not in expected]
+    problems += [f'{path}: missing' for path in expected if path not in found]
+    if problems:
+        raise GateError('hidden paths of the site:\n  ' + '\n  '.join(problems))
+    return found
 
 
 def file_list(files):
@@ -1472,6 +1488,7 @@ def main(argv=None):
     unpacking = commands.add_parser('unpack')
     unpacking.add_argument('--tar', required=True)
     unpacking.add_argument('--out', required=True)
+    commands.add_parser('hidden-files').add_argument('--site', required=True)
     digest = commands.add_parser('site-digest')
     digest.add_argument('--site', required=True)
     digest.add_argument('--record')
@@ -1552,6 +1569,8 @@ def main(argv=None):
                   f'{arguments.build_type}')
         elif arguments.command == 'unpack':
             print(f'[unpack] {unpack(arguments.tar, arguments.out)} files')
+        elif arguments.command == 'hidden-files':
+            print(f'[hidden-files] {len(check_hidden_files(arguments.site))} allowed hidden paths, no others')
         elif arguments.command == 'site-digest':
             if arguments.record:
                 outcome = verify_site(arguments.site, arguments.record)
