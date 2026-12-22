@@ -1,12 +1,12 @@
 ---
-title: "TO WRITE: Does the Schedule You Pick on Validation Rows Survive a New Island?"
-subtitle: "TO WRITE: pooled and federated penguin classifiers, ranked on predetermined island and season splits."
+title: "Does the Schedule Chosen on Validation Rows Hold Up on Held-Out Islands and Seasons?"
+subtitle: "Pooled and federated penguin classifiers, compared on predetermined island and season splits."
 author: guillaume-lauzier
 slug: experiment-penguin-shift-ranking
 date: 2026-12-07 00:00:00 +0000
 section: research
 tags: [federated-learning, classification, experiments]
-excerpt: "TO WRITE. No schedule beat the schedule chosen on validation rows by three or more held-out penguins on <span data-result='penguin-shift-ranking:h1-excerpt'>9 of 9 island and season splits</span>, and pooled and federated fits tied in <span data-result='penguin-shift-ranking:h2-excerpt'>24 of 27 comparisons</span>."
+excerpt: "No schedule beat the schedule chosen on validation rows by three or more held-out penguins on <span data-result='penguin-shift-ranking:h1-excerpt'>9 of 9 island and season splits</span>, and pooled and federated fits tied in <span data-result='penguin-shift-ranking:h2-excerpt'>24 of 27 comparisons</span>."
 ---
 
 > **Experimental research draft for Guillaume Lauzier.** Prepared with AI research and writing assistance. The [editorial standards](https://onconsensus.com/standards/#ai) require a human-written edition and independent review before publication.
@@ -15,15 +15,19 @@ excerpt: "TO WRITE. No schedule beat the schedule chosen on validation rows by t
 D12 scaffold for #134. This file is a skeleton, not an edition: the analytical
 prose is Guillaume's to write. Every number in a data-result span or a bound
 table is checked against methodology/experiment-penguin-shift-ranking/result.json by
-verify_article; edit the claims.json binding, never the number. Slots:
-  TO WRITE      prose for the author
+verify_article; edit the claims.json binding, never the number.
+DRAFTED FOR THE AUTHOR: the title, subtitle, excerpt, opening, the exposure
+paragraph, the model-selection paragraph, the paragraph on the three
+comparisons that differ and the closing limits paragraph were drafted by a
+Claude session on 19 December 2026, at the owner's request, for the author to
+accept, rewrite or discard. They are not the author's text.
 Review items for the editor (plan, D12): no "±", no "confidence interval" and
 no percentage without its correct / support pair in the bound regions; the
 narrowest sentence; the exposure labels; the saturated splits; the statement
 that six splits score one species.
 -->
 
-## TO WRITE: opening
+A team that picks a training schedule on validation rows wants to know whether that choice still holds when the held-out records come from another island or another season. On the fixed splits tested here, it held: no other schedule got three or more held-out records right beyond the one chosen on validation rows. The splits are small and most of their records had already been scored by an earlier analysis, so this is a count for these records, not a rate for other data.
 
 ## Registered narrowest claim
 
@@ -35,7 +39,7 @@ On nine predetermined island and season splits of <span data-result="penguin-shi
 
 This study is confirmatory, but its data are not fresh: <span data-result="penguin-shift-ranking:exposed-rows">585 of 803 held-out row evaluations</span> are rows that the parent study, *Which Island Pays for Fewer Training Rounds?*, had already scored. The protocol labels the data `partly_scored`. Only S4, which holds out the 2007 season, has no previously scored record in its held-out set.
 
-TO WRITE: what the exposure means for the reader.
+Because most held-out records had already been scored, these splits test the schedules on records whose difficulty was partly known in advance; they are not a fresh test. The one wholly unexposed split, S4, is also where pooled and federated schedules differed most. That is an observation about one split. It does not show that exposure narrowed the differences elsewhere.
 
 ## Model selection
 
@@ -56,7 +60,7 @@ Each split trains four schedules with the same budget: 32 full-batch gradient st
 
 The selected schedule beat the majority baseline by three or more records on <span data-result="penguin-shift-ranking:baseline-beaten">7 of 9 splits</span>. On S6 and S9 the baseline already answers every scored record correctly, so no schedule can beat it there.
 
-TO WRITE: why validation recall never singled out one schedule (log loss decided on every split) and what that says about choosing on validation rows.
+Validation rows never separated the schedules by recall: on every split at least two schedules tied at the top. The tie went to log loss, and log loss ranked the schedules the same way every time, from pooled to the schedule with the most local steps, so pooled was chosen on every split. The study therefore tests one choice, pooled, against three alternatives. It does not test how well validation rows rank schedules in general.
 
 ## Pooled against federated
 
@@ -77,7 +81,7 @@ Each cell is D: held-out records pooled gets right and the FedAvg schedule gets 
 
 The study publishes <span data-result="penguin-shift-ranking:pair-tables">54 paired tables</span>, each with the row IDs of its discordant records, in `result.json`. In <span data-result="penguin-shift-ranking:discordant-pairs">two pairs</span> the sign of the macro-recall difference disagrees with the sign of D; both are on S5.
 
-TO WRITE: the three comparisons that differ.
+Where schedules differed, pooled was ahead, and on every discordant record in those comparisons only pooled was right: by three records against FedAvg-32 when 2009 was held out (S3), and by seven and ten records against FedAvg-16 and FedAvg-32 when 2007 was held out (S4). Each is a single split; the count says what happened there, not how often it would happen.
 
 ## Every schedule on every split
 
@@ -231,7 +235,7 @@ These are the limits registered in protocol v1.
 - The tie band is in records, not percentage points.
 - No outside implementation checks the trained weights after 32 steps; the oracles are partial. Records may not be independent draws.
 
-TO WRITE: limits in the author's words, if they differ from the list.
+In plain terms: these counts describe these records only. Where only Adelie penguins can be scored, a schedule can at best tie a baseline that always answers Adelie, and on two splits that baseline is already perfect. Records of a species missing from training cannot be labelled correctly by any schedule, so they are listed and left out. Two schedules count as different only when one gets at least three more records right, which on the smallest splits is a large share of the records.
 
 ## Data credit
 
