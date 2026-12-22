@@ -946,6 +946,21 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(1, len(push))
         self.assertIn("\n        if: github.ref == 'refs/heads/main'\n", push[0])
 
+    def test_a_render_that_produced_nothing_fails(self):
+        # #283, J3: Jekyll copies committed PDFs into _site, so they must go before the render and be checked after.
+        for name, folder in (('list-bundles.yml', 'lists'), ('broadsheet.yml', 'print')):
+            with self.subTest(name):
+                source = (WORKFLOWS / name).read_text()
+                step = next(s for s in self.jobs(name)['build'].split('\n      - ') if 'node scripts/render_' in s)
+                order = [f'rm -f {quote}_site/{folder}/' in step and step.index('rm -f')
+                         for quote in ('', '"') if f'rm -f {quote}_site/{folder}/' in step]
+                self.assertEqual(1, len(order))
+                self.assertLess(order[0], step.index('node scripts/render_'))
+                self.assertLess(step.index('node scripts/render_'), step.index("!= '%PDF'"))
+                self.assertIn('exit 1', step)
+                self.assertNotIn('skipping commit', source)
+                self.assertNotIn('exit 0', source)
+
     def test_every_python_test_file_is_run_by_a_workflow(self):
         names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))
         self.assertIn('test_publication_archive.py', names)

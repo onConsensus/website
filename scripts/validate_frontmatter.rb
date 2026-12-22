@@ -401,6 +401,10 @@ def validate_file(kind, path, errors)
     check_type(kind, k, fm[k], errors, rel)
   end
 
+  if kind == 'post'
+    all_keys('post_permaid').each { |k| check_type('post_permaid', k, fm[k], errors, rel) if fm.key?(k) }
+  end
+
   # 3. Cross-field invariants. featured_image requires featured_caption
   #    (an image without alt-text/credit is an editorial regression).
   if kind == 'post' && fm['featured_image'].is_a?(String) && !fm['featured_image'].strip.empty?
@@ -425,7 +429,7 @@ def validate_file(kind, path, errors)
   end
 
   # 4. Slug ↔ filename coupling for non-post collections.
-  if %w[author series list].include?(kind) && fm['slug'].is_a?(String) && fm['slug'] != File.basename(path, '.md')
+  if %w[author series list paper].include?(kind) && fm['slug'].is_a?(String) && fm['slug'] != File.basename(path, '.md')
     errors << "[#{rel}] field `slug` (`#{fm['slug']}`) must equal the filename (`#{File.basename(path, '.md')}`)"
   end
 end
@@ -435,7 +439,7 @@ end
 # ---------------------------------------------------------------------------
 
 def detect_schema_drift(errors)
-  %w[post author series list].each do |kind|
+  %w[post post_permaid author series list paper].each do |kind|
     schema_fields = (required_keys(kind) + optional_keys(kind)).uniq
     type_fields   = (TYPES[kind] || {}).keys
     (schema_fields - type_fields).each do |missing|

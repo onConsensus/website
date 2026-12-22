@@ -218,8 +218,9 @@ For scientific studies, run `python3 scripts/run_experiments.py` from the reposi
 push to `main`:
 
 1. `bundle exec jekyll build` with `JEKYLL_ENV=production`.
-2. `htmlproofer` against `_site/` — internal links, image refs, HTML
-   validity, OpenGraph tags, HTTPS enforcement.
+2. `htmlproofer` against `_site/` — internal links (absolute links to
+   onconsensus.com included), image files and `alt` attributes, scripts,
+   OpenGraph tags, HTTPS enforcement. HTML validity is not checked.
 
 External link checks are disabled in CI to avoid flakes from
 third-party outages; rerun `htmlproofer` locally without

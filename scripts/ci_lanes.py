@@ -60,7 +60,7 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
              'tests/broadsheet/**', 'tests/handoff/**', '{index.html,404.html,feed.xml,atom.xml,feed.json,'
              'search.json,podcast.xml,robots.txt,favicon.ico}'], {U}, 'website UI'),
     ('U03', ['scripts/{build_changelog.rb,build_changelog.sh,build_citations.rb,build_embargoes.rb,build_feeds.rb,'
-             'build_list_bundles.rb,build_permaids.rb,check_permaids_immutable.rb,test_epub_math.rb,'
+             'build_list_bundles.rb,build_permaids.rb,check_permaids_immutable.rb,test_permaids_immutable.rb,test_epub_math.rb,'
              'check_editions.rb,test_editions.rb,build_podcast.rb,build_podcast_artwork.rb,build_print.rb,'
              'design_transfer.rb,render_epub_math.js,render_list_bundles.js,render_print.js,diff_broadsheet.js,'
              'visual_diff.js}'], {U}, 'site build generators'),

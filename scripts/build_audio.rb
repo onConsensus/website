@@ -28,6 +28,8 @@
 #   PIPER_BIN      — path to the piper executable (default: `piper`)
 #   PIPER_VOICE    — path to the .onnx voice model (required)
 #   FFMPEG_BIN     — path to ffmpeg (default: `ffmpeg`)
+#   AUDIO_STRICT=1 — exit 1 and leave the manifest alone when a tool is missing
+#                    or any narration fails. Set in audio.yml, off locally.
 
 require 'digest'
 require 'fileutils'
@@ -177,7 +179,11 @@ unless piper_ok && ff_ok
   warn "[build_audio] piper=#{piper_ok} ffmpeg=#{ff_ok} — skipping new generation; retaining only current narrations."
 end
 
+strict = ENV['AUDIO_STRICT'] == '1'
+abort '[build_audio] AUDIO_STRICT: piper and ffmpeg are both required; manifest unchanged.' if strict && !(piper_ok && ff_ok)
+
 result = {}
+failed = []
 generated = 0
 skipped = 0
 
@@ -226,8 +232,11 @@ Dir[File.join(POSTS_DIR, '*.md')].sort.each do |path|
     puts "[build_audio] generated #{rel_url} (#{bytes} bytes, #{duration})"
   rescue => e
     warn "[build_audio] failed for #{slug}: #{e.message}"
+    failed << slug
   end
 end
+
+abort "[build_audio] AUDIO_STRICT: no narration for #{failed.join(', ')}; manifest unchanged." if strict && failed.any?
 
 write_manifest(result)
 puts "[build_audio] manifest size=#{result.size}, generated=#{generated}, skipped=#{skipped}"

@@ -166,6 +166,31 @@ record = {
 end
 FileUtils.rm_rf dir
 
+# #283, J6: a paper's slug and types, and a post's permaid_seed.
+puts "[test_validator] 1b. paper slug, paper types and permaid_seed"
+dir = fixture_root
+paper_dir = File.join(dir, '_papers')
+FileUtils.mkdir_p paper_dir
+paper_path = File.join(paper_dir, 'sample.md')
+[
+  [{ 'slug' => 'other' }, 'field `slug` (`other`) must equal the filename (`sample`)', 'paper slug differs from the filename'],
+  [{ 'year' => '1983' }, '`year`', 'paper year as a string']
+].each do |change, expected, label|
+  File.write(paper_path, record.merge(change).to_yaml + "---\n")
+  status, output = run_validator(dir)
+  status == 1 && output.include?(expected) ? pass!(label) : fail!(failures, label, output)
+end
+File.delete(paper_path)
+post = File.join(dir, '_posts', '2026-01-01-hello-world.md')
+original = File.read(post)
+{ '""' => 1, 'hello-world' => 0 }.each do |seed, expected|
+  File.write(post, original.sub("section: research\n", "section: research\npermaid_seed: #{seed}\n"))
+  status, output = run_validator(dir)
+  ok = status == expected && (expected.zero? || output.include?('`permaid_seed`'))
+  ok ? pass!("permaid_seed #{seed}") : fail!(failures, "permaid_seed #{seed}", output)
+end
+FileUtils.rm_rf dir
+
 # Test 2: missing required field.
 puts "[test_validator] 2. missing required field"
 dir = fixture_root
@@ -348,9 +373,11 @@ dir = fixture_root
 schema_path = File.join(dir, '_data', 'schemas.yml')
 real = YAML.load_file(File.join(ROOT, '_data', 'schemas.yml'))
 real['post']['optional']['unmapped_field'] = 'A test field with no TYPES entry'
+real['paper']['optional']['unmapped_paper_field'] = 'A test field with no TYPES entry'
 File.write(schema_path, real.to_yaml)
 status, output = run_validator(dir)
-fired = output.include?('schema drift') && output.include?('unmapped_field')
+fired = output.include?('schema drift') && output.include?('post.unmapped_field') &&
+        output.include?('paper.unmapped_paper_field')
 fired ? pass!('drift detector flagged unmapped_field') : fail!(failures, 'drift detector flagged unmapped_field', output)
 FileUtils.rm_rf dir
 

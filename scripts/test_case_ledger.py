@@ -463,6 +463,19 @@ class WorkflowShapeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'page through'):
                 case_ledger.fetch_list(handle.name, '7')
 
+    def test_one_page_of_a_longer_listing_is_refused_everywhere(self):
+        page = [{'id': n, 'name': f'bounded-7-shard-{n}-1', 'size_in_bytes': 1} for n in range(100)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'artifacts.json'
+            path.write_text(json.dumps({'total_count': 101, 'artifacts': page}))
+            args = mock.Mock(zips=folder, artifacts=str(path), run_id='7')
+            for read in (lambda: case_ledger.fetch_list(path, '7'),
+                         lambda: case_ledger.read_sources(args, {}, [], folder)):
+                with self.assertRaisesRegex(ValueError, 'holds 100 of 101 artifacts; page through'):
+                    read()
+            path.write_text(json.dumps(page))
+            self.assertEqual(100, len(case_ledger.listed_artifacts(path)))
+
 
 class PilotSplitTests(unittest.TestCase):
     """run_council_pilot.py's plan_cases and summarize reproduce an archived hosted run without Go."""

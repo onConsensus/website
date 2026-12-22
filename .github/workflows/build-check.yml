@@ -111,7 +111,12 @@ jobs:
         # for new posts are allowed (append-only). See the script
         # header and `post_permaid` in `_data/schemas.yml` for the
         # rename-via-`permaid_seed` escape hatch.
-        run: ruby scripts/check_permaids_immutable.rb
+        # On a push the baseline is the commit before the whole push.
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          ruby scripts/test_permaids_immutable.rb
+          ruby scripts/check_permaids_immutable.rb
 
       - name: Build with Jekyll
         run: bundle exec jekyll build --trace
@@ -136,6 +141,10 @@ jobs:
         # deliberate anchor markup in the source, not links with a forgotten
         # href. 5.x flags href-less anchors by default; without this it reports
         # 56 of them.
+        #
+        # `--swap-urls` turns https://onconsensus.com/… into a local path, so
+        # canonical and OpenGraph URLs of this site are looked up in _site (#283).
+        # An image needs an alt attribute; an empty one marks it as decorative.
         run: |
           htmlproofer ./_site \
             --disable-external \
@@ -143,6 +152,6 @@ jobs:
             --enforce-https \
             --allow-missing-href \
             --ignore-empty-alt \
-            --ignore-missing-alt \
-            --ignore-urls "/^https:\/\/onconsensus\.com/,/example\.(com|org)/,/^npub1/" \
+            --swap-urls '^https\://onconsensus\.com:' \
+            --ignore-urls "/example\.(com|org)/,/^npub1/" \
             --ignore-files "/_site\/admin\//"

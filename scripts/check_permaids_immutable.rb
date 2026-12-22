@@ -24,11 +24,13 @@
 #   * In a GitHub Actions pull_request build, the baseline is
 #     `origin/<base_ref>` — typically `origin/main`. This catches
 #     drift introduced by the PR itself.
-#   * In a push build (or local run), the baseline is `HEAD^` —
-#     the previous commit on this branch.
-#   * If no baseline can be resolved (e.g. initial commit, shallow
-#     clone with no history), the script logs and exits 0 rather
-#     than failing closed on something it cannot evaluate.
+#   * In a push build, the baseline is GITHUB_EVENT_BEFORE, the tip
+#     before the push, so every commit of the push is covered.
+#   * Otherwise (a local run, a schedule, a new branch), it is `HEAD^`,
+#     the first parent.
+#   * A baseline CI supplied but that cannot be read fails the check.
+#     Without the `HEAD^` fallback commit (e.g. initial commit, shallow
+#     clone), the script logs and skips the comparison.
 #
 # Re-running the generator
 # ------------------------
@@ -112,7 +114,10 @@ end
 ref = baseline_ref
 baseline, err = baseline_permaids(ref)
 
-if baseline.nil?
+if baseline.nil? && ref != 'HEAD^'
+  warn "[check_permaids_immutable] the supplied baseline is unreadable: #{err}."
+  exit 1
+elsif baseline.nil?
   puts "[check_permaids_immutable] no baseline available (#{err}); skipping drift check."
 else
   changed = []

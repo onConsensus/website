@@ -49,6 +49,43 @@ class AudioRevisionTest < Minitest::Test
     assert File.exist?(File.join(@root, 'audio', "#{@slug}.mp3")), 'Existing recording should remain intact'
   end
 
+  # #283: stub tools that answer --version; piper then fails, so the run reaches the rescue.
+  def stub_tool(name, status)
+    path = File.join(@root, name)
+    File.write(path, "#!/bin/sh\n[ \"$1\" = --version ] && exit 0\ncat > /dev/null\nexit #{status}\n")
+    File.chmod(0o755, path)
+    path
+  end
+
+  def run_strict(strict:, piper: stub_tool('piper', 1))
+    voice = File.join(@root, 'voice.onnx')
+    File.write(voice, '')
+    File.write(File.join(@root, '_data/audio.yml'), "# as committed\n#{{ 'other' => @entry }.to_yaml}")
+    environment = { 'PIPER_BIN' => piper, 'FFMPEG_BIN' => stub_tool('ffmpeg', 0), 'PIPER_VOICE' => voice,
+                    'AUDIO_STRICT' => strict ? '1' : nil }
+    before = File.binread(File.join(@root, '_data/audio.yml'))
+    output, status = Open3.capture2e(environment, RbConfig.ruby, File.join(@root, 'scripts/build_audio.rb'))
+    [output, status.success?, File.binread(File.join(@root, '_data/audio.yml')) == before]
+  end
+
+  def test_strict_mode_fails_and_keeps_the_manifest
+    output, success, unchanged = run_strict(strict: true)
+    assert_includes output, "failed for #{@slug}"
+    refute success, output
+    assert unchanged
+    output, success, unchanged = run_strict(strict: true, piper: File.join(@root, 'unavailable-piper'))
+    assert_includes output, 'piper and ffmpeg are both required'
+    refute success
+    assert unchanged
+  end
+
+  def test_a_failed_narration_is_only_a_warning_without_strict_mode
+    output, success, unchanged = run_strict(strict: false)
+    assert_includes output, "failed for #{@slug}"
+    assert success, output
+    refute unchanged
+  end
+
   def test_missing_recording_is_not_advertised
     File.unlink(File.join(@root, 'audio', "#{@slug}.mp3"))
     refute generate.key?(@slug)

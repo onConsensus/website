@@ -19,6 +19,7 @@ on:
     paths:
       - "_posts/**"
       - "_data/sections.yml"
+      - "_data/pronunciation.yml"
       - "assets/fonts/**"
       - "scripts/build_audio.rb"
       - "scripts/build_podcast_artwork.rb"
@@ -68,6 +69,8 @@ jobs:
         with: { ruby-version: "3.2" }
 
       - name: Generate narration
+        env:
+          AUDIO_STRICT: "1"
         run: ruby scripts/build_audio.rb
 
       - name: Generate podcast cover art
