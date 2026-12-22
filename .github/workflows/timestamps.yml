@@ -34,11 +34,12 @@ jobs:
   test:
     name: Timestamp revision regression tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
       - name: Check proof association and archival failures
@@ -49,25 +50,26 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
           bundler-cache: true
 
       - name: Install OpenTimestamps client
         run: |
-          python3 -m pip install --quiet --user opentimestamps-client
+          python3 -m pip install --quiet --user opentimestamps-client==0.8.0
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Stamp current revisions and upgrade pending proofs

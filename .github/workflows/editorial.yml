@@ -25,7 +25,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: editorial-${{ github.ref }}
@@ -90,9 +89,13 @@ jobs:
     # Skipped only when the router ran and turned the editorial lane off.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.lanes.result != 'success' || needs.lanes.outputs.editorial != 'false') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write  # Vale posts its findings as a review
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Run Vale
         # `errata-ai/vale-action` posts results as a PR review when the
@@ -110,7 +113,7 @@ jobs:
         # cap, reviewdog itself exits non-zero ("Too many results
         # (annotations) in diff"), failing the check for reasons
         # unrelated to the PR's own diff.
-        uses: errata-ai/vale-action@reviewdog
+        uses: errata-ai/vale-action@c8d0903ea2284a85b26b152d5527817dab41f796 # reviewdog
         with:
           version: 3.7.1
           fail_on_error: true
@@ -131,14 +134,15 @@ jobs:
     needs: lanes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.lanes.result != 'success' || needs.lanes.outputs.editorial != 'false') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Ruby
         # The validator is dependency-free, so we don't need
         # `bundler-cache` here — system Ruby with stdlib is sufficient.
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
 

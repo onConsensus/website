@@ -26,28 +26,29 @@ jobs:
   build:
     name: Jekyll build + htmlproofer
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Full history so scripts/build_changelog.rb can derive
           # post-publish edits from `git log` of `_posts/`.
           fetch-depth: 0
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
           bundler-cache: true
 
       - name: Install htmlproofer
-        run: gem install html-proofer --version "~> 5.0"
+        run: gem install html-proofer --version 5.2.3
 
       - name: Set up Node for offline EPUB equations
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
 
@@ -66,7 +67,7 @@ jobs:
           # which records `status: pending` in `_data/timestamps.yml`
           # and lets the post footer say so. But the client itself
           # must install cleanly.
-          python3 -m pip install --quiet --user opentimestamps-client
+          python3 -m pip install --quiet --user opentimestamps-client==0.8.0
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Refresh Bitcoin tip (best-effort, used for block-based embargoes)

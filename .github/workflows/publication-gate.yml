@@ -74,6 +74,7 @@ jobs:
   unit_tests:
     name: Publication gate unit tests
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -111,6 +112,7 @@ jobs:
   fixed_clock:
     name: Fixed-clock embargo builds
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -136,6 +138,7 @@ jobs:
     name: No release before Pages is published by deploy.yml
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: read
