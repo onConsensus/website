@@ -179,6 +179,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      attempt: ${{ steps.replay.outputs.attempt }}
       receipt_sha256: ${{ steps.replay.outputs.receipt_sha256 }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -215,6 +216,7 @@ jobs:
             --netns auto --require-netns --receipt-out "$RUNNER_TEMP/replay/machine-replay.json"
           receipt="$RUNNER_TEMP/replay/machine-replay.json"
           jq -e '.outcome == "match" and .isolation == "netns"' "$receipt" > /dev/null
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "receipt_sha256=$(sha256sum "$receipt" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload
@@ -352,7 +354,9 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           CANDIDATE: ${{ inputs.candidate }}
           RUN_ID: ${{ github.run_id }}
-          ATTEMPT: ${{ github.run_attempt }}
+          # The attempt that made the replay: after "Re-run failed jobs" this job's
+          # own attempt is a later one (#279).
+          REPLAY_ATTEMPT: ${{ needs.replay.outputs.attempt }}
           WORKFLOW_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -370,7 +374,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/record"
           python3 scripts/edition_release.py release-section "$RUNNER_TEMP/release" --candidate "$CANDIDATE" \
             --approval "$RUNNER_TEMP/extras/approval.json" --machine-replay "$RUNNER_TEMP/extras/machine-replay.json" \
-            --replay-run-id "$RUN_ID" --replay-attempt "$ATTEMPT" "${option[@]}" \
+            --replay-run-id "$RUN_ID" --replay-attempt "$REPLAY_ATTEMPT" "${option[@]}" \
             --out "$RUNNER_TEMP/record/release-section.json"
           cp "$RUNNER_TEMP/extras/approval.json" "$RUNNER_TEMP/extras/approval.sigstore.json" \
             "$RUNNER_TEMP/release/SHA256SUMS" "$RUNNER_TEMP/record/"

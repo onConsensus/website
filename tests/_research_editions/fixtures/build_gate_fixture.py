@@ -124,7 +124,8 @@ def publish(fixture, directory, source, run_id, day):
     candidate = fixture.git('rev-parse', 'HEAD')
     extras = directory / 'extras'
     extras.mkdir()
-    replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': f'{day}T02:00:00Z'}
+    replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': f'{day}T02:00:00Z',
+              'host': {'kind': 'actions', 'run_id': run_id, 'attempt': '1'}}
     (extras / 'machine-replay.json').write_bytes(release.pretty(replay))
     (directory / 'approvals.json').write_text(json.dumps([approval(APPROVER)]))
     if release.main(['approve', str(out), '--root', str(fixture.root), '--candidate', candidate,
