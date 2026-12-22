@@ -2314,6 +2314,15 @@ class FixtureModeWorkflowTests(unittest.TestCase):
         self.assertLess(gate_at, preview.index('ruby scripts/build_changelog.rb'))
         self.assertLess(gate_at, preview.index('bundle exec jekyll build'))
 
+    def test_preview_asserts_the_gate_on_the_built_site_before_uploading_it(self):
+        build = jobs((ROOT / '.github/workflows/preview.yml').read_text())['build']
+        order = [build.index(step) for step in (
+            '--state "$RUNNER_TEMP/edition-gate.json" --summary', 'bundle exec jekyll build',
+            'edition_gate.py editions --commit', '--out _site/research-editions.json',
+            'edition_gate.py assert-site --site _site --state "$RUNNER_TEMP/edition-gate.json"',
+            'actions/upload-artifact')]
+        self.assertEqual(sorted(order), order)
+
 
 if __name__ == '__main__':
     unittest.main()
