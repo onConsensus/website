@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,6 +149,33 @@ def directory_bytes(path):
     return sum(p.stat().st_size for p in Path(path).rglob('*') if p.is_file() and not p.is_symlink()) if Path(path).exists() else 0
 
 
+class PeakUse:
+    """Largest size of a directory while the block runs, sampled every `interval` seconds and once at the end."""
+
+    def __init__(self, path, interval=0.25):
+        self.path, self.interval, self.peak, self.done = path, interval, 0, threading.Event()
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+
+    def sample(self):
+        try:
+            self.peak = max(self.peak, directory_bytes(self.path))
+        except OSError:
+            pass  # the replay deletes files while they are being measured
+
+    def watch(self):
+        while not self.done.wait(self.interval):
+            self.sample()
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self.done.set()
+        self.thread.join()
+        self.sample()
+
+
 def host():
     if os.environ.get('GITHUB_RUN_ID'):
         return {'kind': 'actions', 'run_id': os.environ['GITHUB_RUN_ID'], 'attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
@@ -200,18 +228,34 @@ def run(args):
                 if any(Path(os.environ[name]).iterdir()):
                     raise Refusal(f'{name} {os.environ[name]} is not empty; a cold replay starts from an empty cache')
         level = isolation()
+        # The replay's checkout, results and build files go to the default temporary folder: keep them measurable.
+        work = Path(scratch) / 'work'
+        work.mkdir()
+        previous = os.environ.get('TMPDIR'), tempfile.tempdir
+        os.environ['TMPDIR'], tempfile.tempdir = str(work), str(work)
         started = time.monotonic()
         outcome, error = 'match', None
         try:
-            replayer.replay(package, args.study)
-        except (ValueError, subprocess.CalledProcessError) as failure:
-            outcome, error = 'differs', str(failure)
+            with PeakUse(work) as use:
+                try:
+                    replayer.replay(package, args.study)
+                except (ValueError, subprocess.CalledProcessError) as failure:
+                    outcome, error = 'differs', str(failure)
+        finally:
+            tempfile.tempdir = previous[1]
+            if previous[0] is None:
+                del os.environ['TMPDIR']
+            else:
+                os.environ['TMPDIR'] = previous[0]
         elapsed = round(time.monotonic() - started, 1)
+        left = sorted(path.name for path in work.iterdir())
         caches = {name.lower(): directory_bytes(os.environ[name]) for name in ('GOMODCACHE', 'GOCACHE') if os.environ.get(name)}
         if args.offline:
             for name in ('GOMODCACHE', 'GOCACHE'):  # module caches are read-only on disk
                 subprocess.run(['chmod', '-R', 'u+w', os.environ[name]], check=False)
 
+    disk = {'work_peak_bytes': use.peak, 'caches_bytes': sum(caches.values()), 'left_in_work': left,
+            'scratch_removed': not Path(scratch).exists()}
     selected = [r for r in receipt['results'] if not args.study or r['study'] == args.study]
     record = {
         'schema_version': 1, 'tool': 'scripts/cold_replay.py', 'tool_commit': tool_commit(),
@@ -226,12 +270,13 @@ def run(args):
         'runtimes': {'observed': runtimes, 'receipt': receipt.get('runtimes', {}), 'differences': differences},
         'image_digest': os.environ.get('COLD_REPLAY_IMAGE_DIGEST'),
         'isolation': level, 'offline': args.offline, 'host': host(),
-        'wall_seconds': elapsed, 'cache_bytes': caches,
+        'wall_seconds': elapsed, 'cache_bytes': caches, 'disk': disk,
     }
     if args.receipt_out:
         args.receipt_out.write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
     print(f'Cold replay {outcome}: {len(selected)} studies, {record["controls"]} controls, pilot {record["pilot"]}, '
-          f'isolation {level}, {elapsed} s, package {receipt["source_commit"]}')
+          f'isolation {level}, {elapsed} s, disk {(use.peak + disk["caches_bytes"]) / 1e6:.1f} MB '
+          f'(scratch {"removed" if disk["scratch_removed"] else "NOT removed"}), package {receipt["source_commit"]}')
     if outcome != 'match':
         print(error, file=sys.stderr)
         return 1

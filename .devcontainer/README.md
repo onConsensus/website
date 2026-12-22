@@ -19,10 +19,13 @@ python3 scripts/cold_replay.py methodology/evidence/b0793b176de256fcb0af801e039b
 ```
 
 ```bash
-du -sh "$(go env GOMODCACHE)" "$(go env GOCACHE)"; echo "$CODESPACE_NAME"
+python3 -c "import json; print(json.load(open('replay-receipt.json'))['disk'])"; echo "$CODESPACE_NAME"
 ```
 
-The receipt says whether the network was off by kernel namespace
+`disk` gives the peak size of the replay's working folder, the size of the Go
+caches, any file the replay left behind, and whether the scratch folder was
+removed. The peak is sampled four times a second, so a shorter spike can be
+missed. The receipt also says whether the network was off by kernel namespace
 (`isolation: netns`) or only by configuration (`env`). The Codespace asks for
 the capability a namespace needs; if Codespaces does not grant it, the run
 records `env`, and the record must not call it network-disabled. Delete the

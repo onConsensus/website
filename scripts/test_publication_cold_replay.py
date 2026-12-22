@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -93,6 +94,33 @@ class CommandTests(unittest.TestCase):
         with contextlib.redirect_stderr(stderr):
             self.assertEqual(2, cold_replay.main(['/nonexistent/package']))
         self.assertIn('cannot read package', stderr.getvalue())
+
+    def test_the_receipt_records_disk_use_and_cleanup(self):
+        def replay(package, study):
+            with tempfile.TemporaryDirectory(prefix='replay-') as folder:
+                (Path(folder) / 'result').write_bytes(b'x' * 5000)
+                seen.append(folder)
+                time.sleep(0.6)  # longer than one sampling interval
+            if leave:
+                Path(tempfile.gettempdir(), 'left-behind').write_text('y')
+
+        before = os.environ.get('TMPDIR'), tempfile.gettempdir()
+        for leave in (False, True):
+            seen = []
+            with self.subTest(leave=leave), tempfile.TemporaryDirectory() as out, \
+                    mock.patch.object(cold_replay.replayer, 'replay', side_effect=replay), \
+                    mock.patch.object(cold_replay, 'preflight'), \
+                    contextlib.redirect_stdout(io.StringIO()) as stdout:
+                receipt = Path(out) / 'receipt.json'
+                self.assertEqual(0, cold_replay.main([str(PACKAGE), '--study', 'experiment-raft-prevote',
+                                                      '--receipt-out', str(receipt)]))
+                disk = json.loads(receipt.read_text())['disk']
+                self.assertGreaterEqual(disk['work_peak_bytes'], 5000)
+                self.assertEqual(['left-behind'] if leave else [], disk['left_in_work'])
+                self.assertTrue(disk['scratch_removed'])
+                self.assertFalse(Path(seen[0]).exists())
+                self.assertIn('(scratch removed)', stdout.getvalue())
+        self.assertEqual(before, (os.environ.get('TMPDIR'), tempfile.gettempdir()))
 
     def test_isolation_levels(self):
         with mock.patch.dict(os.environ, {cold_replay.INSIDE: '1', 'GOPROXY': 'file:///x'}):
