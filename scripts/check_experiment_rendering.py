@@ -285,6 +285,30 @@ def check_fragment(report, where, fragment, article, figures=True):
                     report.fail(where, f"figure {name!r} neither contains nor names its data table {target!r}")
 
 
+def check_unnamed_tables(report, where, body, article):
+    """Every table readers see in a bound article is named, or shows its numbers only inside result markers.
+
+    The source checker reads tables as lines that start with a pipe. kramdown also renders a table with no
+    leading pipes or inside a blockquote, and passes HTML tables through, so only the built page shows them all.
+    """
+    if article["status"] != "bound":
+        return
+    for table in (node for node in body.iter() if node.tag == "table" and "data-result-table" not in node.attrs):
+        label = repr(norm(table.text())[:80])
+        if not markers(table):
+            report.fail(where, f"table {label} is neither bound nor declared context (no data-result-table)")
+            continue
+        loose = evidence.numeral_tokens(norm(unmarked_text(table)))
+        if loose:
+            report.fail(where, f"table {label} shows number(s) {loose} outside its result markers")
+
+
+def unmarked_text(node):
+    """Text of a fragment outside its result markers, with a space between nodes so cells stay apart."""
+    return " ".join(child if isinstance(child, str) else unmarked_text(child) for child in node.children
+                    if isinstance(child, str) or "data-result" not in child.attrs)
+
+
 def contains_claims(report, where, text, records, region):
     for claim, expected, count in records:
         if text.count(expected) < count:
@@ -355,6 +379,8 @@ def check_page(report, site, article, staged):
         report.fail(where, "no #article-text body")
         return None
     check_fragment(report, where + " body", body, article)
+    if staged:  # a released edition is held to its package, not to a rule added after its approval
+        check_unnamed_tables(report, where + " body", body, article)
     published = first(lambda n: n.tag == "meta" and n.attrs.get("property") == "article:published_time")
     return {"title": title, "deck": deck, "description": description, "markers": markers(body),
             "date": published.attrs.get("content", "")[:10] if published else article.get("date")}

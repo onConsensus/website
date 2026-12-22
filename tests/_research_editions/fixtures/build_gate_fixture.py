@@ -11,6 +11,10 @@ release assembly, the approval and the release-section step with the real tools,
 - writes DIRECTORY/source, a LocalSource holding the published, immutable release, the attestation of
   approval.json from research-release.yml on main, and the approved research-release run.
 
+build(directory, revision='correction') or revision='withdrawal' then releases a v1.1 that supersedes v1.0 (R10 of
+the B15 rehearsal, #127). A correction adds the article's `corrections:` entry, a withdrawal its `retracted:` notice.
+Both releases, approvals and packages stay in the tree, and only v1.1 is current.
+
 The rehearsal flag stays false (K9 in the #125 plan): this is a gate fixture, never the real council edition.
 scripts/test_publication_gate.py uses `build(directory)` and changes the result to make each negative case.
 """
@@ -57,58 +61,107 @@ class Fixture(build_fixture.FixtureRepository):
         return super().commit(message)
 
 
-def build(directory, embargo_until=None):
+REVISION = '1.1'
+NOTICES = {'correction': 'Rehearsal correction: this notice is the only change.',
+           'withdrawal': 'Rehearsal withdrawal: the fixture edition is withdrawn.'}
+FRONT_MATTER = {'correction': 'corrections:\n  - date: 2026-12-02\n    note: "{notice}"\n',
+                'withdrawal': 'retracted:\n  date: 2026-12-02\n  reason: "{notice}"\n'}
+
+
+def build(directory, embargo_until=None, revision=None):
     """Return {'root', 'source', 'fixture', 'directory'} for a released fixture edition under DIRECTORY."""
     directory = Path(directory)
     fixture = Fixture(directory / 'repo', embargo_until)
+    source = directory / 'source'
+    (source / 'releases').mkdir(parents=True)
+    (source / 'runs').mkdir()
+    write_json(source / 'attestations.json', {})
+    publish(fixture, directory, source, RUN_ID, '2026-12-01')
+    if revision:
+        revise(fixture, directory, source, revision)
+    return {'root': fixture.root, 'source': source, 'fixture': fixture, 'directory': directory}
+
+
+def revise(fixture, directory, source, kind):
+    """Release v1.1 of KIND ('correction' or 'withdrawal') over the released v1.0, with the real tools."""
+    old_path = fixture.root / build_fixture.FOLDER / 'edition.json'
+    old = json.loads(old_path.read_text())
+    article = fixture.root / build_fixture.ARTICLE
+    notice = NOTICES[kind]
+    article.write_text(article.read_text().replace('\nsitemap: false\n',
+                                                   f'\n{FRONT_MATTER[kind].format(notice=notice)}sitemap: false\n', 1))
+    (fixture.root / POST).unlink()  # one article at a time while the study is checked; publish() writes it again
+    constants = build_fixture.VERSION, build_fixture.FOLDER
+    build_fixture.VERSION, build_fixture.FOLDER = REVISION, release.edition_folder(STUDY, REVISION)
+    try:
+        fixture.source = fixture.commit(f'{kind}: rehearsal fixture article')
+        fixture.result = fixture.run_study()
+        fixture.package = build_fixture.archive(fixture.write_run(), fixture.root)
+        fixture.archive = fixture.commit('research: archive verified experiment evidence')
+        manifest = fixture.manifest()
+        manifest['edition']['protocol'] = old['edition']['protocol']  # registered once, by v1.0's source commit
+        manifest['edition']['supersedes'] = {'version': VERSION, 'edition_digest': old['edition_digest'],
+                                             'kind': kind, 'notice': notice}
+        fixture.write_manifest(manifest)
+        fixture.commit(f'edition: rehearsal fixture v{REVISION}')
+        new = publish(fixture, directory / REVISION, source, '78', '2026-12-03')
+    finally:
+        build_fixture.VERSION, build_fixture.FOLDER = constants
+    old['release']['superseded_by'] = {'version': REVISION, 'edition_digest': new['edition_digest']}
+    old_path.write_bytes(release.pretty(old))
+    fixture.commit(f'publish: v{VERSION} is superseded by v{REVISION}')
+
+
+def publish(fixture, directory, source, run_id, day):
+    """Review, assemble, approve and record the fixture's current version; return its manifest."""
+    folder, version = build_fixture.FOLDER, build_fixture.VERSION
+    tag = release.tag_name(STUDY, version)
+    directory.mkdir(parents=True, exist_ok=True)
     dry = fixture.assemble(directory / 'dry')
-    fixture.review(dry['edition_digest'], dry['bundle_manifest_sha256'])
+    fixture.review(dry['edition_digest'], dry['bundle_manifest_sha256'], version=version, at=f'{day}T01:00:00Z')
     out = directory / 'release'
     fixture.assemble(out, mode='release')
     candidate = fixture.git('rev-parse', 'HEAD')
     extras = directory / 'extras'
     extras.mkdir()
-    replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': '2026-12-01T02:00:00Z'}
+    replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': f'{day}T02:00:00Z'}
     (extras / 'machine-replay.json').write_bytes(release.pretty(replay))
     (directory / 'approvals.json').write_text(json.dumps([approval(APPROVER)]))
     if release.main(['approve', str(out), '--root', str(fixture.root), '--candidate', candidate,
                      '--approvals', str(directory / 'approvals.json'), '--triggering-actor', 'rehearsal-author',
-                     '--run-id', RUN_ID, '--attempt', '1', '--extra', str(extras / 'machine-replay.json'),
-                     '--at', '2026-12-01T03:00:00Z', '--out', str(extras / 'approval.json')]):
+                     '--run-id', run_id, '--attempt', '1', '--extra', str(extras / 'machine-replay.json'),
+                     '--at', f'{day}T03:00:00Z', '--out', str(extras / 'approval.json')]):
         raise SystemExit('approve failed')
     section_path = directory / 'release-section.json'
     if release.main(['release-section', str(out), '--root', str(fixture.root), '--candidate', candidate,
                      '--approval', str(extras / 'approval.json'),
-                     '--machine-replay', str(extras / 'machine-replay.json'), '--replay-run-id', RUN_ID,
-                     '--replay-attempt', '1', '--deployment-id', '5', '--published-at', '2026-12-01T03:05:00Z',
+                     '--machine-replay', str(extras / 'machine-replay.json'), '--replay-run-id', run_id,
+                     '--replay-attempt', '1', '--deployment-id', '5', '--published-at', f'{day}T03:05:00Z',
                      '--out', str(section_path)]):
         raise SystemExit('release-section failed')
     manifest = fixture.read_manifest()
     manifest['release'] = json.loads(section_path.read_text())
     fixture.write_manifest(manifest)
-    committed = fixture.root / build_fixture.FOLDER / 'release'
+    committed = fixture.root / folder / 'release'
     committed.mkdir()
     shutil.copyfile(out / release.SUMS, committed / release.SUMS)
     shutil.copyfile(extras / 'approval.json', committed / 'approval.json')
     fixture.write(POST, (fixture.root / build_fixture.ARTICLE).read_bytes())
     fixture.write(f'methodology/{STUDY}/result.json', fixture.result)
-    fixture.commit('publish: rehearsal fixture v1.0')
+    fixture.commit(f'publish: rehearsal fixture v{version}')
 
-    source = directory / 'source'
-    (source / 'releases').mkdir(parents=True)
-    (source / 'runs').mkdir()
     assets = {path.name: release.sha256(path.read_bytes()) for path in [*out.iterdir(), *extras.iterdir()]}
     record = {'draft': False, 'immutable': True, 'verified': True, 'assets': assets}
-    write_json(source / 'releases' / (TAG.replace('/', '__') + '.json'), record)
-    write_json(source / 'attestations.json', {
-        release.sha256((committed / 'approval.json').read_bytes()): {
-            'signer_workflow': f'{REPOSITORY}/.github/workflows/research-release.yml',
-            'source_ref': 'refs/heads/main'}})
-    write_json(source / 'runs' / f'{RUN_ID}.json', {
-        'run': {'id': int(RUN_ID), 'event': 'workflow_dispatch', 'path': '.github/workflows/research-release.yml',
+    write_json(source / 'releases' / (tag.replace('/', '__') + '.json'), record)
+    attestations = json.loads((source / 'attestations.json').read_text())
+    attestations[release.sha256((committed / 'approval.json').read_bytes())] = {
+        'signer_workflow': f'{REPOSITORY}/.github/workflows/research-release.yml', 'source_ref': 'refs/heads/main'}
+    write_json(source / 'attestations.json', attestations)
+    write_json(source / 'runs' / f'{run_id}.json', {
+        'run': {'id': int(run_id), 'event': 'workflow_dispatch', 'path': '.github/workflows/research-release.yml',
                 'head_branch': 'main'},
         'approvals': [approval(APPROVER)]})
-    return {'root': fixture.root, 'source': source, 'fixture': fixture, 'directory': directory}
+    return manifest
 
 
 def write_json(path, value):

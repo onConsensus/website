@@ -412,6 +412,31 @@ def _dispatch_entries(path, record, role, run_id, note):
     return entries
 
 
+def analysis_scripts(study, receipt):
+    """The study's own code files among the package's hashed inputs."""
+    return [{'path': path, 'sha256': digest} for path, digest in sorted(receipt['inputs'].items())
+            if path.startswith(f'methodology/{study}/') and SOURCE_CODE.fullmatch(path.split('/', 2)[2])]
+
+
+def primary_claims(claims, records, package):
+    """article.primary: every primary claim of claims.json with the value the package's receipt verified."""
+    primary = []
+    for name in claims['primary']:
+        record = next((r for r in records if r['claim'] == name), None)
+        if record is None:
+            raise EditionError(f'primary claim {name} has no verified record in {package}')
+        primary.append({'claim': name, 'field': record['field'], 'expected': record['expected']})
+    return primary
+
+
+def analysis_command(study):
+    return f'python3 scripts/run_experiments.py --study {study}'
+
+
+def replay_command(package, study):
+    return f'python3 scripts/replay_experiment_evidence.py {package} --study {study}'
+
+
 def build(root, study, version, source, rehearsal=False, protocol_version=None, provenance=None,
           supersedes=None, deviations=(), raw_data=(), case_ledger=None, dispatches=(), case_counts_field=None):
     """The manifest for one edition, derived from the repository at its current state."""
@@ -465,12 +490,7 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
     claims = json.loads((inputs / claims_relative).read_bytes())
     coverage = evidence.verify_article(inputs, study, result)
     records = entry['verified_article_values']
-    primary = []
-    for name in claims['primary']:
-        record = next((r for r in records if r['claim'] == name), None)
-        if record is None:
-            raise EditionError(f'primary claim {name} has no verified record in {package}')
-        primary.append({'claim': name, 'field': record['field'], 'expected': record['expected']})
+    primary = primary_claims(claims, records, package)
     article_path = coverage['article']
     article = {'slug': claims['article_slug'] or study, 'source_path': article_path,
                'sha256': receipt['inputs'][article_path] if article_path else None,
@@ -500,8 +520,7 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
 
     earlier, run = primary_run(root, receipt, provenance)
     run['receipt_sha256'] = sha256(receipt_path.read_bytes())
-    scripts = sorted(path for path in receipt['inputs']
-                     if path.startswith(f'methodology/{study}/') and SOURCE_CODE.fullmatch(path.split('/', 2)[2]))
+    scripts = analysis_scripts(study, receipt)
     figures = figure_records(claims, receipt['inputs'])
     edition = {
         'study': study, 'version': version, 'rehearsal': bool(rehearsal), 'class': protocol['class'],
@@ -518,8 +537,8 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
         'case_ledger': ledger,
         'raw_data': [{'path': p, 'sha256': sha256((root / p).read_bytes()), 'bytes': (root / p).stat().st_size}
                      for p in sorted(raw_data)],
-        'analysis': {'command': f'python3 scripts/run_experiments.py --study {study}',
-                     'scripts': [{'path': p, 'sha256': receipt['inputs'][p]} for p in scripts],
+        'analysis': {'command': analysis_command(study),
+                     'scripts': scripts,
                      'result': {'path': result_relative, 'sha256': sha256(result_raw)},
                      'controls': len(entry['controls']),
                      'controls_passed': sum(v is True for v in entry['controls'].values())},
@@ -528,7 +547,7 @@ def build(root, study, version, source, rehearsal=False, protocol_version=None, 
         'deviations': [{'from_protocol': a, 'reason': b} for a, b in deviations],
         'dates': {'subject': (protocol.get('dates') or {}).get('subject'),
                   'run_started_at': run['started_at'], 'run_completed_at': run['completed_at']},
-        'replay': f'python3 scripts/replay_experiment_evidence.py {package} --study {study}'}
+        'replay': replay_command(package, study)}
     manifest = {'schema_version': 1, 'edition': edition, 'edition_digest': '', 'release': None}
     manifest['edition_digest'] = edition_digest(manifest)
     schema = read_json(root / EDITION_SCHEMA)
@@ -660,10 +679,17 @@ def verify(root, relative, for_release=False):
             problems.append(f'rule 4: the package was archived by run {receipt["run_id"]} attempt {receipt["attempt"]}; '
                             f'the primary run is {primaries[0]["run_id"]} attempt {primaries[0]["attempt"]}')
         archive = edition['source']['archive_commit']
-        if has_commit(root, archive):
+        # With the source commit present the history reaches the archive commit too, so an unknown one is wrong.
+        if has_commit(root, archive) or has_commit(root, edition['source']['commit']):
             added = first_parent_adding(root, f'{edition["source"]["package"]}/manifest.json')
             if added is not None and added != archive:
                 problems.append(f'rule 4: the package reached main at {added[:12]}, not at source.archive_commit')
+
+    if receipt is not None:
+        found_problems, found_warnings = derived_rules(root, edition, protocol, receipt,
+                                                       Path(relative).parent / 'provenance', for_release)
+        problems += found_problems
+        warnings += found_warnings
 
     # Rule 3: class rules, and the K4 seed rule.
     if protocol is not None:
@@ -694,6 +720,66 @@ def verify(root, relative, for_release=False):
         if not older.is_file() or read_json(older).get('edition_digest') != edition['supersedes']['edition_digest']:
             problems.append(f'rule 9: supersedes names v{edition["supersedes"]["version"]} at a digest no committed '
                             'manifest has')
+    return problems, warnings
+
+
+def derived_rules(root, edition, protocol, receipt, provenance, for_release):
+    """Rules 4, 5 and 8 for the fields build derives: a hand edit fails even with edition_digest recomputed.
+
+    Everything is compared with the pinned package or the edition's committed Actions record, never with today's
+    checker, so a released edition stays held to what was approved.
+    """
+    problems, warnings = [], []
+    study, source, article = edition['study'], edition['source'], edition['article']
+    differs = lambda rule, field, origin: problems.append(f'rule {rule}: {field} differs from what {origin} gives')
+    if edition['analysis']['scripts'] != analysis_scripts(study, receipt):
+        differs(4, 'analysis.scripts', 'the package receipt')
+    if edition['analysis']['command'] != analysis_command(study):
+        differs(4, 'analysis.command', 'the study name')
+    if edition['replay'] != replay_command(source['package'], study):
+        differs(4, 'replay', 'the pinned package')
+
+    entry = next((r for r in receipt['results'] if r['study'] == study), None)
+    claims_path = Path(root) / source['package'] / 'inputs/methodology' / study / 'claims.json'
+    if entry is not None and claims_path.is_file():
+        claims, records = read_json(claims_path), entry['verified_article_values']
+        try:
+            if article['primary'] != primary_claims(claims, records, source['package']):
+                differs(5, 'article.primary', "the package's claims.json and receipt")
+        except EditionError as error:
+            problems.append(f'rule 5: {error}')
+        try:
+            if (edition.get('figures') or []) != figure_records(claims, receipt['inputs']):
+                differs(5, 'figures', "the package's claims.json and receipt")
+        except EditionError as error:
+            problems.append(f'rule 5: {error}')
+        if article['slug'] != (claims['article_slug'] or study):
+            differs(5, 'article.slug', "the package's claims.json")
+        if article['bindings'] != len(records):
+            differs(5, 'article.bindings', 'the package receipt')
+        # The count the owner signs. Receipts written before the claims block existed do not hold it.
+        if 'claims' in entry and article['unmarked_body_numerals'] != entry['claims']['unmarked_body_numerals']:
+            differs(5, 'article.unmarked_body_numerals', 'the package receipt')
+
+    if protocol is not None and edition['dates']['subject'] != (protocol.get('dates') or {}).get('subject'):
+        differs(2, 'dates.subject', 'the protocol')
+    record = Path(root) / provenance / 'runs' / f'{receipt.get("run_id")}.json'
+    if not record.is_file():
+        message = (f'rule 8: the primary run has no committed Actions record at {provenance}/runs/{record.name}, so '
+                   'its entry cannot be checked')
+        (problems if for_release else warnings).append(message)
+        return problems, warnings
+    try:
+        earlier, run = primary_run(root, receipt, Path(root) / provenance)
+    except EditionError as error:
+        return [*problems, f'rule 8: primary run: {error}'], warnings
+    run['receipt_sha256'] = sha256((Path(root) / source['package'] / 'receipt.json').read_bytes())
+    listed = [r for r in edition['runs'] if r['role'] == 'primary' or r['run_id'] == run['run_id']]
+    if listed != [*earlier, run]:
+        differs(8, f'the primary run entry ({run["run_id"]})', 'its committed Actions record')
+    if (edition['dates']['run_started_at'], edition['dates']['run_completed_at']) != \
+            (run['started_at'], run['completed_at']):
+        differs(8, 'dates.run_started_at or run_completed_at', "the primary run's Actions record")
     return problems, warnings
 
 

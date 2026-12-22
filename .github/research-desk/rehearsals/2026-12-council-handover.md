@@ -1,7 +1,8 @@
 # Rehearsal record: council handover (unpublished) and the fixture edition (sandbox)
 
-**Status: draft. R2, R3 and R4 have passed; R5 was run locally only (see
-its row).** Every other result reads "not run" and names what blocks it. This file is filled in as each run
+**Status: draft. R2, R3 and R4 have passed; R5 was run locally only and R10
+is partly done (see their rows).** Every other result reads "not run" and
+names what blocks it. This file is filled in as each run
 happens. It is complete only when every row has a result and the reviewer
 has approved the pull request that adds the final version (#127, B15).
 
@@ -20,8 +21,9 @@ their own article, as the only approver, while no second editor exists
 and `approval.json`, the manifest's `release.editorial_approval` and the
 article's appendix say so: "approved by the author as owner; no independent
 approver". Every other approval by an author is still refused (R8, S7).
-Until the change that implements this is on main, the rows that need an
-approval stay blocked.
+The change that implements this is on main (#199, `3f62ef2`, and #200,
+`b880876`). The rows that need an approval still wait for the
+`research-editorial` environment.
 
 ## What this record may claim
 
@@ -49,7 +51,7 @@ API returned them. It never overwrites an existing record.
 
 ## Prerequisites
 
-| Needed | Plan item | State on 7 December 2026 (updated 11:00Z) |
+| Needed | Plan item | State on 7 December 2026, except where a row gives a later date |
 |---|---|---|
 | `promote` behind `research-editorial` | B12 | merged |
 | Served-site checks: one clock, deploy record, `verify`, `postverify` | B5 (#174) | merged 7 December, 00:44Z (`9df9aed`); kept by owner decision 5 on #123 |
@@ -62,24 +64,25 @@ API returned them. It never overwrites an existing record.
 | Council-handover edition manifest, `rehearsal: true` | A14 (#126) | merged 7 December (#197, `e788053`) |
 | `experiment_edition.py` (`verify`, `release`) | A11b (#126) | merged 7 December (#191, `239134e`) |
 | Pinned research image and Codespace | B3, B4 | merged; the image package is still private |
-| `research-editorial` environment, immutable releases | administrator (B6 audit) | not confirmed |
+| `research-editorial` environment, immutable releases | administrator (B6 audit) | absent and disabled in the [B6 audit of 8 December](https://github.com/onConsensus/website/issues/127#issuecomment-7531021484); not re-checked since |
 | Sandbox repository, a public copy | administrator decision 4 | does not exist |
 | Reviewer | owner decision 1 (#123) | the owner; no second editor exists |
-| An approver who is not an author | B12 author rule | none; the owner approves as author under the owner decision above, once its change is on main |
-| Fixture copies with `rehearsal: false` (`tests/_research_editions/rehearsal/`) | this item | waiting on A14 |
+| An approver who is not an author | B12 author rule | none; the owner approves as author under the owner decision above |
+| Fixtures for the `rehearsal-site` builds | this item | `gate-edition` (v1.0), `gate-correction` and `gate-withdrawal` (v1.1) under `tests/_research_editions/`. They use the toy study, not copies of the council edition, so no council page is ever built as released |
 | Permission to dispatch workflows for the rehearsal runs | owner | given on 7 December for non-publishing rehearsal runs only (`deploy` with `publish: false`; `research-release` in `dry-run`, or `release` with `publish: no`, or in the sandbox). Never a real release or a publishing deploy; nothing 12:00Z–15:00Z on 15 December. Each run is linked on #127 and checked before the next |
 
 ## Digests
 
-The gate rehearsals use fixture copies with `rehearsal: false`. Their
-`edition_digest` therefore differs from A14's, and both are recorded here.
+The gate rehearsals use the toy study `experiment-rehearsal-fixture` with
+`rehearsal: false`, not copies of the council edition. The council row comes
+from R2, at candidate `7083724`.
 
 | Edition | `edition_digest` | `bundle-manifest.json` | `SHA256SUMS` |
 |---|---|---|---|
-| Council handover v1.0, A14 manifest (`rehearsal: true`) | not yet built | not yet built | not yet built |
-| Council handover v1.0, fixture copy (`rehearsal: false`) | not yet built | not yet built | not yet built |
-| Council handover v1.1 (correction), fixture copy | not yet built | not yet built | not yet built |
-| Council handover withdrawal, fixture copy | not yet built | not yet built | not yet built |
+| Council handover v1.0, A14 manifest (`rehearsal: true`) | `80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f` | `86657fb1c930fd96712dc2b5da9aeb9e1fedcef19c708bc82ca99dde8b52d1f2` | `eaeb1eadd178d400bb174b914674866079f922549a493a07d66ab5b4ee202ee5` |
+| Toy edition v1.0 in run 47889108234 (`gate-edition` at `8df130f`) | `a1e256fa5290a87d236054de991ca29f5f7a7725321218684a45fee6f4ef048e` | not printed by the run | not printed by the run |
+| Toy edition v1.1 correction (`gate-correction`) | no run yet | no run yet | no run yet |
+| Toy edition v1.1 withdrawal (`gate-withdrawal`) | no run yet | no run yet | no run yet |
 | `experiment-rehearsal-fixture` v1.0, sandbox | not yet built | not yet built | not yet built |
 | `experiment-rehearsal-fixture` v1.1, sandbox | not yet built | not yet built | not yet built |
 
@@ -87,16 +90,16 @@ The gate rehearsals use fixture copies with `rehearsal: false`. Their
 
 | # | Rehearsal | Expected outcome | Run, attempt, API record | Result | Blocked by |
 |---|---|---|---|---|---|
-| R1 | The reviewer (the owner; no second editor exists) replays the package from a fresh Codespace at the candidate (`cold_replay.py`, offline) | `outcome: match`, isolation `netns`; receipt committed as `review/replay-receipt.json` | — | not run | A14 |
+| R1 | The reviewer (the owner; no second editor exists) replays the package from a fresh Codespace at the candidate (`cold_replay.py`, offline) | `outcome: match`, isolation `netns`; receipt committed as `review/replay-receipt.json` | — | not run | the owner, in a Codespace; the image package must be readable there |
 | R2 | `dry-run` of v1.0, twice at the same candidate | both print the same `bundle-manifest.json` digest; `machine-replay.json` matches with isolation `netns` | [run 47821235347](https://github.com/onConsensus/website/actions/runs/47821235347) and [run 47821576746](https://github.com/onConsensus/website/actions/runs/47821576746), attempt 1 each, candidate `7083724ee6c29773a1e049bb2bda05010fdc6ce6`; `provenance/runs/47821235347.json`, `provenance/runs/47821576746.json`. An earlier attempt, [run 47816437126](https://github.com/onConsensus/website/actions/runs/47816437126) at `1af4416`, failed on a tool defect (the verifier ran without history; fixed in #208); `provenance/runs/47816437126.json` | **pass**: both runs print `edition_digest 80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f`, `bundle-manifest.json 86657fb1c930fd96712dc2b5da9aeb9e1fedcef19c708bc82ca99dde8b52d1f2`, `SHA256SUMS eaeb1eadd178d400bb174b914674866079f922549a493a07d66ab5b4ee202ee5`; machine replay "match … isolation netns" in both (9.3 s, 18.5 s); `promote` skipped | — |
 | R3 | `dry-run` with the candidate on a branch other than main | `assemble` fails with `WrongRefError` | [run 47817693465](https://github.com/onConsensus/website/actions/runs/47817693465), attempt 1, dispatched from main with candidate `399c874` (#208's head, not on main); `provenance/runs/47817693465.json` | **pass**: `assemble` failed with `WrongRefError: candidate 399c874… is not on origin/main`; `machine_replay` and `promote` skipped; 0 artifacts | — |
 | R4 | A dispatch from a ref other than main | fails at the first step | [run 47810048245](https://github.com/onConsensus/website/actions/runs/47810048245), attempt 1, `dry-run` from `claude/owner-approval-17966427169990` at `040c7b9` (then identical to main); `provenance/runs/47810048245.json` | **pass**: `assemble` failed at its first step, "dispatch research-release.yml from main, not refs/heads/claude/owner-approval-17966427169990"; checkout and every later step skipped; `machine_replay` and `promote` skipped; 0 artifacts | — |
 | R5 | A deliberately stale figure ("3 of 5") in a candidate article | `assemble` refuses; nothing is written | **local, not a workflow run**: `research-release.yml` refuses any candidate that is not on main before it reads the article, and a stale-figure commit cannot be put on main. Run on 7 December with `scripts/edition_release.py assemble --mode dry-run` from main at `7083724`, in a throwaway worktree whose local `--main-ref` held the altered commit | **refused, nothing written**, in both variants, by A11b before B8's figure check: (a) excerpt figure "2 of 5" → "3 of 5" only: `experiment_edition.py verify: rule 5: stale: the current article … no longer hash to the recorded values`; (b) the same, with `article.sha256` and `edition_digest` updated to match: `rule 5: the package copy of _drafts/experiment-council-handover.md does not hash to the recorded article digest`. B8's own `ArticleError` for a stale figure is covered by `test_stale_figure_in_the_article_is_refused` | a workflow run needs the sandbox |
-| R6 | `release`, `publish: no`: the owner dispatches and approves as owner (no second editor exists) | `approval.json` names the approver and the digests, with `independent: false` and the disclosure; `gh attestation verify` passes; the draft round trip passes; the draft is deleted; no tag exists | — | not run | the owner-approval change on main; environment; A14 |
-| R7 | `release`, `publish: no`: the reviewer rejects | `promote` never starts; the run fails; nothing is written | — | not run | environment; A14 |
+| R6 | `release`, `publish: no`: the owner dispatches and approves as owner (no second editor exists) | `approval.json` names the approver and the digests, with `independent: false` and the disclosure; `gh attestation verify` passes; the draft round trip passes; the draft is deleted; no tag exists | — | not run | environment |
+| R7 | `release`, `publish: no`: the reviewer rejects | `promote` never starts; the run fails; nothing is written | — | not run | environment |
 | R8 | An author who is not the owner is the only approver, or the owner approves while `second_editors` is not empty | refused by the author rule (`ApprovalError`) | — | not run | environment; needs a second account. Unit tests cover both cases |
 | R9 | A mismatched deployment: an artifact that differs from its deploy record | `verify` fails and `publish` is skipped | — | not run | design change: since B11 a fixture build skips `verify` and never uploads a Pages artifact, so this needs the sandbox (a branch whose artifact is altered after `build`) |
-| R10 | `rehearsal-site` builds for v1.0, v1.1 with the correction notice and both links, and a withdrawal with the retraction banner | three `rehearsal-site` artifacts, none deployed | — | not run | fixture copies (A14); a dispatch |
+| R10 | `rehearsal-site` builds for v1.0, v1.1 with the correction notice and both links, and a withdrawal with the retraction banner | three `rehearsal-site` artifacts, none deployed | v1.0: [run 47889108234](https://github.com/onConsensus/website/actions/runs/47889108234), attempt 1, `deploy` from main at `8df130f`, `fixture: gate-edition`; `provenance/runs/47889108234.json` | **v1.0 pass**: the enforced gate reported "1 released editions: 1 pass" and "1 editions, 0 withheld"; `assert-site` reported "1 editions present, 0 withheld slugs absent"; `rehearsal-site` uploaded (`sha256:49a0116e…`, expires 6 January 2027); `verify`, `publish` and `postverify` skipped. **v1.1 correction and withdrawal: not run on Actions**; on 22 December both passed a local run of the same steps (enforced gate "2 editions, 0 withheld", full Jekyll build, `assert-site` "2 editions present, 0 withheld slugs absent"), the page showing the correction notice or the withdrawal banner and links to both versions | two dispatches of `deploy` from main with `publish: false`: `fixture: gate-correction`, then `fixture: gate-withdrawal` |
 
 ## Part 2. Sandbox repository: fixture edition, published
 

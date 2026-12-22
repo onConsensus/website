@@ -695,6 +695,56 @@ class VerifyRuleTests(EditionTestCase):
         self.mutate(lambda m: m['edition'].update(runs=[run, {**run, 'run_id': '2', 'role': 'replication', 'note': ' '}]))
         self.fails('rule 8: run 2 attempt 1 .replication. needs a note')
 
+    def test_a_hand_edit_of_any_derived_field_fails_with_a_recomputed_digest(self):
+        def edit(path, value):
+            def change(manifest):
+                node = manifest['edition']
+                for key in path[:-1]:
+                    node = node[key]
+                node[path[-1]] = value
+            return change
+
+        run = 'rule 8: the primary run entry .1. differs'
+        for path, value, pattern in (
+                (('article', 'primary'), [], 'rule 5: article.primary differs'),
+                (('article', 'slug'), 'another-study', 'rule 5: article.slug differs'),
+                (('article', 'bindings'), 99, 'rule 5: article.bindings differs'),
+                (('analysis', 'scripts'), self.manifest['edition']['analysis']['scripts'] * 2,
+                 'rule 4: analysis.scripts differs'),
+                (('analysis', 'command'), 'python3 other.py', 'rule 4: analysis.command differs'),
+                (('replay',), 'python3 other.py', 'rule 4: replay differs'),
+                (('figures',), [{'name': 'f', 'path': None, 'sha256': None, 'data_table': 't'}], 'rule 5: figures differs'),
+                (('dates', 'subject'), 'the year 2018', 'rule 2: dates.subject differs'),
+                (('dates', 'run_started_at'), '2026-11-30T00:00:00Z', 'rule 8: dates.run_started_at'),
+                (('dates', 'run_completed_at'), '2026-12-09T00:00:00Z', 'rule 8: dates.run_started_at or run_completed_at'),
+                (('source', 'archive_commit'), 'f' * 40, 'rule 4: the package reached main at'),
+                (('runs', 0, 'actor'), 'someone-else', run),
+                (('runs', 0, 'conclusion'), 'failure', run),
+                (('runs', 0, 'started_at'), '2026-11-30T00:00:00Z', run),
+                (('runs', 0, 'workflow_sha'), 'f' * 40, run),
+                (('runs', 0, 'artifacts'), [{'name': 'x', 'id': 5, 'zip_sha256': 'a' * 64, 'bytes': 1,
+                                             'expires_at': '2026-12-15T00:00:00Z'}], run)):
+            with self.subTest('.'.join(map(str, path))):
+                self.mutate(edit(path, value))
+                self.fails(pattern)
+        self.save(self.manifest)
+        self.passes()
+
+    def test_the_signed_prose_count_comes_from_the_package_receipt(self):
+        receipt = tool.read_json(self.root / self.manifest['edition']['source']['package'] / 'receipt.json')
+        edition = copy.deepcopy(self.manifest['edition'])
+        arguments = (self.root, edition, None, receipt, Path(MANIFEST).parent / 'provenance', False)
+        self.assertEqual(([], []), tool.derived_rules(*arguments))  # an older receipt holds no count
+        receipt['results'][0]['claims'] = {'unmarked_body_numerals': edition['article']['unmarked_body_numerals'] + 1}
+        self.assertEqual(['rule 5: article.unmarked_body_numerals differs from what the package receipt gives'],
+                         tool.derived_rules(*arguments)[0])
+
+    def test_a_missing_primary_record_warns_and_refuses_a_release(self):
+        (self.root / FOLDER / 'provenance/runs/1.json').unlink()
+        self.assertTrue(any('the primary run has no committed Actions record' in w for w in self.passes()))
+        problems, _ = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertTrue(any('the primary run has no committed Actions record' in p for p in problems), problems)
+
     def test_rule_9_minor_version_needs_supersedes(self):
         target = self.root / f'methodology/editions/{STUDY}/v1.1/edition.json'
         target.parent.mkdir(parents=True)

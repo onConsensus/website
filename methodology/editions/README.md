@@ -104,6 +104,8 @@ The numbers follow the #126 plan.
    - the package fails `verify_package`;
    - the manifest, receipt or result digest differs;
    - a control is not `true`;
+   - `analysis.scripts`, `analysis.command` or `replay` differs from what
+     `build` derives from the package;
    - the primary run is not the run that archived the package;
    - a pinned figure (`figures[]` with a `path`) whose path is not a
      normalised path under `images/experiments/`, whose digest differs from
@@ -114,6 +116,9 @@ The numbers follow the #126 plan.
      article; `claims.json` refuses one too);
    - the package's article or claims copy differs from the recorded digests;
    - a primary claim's expected text differs from the package receipt;
+   - the list of primary claims, the figures, the slug, the binding count or
+     `unmarked_body_numerals` differs from the package's `claims.json` and
+     receipt (a receipt from before the claims block holds no such count);
    - for a candidate checked with `verify --for-release` (the release gate),
      the current article, `claims.json` or a pinned figure asset no longer
      hashes to the recorded digest: a stale candidate must be rebuilt before
@@ -157,6 +162,9 @@ The numbers follow the #126 plan.
    - the same run attempt listed twice, under one role or two;
    - not exactly one primary run;
    - a non-primary run with no note;
+   - the primary run's entries, or the run dates, differ from what `build`
+     derives from its committed Actions record. If that record is missing, a
+     plain `verify` warns and `verify --for-release` fails;
    - for registered dispatches (roles `grid` and `confirmation`):
      - a dispatch run whose Actions record is not committed in the edition's
        `provenance/runs/`, or whose entries differ from what `build` derives

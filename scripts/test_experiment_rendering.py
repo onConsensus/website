@@ -115,6 +115,26 @@ class RenderedClaimsTests(unittest.TestCase):
         self.write(html=page(body=swapped))
         self.assertFails("table 'cases' differs from the verified cells")
 
+    def test_a_table_the_source_checker_cannot_see_fails(self):
+        plain = '<table><tbody><tr><td>X</td><td>999</td></tr></tbody></table>'
+        for extra in (plain, f'<blockquote>{plain}</blockquote>'):
+            self.write(html=page(body=BODY + extra), entry=(SLUG, ARTICLE["title"], ARTICLE["subtitle"], BODY + extra, "2026-12-06"))
+            self.assertFails("table 'X999' is neither bound nor declared context")
+            self.assertEqual([], self.failures(staged=False))  # an approved edition is held to its package
+        self.article["status"] = "partial"
+        self.assertEqual([], self.failures())
+
+    def test_a_marker_table_shows_no_number_outside_its_markers(self):
+        marked = '<span data-result="ex:ready">2 of 5 maintenance cases</span>'
+        self.article["records"]["body"][0][2] = 2
+        for cell, passes in (("A", True), ("3 of 5", False)):
+            body = BODY + f"<table><tbody><tr><td>{cell}</td><td>{marked}</td></tr></tbody></table>"
+            self.write(html=page(body=body), entry=(SLUG, ARTICLE["title"], ARTICLE["subtitle"], body, "2026-12-06"))
+            if passes:
+                self.assertEqual([], self.failures())
+            else:
+                self.assertFails("shows number(s) ['3', '5'] outside its result markers")
+
     def test_head_title_differs(self):
         self.write(html=page(head_title="Retiring Early Held in 3 of 5 maintenance cases"))
         self.assertFails("<title> does not start with the headline")
