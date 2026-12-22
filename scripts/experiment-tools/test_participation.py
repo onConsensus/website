@@ -767,6 +767,65 @@ class RecountAndDecisionRuleTests(unittest.TestCase):
                 reported["cells"][name] = {k: self.reported["cells"][name][s] for k, s in zip(keys, keys[1:] + keys[:1])}
                 self.assertNotEqual(mismatches(reported, self.counted), [])
 
+    def test_each_verdict_follows_its_own_cell(self):
+        """Verdicts and precision misses take two or three values, so they cannot differ in every cell, and the two
+        tests above skip them. Instead, each one's own inputs are moved until the recount's value changes, and no
+        other cell's: an H1 contrast's block means are shifted (its spread is kept) or its block differences are
+        flattened or spread, and an H2 cell's coverage goes to all or none. summarise() must then agree with the
+        recount everywhere, so a verdict or precision miss computed from any other cell's inputs is caught,
+        whichever cell it reads."""
+        def verdicts(reported):
+            return ({k: (c["verdict"], c["precision_miss"]) for k, c in reported["h1"]["contrasts"].items()},
+                    {k: c["verdict"] for k, c in reported["h2"]["cells"].items()})
+
+        def moved(key, change):
+            table = json.loads(json.dumps(self.table))
+            for row in table[key]:
+                change(row)
+            return table
+
+        def shift_by(amount):
+            def change(row):
+                row["sum_error"] += amount * row["completed"]
+            return change
+
+        before = verdicts(self.counted)
+        cases = []
+        for key, contrast in self.counted["h1"]["contrasts"].items():
+            d = contrast["difference"]
+            # Supported becomes inconclusive (the interval then straddles +0.5 points); anything else becomes
+            # supported (5 points away from the uniform cell).
+            target = 0.005 if contrast["verdict"] == "supported" else math.copysign(0.05, d)
+            cases.append((f"h1 verdict {key}", 0, key, moved(key, shift_by(target - d))))
+            if contrast["precision_miss"]:
+                # Every block difference set to d: no spread, a zero half-width.
+                base = {row["block"]: row["sum_error"] / row["completed"] for row in self.table[contrast["against"]]}
+                flat = lambda row, base=base, d=d: row.update(sum_error=(base[row["block"]] + d) * row["completed"])
+                cases.append((f"h1 precision {key}", 0, key, moved(key, flat)))
+            else:
+                # +-1 point on alternate blocks: the mean is kept and the half-width is near 0.8 points.
+                spread = lambda row: row.update(sum_error=row["sum_error"]
+                                                + (0.01 if row["block"] % 2 else -0.01) * row["completed"])
+                cases.append((f"h1 precision {key}", 0, key, moved(key, spread)))
+        for key, cell in self.counted["h2"]["cells"].items():
+            cover = (lambda row: row.update(covered=row["completed"])) if cell["verdict"] == "supported" \
+                else (lambda row: row.update(covered=0))
+            cases.append((f"h2 {key}", 1, key, moved(key, cover)))
+        self.assertEqual(len(cases), 30)
+        for name, hypothesis, key, table in cases:
+            with self.subTest(name):
+                counted = recount(table, self.analytic, self.TRIALS, self.BLOCKS)
+                after = verdicts(counted)
+                changed = after[hypothesis][key] != before[hypothesis][key]
+                if name.startswith("h1 precision"):
+                    changed = after[0][key][1] != before[0][key][1]
+                self.assertTrue(changed)
+                self.assertEqual({k: v for k, v in after[hypothesis].items() if k != key},
+                                 {k: v for k, v in before[hypothesis].items() if k != key})
+                self.assertEqual(after[1 - hypothesis], before[1 - hypothesis])
+                reported = METHOD.summarise(table, self.analytic, self.TRIALS, self.BLOCKS)
+                self.assertEqual(mismatches(reported, counted), [])
+
     def test_the_decimal_text_covers_its_edges(self):
         bias = self.reported["cells"]["bias"]
         expected = {"large-skewed-p08-08": "-0E-20", "small-p02-02": "0E-20",
