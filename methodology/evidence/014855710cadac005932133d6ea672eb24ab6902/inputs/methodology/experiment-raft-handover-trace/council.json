@@ -1,0 +1,29 @@
+{
+  "signed_motion": "handoff-v1\nnetwork=archive-coop\ncharter=three-institutions-v1\nfrom=40\nto=41\nold=ABCDE\nnew=ABCFG\npurpose=authorize\n",
+  "credentials": [
+    {
+      "id": "A1",
+      "institution": "A",
+      "public_key_base64": "hMmA9immEuuQBIhnaMkn9y6nRrtfXTV4UL6i2bb9CyA=",
+      "signature_base64": "h+ILNf/VYfDRzk8+mNsbunGZRdDuY7Bnu20t1eWICJf1ne/G9p2c/07v+aYZ7EUmin8mwT7BN0ULgprmIeSKAg=="
+    },
+    {
+      "id": "A2",
+      "institution": "A",
+      "public_key_base64": "3rWX7uvlx4QZ3zpqNT32v10jb6peEvIzA/cPxOexnqY=",
+      "signature_base64": "3LR9MFpK3v+j3WTFccvU3DdRCOzOAuPpvXiC4Zv2GX1t92zzQdhP+HBwvnwXtZjzi3fsv5cOIPZAcViIUsjNDg=="
+    },
+    {
+      "id": "B1",
+      "institution": "B",
+      "public_key_base64": "eoZ2ZdJORl/Q+3c+xW+0fzVSYbZK5xt7VQy/58SfNHE=",
+      "signature_base64": "uzAjjm1XtBxHpB5e4BETlxbhw8UGnjDFMhvHrYL/7HPtgVFEVcxU8flRf7cWuwHo4O7qEXISrqNFzYqyrexgAg=="
+    },
+    {
+      "id": "C1",
+      "institution": "C",
+      "public_key_base64": "0spjBxmIWO9BP3mIacUHMD3CQeov3uFBMEKRaUyBYZc=",
+      "signature_base64": "W+KXMzObXGovFWSQ/iqhSuleJLQsUGtKlVS0lePwvJ8y/G6TxgaQgI9DMicUa16PT5WGvXVFmw8SNW+SnLpPDw=="
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "case_id": "seed-3-C-retain",
+  "pair_id": "seed-3-C",
+  "shard": 2,
+  "run_id": "47000000002",
+  "attempt": 1,
+  "status": "completed",
+  "seed": 3,
+  "params_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "output_sha256": null,
+  "exclusion": null,
+  "failure": null,
+  "variable": {
+    "seconds": 0.42,
+    "runner": "GitHub Actions 2"
+  }
+}
