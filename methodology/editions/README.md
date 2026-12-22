@@ -186,6 +186,9 @@ The numbers follow the #126 plan.
      naming a second editor later does not void a past decision;
    - `independent: false` or a `disclosure` on a decision whose person is not
      an author;
+   - a methods review of `accept_with_limits` that states no `limits`. The
+     release section copies them from `methods-review.json`, and the article's
+     appendix lists them;
    - a replay that did not match;
    - `published_at` that is null or earlier than the approval;
    - a minor version without `supersedes`;

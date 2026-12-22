@@ -899,12 +899,16 @@ class ReleasedTests(EditionTestCase):
                 ({'editorial_approval': {**approval, 'approver': 'rehearsal-fixture'}}, 'approver rehearsal-fixture is an author'),
                 ({'methods_review': {**review, 'reviewer': 'rehearsal-fixture'}}, 'reviewer rehearsal-fixture is an author'),
                 ({'methods_review': {**review, 'edition_digest': '0' * 64}}, 'release.methods_review cites'),
+                ({'methods_review': {**review, 'decision': 'accept_with_limits'}}, 'accepts with limits but states none'),
+                ({'methods_review': {**review, 'decision': 'reject'}}, 'records no acceptance and approval'),
                 ({'published_at': '2026-12-02T00:00:00Z'}, 'published_at precedes the editorial approval'),
                 ({'published_at': '2026-12-09T00:00:01Z'}, r'rule 9 \(slip\): .* more than 7 days')):
             with self.subTest(pattern=pattern):
                 self.release_with(**changes)
                 self.fails(pattern)
         self.release_with(published_at='2026-12-08T00:00:00Z')
+        self.passes()
+        self.release_with(methods_review={**review, 'decision': 'accept_with_limits', 'limits': ['tested sizes only']})
         self.passes()
 
     def people(self, owner='rehearsal-fixture', second_editors=()):

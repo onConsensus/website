@@ -340,6 +340,10 @@ class AssembleRefusalTests(Case):
         with self.assertRaisesRegex(release.ReviewError, 'at least one stated limit'):
             self.assemble('release')
 
+    def test_accept_with_limits_and_a_limit_is_assembled(self):
+        self.reviewed(decision='accept_with_limits', limits=['only the tested sizes'])
+        self.assemble('release')
+
     # Owner decision on #127: while no second editor exists, the owner may be the methods reviewer of their own
     # study, recorded with independent false and the disclosure. Every other author-reviewer is refused.
 
@@ -906,6 +910,20 @@ class PromoteTests(Case):
                 changed = dict(section, data_license=value) if value else \
                     {k: v for k, v in section.items() if k != 'data_license'}
                 self.assertTrue(release.evidence.schema_errors(dict(manifest, release=changed), schema))
+
+    def test_the_release_section_copies_the_stated_limits(self):
+        self.approve()
+        schema = json.loads((ROOT / 'methodology/schemas/edition.schema.json').read_text())
+        approval_record = json.loads((self.extras / 'approval.json').read_text())
+        path = self.directory / 'methods-review.json'
+        review = json.loads(path.read_text())
+        for limits in ([], ['tested sizes only']):
+            with self.subTest(limits=limits):
+                path.write_text(json.dumps({**review, 'limits': limits,
+                                            'decision': 'accept_with_limits' if limits else 'accept'}))
+                section = release.release_section(self.directory, approval_record, self.extras / 'machine-replay.json',
+                                                  77, 1, 5, '2026-12-01T03:05:00Z', schema)
+                self.assertEqual(limits or None, section['methods_review'].get('limits'))
 
     def test_tampered_extra_is_refused_and_leaves_no_draft(self):
         self.approve()
