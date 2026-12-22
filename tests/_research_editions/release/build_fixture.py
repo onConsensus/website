@@ -117,7 +117,7 @@ class FixtureRepository:
                             'censored': 0, 'failed': 0, 'missing': 0, 'excluded': [],
                             'result_denominator_field': 'reported.cases', 'result_denominator': 5},
             'raw_data': [],
-            'analysis': {'command': f'python3 methodology/{STUDY}/experiment.py',
+            'analysis': {'command': f'python3 scripts/run_experiments.py --study {STUDY}',
                          'scripts': [{'path': f'methodology/{STUDY}/experiment.py',
                                       'sha256': sha256(read(f'methodology/{STUDY}/experiment.py'))}],
                          'result': {'path': f'results/{STUDY}.json', 'sha256': sha256(self.result)},
