@@ -1114,6 +1114,44 @@ def tearDownModule():
         _TEMPLATE['temporary'].cleanup()
 
 
+class RevisionFixtureTests(Folder):
+    """R10 of B15 (#127): a released v1.1 correction or withdrawal over the released v1.0."""
+
+    def test_each_revision_passes_the_enforced_gate_and_links_both_versions(self):
+        gate_template()
+        import build_gate_fixture as fixture
+        manifest_path = f'methodology/editions/{fixture.STUDY}/v%s/edition.json'
+        for kind, front_matter in (('correction', '\ncorrections:\n'), ('withdrawal', '\nretracted:\n')):
+            with self.subTest(kind):
+                built = fixture.build(self.tmp / kind, revision=kind)
+                root, source = built['root'], gate.LocalSource(built['source'])
+                old, new = (json.loads((root / (manifest_path % v)).read_text()) for v in ('1.0', '1.1'))
+                self.assertEqual({'version': '1.0', 'edition_digest': old['edition_digest'], 'kind': kind,
+                                  'notice': fixture.NOTICES[kind]}, new['edition']['supersedes'])
+                self.assertEqual({'version': '1.1', 'edition_digest': new['edition_digest']},
+                                 old['release']['superseded_by'])
+                report = gate.gate(root, source)
+                self.assertEqual([('1.0', 'pass', False), ('1.1', 'pass', True)],
+                                 [(r['version'], r['verdict'], r['current']) for r in report['rows'] if 'version' in r])
+                state = gate.enforce(root, report, log=lambda *_: None)
+                self.assertIn(front_matter, (root / fixture.POST).read_text())
+                entry = gate.appendix_entries(root, report, state)[fixture.STUDY]
+                self.assertEqual([('1.0', None, '1.1'), ('1.1', '1.0', None)],
+                                 [(v['version'], v['supersedes'], v['superseded_by']) for v in entry['versions']])
+
+    def test_the_dispatch_accepts_each_revision_fixture(self):
+        for name in ('gate-correction', 'gate-withdrawal'):
+            workspace, source = self.tmp / name, self.tmp / f'{name}-source'
+            for folder in ('_posts', 'methodology/evidence', 'methodology/editions'):
+                (workspace / folder).mkdir(parents=True)
+            apply = gate.check_dispatch(name, 'false', ROOT)
+            subprocess.run([sys.executable, str(apply), str(workspace), str(source)], check=True, capture_output=True)
+            self.assertEqual(['v1.0', 'v1.1'], sorted(p.name for p in workspace.glob('methodology/editions/*/v*')))
+            self.assertEqual(2, len(list((source / 'releases').iterdir())))
+            with self.assertRaisesRegex(gate.GateError, 'publish: false'):
+                gate.check_dispatch(name, 'true', ROOT)
+
+
 class GateTests(Folder):
     """B10: report mode classifies posts and checks the chain for each released edition."""
 
