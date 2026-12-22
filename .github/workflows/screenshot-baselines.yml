@@ -55,13 +55,13 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version-file: .node-version
 
       - name: Edition gate (enforced)
         # The preview compares a site built behind this gate, so the baseline
@@ -86,12 +86,8 @@ jobs:
         run: bundle exec jekyll build --trace
 
       # The same pinned browser as the publication job in preview.yml.
-      # Capture reads image sizes from the PNG header, so it needs
-      # neither pngjs nor pixelmatch.
       - name: Install the pinned browser
-        run: |
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install --with-deps chromium
+        run: bash .github/ci-tools/install.sh visual
 
       - name: Capture baselines
         run: |

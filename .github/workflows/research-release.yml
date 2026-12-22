@@ -363,8 +363,9 @@ jobs:
           # This job's deployment: the research-editorial deployment whose status links to this run.
           deployment=""
           for id in $(gh api "repos/$REPOSITORY/deployments?environment=research-editorial&sha=$WORKFLOW_SHA&per_page=100" --jq '.[].id'); do
-            if gh api "repos/$REPOSITORY/deployments/$id/statuses" --jq '.[] | (.log_url // "") + " " + (.target_url // "")' \
-                 | grep -q "/actions/runs/$RUN_ID/"; then
+            # Not a pipe into grep -q: it stops reading at the match, and pipefail would then hide the match.
+            urls=$(gh api "repos/$REPOSITORY/deployments/$id/statuses" --jq '.[] | (.log_url // "") + " " + (.target_url // "")')
+            if grep -q "/actions/runs/$RUN_ID/" <<< "$urls"; then
               deployment="$id"; break
             fi
           done

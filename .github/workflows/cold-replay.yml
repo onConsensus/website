@@ -178,8 +178,8 @@ jobs:
             [ "$(grep -c . "$RUNNER_TEMP/err")" = 1 ] || { echo "::error::expected a single line"; exit 1; }
           }
           removed="$RUNNER_TEMP/removed" flipped="$RUNNER_TEMP/flipped"
-          cp -r _third_party/go-modules "$removed"
-          cp -r _third_party/go-modules "$flipped"
+          cp -R _third_party/go-modules "$removed"
+          cp -R _third_party/go-modules "$flipped"
           rm "$removed/go.etcd.io/raft/v3/@v/v3.6.0.zip"
           python3 - "$flipped/github.com/transparency-dev/merkle/@v/v0.0.2.zip" <<'PY'
           import sys

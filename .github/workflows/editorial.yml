@@ -144,7 +144,7 @@ jobs:
         # `bundler-cache` here — system Ruby with stdlib is sufficient.
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
 
       - name: Validate frontmatter against _data/schemas.yml
         run: ruby scripts/validate_frontmatter.rb

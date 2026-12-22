@@ -455,7 +455,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(actions)
         self.assertNotRegex(self.source, r'@v\d')
         self.assertTrue(all(re.fullmatch(r'[^@]+@[a-f0-9]{40}', action) for action in actions), actions)
-        self.assertRegex(self.source, r'playwright@\d+\.\d+\.\d+\b')
+        self.assertIn('run: bash .github/ci-tools/install.sh render\n', jobs(self.source)['build'])
         self.assertRegex(self.source, r'opentimestamps-client==\d+\.\d+\.\d+\b')
 
     def test_job_graph_and_permissions(self):
@@ -525,8 +525,10 @@ class WorkflowTests(unittest.TestCase):
                  'node scripts/render_list_bundles.js', 'node scripts/render_print.js', 'test_editions.rb _site']
         positions = [build.index(marker) for marker in order]
         self.assertEqual(sorted(positions), positions)
-        version = re.search(r'playwright@(\S+)', jobs(self.source)['build']).group(0)
-        self.assertIn(version, build)
+        # The browser deploy.yml renders the reader PDFs with.
+        install = 'run: bash .github/ci-tools/install.sh render\n'
+        self.assertIn(install, jobs(self.source)['build'])
+        self.assertLess(build.index(install), build.index('node scripts/render_list_bundles.js'))
 
     def test_the_visual_baseline_is_built_behind_the_same_gate(self):
         # #281: a post the gate withholds must be missing from both sides of the comparison.

@@ -836,7 +836,7 @@ class GuardTests(unittest.TestCase):
     WITHOUT_TIMEOUT = {'deploy.yml': {'decide', 'build', 'verify', 'publish', 'postverify', 'rollback',
                                       'rollback_publish', 'rollback_postverify'},
                        'experiments.yml': {'relevance', 'evidence'}}
-    TOP_LEVEL_WRITERS = {'audio.yml', 'broadsheet.yml', 'broadsheet-vrt.yml', 'list-bundles.yml'}
+    TOP_LEVEL_WRITERS = {'audio.yml', 'broadsheet.yml', 'list-bundles.yml'}
 
     def test_every_job_has_a_time_limit(self):
         for path in sorted(WORKFLOWS.glob('*.yml')):
@@ -863,7 +863,69 @@ class GuardTests(unittest.TestCase):
                 self.assertRegex(arguments, r'--version "?\d+\.\d+\.\d+"?$', path.name)
             for spec in re.findall(r'\bgo install (\S+)', source):
                 self.assertRegex(spec, r'@v\d+\.\d+\.\d+$', path.name)
-        self.assertGreater(checked, 10)
+        self.assertGreater(checked, 3)
+
+    CI_TOOLS = ROOT / '.github/ci-tools'
+
+    def test_the_node_tools_are_locked(self):
+        # Two Playwright versions on purpose: a different bundled Chromium would redraw the committed baselines.
+        expected = {'render': {'playwright': '1.65.2'},
+                    'visual': {'pixelmatch': '5.3.0', 'playwright': '1.62.1', 'pngjs': '7.0.0'}}
+        self.assertEqual(sorted(expected), sorted(p.parent.name for p in self.CI_TOOLS.glob('*/package.json')))
+        for name, wanted in expected.items():
+            with self.subTest(name):
+                self.assertEqual(wanted, json.loads((self.CI_TOOLS / name / 'package.json').read_text())['dependencies'])
+                packages = json.loads((self.CI_TOOLS / name / 'package-lock.json').read_text())['packages']
+                self.assertEqual(wanted, packages.pop('')['dependencies'])
+                for tool, version in wanted.items():
+                    self.assertEqual(version, packages[f'node_modules/{tool}']['version'])
+                for path, package in packages.items():
+                    self.assertTrue(package['resolved'].startswith('https://registry.npmjs.org/'), path)
+                    self.assertTrue(package['integrity'].startswith('sha512-'), path)
+
+    def test_each_browser_job_installs_its_locked_set(self):
+        installs = {}
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            for job, text in self.jobs(path.name).items():
+                self.assertNotRegex('\n'.join(run_commands(text)), r'\bnpm (i|install|init)\b(?! -g wrangler@)', path.name)
+                found = re.findall(r'bash \.github/ci-tools/install\.sh (\S+)', '\n'.join(run_commands(text)))
+                if found:
+                    installs[path.name, job] = found
+        self.assertEqual({('broadsheet-vrt.yml', 'vrt'): ['visual'], ('broadsheet.yml', 'build'): ['render'],
+                          ('deploy.yml', 'build'): ['render'], ('list-bundles.yml', 'build'): ['render'],
+                          ('preview.yml', 'build'): ['render'], ('preview.yml', 'publication'): ['visual'],
+                          ('preview.yml', 'visual-diff'): ['visual'],
+                          ('screenshot-baselines.yml', 'refresh'): ['visual']}, installs)
+
+    def test_each_runtime_has_one_version(self):
+        # The science jobs pin Node exactly for replays, and experiments.yml is a study input: its literals stay.
+        ruby, node = ((ROOT / name).read_text().strip() for name in ('.ruby-version', '.node-version'))
+        literal = {'ruby': {}, 'node': {}, 'python': {}}
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            source = path.read_text()
+            for runtime, version in re.findall(r'''\b(ruby|node|python)-version: ['"]?([^\s'"}]+)''', source):
+                if (runtime, version) != ('ruby', '.ruby-version'):
+                    literal[runtime].setdefault(path.name, set()).add(version)
+            for name in re.findall(r'node-version-file: (\S+)', source):
+                self.assertEqual('.node-version', name, path.name)
+            for job, text in self.jobs(path.name).items():
+                for action in re.findall(r'(?:setup-ruby|setup-node)@', text):
+                    self.assertLess(text.index('actions/checkout@'), text.index(action), (path.name, job))
+        self.assertEqual({'experiments.yml': {ruby}}, literal['ruby'])
+        science = ('cold-replay.yml', 'experiments.yml', 'research-release.yml')
+        self.assertEqual({name: {'24.22.3'} for name in science}, literal['node'])
+        self.assertEqual(1, len(set().union(*literal['python'].values())))
+        self.assertRegex(node, r'^\d+$')
+
+    def test_the_baseline_writer_runs_only_on_a_requested_refresh(self):
+        jobs = self.jobs('broadsheet-vrt.yml')
+        self.assertIn("\n    if: ${{ github.event_name == 'workflow_dispatch' && "
+                      "github.event.inputs.refresh_baselines == 'true' }}\n", jobs['refresh'].split('    steps:', 1)[0])
+        self.assertIn('\n    needs: vrt\n', jobs['refresh'])
+        self.assertNotIn('push_with_retry.sh', jobs['vrt'])
+        self.assertIn('persist-credentials: false', jobs['vrt'])
+        for run in ('node ', 'jekyll', 'install.sh'):
+            self.assertNotIn(run, '\n'.join(run_commands(jobs['refresh'])))
 
     def test_tokens_write_only_where_they_must(self):
         def writes(text):
@@ -872,6 +934,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(self.TOP_LEVEL_WRITERS, {name for name, scopes in top.items() if scopes})
         for name, expected in (('preview.yml', {'deploy': {'pull-requests'},
                                                 'visual-report': {'contents', 'pull-requests'}}),
+                               ('broadsheet-vrt.yml', {'refresh': {'contents'}}),
                                ('editorial.yml', {'vale': {'pull-requests'}})):
             found = {job: writes(text) for job, text in self.jobs(name).items()}
             self.assertEqual(expected, {job: scopes for job, scopes in found.items() if scopes}, name)

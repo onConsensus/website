@@ -1,0 +1,8 @@
+{
+  "name": "ci-tools-render",
+  "description": "Renders the reader PDFs (lists/*.pdf, print/*.pdf).",
+  "private": true,
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}

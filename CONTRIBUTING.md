@@ -47,7 +47,8 @@ editions use `edition/<study>/v<version>` and follow the
    for interaction and render articles, citations and images from the existing
    collections and data.
 3. Build and check the site from the repository root. You need Ruby 3.2
-   with Bundler and Node 20, the versions the workflows use. Install the
+   with Bundler and Node 20, the versions the workflows read from
+   `.ruby-version` and `.node-version`. Install the
    gems into `vendor/bundle` as CI does, then build:
 
    ```bash
@@ -61,14 +62,15 @@ editions use `edition/<study>/v<version>` and follow the
    including any menu or search state being changed.
 
    For layout changes, also run the mobile check. Install Playwright at the
-   version pinned in `.github/workflows/broadsheet-vrt.yml`, without adding
-   a `package.json` (`node_modules/` is ignored), then download its
+   version locked in `.github/ci-tools/visual/`, the one the committed
+   screenshots use (`node_modules/` is ignored), then download its
    Chromium. On Linux, `--with-deps` installs the system libraries with
    `sudo`; drop it on macOS or when they are already present.
 
    ```bash
-   npm install --no-save --no-package-lock playwright@1.62.1
-   npx playwright install --with-deps chromium
+   npm ci --prefix .github/ci-tools/visual
+   export NODE_PATH="$PWD/.github/ci-tools/visual/node_modules"
+   .github/ci-tools/visual/node_modules/.bin/playwright install --with-deps chromium
    node tests/mobile/check_mobile.js
    ```
 

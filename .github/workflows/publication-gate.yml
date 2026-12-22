@@ -27,6 +27,7 @@ on:
       - .github/workflows/list-bundles.yml
       - .github/workflows/broadsheet.yml
       - .github/workflows/broadsheet-vrt.yml
+      - .github/ci-tools/**
       - .github/workflows/audio.yml
       - .github/workflows/screenshot-baselines.yml
       - scripts/push_with_retry.sh
@@ -54,6 +55,7 @@ on:
       - .github/workflows/list-bundles.yml
       - .github/workflows/broadsheet.yml
       - .github/workflows/broadsheet-vrt.yml
+      - .github/ci-tools/**
       - .github/workflows/audio.yml
       - .github/workflows/screenshot-baselines.yml
       - scripts/push_with_retry.sh
@@ -88,7 +90,7 @@ jobs:
 
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Embargo assertion self-test
@@ -126,7 +128,7 @@ jobs:
 
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Build before, after and unapproved at fixed clocks
