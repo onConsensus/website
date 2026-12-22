@@ -685,6 +685,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn('\n    if:', jobs['unit_tests'])
         self.assertNotIn('continue-on-error', jobs['unit_tests'])
 
+    def test_the_release_section_names_the_attempt_that_replayed(self):
+        # "Re-run failed jobs" on promote alone runs it in a later attempt than the replay (#279, R3).
+        jobs = self.jobs()
+        self.assertIn('      attempt: ${{ steps.replay.outputs.attempt }}\n', jobs['replay'])
+        self.assertIn('echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"', jobs['replay'])
+        self.assertIn('REPLAY_ATTEMPT: ${{ needs.replay.outputs.attempt }}', jobs['promote'])
+        self.assertIn('--replay-attempt "$REPLAY_ATTEMPT"', jobs['promote'])
+
     def test_promote_applies_the_rules_before_writing(self):
         promote = self.jobs()['promote']
         order = ['refs/heads/main', 'merge-base --is-ancestor', 'verify-dir', 'edition_release.py approve',
@@ -808,7 +816,8 @@ class PromoteTests(Case):
         self.candidate = self.fixture.git('rev-parse', 'HEAD')
         self.extras = self.work / 'extras'
         self.extras.mkdir()
-        replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': '2026-12-01T02:00:00Z'}
+        replay = {'outcome': 'match', 'isolation': 'netns', 'replayed_at': '2026-12-01T02:00:00Z',
+                  'host': {'kind': 'actions', 'run_id': '77', 'attempt': '1'}}
         (self.extras / 'machine-replay.json').write_bytes(release.pretty(replay))
         (self.work / 'approvals.json').write_text(json.dumps([approval('second-editor', comment='Checked.')]))
 
@@ -910,6 +919,20 @@ class PromoteTests(Case):
                 changed = dict(section, data_license=value) if value else \
                     {k: v for k, v in section.items() if k != 'data_license'}
                 self.assertTrue(release.evidence.schema_errors(dict(manifest, release=changed), schema))
+
+    def test_a_replay_from_another_run_or_attempt_is_refused(self):
+        self.approve()
+        schema = json.loads((ROOT / 'methodology/schemas/edition.schema.json').read_text())
+        record = json.loads((self.extras / 'approval.json').read_text())
+        path = self.extras / 'machine-replay.json'
+        replay = json.loads(path.read_text())
+        for host, run_id, attempt in ((replay['host'], '77', '2'), (replay['host'], '78', '1'),
+                                      ({'kind': 'local'}, '77', '1'), (None, '77', '1')):
+            with self.subTest(host=host, run_id=run_id, attempt=attempt):
+                path.write_text(json.dumps({**replay, 'host': host}))
+                with self.assertRaisesRegex(release.ReplayError, f'not run {run_id} attempt {attempt}'):
+                    release.release_section(self.directory, record, path, run_id, attempt, 5,
+                                            '2026-12-01T03:05:00Z', schema)
 
     def test_the_release_section_copies_the_stated_limits(self):
         self.approve()

@@ -802,6 +802,29 @@ class DraftMarkerTests(EditionTestCase):
         self.assertEqual([], tool.draft_markers('to write a block, To check it, INTO WRITES, TO CHECKED'))
 
 
+class ChangedPathTests(unittest.TestCase):
+    def test_a_commit_lists_both_sides_of_a_move_and_plain_names(self):
+        # Rule 3 compares these with the study folder; git's defaults hide a file moved out of it, or quote its name.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def commit(message):
+                for command in (['add', '-A'], ['commit', '--quiet', '-m', message]):
+                    subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.invalid', *command],
+                                   cwd=root, check=True, capture_output=True)
+                return tool.git(root, 'rev-parse', 'HEAD')
+
+            subprocess.run(['git', 'init', '--quiet', str(root)], check=True)
+            (root / 'methodology').mkdir()
+            (root / 'methodology/notes.txt').write_text('the same text\n' * 20)
+            (root / 'methodology/café.txt').write_text('1\n')
+            self.assertEqual(['methodology/café.txt', 'methodology/notes.txt'], sorted(tool.changed_by(root, commit('a'))))
+            (root / 'methodology/notes.txt').rename(root / 'notes.txt')
+            (root / 'methodology/café.txt').write_text('2\n')
+            self.assertEqual(['methodology/café.txt', 'methodology/notes.txt', 'notes.txt'],
+                             sorted(tool.changed_by(root, commit('b'))))
+
+
 class ConfirmatoryTests(EditionTestCase):
     PROTOCOL_CHANGES = {'class': 'confirmatory'}
 

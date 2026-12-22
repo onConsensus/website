@@ -1,0 +1,57 @@
+name: workflow-lint
+
+# actionlint over every workflow; it also runs ShellCheck on the `run:` blocks
+# (#284, P5). Findings are a warning for now, so this cannot block a merge. The
+# job is red only when the linter itself stops working: it must reject the
+# broken workflow in tests/_workflow_lint/.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "tests/_workflow_lint/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    name: Workflow lint (advisory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint
+        # Go checks the module's hash against sum.golang.org.
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: The linter rejects a broken workflow
+        run: |
+          status=0
+          actionlint -no-color tests/_workflow_lint/broken.yml > "$RUNNER_TEMP/broken.txt" || status=$?
+          cat "$RUNNER_TEMP/broken.txt"
+          test "$status" = 1
+          grep -q 'needs job "missing" which does not exist' "$RUNNER_TEMP/broken.txt"
+          grep -q 'SC2086' "$RUNNER_TEMP/broken.txt"
+
+      - name: Lint the workflows
+        # actionlint does not know the `queue` key of `concurrency` yet.
+        run: |
+          set -o pipefail
+          status=0
+          actionlint -no-color -ignore 'unexpected key "queue" for "concurrency"' | tee "$RUNNER_TEMP/lint.txt" || status=$?
+          if [ "$status" = 1 ]; then
+            echo "::warning::actionlint reported $(grep -c '^\.github/' "$RUNNER_TEMP/lint.txt") finding(s); see this step's log"
+          elif [ "$status" != 0 ]; then
+            exit "$status"
+          fi

@@ -66,6 +66,25 @@ rescue RuntimeError => error
 end
 puts '[test_epub_math] PASS invalid TeX fails with document and expression context'
 
+# #278: one clock for the EPUBs and the rest of the build.
+Dir.mktmpdir('onconsensus-epub-clock-') do |source|
+  lift = Time.utc(2030, 1, 1, 12)
+  sealed = { 'embargo_until' => lift.iso8601 }
+  { -1 => false, 0 => true, 1 => true }.each do |offset, shown|
+    now = lift + offset
+    ENV['EMBARGO_NOW'] = now.iso8601
+    site = bundle_site(source)
+    assert_math(site.time == now, "site time #{site.time.utc.iso8601} at EMBARGO_NOW #{now.iso8601}")
+    assert_math(visible?(sealed, site.time.to_i, 0) == shown, "embargo at T#{format('%+d', offset)} s")
+  end
+  ENV.delete('EMBARGO_NOW')
+  assert_math((bundle_site(source).time - Time.now).abs < 60, 'the wall clock without EMBARGO_NOW')
+end
+_, clock_error, clock_status = Open3.capture3({ 'EMBARGO_NOW' => 'tomorrow' }, RbConfig.ruby,
+                                              File.join(__dir__, 'build_list_bundles.rb'))
+assert_math(!clock_status.success? && clock_error.include?('EMBARGO_NOW is not an ISO 8601 time'), 'an unreadable EMBARGO_NOW')
+puts '[test_epub_math] PASS EPUB site time, embargo boundary, and unreadable clock'
+
 Dir.mktmpdir('onconsensus-epub-math-') do |temporary|
   list_fm = { 'slug' => 'math-fixture', 'title' => 'Math fixture', 'curator' => 'test', 'last_revised' => Date.new(2026, 12, 4) }
   common = { 'date' => Time.utc(2026, 12, 4), 'author' => 'test' }

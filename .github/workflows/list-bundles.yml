@@ -42,25 +42,34 @@ jobs:
   build:
     name: Build list bundle PDFs
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
 
-      - uses: ruby/setup-ruby@v1
+      - name: Take the run's clock
+        id: clock
+        # One instant for every step that decides what an embargo hides (#278).
+        run: |
+          clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf 'time: %s\n' "$clock" > "$RUNNER_TEMP/clock.yml"
+          echo "clock=$clock" >> "$GITHUB_OUTPUT"
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
           bundler-cache: true
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "20" }
 
       - name: Install Playwright + Chromium
         run: |
           npm init -y >/dev/null
-          npm i --no-save playwright
+          npm i --no-save playwright@1.65.2
           npx playwright install --with-deps chromium
 
       - name: Refresh stubs and build site
@@ -68,27 +77,39 @@ jobs:
         # bundle. With `BUNDLE_PATH: vendor/bundle` set above, bundled
         # gems are not on a bare `ruby`'s load path, so this must run
         # under `bundle exec` like the `jekyll build` beneath it.
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
           bundle exec ruby scripts/build_list_bundles.rb
-          bundle exec jekyll build
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/clock.yml"
 
       - name: Render list bundle PDFs
-        run: node scripts/render_list_bundles.js
+        # Jekyll copies the committed PDFs into _site, so remove those first: only
+        # what this run renders may count (#283).
+        run: |
+          rm -f _site/lists/*.pdf
+          node scripts/render_list_bundles.js
+          for source in _lists/*.md; do
+            pdf="_site/lists/$(basename "$source" .md).pdf"
+            if [ "$(head -c 4 "$pdf" 2>/dev/null)" != '%PDF' ]; then
+              echo "::error::no PDF was rendered for $source"
+              exit 1
+            fi
+          done
+
+      - name: Check the reading-list editions before the commit
+        # Only lists/: a stale monthly PDF is broadsheet.yml's to refresh and
+        # must not block this one (#278).
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          mkdir "$RUNNER_TEMP/editions"
+          cp -R _site/lists "$RUNNER_TEMP/editions/"
+          bundle exec ruby scripts/check_editions.rb "$RUNNER_TEMP/editions"
 
       - name: Commit PDF and EPUB editions
         run: |
           mkdir -p lists
-          shopt -s nullglob
-          changed=0
-          for src in _site/lists/*.pdf; do
-            name=$(basename "$src")
-            cp "$src" "lists/$name"
-            changed=1
-          done
-          if [ "$changed" = "0" ]; then
-            echo "no list bundle PDFs produced — skipping commit"
-            exit 0
-          fi
+          cp _site/lists/*.pdf lists/
           git config user.name  "on-consensus-press-bot"
           git config user.email "press@onconsensus.com"
           git add lists/*.pdf lists/*.epub

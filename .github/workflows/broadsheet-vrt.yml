@@ -64,23 +64,24 @@ jobs:
   vrt:
     name: Diff broadsheet pages vs baselines
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Default checkout: PR runs land on the merge commit (fine
           # for diffing); workflow_dispatch lands on the dispatched
           # ref, which is what `refresh_baselines` needs to push back.
           fetch-depth: 0
 
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
           bundler-cache: true
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
 
@@ -105,14 +106,14 @@ jobs:
         # exists to answer. Bump this deliberately and refresh the baselines
         # in the same commit (workflow_dispatch with refresh_baselines: true).
         #
-        # pixelmatch/pngjs stay on caret ranges: they compare images rather
-        # than produce them, and neither was implicated here.
+        # pixelmatch/pngjs compare images rather than produce them; they are
+        # pinned like every other tool (#284).
         run: |
           npm init -y >/dev/null
           npm install --no-save \
             playwright@1.62.1 \
-            pixelmatch@^5.3 \
-            pngjs@^7.0
+            pixelmatch@5.3.0 \
+            pngjs@7.0.0
           npx playwright install --with-deps chromium
 
       - name: Refresh stubs and build site
@@ -153,7 +154,7 @@ jobs:
 
       - name: Upload current pages and diffs on failure
         if: ${{ failure() && github.event.inputs.refresh_baselines != 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: broadsheet-vrt-${{ steps.m.outputs.ym }}
           path: |

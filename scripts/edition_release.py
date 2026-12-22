@@ -131,6 +131,10 @@ class ApprovalError(ReleaseError):
     """The author rule or the bot rule refuses this release, or no approval exists."""
 
 
+class ReplayError(ReleaseError):
+    """The machine replay receipt was made by another run or attempt than the one recorded."""
+
+
 class RunRecordError(ReleaseError):
     """runs[] or the protocol registration disagrees with the Actions record, or no record exists."""
 
@@ -933,6 +937,10 @@ def release_section(directory, approval, machine_replay, run_id, attempt, deploy
     directory = Path(directory)
     review = json.loads((directory / 'methods-review.json').read_text())
     replay = json.loads(Path(machine_replay).read_text())
+    made = replay.get('host') or {}
+    if (str(made.get('run_id')), str(made.get('attempt'))) != (str(run_id), str(attempt)):
+        raise ReplayError(f'the machine replay was made in run {made.get("run_id")} attempt {made.get("attempt")}, '
+                          f'not run {run_id} attempt {attempt}')
     edition = json.loads((directory / 'edition.json').read_text())['edition']
     bundle, _ = asset_names(edition['study'], edition['version'])
     raw = (directory / bundle).read_bytes()

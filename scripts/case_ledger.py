@@ -560,13 +560,22 @@ def load_schema():
     return experiment_evidence, json.loads(SCHEMA.read_text())
 
 
+def listed_artifacts(path):
+    """The artifacts of a saved API listing; refuse one page of a longer listing."""
+    listing = json.loads(Path(path).read_text())
+    if not isinstance(listing, dict):
+        return listing
+    artifacts = listing.get('artifacts', [])
+    if listing.get('total_count', len(artifacts)) > len(artifacts):
+        raise ValueError(f'the listing holds {len(artifacts)} of {listing["total_count"]} artifacts; page through all of them')
+    return artifacts
+
+
 def read_sources(args, plan, problems, workdir):
     """Yield (attempt, shard, directory) for every shard source, checking ZIP digests against the API record."""
     sources, sizes = [], []
     if args.zips:
-        listing = json.loads(Path(args.artifacts).read_text())
-        artifacts = listing.get('artifacts', listing) if isinstance(listing, dict) else listing
-        for artifact in sorted(artifacts, key=lambda a: a['name']):
+        for artifact in sorted(listed_artifacts(args.artifacts), key=lambda a: a['name']):
             match = ARTIFACT.fullmatch(artifact['name'])
             if not match:
                 continue
@@ -766,11 +775,7 @@ def receipt(plan, args, out):
 
 def fetch_list(path, run_id):
     """The shard artifacts of this run, every attempt, as '<id> <name>' lines (names are digits and hyphens only)."""
-    listing = json.loads(Path(path).read_text())
-    artifacts = listing.get('artifacts', []) if isinstance(listing, dict) else listing
-    if isinstance(listing, dict) and listing.get('total_count', len(artifacts)) > len(artifacts):
-        raise ValueError(f'the listing holds {len(artifacts)} of {listing["total_count"]} artifacts; page through all of them')
-    for artifact in sorted(artifacts, key=lambda a: a['name']):
+    for artifact in sorted(listed_artifacts(path), key=lambda a: a['name']):
         match = ARTIFACT.fullmatch(artifact['name'])
         if match and match['run'] == str(run_id) and not artifact.get('expired'):
             print(f'{int(artifact["id"])} {artifact["name"]}')

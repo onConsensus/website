@@ -832,6 +832,55 @@ class GuardTests(unittest.TestCase):
                      'Vale prose linter', 'Frontmatter validator', 'Build site', 'Editorial lane'):
             self.assertIn(name, names)
 
+    # #284. The study input experiments.yml and the publishing workflow get their limits separately.
+    WITHOUT_TIMEOUT = {'deploy.yml': {'decide', 'build', 'verify', 'publish', 'postverify', 'rollback',
+                                      'rollback_publish', 'rollback_postverify'},
+                       'experiments.yml': {'relevance', 'evidence'}}
+    TOP_LEVEL_WRITERS = {'audio.yml', 'broadsheet.yml', 'broadsheet-vrt.yml', 'list-bundles.yml'}
+
+    def test_every_job_has_a_time_limit(self):
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            missing = {name for name, job in self.jobs(path.name).items() if '\n    timeout-minutes: ' not in '\n' + job}
+            self.assertEqual(self.WITHOUT_TIMEOUT.get(path.name, set()), missing, path.name)
+
+    def test_every_action_is_pinned_to_a_commit(self):
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            for action in re.findall(r'^\s*(?:- )?uses: (.+)$', path.read_text(), re.M):
+                self.assertRegex(action, r'^(\./\S+|[^@\s]+@[0-9a-f]{40} # \S+)$', path.name)
+
+    def test_every_installed_tool_has_an_exact_version(self):
+        exact = {'npm': r'^(@[\w.-]+/)?[\w.-]+@\d+\.\d+\.\d+$', 'pip': r'^[\w.-]+==[\w.]+$'}
+        checked = 0
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            source = re.sub(r'^\s*#.*$', '', path.read_text(), flags=re.M).replace('\\\n', ' ')
+            for tool, arguments in re.findall(r'\b(npm|pip) (?:install|i) (.+)$', source, re.M):
+                specs = [word for word in arguments.split('&&')[0].split() if not word.startswith('-')]
+                self.assertTrue(specs, (path.name, arguments))
+                for spec in specs:
+                    self.assertRegex(spec, exact[tool], path.name)
+                    checked += 1
+            for arguments in re.findall(r'\bgem install (.+)$', source, re.M):
+                self.assertRegex(arguments, r'--version "?\d+\.\d+\.\d+"?$', path.name)
+            for spec in re.findall(r'\bgo install (\S+)', source):
+                self.assertRegex(spec, r'@v\d+\.\d+\.\d+$', path.name)
+        self.assertGreater(checked, 10)
+
+    def test_tokens_write_only_where_they_must(self):
+        def writes(text):
+            return set(re.findall(r'^ +([\w-]+): write\b', text, re.M))
+        top = {path.name: writes(path.read_text().split('\njobs:', 1)[0]) for path in WORKFLOWS.glob('*.yml')}
+        self.assertEqual(self.TOP_LEVEL_WRITERS, {name for name, scopes in top.items() if scopes})
+        for name, expected in (('preview.yml', {'deploy': {'pull-requests'},
+                                                'visual-report': {'contents', 'pull-requests'}}),
+                               ('editorial.yml', {'vale': {'pull-requests'}})):
+            found = {job: writes(text) for job, text in self.jobs(name).items()}
+            self.assertEqual(expected, {job: scopes for job, scopes in found.items() if scopes}, name)
+
+    def test_workflow_lint_is_advisory_and_tests_itself(self):
+        lint = (WORKFLOWS / 'workflow-lint.yml').read_text()
+        self.assertLess(lint.index('tests/_workflow_lint/broken.yml >'), lint.index('actionlint -no-color -ignore'))
+        self.assertIn('needs: missing', (ROOT / 'tests/_workflow_lint/broken.yml').read_text())
+
     def jobs(self, name):
         text = (WORKFLOWS / name).read_text().split('\njobs:\n', 1)[1]
         return dict(re.findall(r'^  ([\w-]+):\n((?:(?:    .*)?\n)*)', text, re.M))
@@ -945,6 +994,21 @@ class GuardTests(unittest.TestCase):
         push = [step for step in steps if 'git push' in step]
         self.assertEqual(1, len(push))
         self.assertIn("\n        if: github.ref == 'refs/heads/main'\n", push[0])
+
+    def test_a_render_that_produced_nothing_fails(self):
+        # #283, J3: Jekyll copies committed PDFs into _site, so they must go before the render and be checked after.
+        for name, folder in (('list-bundles.yml', 'lists'), ('broadsheet.yml', 'print')):
+            with self.subTest(name):
+                source = (WORKFLOWS / name).read_text()
+                step = next(s for s in self.jobs(name)['build'].split('\n      - ') if 'node scripts/render_' in s)
+                order = [f'rm -f {quote}_site/{folder}/' in step and step.index('rm -f')
+                         for quote in ('', '"') if f'rm -f {quote}_site/{folder}/' in step]
+                self.assertEqual(1, len(order))
+                self.assertLess(order[0], step.index('node scripts/render_'))
+                self.assertLess(step.index('node scripts/render_'), step.index("!= '%PDF'"))
+                self.assertIn('exit 1', step)
+                self.assertNotIn('skipping commit', source)
+                self.assertNotIn('exit 0', source)
 
     def test_every_python_test_file_is_run_by_a_workflow(self):
         names = sorted(p.name for p in SCRIPTS.glob('test_*.py'))

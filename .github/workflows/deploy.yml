@@ -275,6 +275,9 @@ jobs:
         # Invoking them with plain `ruby` fails with
         # `cannot load such file -- kramdown (LoadError)`, which aborted
         # every deploy run before Pages was ever published.
+        # EMBARGO_NOW: the EPUBs decide visibility at the run's clock (#278).
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
           bundle exec ruby scripts/build_changelog.rb
           bundle exec ruby scripts/build_timestamps.rb
@@ -337,6 +340,7 @@ jobs:
           CLOCK: ${{ steps.clock.outputs.clock }}
           COMMIT: ${{ steps.clock.outputs.commit }}
         run: |
+          python3 scripts/edition_gate.py hidden-files --site _site
           python3 scripts/edition_gate.py build-record --site _site --commit "$COMMIT" \
             --attempt "$GITHUB_RUN_ATTEMPT" --clock "$CLOCK" --data _data --out "$RUNNER_TEMP/deploy-record" \
             --gate-state "$RUNNER_TEMP/edition-gate.json"
@@ -421,6 +425,7 @@ jobs:
         run: |
           python3 scripts/edition_gate.py unpack --tar "$RUNNER_TEMP/pages/artifact.tar" --out "$RUNNER_TEMP/site"
           python3 scripts/edition_gate.py site-digest --site "$RUNNER_TEMP/site" --record "$RUNNER_TEMP/deploy-record"
+          python3 scripts/edition_gate.py hidden-files --site "$RUNNER_TEMP/site"
 
       - name: Assert embargo gating on the artifact, at the build's clock
         env:

@@ -60,17 +60,17 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
              'tests/broadsheet/**', 'tests/handoff/**', '{index.html,404.html,feed.xml,atom.xml,feed.json,'
              'search.json,podcast.xml,robots.txt,favicon.ico}'], {U}, 'website UI'),
     ('U03', ['scripts/{build_changelog.rb,build_changelog.sh,build_citations.rb,build_embargoes.rb,build_feeds.rb,'
-             'build_list_bundles.rb,build_permaids.rb,check_permaids_immutable.rb,test_epub_math.rb,'
+             'build_list_bundles.rb,build_permaids.rb,check_permaids_immutable.rb,test_permaids_immutable.rb,test_epub_math.rb,'
              'check_editions.rb,test_editions.rb,build_podcast.rb,build_podcast_artwork.rb,build_print.rb,'
              'design_transfer.rb,render_epub_math.js,render_list_bundles.js,render_print.js,diff_broadsheet.js,'
              'visual_diff.js}'], {U}, 'site build generators'),
-    ('R01', ['scripts/{assert_embargo.rb,edition_gate.py,edition_release.py,publication_clock_check.py,'
+    ('R01', ['scripts/{assert_embargo.rb,merge_freeze.rb,edition_gate.py,edition_release.py,publication_clock_check.py,'
              'collect_run_record.py,cold_replay.py,audit_release_settings.sh,check_archive_ledger.py,'
              'publication_editions.py}', 'scripts/test_publication_*.py', 'tests/_research_editions/**',
              '.github/research-desk/**', 'methodology/editions/**', '_data/research_editions.json',
              '_data/embargoes*.yml', 'CNAME', '.well-known/**', '.devcontainer/**'], {R}, 'release track'),
     ('I01', ['.github/ISSUE_TEMPLATE/**', '.github/PULL_REQUEST_TEMPLATE.md', 'LICENSE*', '.replit', 'replit.nix',
-             '.gitignore', '.devcontainer/**', '_third_party/**', 'scripts/{install-hooks.sh,post-merge.sh,'
+             '.gitignore', '.devcontainer/**', '_third_party/**', 'tests/_workflow_lint/**', 'scripts/{install-hooks.sh,post-merge.sh,'
              'push_with_retry.sh,stage_go_modules.py}'], {I}, 'repository plumbing'),
 ))
 

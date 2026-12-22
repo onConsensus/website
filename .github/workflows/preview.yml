@@ -38,8 +38,6 @@ on:
 
 permissions:
   contents: read        # `visual-report` alone may push, to `pr-screenshots`
-  pull-requests: write
-  deployments: write
 
 concurrency:
   group: preview-${{ github.ref }}
@@ -52,17 +50,19 @@ jobs:
   build:
     name: Build site
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "3.2"
           bundler-cache: true
@@ -78,7 +78,27 @@ jobs:
           python3 scripts/edition_gate.py gate --mode enforce --repository "$GITHUB_REPOSITORY" \
             --served-url auto --state "$RUNNER_TEMP/edition-gate.json" --summary "$GITHUB_STEP_SUMMARY"
 
+      - name: Take the run's clock
+        id: clock
+        # One instant for every step that decides what an embargo hides (#278).
+        run: |
+          clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf 'time: %s\n' "$clock" > "$RUNNER_TEMP/clock.yml"
+          echo "clock=$clock" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright + Chromium
+        # The version deploy.yml renders the reader PDFs with.
+        run: |
+          npm install --no-save --no-package-lock playwright@1.65.2
+          npx playwright install --with-deps chromium
+
       - name: Generate content data
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
           ruby scripts/build_changelog.rb
           ruby scripts/build_timestamps.rb
@@ -87,9 +107,33 @@ jobs:
           ruby scripts/build_permaids.rb
           ruby scripts/build_citations.rb
           ruby scripts/build_feeds.rb
+          ruby scripts/build_print.rb
+          bundle exec ruby scripts/build_list_bundles.rb
 
       - name: Jekyll build
-        run: bundle exec jekyll build --trace
+        run: bundle exec jekyll build --trace --config "_config.yml,$RUNNER_TEMP/clock.yml"
+
+      - name: Report stale committed downloads
+        # Advisory. The committed PDFs and EPUBs are refreshed on main after a
+        # merge or a lift, so they may trail this build; the next step checks
+        # the ones rendered here, which is what deploy.yml publishes (#278).
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          committed="$RUNNER_TEMP/committed"
+          mkdir "$committed"
+          cp -R _site/lists _site/print "$committed/"
+          find "$committed" -type f \( -name '*.pdf' -o -name '*.epub' \) -delete
+          git archive HEAD lists print | tar -x -C "$committed" --wildcards '*.pdf' '*.epub'
+          if ! result=$(bundle exec ruby scripts/check_editions.rb "$committed" 2>&1); then
+            echo "$result"
+            echo "::warning title=Stale committed download::dispatch list-bundles or broadsheet on main after the merge"
+            printf '### Stale committed download\n\n```\n%s\n```\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Render the reader downloads
+        run: |
+          node scripts/render_list_bundles.js
+          node scripts/render_print.js
 
       - name: Verify reader downloads and stale-content detection
         run: |
@@ -97,6 +141,8 @@ jobs:
           bundle exec ruby scripts/test_editions.rb _site
 
       - name: Check embargo boundaries in rendered pages and feeds
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
           bundle exec ruby scripts/assert_embargo.rb --self-test
           bundle exec ruby scripts/assert_embargo.rb _site
@@ -105,14 +151,19 @@ jobs:
         # The same check deploy.yml runs before publishing: withheld slugs are
         # absent and each released edition's page, result and list entry are
         # present. assert-site needs research-editions.json, as in deploy.yml.
+        env:
+          CLOCK: ${{ steps.clock.outputs.clock }}
         run: |
           python3 scripts/edition_gate.py editions --commit "$(git rev-parse HEAD)" \
-            --clock "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --state "$RUNNER_TEMP/edition-gate.json" \
+            --clock "$CLOCK" --state "$RUNNER_TEMP/edition-gate.json" \
             --out _site/research-editions.json
           python3 scripts/edition_gate.py assert-site --site _site --state "$RUNNER_TEMP/edition-gate.json"
+          python3 scripts/edition_gate.py hidden-files --site _site
 
+      # upload-artifact leaves hidden paths out, so a preview has no
+      # /.well-known/. The Pages artifact is a tar and keeps it (#282).
       - name: Upload site artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: site
           path: _site
@@ -126,14 +177,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: site
           path: _site
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       - name: Install the pinned browser
@@ -151,15 +202,18 @@ jobs:
     name: Deploy preview to Cloudflare Pages
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Fork PRs cannot access secrets — skip cleanly. The build job
     # above still validates the change.
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    permissions:
+      pull-requests: write  # comment with the preview link
     outputs:
       preview_url: ${{ steps.cf.outputs.url }}
       deployed:   ${{ steps.cf.outputs.deployed }}
     steps:
       - name: Download site artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: site
           path: _site
@@ -175,7 +229,7 @@ jobs:
             echo "deployed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          npm install -g wrangler@3
+          npm install -g wrangler@3.114.17
           out=$(CLOUDFLARE_API_TOKEN="$CF_TOKEN" CLOUDFLARE_ACCOUNT_ID="$CF_ACCOUNT" \
             wrangler pages deploy _site \
               --project-name "$CLOUDFLARE_PAGES_PROJECT" \
@@ -188,7 +242,7 @@ jobs:
 
       - name: Comment preview URL on PR
         if: steps.cf.outputs.deployed == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const url = "${{ steps.cf.outputs.url }}";
@@ -214,12 +268,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: site
           path: _site
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       # The same pinned browser as the publication job and the baseline
@@ -253,7 +307,7 @@ jobs:
           fi
       - name: Upload the comparison
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: visual-diff
           path: ${{ runner.temp }}/visual
@@ -272,10 +326,10 @@ jobs:
       contents: write       # push images to `pr-screenshots`
       pull-requests: write  # post the report
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: visual-diff
           path: ${{ runner.temp }}/visual
@@ -328,7 +382,7 @@ jobs:
           IMAGE_BASE_URL: ${{ steps.publish.outputs.base }}
         run: node scripts/visual_diff.js --render "$RUNNER_TEMP/visual"
       - name: Post the report on the pull request
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           REPORT: ${{ runner.temp }}/visual/visual-diff-report.md
         with:

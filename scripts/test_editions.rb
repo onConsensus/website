@@ -102,6 +102,21 @@ cases = [
   ['print/*/index.html', '.broadsheet__section-body > p', 'decimal value', 'winning 12.', 'winning 1.2.']
 ]
 
+# #278: one article more in the HTML than in the EPUB, as after an embargo lift.
+Dir.mktmpdir('onconsensus-edition-chapters-') do |temporary|
+  disposable_site(site, temporary)
+  file = File.join(temporary, 'lists', list, 'bundle', 'index.html')
+  document = Nokogiri::HTML(File.read(file))
+  article = document.at_css('article') or abort "No article in lists/#{list}/bundle/index.html"
+  article.add_next_sibling(article.dup)
+  File.write(file, document.to_html)
+  stdout, stderr, status = Open3.capture3(RbConfig.ruby, checker, temporary)
+  unless !status.success? && stderr.include?('Incorrect chapter count in')
+    abort "An HTML article without an EPUB chapter passed validation: #{stdout}#{stderr}"
+  end
+  puts '[test_editions] PASS rejected an article without an EPUB chapter'
+end
+
 cases.each do |pattern, selector, label, before, after|
   source = Dir[File.join(site, pattern)].sort.find do |file|
     Nokogiri::HTML(File.read(file)).css(selector).any? do |node|
