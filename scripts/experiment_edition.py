@@ -568,9 +568,10 @@ def manifest_history(root, relative):
 def verify(root, relative, for_release=False):
     """(problems, warnings) for one manifest. An empty problem list means the edition verifies.
 
-    for_release: check a candidate as the release gate must. Two warnings of an unreleased candidate become
-    problems: rule 8's ledger run with no confirmation entry, and rule 5's stale article, claims or pinned figure
-    asset (the candidate must be rebuilt from the current files before it is released).
+    for_release: check a candidate as the release gate must. Three warnings of an unreleased candidate become
+    problems: rule 8's ledger run with no confirmation entry, rule 5's stale article, claims or pinned figure
+    asset (the candidate must be rebuilt from the current files before it is released), and rule 5's leftover
+    draft markers in the pinned article.
     """
     root = Path(root)
     problems, warnings = [], []
@@ -765,6 +766,16 @@ def figure_records(claims, inputs):
     return records
 
 
+# Notes a draft leaves for its author. In capitals only, so ordinary prose never matches.
+DRAFT_MARKER = re.compile(r'\bTO (?:WRITE|CHECK|RECORD|DRAW)\b')
+
+
+def draft_markers(text):
+    """['line N: TO CHECK', ...] for every leftover draft marker, HTML comments included."""
+    return [f'line {number}: {found}' for number, line in enumerate(text.splitlines(), 1)
+            for found in DRAFT_MARKER.findall(line)]
+
+
 def article_rules(root, edition, receipt, result, section, for_release=False):
     problems, warnings = [], []
     article, study = edition['article'], edition['study']
@@ -800,6 +811,11 @@ def article_rules(root, edition, receipt, result, section, for_release=False):
             problems.append(f'{message}; rebuild the candidate from the current article before release')
         else:
             warnings.append(message if section is not None else f'{message}; rebuild the candidate before release')
+    pinned = package / 'inputs' / article['source_path']
+    markers = draft_markers(pinned.read_text(encoding='utf-8')) if section is None and pinned.is_file() else []
+    if markers:
+        message = f'rule 5: the pinned article still has draft markers ({"; ".join(markers)})'
+        (problems if for_release else warnings).append(f'{message}; settle them and rebuild before release')
     entry = next(r for r in receipt['results'] if r['study'] == study)
     rendered = {(r['claim'], r['field']): r['expected'] for r in entry['verified_article_values']}
     for primary in article['primary']:
@@ -1169,7 +1185,8 @@ def main(argv=None):
     check.add_argument('manifest')
     check.add_argument('--for-release', action='store_true',
                        help='check a candidate as the release gate does: rule 8\'s "no confirmation entry" '
-                            'and rule 5\'s "stale" (article, claims or figure asset) warnings become problems; '
+                            'and rule 5\'s "stale" (article, claims or figure asset) and draft-marker warnings '
+                            'become problems; '
                             'rule 5\'s checker drift stays a warning')
     show = commands.add_parser('digest', help='print the edition_digest of a manifest')
     show.add_argument('manifest')

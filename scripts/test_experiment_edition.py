@@ -725,6 +725,33 @@ class VerifyRuleTests(EditionTestCase):
         self.fails(r'rule 1: .*\$\.release')  # the oneOf reports no matching branch
 
 
+class MarkerFixture(EditionFixture):
+    """The fixture whose pinned article still has a note in a comment and one in its prose."""
+
+    def commit(self, message):
+        if self.first:
+            article = self.root / '_drafts' / f'{STUDY}.md'
+            article.write_text(article.read_text() + '\n<!-- TO CHECK: the bound -->\n\nTO WRITE by the author.\n')
+        return super().commit(message)
+
+
+class DraftMarkerTests(EditionTestCase):
+    FIXTURE = MarkerFixture
+
+    def test_leftover_markers_warn_and_refuse_a_release(self):
+        warnings = self.passes()
+        self.assertRegex('\n'.join(warnings), r'rule 5: the pinned article still has draft markers \(line \d+: TO CHECK; '
+                                              r'line \d+: TO WRITE\)')
+        problems, warnings = tool.verify(self.root, MANIFEST, for_release=True)
+        self.assertRegex('\n'.join(problems), 'rule 5: the pinned article still has draft markers')
+        self.assertNotIn('draft markers', '\n'.join(warnings))
+
+    def test_only_capitalised_markers_count(self):
+        self.assertEqual(['line 1: TO WRITE', 'line 2: TO RECORD', 'line 2: TO DRAW'],
+                         tool.draft_markers('TO WRITE: x\n(TO RECORD) then TO DRAW'))
+        self.assertEqual([], tool.draft_markers('to write a block, To check it, INTO WRITES, TO CHECKED'))
+
+
 class ConfirmatoryTests(EditionTestCase):
     PROTOCOL_CHANGES = {'class': 'confirmatory'}
 
@@ -857,6 +884,13 @@ class CaseCountsTests(EditionTestCase):
 
 class ReleasedTests(EditionTestCase):
     REHEARSAL = False
+
+    def test_a_released_edition_is_not_checked_for_draft_markers(self):
+        self.release_with()
+        with patch.object(tool, 'draft_markers', return_value=['line 1: TO WRITE']):
+            for strict in (False, True):
+                problems, warnings = tool.verify(self.root, MANIFEST, for_release=strict)
+                self.assertNotIn('draft markers', '\n'.join(problems + warnings))
 
     def test_release_command_writes_the_section_and_copies_the_record(self):
         record = self.record(self.section())
