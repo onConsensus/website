@@ -49,6 +49,14 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
 
+      - name: Take the run's clock
+        id: clock
+        # One instant for every step that decides what an embargo hides (#278).
+        run: |
+          clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf 'time: %s\n' "$clock" > "$RUNNER_TEMP/clock.yml"
+          echo "clock=$clock" >> "$GITHUB_OUTPUT"
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.2"
@@ -68,12 +76,23 @@ jobs:
         # bundle. With `BUNDLE_PATH: vendor/bundle` set above, bundled
         # gems are not on a bare `ruby`'s load path, so this must run
         # under `bundle exec` like the `jekyll build` beneath it.
+        env:
+          EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
           bundle exec ruby scripts/build_list_bundles.rb
-          bundle exec jekyll build
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/clock.yml"
 
       - name: Render list bundle PDFs
         run: node scripts/render_list_bundles.js
+
+      - name: Check the reading-list editions before the commit
+        # Only lists/: a stale monthly PDF is broadsheet.yml's to refresh and
+        # must not block this one (#278).
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+          mkdir "$RUNNER_TEMP/editions"
+          cp -R _site/lists "$RUNNER_TEMP/editions/"
+          bundle exec ruby scripts/check_editions.rb "$RUNNER_TEMP/editions"
 
       - name: Commit PDF and EPUB editions
         run: |

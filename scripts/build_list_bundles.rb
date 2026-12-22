@@ -18,6 +18,10 @@
 #      and `bundle.epub` point at the produced URLs. The layout's
 #      existing slot then surfaces the download links automatically.
 #
+# EMBARGO_NOW (UTC, e.g. 2026-12-15T14:00:00Z) sets the site time, so the EPUBs
+# hide and show the same posts as the Jekyll build and assert_embargo.rb of the
+# same run (#278). Unset, it is the wall clock; an unreadable value aborts.
+#
 # Idempotent: a second run on the same inputs writes the same bytes
 # and leaves frontmatter untouched.
 
@@ -388,10 +392,23 @@ def wrap_xhtml(title, body, with_epub_ns: false)
   XHTML
 end
 
+# The site at the run's clock, unread. Jekyll takes `time` as the build instant.
+def bundle_site(source = ROOT, clock = ENV['EMBARGO_NOW'])
+  config = { 'source' => source, 'quiet' => true }
+  unless clock.to_s.empty?
+    begin
+      config['time'] = Time.iso8601(clock).utc
+    rescue ArgumentError
+      abort "[build_list_bundles] EMBARGO_NOW is not an ISO 8601 time: #{clock.inspect}"
+    end
+  end
+  Jekyll::Site.new(Jekyll.configuration(config))
+end
+
 # ---- main ------------------------------------------------------------------
 
 if $PROGRAM_NAME == __FILE__
-  site = Jekyll::Site.new(Jekyll.configuration('source' => ROOT, 'quiet' => true))
+  site = bundle_site
   site.read
   now_epoch = site.time.to_i
   tip_height = site.data.fetch('bitcoin', {}).fetch('tip_height', 0).to_i

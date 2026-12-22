@@ -12,6 +12,11 @@
 # same file, stops the rebase and fails the step. That is deliberate: it
 # needs a person, not an automatic resolution.
 #
+# Nothing is pushed to `main` inside an embargo lift's no-merge window
+# (scripts/merge_freeze.rb, #278), checked again before every retry. The step
+# then fails, so the run is not mistaken for a refresh: dispatch it again after
+# the window. Failing also starts no deploy, which follows successful runs only.
+#
 # Usage: bash scripts/push_with_retry.sh [branch]
 #   branch defaults to the checked-out branch. Set PUSH_ATTEMPTS to override
 #   the default of 4 pushes.
@@ -25,6 +30,10 @@ fi
 attempts="${PUSH_ATTEMPTS:-4}"
 
 for attempt in $(seq 1 "$attempts"); do
+  if [ "$branch" = main ] && ! ruby scripts/merge_freeze.rb; then
+    echo "::error::push_with_retry: not pushed, main is frozen for an embargo lift or its state is unknown; dispatch this workflow again after the window" >&2
+    exit 1
+  fi
   if git push origin "HEAD:refs/heads/$branch"; then
     exit 0
   fi

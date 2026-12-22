@@ -41,6 +41,14 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
 
+      - name: Take the run's clock
+        id: clock
+        # One instant for every step that decides what an embargo hides (#278).
+        run: |
+          clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf 'time: %s\n' "$clock" > "$RUNNER_TEMP/clock.yml"
+          echo "clock=$clock" >> "$GITHUB_OUTPUT"
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.2"
@@ -59,14 +67,16 @@ jobs:
         run: |
           ruby scripts/build_podcast.rb
           ruby scripts/build_print.rb
-          bundle exec jekyll build
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/clock.yml"
 
       - name: Determine target month
         id: m
+        env:
+          CLOCK: ${{ steps.clock.outputs.clock }}
         run: |
           M="${{ github.event.inputs.month }}"
           if [ -z "$M" ]; then
-            M=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+            M=$(date -u -d "${CLOCK%%T*} -$((10#${CLOCK:8:2})) days" +%Y-%m)
           fi
           echo "ym=$M" >> "$GITHUB_OUTPUT"
 

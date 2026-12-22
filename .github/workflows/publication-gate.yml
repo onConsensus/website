@@ -23,6 +23,15 @@ on:
       - scripts/edition_gate.py
       - scripts/test_publication_gate.py
       - .github/workflows/preview.yml
+      - .github/workflows/timestamps.yml
+      - .github/workflows/list-bundles.yml
+      - .github/workflows/broadsheet.yml
+      - .github/workflows/broadsheet-vrt.yml
+      - .github/workflows/audio.yml
+      - .github/workflows/screenshot-baselines.yml
+      - scripts/push_with_retry.sh
+      - scripts/merge_freeze.rb
+      - scripts/test_publication_bot_writers.py
       - _layouts/post.html
       - _includes/visible-posts.html
       - methodology/editions/**
@@ -41,6 +50,15 @@ on:
       - scripts/edition_gate.py
       - scripts/test_publication_gate.py
       - .github/workflows/preview.yml
+      - .github/workflows/timestamps.yml
+      - .github/workflows/list-bundles.yml
+      - .github/workflows/broadsheet.yml
+      - .github/workflows/broadsheet-vrt.yml
+      - .github/workflows/audio.yml
+      - .github/workflows/screenshot-baselines.yml
+      - scripts/push_with_retry.sh
+      - scripts/merge_freeze.rb
+      - scripts/test_publication_bot_writers.py
       - _layouts/post.html
       - _includes/visible-posts.html
       - methodology/editions/**
@@ -83,6 +101,12 @@ jobs:
           PUBLICATION_GATE_REQUIRE_JEKYLL: "1"
           LC_ALL: C.UTF-8
         run: python3 -m unittest -v scripts/test_publication_gate.py
+
+      - name: Merge freeze self-test
+        run: ruby scripts/merge_freeze.rb --self-test
+
+      - name: Bot writer tests
+        run: python3 -m unittest -v scripts/test_publication_bot_writers.py
 
   fixed_clock:
     name: Fixed-clock embargo builds

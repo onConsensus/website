@@ -64,7 +64,7 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
              'check_editions.rb,test_editions.rb,build_podcast.rb,build_podcast_artwork.rb,build_print.rb,'
              'design_transfer.rb,render_epub_math.js,render_list_bundles.js,render_print.js,diff_broadsheet.js,'
              'visual_diff.js}'], {U}, 'site build generators'),
-    ('R01', ['scripts/{assert_embargo.rb,edition_gate.py,edition_release.py,publication_clock_check.py,'
+    ('R01', ['scripts/{assert_embargo.rb,merge_freeze.rb,edition_gate.py,edition_release.py,publication_clock_check.py,'
              'collect_run_record.py,cold_replay.py,audit_release_settings.sh,check_archive_ledger.py,'
              'publication_editions.py}', 'scripts/test_publication_*.py', 'tests/_research_editions/**',
              '.github/research-desk/**', 'methodology/editions/**', '_data/research_editions.json',

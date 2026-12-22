@@ -499,6 +499,45 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('EMBARGO_NOW: ${{ needs.build.outputs.clock }}', verify)
         self.assertIn('EMBARGO_DATA_DIR="$RUNNER_TEMP/deploy-record"', verify)
 
+    def test_every_build_that_hides_an_embargo_uses_one_clock(self):
+        # #278: the EPUB generator, Jekyll and the embargo assertion of one run see one instant.
+        deploy = jobs(self.source)['build']
+        for name in ('list-bundles.yml', 'broadsheet.yml', 'preview.yml'):
+            source = (ROOT / '.github/workflows' / name).read_text()
+            build = jobs(source)['build']
+            with self.subTest(name):
+                builds = [line for line in source.splitlines() if 'exec jekyll build' in line]
+                self.assertTrue(builds)
+                for line in builds:
+                    self.assertIn('--config "_config.yml,$RUNNER_TEMP/clock.yml"', line)
+                self.assertEqual(1, source.count('date -u +%Y-%m-%dT%H:%M:%SZ'))
+                self.assertLess(build.index('id: clock'), build.index('exec jekyll build'))
+            deploy += build
+        steps = [step for step in deploy.split('\n      - ')
+                 if re.search(r'^ +(run: )?.*ruby scripts/(build_list_bundles|assert_embargo)\.rb', step, re.M)]
+        self.assertEqual(6, len(steps))
+        for step in steps:
+            self.assertIn('EMBARGO_NOW: ${{ steps.clock.outputs.clock }}', step)
+
+    def test_preview_checks_the_downloads_it_renders(self):
+        build = jobs((ROOT / '.github/workflows/preview.yml').read_text())['build']
+        order = ['build_list_bundles.rb', 'exec jekyll build', 'git archive HEAD lists print',
+                 'node scripts/render_list_bundles.js', 'node scripts/render_print.js', 'test_editions.rb _site']
+        positions = [build.index(marker) for marker in order]
+        self.assertEqual(sorted(positions), positions)
+        version = re.search(r'playwright@(\S+)', jobs(self.source)['build']).group(0)
+        self.assertIn(version, build)
+
+    def test_the_visual_baseline_is_built_behind_the_same_gate(self):
+        # #281: a post the gate withholds must be missing from both sides of the comparison.
+        command = re.compile(r'edition_gate\.py gate --mode enforce .*\n.*\n')
+        found = [command.search((ROOT / '.github/workflows' / name).read_text())
+                 for name in ('preview.yml', 'screenshot-baselines.yml')]
+        self.assertTrue(all(found))
+        self.assertEqual(found[0].group(0), found[1].group(0))
+        baseline = found[1].string
+        self.assertLess(found[1].start(), baseline.index('ruby scripts/build_changelog.rb'))
+
     def test_publish_and_verify_refuse_another_attempts_artifact(self):
         found = jobs(self.source)
         for name in ('verify', 'publish'):
