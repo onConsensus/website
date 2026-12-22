@@ -181,7 +181,9 @@ Editions (#126, the edition tool PR):
 ## Changing a schema
 
 The evidence-contract owner changes these files, and the second editor
-approves every change. After the first merge, any change is a new pull
-request with written agreement from the release maintainer and the workflow
-owner. Changes are additive where possible. A breaking change raises
+approves every change. While no second editor exists
+(`second_editors` in `.github/research-desk/people.json` is empty), the
+repository owner approves them. After the first merge, any change is a new
+pull request with written agreement from the release maintainer and the
+workflow owner. Changes are additive where possible. A breaking change raises
 `schema_version`.
