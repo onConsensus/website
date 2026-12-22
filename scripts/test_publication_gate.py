@@ -1949,6 +1949,26 @@ class AppendixTests(EnforceTests):
                                         {'editions': [{'study': self.study, 'current': True, 'main_ahead': False}]})
         self.assertEqual('second-editor', entries[self.study]['methods_review']['reviewer'])
 
+    def review_with(self, **changes):
+        manifest = self.manifest()
+        manifest['release']['methods_review'].update(changes)
+        self.write_manifest(manifest)
+
+    def test_an_acceptance_with_limits_passes_and_its_limits_reach_the_appendix(self):
+        self.review_with(decision='accept_with_limits', limits=['tested sizes only'])
+        self.assertEqual(0, self.enforce())
+        review = self.appendix()[self.study]['methods_review']
+        self.assertEqual(('accept_with_limits', ['tested sizes only']), (review['decision'], review['limits']))
+
+    def test_an_acceptance_with_limits_that_states_none_or_a_rejection_fails(self):
+        for decision, message in (('accept_with_limits', 'accepts with limits but states none'),
+                                  ('reject', 'does not accept this edition_digest')):
+            with self.subTest(decision=decision):
+                self.review_with(decision=decision)
+                report = gate.gate(self.root, gate.LocalSource(self.source))
+                self.assertIn(message, json.dumps(report, default=str))
+                self.assertEqual(1, self.enforce())
+
     def test_main_ahead_reaches_the_appendix(self):
         post = self.root / self.module.POST
         post.write_text(post.read_text() + '\nA correction under review.\n')
@@ -2088,6 +2108,15 @@ class AppendixRenderTests(Folder):
         html = self.render(appendix=entry)
         self.assertIn('Methods review: the methods reviewer accepted the method on', html)
         self.assertIn('<strong>Reviewed by the author as owner; no independent reviewer.</strong>', html)
+
+    def test_the_limits_of_an_acceptance_are_listed_and_escaped_on_the_page(self):
+        entry = self.entry(['1.0'])
+        entry['methods_review'].update(decision='accept_with_limits', limits=['sizes < 8 only', 'one seed family'])
+        html = self.render(appendix=entry)
+        self.assertIn('the methods reviewer accepted the method with limits on', html)
+        self.assertIn('<li>sizes &lt; 8 only</li>', html)
+        self.assertIn('<li>one seed family</li>', html)
+        self.assertNotIn('Limits stated by the reviewer', self.render(appendix=self.entry(['1.0'])))
 
     def test_an_owner_approval_is_disclosed_on_the_page(self):
         entry = self.entry(['1.0'])

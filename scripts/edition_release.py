@@ -943,6 +943,7 @@ def release_section(directory, approval, machine_replay, run_id, attempt, deploy
                            'at': replay['replayed_at']},
         'methods_review': {**{key: review[key] for key in ('reviewer', 'decision', 'edition_digest',
                                                            'replay_evidence', 'at', 'consent_to_credit')},
+                           **({'limits': review['limits']} if review['limits'] else {}),
                            **review_basis(review.get('independent', True))},
         'editorial_approval': {'authors': sorted(set(approval['authors'].values())), 'approver': approval['approver'],
                                'decision': 'approve', 'edition_digest': approval['edition_digest'],

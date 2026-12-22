@@ -937,6 +937,15 @@
                     "reject"
                   ]
                 },
+                "limits": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The limits stated in methods-review.json. Required (rule 9) when the decision is accept_with_limits."
+                },
                 "edition_digest": {
                   "type": "string",
                   "pattern": "^[0-9a-f]{64}$"

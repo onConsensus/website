@@ -704,8 +704,10 @@ def check_release(root, study, version, manifest, source, allow_mutable, tools):
     if granted.get('decision') != 'approve' or granted.get('edition_digest') != digest:
         problems.append('release.editorial_approval does not approve this edition_digest')
     review = section.get('methods_review') or {}
-    if review.get('decision') != 'accept' or review.get('edition_digest') != digest:
+    if review.get('decision') not in tools.ACCEPTED or review.get('edition_digest') != digest:
         problems.append('release.methods_review does not accept this edition_digest')
+    if review.get('decision') == 'accept_with_limits' and not review.get('limits'):
+        problems.append('release.methods_review accepts with limits but states none')
     if not (section.get('machine_replay') or {}).get('matched'):
         problems.append('release.machine_replay did not match')
     if approval is not None:
@@ -1175,6 +1177,7 @@ def appendix_entries(root, report, state):
             # The reviewer is named only with their consent (#125 plan, K4c and G8).
             'methods_review': {'reviewer': review['reviewer'] if review.get('consent_to_credit') else None,
                                'decision': review['decision'], 'at': review['at'],
+                               'limits': review.get('limits') or [],
                                'disclosure': None if review.get('independent', True) else review.get('disclosure')},
             'editorial_approval': {'approver': granted['approver'], 'at': granted['at'],
                                    'disclosure': None if granted.get('independent', True) else granted.get('disclosure'),

@@ -1009,6 +1009,8 @@ def release_rules(root, edition, digest, section, version, people):
             problems.append(f'rule 9: release.{label} cites {cited}, not this edition_digest')
     if review['decision'] not in release_tools.ACCEPTED or approval['decision'] != 'approve':
         problems.append('rule 9: the release section records no acceptance and approval')
+    if review['decision'] == 'accept_with_limits' and not review.get('limits'):
+        problems.append('rule 9: release.methods_review accepts with limits but states none')
     authors = set(approval.get('authors') or [])
     problems += author_rule('editorial_approval', 'approver', approval, approval['approver'], authors,
                             APPROVAL_DISCLOSURE, people)
