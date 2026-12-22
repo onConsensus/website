@@ -94,3 +94,5 @@ if __name__ == "__main__":
         encoded = ",\n".join("    " + json.dumps(row, sort_keys=True) for row in rows)
         document += f',\n  "{key}": [\n{encoded}\n  ]'
     output.write_text(document + "\n}\n", encoding="utf-8")
+
+# rehearsal line
