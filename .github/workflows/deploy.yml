@@ -455,8 +455,12 @@ jobs:
         env:
           PAGE_URL: ${{ needs.build.outputs.page_url }}
         run: |
-          python3 scripts/edition_gate.py edition-change --site "$RUNNER_TEMP/site" --url "$PAGE_URL" \
-            | tee -a "$GITHUB_OUTPUT"
+          set -o pipefail
+          if ! python3 scripts/edition_gate.py edition-change --site "$RUNNER_TEMP/site" --url "$PAGE_URL" \
+            | tee -a "$GITHUB_OUTPUT"; then
+            echo "::warning::the edition comparison failed; keeping this site for rollback"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Keep the reviewed site for rollback
         if: ${{ steps.change.outputs.changed == 'true' }}
@@ -583,6 +587,8 @@ jobs:
           FIXTURE: ${{ inputs.fixture }}
           PUBLISH: ${{ inputs.publish }}
         run: |
+          # Without pipefail, tee hides a refusal and the download below fetches every artifact of the run (#282).
+          set -o pipefail
           python3 scripts/edition_gate.py check-dispatch --fixture "$FIXTURE" --publish "$PUBLISH" --rollback-run-id "$RUN"
           python3 scripts/edition_gate.py rollback-source --run-id "$RUN" | tee -a "$GITHUB_OUTPUT"
 

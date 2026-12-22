@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -684,6 +685,24 @@ class RollbackWorkflowTests(unittest.TestCase):
         self.assertIn('a rollback cannot use a fixture', errors)
         self.assertEqual((0, ''), self.check_dispatch(fixture='', publish='false', rollback_run_id='123'))
         self.assertEqual((0, ''), self.check_dispatch(fixture='', publish='true', rollback_run_id='123'))
+
+    def test_a_refused_rollback_source_fails_its_step(self):
+        # The hosted drill of 22 December 2026: tee hid the refusal, and the job went on without an artifact name.
+        step = next(s for s in jobs(self.source)['rollback'].split('\n      - ') if 'rollback-source' in s)
+        script = textwrap.dedent(step.split('        run: |\n', 1)[1])
+        with tempfile.TemporaryDirectory() as folder:
+            stub = Path(folder) / 'python3'
+            for refused, expected in (('no', 0), ('yes', 1)):
+                stub.write_text('#!/bin/sh\ncase "$*" in *rollback-source*) echo artifact=x; '
+                                f'[ {refused} = no ] || exit 1;; esac\n')
+                stub.chmod(0o755)
+                output = Path(folder) / 'output'
+                output.write_text('')
+                result = subprocess.run(['bash', '-e', '-c', script], capture_output=True, text=True, env={
+                    'PATH': f'{folder}:{os.environ["PATH"]}', 'GITHUB_OUTPUT': str(output), 'RUN': '1',
+                    'FIXTURE': '', 'PUBLISH': 'false'})
+                with self.subTest(refused=refused):
+                    self.assertEqual(expected, result.returncode, result.stderr)
 
     def test_rollback_chain_checks_before_it_publishes(self):
         block = jobs(self.source)['rollback']

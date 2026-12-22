@@ -72,6 +72,22 @@ A case that has no such run yet is recorded as not drilled; `scripts/test_public
 artifacts. When no kept artifact can be used, the fallback is the durable way back: revert the publication commit on
 `main` and let `deploy` rebuild. Rehearse it by reverting on a branch and timing the pull request's `Build site` job.
 
+### 22 December 2026
+
+Dry runs from `main` at `e093d26`; nothing was deployed. Times run from dispatch to the end of the `rollback` job.
+
+| Case | Run | Time | Outcome |
+| --- | --- | --- | --- |
+| Known good | [51186731825](https://github.com/onConsensus/website/actions/runs/51186731825), back to 47814155251 | 49 s | **Refused by the embargo check.** Before that: 2,566 files, list digest `950187a51c1aad1438deb7f6146b34b61bc9beef1d817ec207d6573454498a7d`, equal to that run's `verify` log; every edition still released |
+| Missing | [51186928738](https://github.com/onConsensus/website/actions/runs/51186928738), back to 51172952447 | 27 s | Refused, but one step late: a pipe into `tee` hid the refusal, and the job stopped when the downloaded files were not a reviewed site. Fixed since: the step itself now fails |
+| With a fixture (#279) | [51187060521](https://github.com/onConsensus/website/actions/runs/51187060521) | 19 s | Refused: "a rollback cannot use a fixture" |
+| Expired, withdrawn | none | | Not drilled: no such run exists yet |
+
+**After an embargo lifts, no site kept before the lift can be rolled back to.** The embargo check also fails when a lifted
+post is still hidden, and the four sites kept so far are all from 7 December, before the lift of 15 December. Until a
+deploy changes an edition and keeps a newer site, the way back is the durable one: revert on `main` and let `deploy`
+rebuild. Its build job took 3 minutes in [run 51187157291](https://github.com/onConsensus/website/actions/runs/51187157291).
+
 ## Not yet drilled
 
 The plan's drill runs in a sandbox repository: deploy A, deploy B with fixture edition v1.1, roll back to A's
