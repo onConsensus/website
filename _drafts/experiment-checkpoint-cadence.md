@@ -3,7 +3,7 @@ title: "Catching Up on a Transparency Log: Chaining Through Every Checkpoint Nev
 subtitle: "In a synthetic RFC 9162 log, verifying each published checkpoint on the way never needed fewer proof hashes than a single direct consistency proof. Power-of-two publication periods were cheaper than their neighbours, except at the smallest scale, where publishing every 3 entries beat publishing every 2 entries."
 author: guillaume-lauzier
 slug: experiment-checkpoint-cadence
-date: 2026-12-19 00:00:00 +0000
+date: 2026-12-22 00:00:00 +0000
 section: cryptography
 tags: [merkle-trees, transparency-logs, experiments]
 excerpt: "Catching up on a synthetic 1,025-entry log, a client verified every published checkpoint or a single direct proof. In <span data-result='checkpoint-cadence:cheaper-than-direct'>0 of 7,215 periodic routes</span> did the chain need fewer proof hashes. Periods that are powers of two beat their neighbours, except the smallest: <span data-result='checkpoint-cadence:j1-winner'>every 3 entries</span> beat <span data-result='checkpoint-cadence:j1-middle'>every 2 entries</span>."
