@@ -1,0 +1,19 @@
+{
+  "rule": "m = C, d = 1, the smallest return tick at which arm ret is not applied by tick 24 (never if every one is)",
+  "runs": {
+    "keep": {
+      "case_id": "g-C-rna-d1-keep",
+      "command": "go run -mod=readonly . --case C --policy keep --delay 1 --order canonical --ticks 24",
+      "first_applied_tick": 3,
+      "trace_bytes": 58897,
+      "trace_sha256": "165a560ba0421babc7ce800a9fcea256918439b6f7f4490b8ad47ff6ec85ae3f"
+    },
+    "ret": {
+      "case_id": "g-C-r19-d1-ret",
+      "command": "go run -mod=readonly . --case C --policy ret --return-tick 19 --delay 1 --order canonical --ticks 24",
+      "first_applied_tick": null,
+      "trace_bytes": 64995,
+      "trace_sha256": "a998948ac990aed5abd3ab79d49d9daacb36e799f067e2ad0142fe65a318a0f3"
+    }
+  }
+}

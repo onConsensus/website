@@ -1,0 +1,306 @@
+{
+  "keep": [
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 0
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 1
+    },
+    {
+      "incoming_applied_exit": "A",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 2
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 3
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 4
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 5
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 6
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 7
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 8
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 9
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 10
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 11
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 12
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 13
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 14
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 15
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 16
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 17
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 18
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 19
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 20
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 21
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 22
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 23
+    },
+    {
+      "incoming_applied_exit": "ABFG",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 24
+    }
+  ],
+  "ret": [
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 0
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 1
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 2
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 3
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 4
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 5
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 6
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 7
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 8
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 9
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 10
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 11
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 12
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 13
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 14
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 15
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 16
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 17
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 18
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 19
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 20
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 21
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 22
+    },
+    {
+      "incoming_applied_exit": "",
+      "leader_committed_index": 3,
+      "leader_outgoing_voters": "ABCDE",
+      "tick": 23
+    },
+    {
+      "incoming_applied_exit": "A",
+      "leader_committed_index": 4,
+      "leader_outgoing_voters": "",
+      "tick": 24
+    }
+  ]
+}

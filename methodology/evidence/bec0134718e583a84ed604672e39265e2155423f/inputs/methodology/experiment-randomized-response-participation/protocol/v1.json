@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "study": "experiment-randomized-response-participation",
+  "version": 1,
+  "status": "registered",
+  "class": "confirmatory",
+  "data_exposure": "unseen",
+  "supersedes": null,
+  "replicates": null,
+  "prior_exploration": "Registered before any code for this study exists: the registering pull request adds this file and nothing else. The parent study experiment-randomized-response covers complete participation only, in different cohorts, and is not an input. Planning pass for #123 (6 December 2026): the planner ran a scratch prototype of 18 of the 21 cells under a seed namespace this protocol does not use and states that it printed denominators, control verdicts and wall time (2.5 s) but no outcome values; the scratch files are deleted, so this cannot be audited. The planning review computed, without simulating, first-order analytic bias predictions (+2.34, +4.69 and +7.03 points and their mirror images in large-even; +3.52, -3.52, -1.76 and +1.76 in large-skewed) and normal-approximation coverage predictions (about 88% for the two +/-1.76-point cells; 82%, 62%, 38% and 6% for larger biases). The author of this file recomputed only design quantities (cell counts, equal expected responses, whole aligned positives, the t multiplier, the trial count and the half-width bound) and simulated nothing.",
+  "decision": "Whether a team sizing a private telemetry cohort with scripts/experiment-tools/privacy.py can meet a 2-percentage-point error target by collecting more reports when some groups answer less often, or must first fix or model participation. The sizing table gives, per pattern, the bias floor and the expected responses needed for a 2-point RMSE, or 'unreachable'.",
+  "question": "At the same expected number of reports and a fixed flip probability of 1/4, how far does group-dependent participation move the usual randomized-response estimate away from the full cohort's true rate, and does the interval a practitioner would compute still cover that rate?",
+  "hypothesis": "H1 (primary): in each of the 10 large-stratum contrasts, the paired bias difference, uneven minus uniform participation, is at least 0.5 percentage points in absolute value. H2 (secondary): in each uneven large-stratum cell, the practitioner's 95% interval covers the full-cohort rate in fewer than 90% of trials with at least one response. The analytic expectation predicts H1 in all 10 contrasts, so the run confirms a derivable result; H2 is close to its threshold in the two +/-1.76-point cells.",
+  "refuted_by": "H1, per contrast: supported when its simultaneous interval lies wholly outside [-0.5, +0.5] points, refuted when it lies wholly inside, inconclusive otherwise. H2, per cell: refuted when coverage is 90% or more. Every verdict, including refuted and inconclusive ones, is published.",
+  "null_result_statement": "At the same expected number of reports, group-dependent participation moved the estimate by less than half a percentage point in these cells; sizing by report count alone was adequate here.",
+  "estimand": "Model fixed before any run. Strata: large-even, groups of 2,048 and 2,048 with 512 and 128 true positives (cohort rate 5/32); large-skewed, groups of 1,024 and 3,072 with 256 and 192 (cohort rate 7/64); small, groups of 32 and 32 with 8 and 2 (cohort rate 5/32). Members are indexed group 1 first, then group 2; within each group the true positives are the lowest indices. Participation is written (r1, r2) in sixteenths: each member of group g responds with probability r_g / 16. Cells: large-even p08-08 (uniform), p10-06, p12-04, p14-02, p06-10, p04-12, p02-14; large-skewed p08-08 (uniform), p14-06, p02-10, p05-09, p11-07; small p02-02 (uniform), p03-01, p01-03; and in every stratum a complete cell p16-16 and an aligned cell, in which both groups have the cohort rate (320 and 320 positives in large-even, 112 and 336 in large-skewed, 5 and 5 in small) under (14, 2), (14, 6) and (3, 1) respectively. Every cell of a stratum has the same expected number of responses (2,048, 2,048 and 8; N1 r1 + N2 r2 = 16 x that, exactly). Flip probability 1/4 in every cell: a member's report is its true value XOR a flip. Estimate from m >= 1 responses with Y positive reports: (Y/m - 1/4) / (1/2), unclipped. A trial with m = 0 has no estimate and is censored. Estimand: bias = E[estimate | m >= 1] - cohort rate, per cell; and the paired difference of bias, uneven cell minus the stratum's uniform cell, for the 10 large-stratum contrasts. Secondary: coverage, the fraction of trials with m >= 1 whose practitioner interval contains the cohort rate, where the interval is estimate +/- 1.959964 x sqrt(p(1 - p)/m) / (1/2) with p = Y/m, unclipped; RMSE against the cohort rate; RMSE against the respondents' own true rate; censored trials per cell. Privacy per report is ln 3 in every cell and is not an outcome.",
+  "unit": {
+    "experimental": "one trial of one cell: a simulated cohort, its responses under that cell's participation and its reports",
+    "paired": "(stratum, seed block, trial): every cell of a stratum uses the same random draws, so respondent sets are nested and contrasts are paired"
+  },
+  "comparator": "The stratum's uniform-participation cell (p08-08 in the large strata) at the same expected number of responses, on the same draws.",
+  "oracle": {
+    "description": "analytic.py in the study folder, written without the simulator's code. Given m1 and m2 respondents, the debiased estimate is unbiased for the respondents' true rate (m1 pi1 + m2 pi2) / (m1 + m2), so E[estimate | m >= 1] = sum over m1, m2 of P(m1) P(m2) (m1 pi1 + m2 pi2) / (m1 + m2), divided by P(m >= 1), with m1 and m2 independent binomials. It is computed in exact arithmetic: integer binomial weights C(N, m) k^m (16 - k)^(N - m) inside a window of +/-12 standard deviations, accumulated per total m1 + m2 and finished in fractions.Fraction, with the discarded tail bounded exactly; the small stratum is summed in full. If that exceeds the suite budget, decimal arithmetic at a fixed precision is the deterministic fallback. For complete participation the parent's closed form 3 / (4N) gives the MSE.",
+    "source": "methodology/experiment-randomized-response-participation/analytic.py; closed form of methodology/experiment-randomized-response",
+    "independent_because": "An exact expectation derived from the model's definitions and evaluated in rational arithmetic, sharing no code with the bit-parallel simulator; the complete-participation check uses the parent's published formula."
+  },
+  "inclusion": {
+    "kind": "sample",
+    "grid": {
+      "stratum": [
+        "large-even",
+        "large-skewed",
+        "small"
+      ],
+      "block": {
+        "from": 0,
+        "to": 15,
+        "step": 1
+      },
+      "trial": {
+        "from": 0,
+        "to": 2047,
+        "step": 1
+      }
+    },
+    "planned_cases": 688128,
+    "case_id": "{stratum}-{cell}-b{block}-t{trial}, block written with two digits and trial with four: 21 cells x 16 blocks x 2,048 trials = 688,128 cell-trials, from 3 x 32,768 = 98,304 simulated cohorts. Pair ID: {stratum}-b{block}-t{trial}. Example: large-even-p14-02-b03-t0517.",
+    "holdout": null,
+    "supporting_enumerations": [
+      {
+        "name": "cells (15 participation cells, 3 complete, 3 aligned)",
+        "result_field": "reported.design.cells",
+        "count": 21
+      },
+      {
+        "name": "trials per cell",
+        "result_field": "reported.design.trials_per_cell",
+        "count": 32768
+      },
+      {
+        "name": "simulated cohorts (draws shared by every cell of a stratum)",
+        "result_field": "reported.design.cohorts",
+        "count": 98304
+      },
+      {
+        "name": "primary contrasts in the two large strata",
+        "result_field": "reported.design.contrasts",
+        "count": 10
+      }
+    ]
+  },
+  "seed_derivation": {
+    "rule": "One random.Random per (stratum, block), seeded with int.from_bytes(SHA-256(UTF-8 of '<registering commit>/<stratum>/<block>')[:8], 'big'), block an integer 0 ... 15 written in decimal, where <registering commit> is the full 40-character SHA of the commit that adds this file to main. Within a block the 2,048 trials run in order. Generator call order per trial, fixed: four getrandbits(N) calls give masks M0 ... M3, and member i (bit i, least significant first) has the 4-bit draw sum over k of 2^k x bit i of Mk; it responds when the draw is below its group's r_g. Then two getrandbits(N) calls are AND-ed into the flip mask. Every cell of the stratum uses these same draws. Any other call order is a deviation. experiment.py holds the registering commit as a constant and writes it to result.json as seed_commit; experiment_edition.py verify checks it against the edition's registration commit. experiment.py --seed-commit <sha> reruns the registered analysis under another seed family.",
+    "depends_on": [
+      "the commit that adds this file to main: a merge made through GitHub's interface whose committer is web-flow with a verified signature (K15)"
+    ],
+    "shared_within_pair": true
+  },
+  "primary_metric": {
+    "name": "paired bias difference, uneven minus uniform participation, for the 10 large-stratum contrasts",
+    "result_field": "reported.h1.contrasts",
+    "denominator_field": "reported.design.trials_per_cell",
+    "planned_denominator": 32768,
+    "unit": "trials per cell",
+    "claims": [
+      "bias-large-even-p14-02",
+      "analytic-bias-large-even-p14-02",
+      "bias-large-even-uniform"
+    ]
+  },
+  "secondary_metrics": [
+    {
+      "name": "bias per cell against the cohort rate, simulated and exact",
+      "result_field": "reported.cells.bias",
+      "denominator_field": "reported.design.trials_per_cell",
+      "planned_denominator": 32768,
+      "unit": "trials per cell",
+      "claims": []
+    },
+    {
+      "name": "coverage of the cohort rate by the practitioner's interval, per cell (H2)",
+      "result_field": "reported.cells.coverage",
+      "denominator_field": "reported.design.trials_per_cell",
+      "planned_denominator": 32768,
+      "unit": "trials per cell",
+      "claims": []
+    },
+    {
+      "name": "RMSE against the cohort rate, per cell",
+      "result_field": "reported.cells.rmse_cohort",
+      "denominator_field": "reported.design.trials_per_cell",
+      "planned_denominator": 32768,
+      "unit": "trials per cell",
+      "claims": []
+    },
+    {
+      "name": "RMSE against the respondents' own true rate, per cell",
+      "result_field": "reported.cells.rmse_respondents",
+      "denominator_field": "reported.design.trials_per_cell",
+      "planned_denominator": 32768,
+      "unit": "trials per cell",
+      "claims": []
+    },
+    {
+      "name": "censored (zero-response) trials, per cell",
+      "result_field": "reported.cells.censored",
+      "denominator_field": "reported.design.trials_per_cell",
+      "planned_denominator": 32768,
+      "unit": "trials per cell",
+      "claims": []
+    }
+  ],
+  "precision": {
+    "kind": "interval",
+    "target_half_width": "0.001",
+    "confidence": "0.95",
+    "method": "Student's t on the 16 block means, multiplier 3.286039 (t with 15 degrees of freedom at 0.9975), Bonferroni over the 10 primary contrasts; simultaneous 95%",
+    "minimum_meaningful_difference": "0.005",
+    "justification": "The minimum meaningful difference is 0.5 points, a quarter of the 2-point margin that privacy.py and the parent article use; the target half-width is a fifth of it. Given the respondents, the estimate has variance 3/(4m); the respondents' composition adds about 1/(4m) at most (inferred, not a strict bound), so its standard deviation is at most about 1/sqrt(m). With m >= 1,800 (Hoeffding bounds fewer by 9.1e-14 per trial) that is 2.357 points per cell and 4.714 per paired difference, taking no credit for the common draws. Required trials: (3.286039 x 4.714 / 0.1)^2 = 23,996. Chosen: 16 blocks x 2,048 = 32,768 per cell, giving 0.086 points at the bound. The realised half-width uses the sample standard deviation of the block means and is not guaranteed; a half-width above 0.1 is reported as a precision miss. The small stratum (8 expected responses, a single estimate's standard deviation near 34 points) is exempt: its primary value is the exact rational expectation and its simulation is a consistency check. Coverage over 32,768 trials has a 95% half-width of at most 0.54 points."
+  },
+  "stopping_rule": "Fixed: all 16 blocks of all 21 cells run once and are reported. No block is added, dropped or rerun under protocol v1, and there is no interim look. The fresh-seed replication (experiment.py --seed-commit with the implementation's merge commit, run once by the owner in the Codespace or cold replay of #128) is recorded in the edition; if any verdict differs from the registered run, both are reported and the narrowest sentence takes the weaker one.",
+  "missingness": {
+    "censored": "A trial with zero responses has no estimate. It stays in the ledger as censored, its count is published per cell, and bias, coverage and RMSE are defined conditional on m >= 1, as the analytic value is. In the small uniform cell the chance is (7/8)^64 = 1.94e-4, about 6 of 32,768 trials; in the large strata it is negligible.",
+    "failed": "None expected: the simulation is deterministic. An exception fails the run and blocks the edition; nothing is dropped.",
+    "missing": "A cell without all 16 blocks or 32,768 trials fails control accounting and blocks the edition."
+  },
+  "exclusions": [],
+  "multiplicity": "10 primary contrasts, Bonferroni-adjusted (simultaneous 95%). H2 and the other secondary outcomes are unadjusted and labelled as such. Every cell, contrast and verdict is reported; none is selected.",
+  "controls": [
+    {
+      "name": "complete_participation",
+      "kind": "oracle",
+      "check": "in each p16-16 cell the simulated mean is within 5 standard errors of the 16 block means of the cohort rate, and the simulated MSE is within 8% of 3/(4N) (the parent's tolerance)",
+      "independent_source": "closed form of methodology/experiment-randomized-response"
+    },
+    {
+      "name": "small_stratum_exact",
+      "kind": "oracle",
+      "check": "the exact rational bias of the small stratum's uniform cell and aligned cell is 0",
+      "independent_source": "analytic.py"
+    },
+    {
+      "name": "uniform_and_aligned_unbiased",
+      "kind": "negative",
+      "check": "in the large strata, the uniform cell and the aligned cell each have simulated bias within 5 standard errors of 0",
+      "independent_source": "analytic.py"
+    },
+    {
+      "name": "simulation_matches_analytic",
+      "kind": "oracle",
+      "check": "in every cell the simulated bias is within 5 standard errors of the 16 block means of the exact analytic value",
+      "independent_source": "analytic.py"
+    },
+    {
+      "name": "accounting",
+      "kind": "positive",
+      "check": "per cell, completed plus censored trials equal 32,768 and all 16 blocks are present; 21 cells; 688,128 cell-trials",
+      "independent_source": null
+    },
+    {
+      "name": "equal_expected_count",
+      "kind": "positive",
+      "check": "N1 r1 + N2 r2 is identical across a stratum's cells, exactly, and every aligned cohort has a whole number of positives",
+      "independent_source": null
+    },
+    {
+      "name": "nested_respondents",
+      "kind": "positive",
+      "check": "in every trial, the respondent set of a group under a higher threshold contains its set under a lower one",
+      "independent_source": null
+    },
+    {
+      "name": "analytic_tail_bound",
+      "kind": "positive",
+      "check": "the exact discarded tail of each windowed analytic sum is below 1e-12",
+      "independent_source": null
+    },
+    {
+      "name": "seed_commit_constant",
+      "kind": "positive",
+      "check": "result.json's seed_commit equals the script's constant, and with --seed-commit unset the output equals the committed result; that the constant is the registering commit is checked by experiment_edition.py verify and in review",
+      "independent_source": null
+    },
+    {
+      "name": "reported_recomputed",
+      "kind": "positive",
+      "check": "every number in reported equals the value recomputed from the per-block table in the same run",
+      "independent_source": null
+    }
+  ],
+  "software": {
+    "command": "python3 scripts/run_experiments.py --study experiment-randomized-response-participation",
+    "runtimes": {
+      "python": "3.12.12"
+    },
+    "modules": []
+  },
+  "inputs": [],
+  "revision_to_cite": [
+    {
+      "subject": "this protocol and the seed family",
+      "revision": "the commit that registers methodology/experiment-randomized-response-participation/protocol/v1.json on main, and the file's SHA-256"
+    },
+    {
+      "subject": "implementation",
+      "revision": "the merge commit of the implementation pull request (D8)"
+    },
+    {
+      "subject": "fresh-seed replication",
+      "revision": "the command, the seed commit used (D8's merge commit) and the output SHA-256, recorded in the edition"
+    }
+  ],
+  "outputs": [
+    "methodology/experiment-randomized-response-participation/result.json"
+  ],
+  "compute_ceiling": {
+    "runner": "ubuntu-24.04",
+    "shards": 1,
+    "minutes_per_shard": 10,
+    "max_parallel": 1,
+    "compressed_mib": 1
+  },
+  "limits": [
+    "A synthetic cohort with two groups, one flip probability (1/4) and participation fixed in sixteenths. Nothing is claimed about real response behaviour, more groups, other flip probabilities or adaptive collection.",
+    "Estimator accuracy is separated from privacy: every report has the same local privacy loss (ln 3), and no statement is made about privacy loss.",
+    "The seed family depends on the registering commit, which did not exist while this protocol was written, but the implementer knows it while writing the simulator. The fresh-seed replication with the implementation's merge commit addresses that.",
+    "The precision bound is conservative but not a guarantee; a realised half-width above 0.1 points is reported as a precision miss.",
+    "The small stratum is a consistency check; its simulated values are not claims.",
+    "Suite budget (K13): the study runs in the reproduce job with a target of 15 s per pass (estimated 5 to 15 s). If the implementation measures more on the hosted runner, a v2 protocol with a registered sub-grid and a bounded-dispatch sweep is needed before any result is used.",
+    "Registration order: the overview placed this registration after the first edition (K14); it is registered earlier on the owner's instruction. The implementation (D8) still does not merge before C9's intake (#130)."
+  ],
+  "narrowest_claim": "In a synthetic cohort of 4,096 people in two equal groups with true rates of 25% and 6.25%, randomized response with flip probability 1/4 overstated the cohort rate by X points when the first group answered 87.5% of the time and the second 12.5% (exact expectation Y; 32,768 simulated trials). With the same expected 2,048 reports and equal response rates the bias was Z. The sentence makes no statement about real response behaviour or about privacy loss.",
+  "downstream_example": {
+    "command": "python3 scripts/experiment-tools/participation.py --flip 0.25 --groups 2048:0.25,2048:0.0625 --response 0.875,0.125 --target-rmse-pp 2",
+    "path": "scripts/experiment-tools/participation.py"
+  },
+  "dates": {
+    "subject": null
+  }
+}
