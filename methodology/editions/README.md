@@ -137,6 +137,10 @@ The numbers follow the #126 plan.
      gate's own fixtures, which Jekyll does not serve. Every other folder is
      searched, including underscore folders inside collections such as
      `_papers/`, which Jekyll does serve.
+   - for a candidate checked with `verify --for-release`, the pinned article
+     still holds a draft marker: `TO WRITE`, `TO CHECK`, `TO RECORD` or
+     `TO DRAW`, in capitals, HTML comments included. A plain `verify` reports
+     it as a warning. A released edition is not checked for them.
    - For a candidate, a difference in today's checker output is a warning.
 6. **Cases and denominator:**
    - `planned` is not the sum of the outcomes, or differs from the protocol;
@@ -165,7 +169,8 @@ The numbers follow the #126 plan.
        `--dispatch confirmation`; any other edition without its confirmation
        run fails. `verify --for-release`, which the release gate runs, turns
        that warning into a failure, so such a candidate cannot be released.
-       It does the same for rule 5's stale article, claims or figure asset;
+       It does the same for rule 5's stale article, claims or figure asset, and
+       for its draft markers;
        other warnings, such as rule 5's checker drift, are not affected;
      - a dispatch record that is not the record of that run (its `run_id` or
        an attempt's `id`), or that is malformed, and a ledger `run_id` that is
