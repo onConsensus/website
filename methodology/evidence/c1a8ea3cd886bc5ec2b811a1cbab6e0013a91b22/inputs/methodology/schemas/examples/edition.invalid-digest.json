@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "edition": {
+    "study": "experiment-example",
+    "version": "1.0",
+    "rehearsal": true,
+    "class": "retrospective",
+    "supersedes": null,
+    "protocol": {
+      "path": "methodology/experiment-example/protocol/v1.json",
+      "version": 1,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "registration": {
+        "commit": "2222222222222222222222222222222222222222",
+        "committed_at": "2026-12-08T10:00:00Z",
+        "package": "methodology/evidence/2222222222222222222222222222222222222222",
+        "run_id": "47000000001"
+      }
+    },
+    "source": {
+      "commit": "3333333333333333333333333333333333333333",
+      "package": "methodology/evidence/3333333333333333333333333333333333333333",
+      "package_manifest_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "archive_commit": "5555555555555555555555555555555555555555"
+    },
+    "runs": [
+      {
+        "run_id": "47000000002",
+        "attempt": 1,
+        "event": "push",
+        "actor": "example-maintainer",
+        "host": {
+          "kind": "github_hosted",
+          "runner": "ubuntu-24.04"
+        },
+        "workflow_sha": "3333333333333333333333333333333333333333",
+        "source_commit": "3333333333333333333333333333333333333333",
+        "started_at": "2026-12-09T10:00:00Z",
+        "completed_at": "2026-12-09T10:01:00Z",
+        "conclusion": "success",
+        "role": "primary",
+        "receipt_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "artifacts": [],
+        "note": ""
+      }
+    ],
+    "case_ledger": {
+      "kind": "enumerated",
+      "path": null,
+      "sha256": null,
+      "planned": 10,
+      "completed": 10,
+      "censored": 0,
+      "failed": 0,
+      "missing": 0,
+      "excluded": [],
+      "result_denominator_field": "reported.paired_cases",
+      "result_denominator": 5
+    },
+    "raw_data": [],
+    "analysis": {
+      "command": "python3 scripts/run_experiments.py --study experiment-example",
+      "scripts": [
+        {
+          "path": "methodology/experiment-example/experiment.py",
+          "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+        }
+      ],
+      "result": {
+        "path": "results/experiment-example.json",
+        "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+      },
+      "controls": 6,
+      "controls_passed": 6
+    },
+    "figures": [],
+    "article": {
+      "slug": "experiment-example",
+      "source_path": "_drafts/experiment-example.md",
+      "sha256": "NOT-A-DIGEST",
+      "claims_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "status": "bound",
+      "primary": [
+        {
+          "claim": "retire",
+          "field": "reported.retire_ready",
+          "expected": "2 of 5 maintenance cases"
+        }
+      ],
+      "bindings": 3,
+      "unmarked_body_numerals": 12
+    },
+    "deviations": [],
+    "dates": {
+      "subject": null,
+      "run_started_at": "2026-12-09T10:00:00Z",
+      "run_completed_at": "2026-12-09T10:01:00Z"
+    },
+    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/3333333333333333333333333333333333333333 --study experiment-example"
+  },
+  "edition_digest": "007afedaa2f29f90cbe22f05534aa9563d4124973c1108831fb5da3a1e2d88c3",
+  "release": null
+}
