@@ -1,0 +1,392 @@
+---
+layout: default
+---
+{%- assign section = site.data.sections | where: "slug", page.section | first -%}
+
+{%- comment -%}
+  Embargo gating. A post under embargo renders the sealed-commit summary
+  (`_includes/embargo-seal.html`) in place of its body, hero, and
+  signature blocks. The byline, disclosures, edit history, and trust
+  signals continue to render so readers can see what was promised and
+  by whom. The build happens daily on cron, so a deadline that has
+  passed lifts automatically on the next CI run.
+
+  An embargo lifts when *every* declared gate has passed. Both
+  `embargo_until` and `embargo_block` are optional; setting only one is
+  the common case.
+{%- endcomment -%}
+{%- assign has_embargo = false -%}
+{%- if page.embargo_until or page.embargo_block -%}{%- assign has_embargo = true -%}{%- endif -%}
+{%- assign embargoed = false -%}
+{%- if has_embargo -%}
+  {%- assign time_passed = true -%}
+  {%- if page.embargo_until -%}
+    {%- assign now_ts = site.time | date: '%s' | plus: 0 -%}
+    {%- assign until_ts = page.embargo_until | date: '%s' | plus: 0 -%}
+    {%- if now_ts < until_ts -%}{%- assign time_passed = false -%}{%- endif -%}
+  {%- endif -%}
+  {%- assign block_passed = true -%}
+  {%- if page.embargo_block -%}
+    {%- assign tip = site.data.bitcoin.tip_height | default: 0 | plus: 0 -%}
+    {%- if tip < page.embargo_block -%}{%- assign block_passed = false -%}{%- endif -%}
+  {%- endif -%}
+  {%- unless time_passed and block_passed -%}{%- assign embargoed = true -%}{%- endunless -%}
+{%- endif -%}
+{%- assign embargo_seal = site.data.embargoes[page.slug] -%}
+
+{%- assign status_revision = site.data.research_revisions[page.slug] -%}
+<article class="article{% if page.retracted %} article--retracted{% endif %}{% if embargoed %} article--embargoed{% endif %}{% if status_revision and status_revision.kind != 'background' %} article--status-in-head{% endif %}" itemscope itemtype="https://schema.org/Article">
+
+  {%- comment -%}
+    Reading-progress bar. Modern browsers drive `.reading-progress__bar`
+    width via CSS `animation-timeline: scroll(root)` (see _sass/_article.scss);
+    `js/reading.js` provides a requestAnimationFrame fallback for the rest.
+    `prefers-reduced-motion` hides the chrome entirely.
+  {%- endcomment -%}
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress__bar"></div>
+  </div>
+
+  {%- comment -%}
+    Retraction overlay — full-width, top-of-article. Surfaces when
+    frontmatter carries `retracted: { date, reason }`. The original
+    text is preserved beneath; we never silently delete a retracted
+    piece. Policy: /standards/#corrections.
+  {%- endcomment -%}
+  {%- if page.retracted -%}
+    <aside class="article__retraction" role="note" aria-labelledby="retraction-heading">
+      <div class="article__retraction-inner">
+        <p class="article__retraction-kicker">Retracted</p>
+        <h2 class="article__retraction-heading" id="retraction-heading">
+          This article has been retracted.
+        </h2>
+        {%- if page.retracted.date -%}
+          <p class="article__retraction-date">
+            <time datetime="{{ page.retracted.date }}">
+              Retraction issued {{ page.retracted.date | date: "%-d %B %Y" }}
+            </time>
+          </p>
+        {%- endif -%}
+        {%- if page.retracted.reason -%}
+          <p class="article__retraction-reason">{{ page.retracted.reason }}</p>
+        {%- endif -%}
+        <p class="article__retraction-policy">
+          The original text is preserved below for the record. See the
+          <a href="{{ '/standards/' | relative_url }}#corrections">retractions policy</a>
+          and the <a href="{{ '/corrections/' | relative_url }}">corrections log</a>.
+        </p>
+      </div>
+    </aside>
+  {%- endif -%}
+
+  {%- assign hero_html = '' -%}
+  {%- unless embargoed -%}
+      {%- assign article_art = site.data.article_images[page.slug] -%}
+      {%- assign article_image = article_art.src | default: page.featured_image -%}
+      {%- assign article_caption = article_art.caption | default: page.featured_caption -%}
+      {%- capture hero_html -%}
+      {%- if article_image -%}
+        <figure class="article__hero{% if article_art %} article__hero--illustration{% endif %}">
+          <img src="{{ article_image | relative_url }}"
+               {% if article_art.thumbnail %}srcset="{{ article_art.thumbnail | relative_url }} 640w, {{ article_art.src | relative_url }} {{ article_art.width }}w"
+               sizes="(min-width: 54em) 24rem, calc(100vw - 2rem)"{% endif %}
+               alt="{{ article_art.alt | default: page.featured_alt | default: page.title | escape }}"
+               width="{{ article_art.width | default: 1280 }}"
+               height="{{ article_art.height | default: 720 }}"
+               loading="eager"
+               fetchpriority="high"
+               decoding="async"
+               itemprop="image">
+          {%- if article_caption -%}
+            <figcaption>{{ article_caption | escape }}</figcaption>
+          {%- endif -%}
+        </figure>
+      {%- endif -%}
+      {%- endcapture -%}
+      {%- assign hero_html = hero_html | strip -%}
+
+  {%- endunless -%}
+  <div class="story-frame edition-reader">
+    <div class="story-opening{% if hero_html != '' %} story-opening--illustrated{% endif %}">
+      <header class="article__head">
+        {%- if section -%}
+          <a class="article__kicker"
+             href="{{ '/sections/' | append: section.slug | append: '/' | relative_url }}">
+            {{ section.title }}
+          </a>
+        {%- endif -%}
+
+        <h1 class="article__title{% if page.title.size > 45 %} article__title--long{% endif %}" itemprop="headline">{{ page.title | escape }}</h1>
+
+        {%- if page.subtitle -%}
+          <p class="article__deck" itemprop="alternativeHeadline">{{ page.subtitle }}</p>
+        {%- endif -%}
+
+        {% include byline.html post=page show_words=true block_in_record=true sealed=embargoed %}
+
+        <div class="story-status">
+        {%- assign head_revision = site.data.research_revisions[page.slug] -%}
+        {%- if head_revision and head_revision.kind != 'background' and embargoed == false -%}
+          <details class="edition-review">
+            <summary>AI-assisted {% if head_revision.status == 'draft' %}draft · Awaiting review{% else %}research revision{% endif %}</summary>
+            {% include research-revision.html slug=page.slug placement="head" %}
+          </details>
+        {%- endif -%}
+
+        {%- comment -%}
+          Trust signals immediately under the byline:
+            · "Reproduce this" badge when a methodology directory is shipped
+            · "Correction" notice when the article carries logged corrections
+            · "Embargo lifted" ribbon when an article carried an embargo
+              and the deadline has now passed
+          Each block is self-rendering: empty inputs produce no output.
+        {%- endcomment -%}
+        {% include repro-badge.html post=page %}
+        {%- if has_embargo and embargoed == false and embargo_seal -%}
+          {%- comment -%}
+            Post-lift provenance ribbon. We surface three artefacts so
+            readers don't have to take the publisher's word that this
+            article matches what was sealed:
+              · the sealed sha-256 itself (truncated, full value on hover);
+              · a direct link to the immutable git blob of the post
+                source at the commit that introduced it (when the build
+                ran inside a git checkout — falls back to the verify
+                page recipe otherwise);
+              · the OpenTimestamps proof, which anchors the same bytes
+                to a Bitcoin block.
+          {%- endcomment -%}
+          <p class="embargo-lifted" role="note">
+            <span class="embargo-lifted__label">Embargo lifted</span>
+            {%- if page.embargo_until -%}
+              · <time datetime="{{ page.embargo_until }}">{{ page.embargo_until | date: "%-d %B %Y" }}</time>
+            {%- endif -%}
+            · sealed sha-256
+            <code class="embargo-lifted__sha" title="{{ embargo_seal.source_sha256 }}">{{ embargo_seal.source_sha256 | slice: 0, 16 }}…</code>
+            {%- if embargo_seal.tampered -%}
+              <span class="embargo-lifted__tampered" role="note"
+                    title="The current source hashes to {{ embargo_seal.current_sha256 }}, which differs from the sealed value. The published text was edited after the seal was issued.">
+                · ⚠ seal broken
+              </span>
+            {%- endif -%}
+            {%- if embargo_seal.sealed_commit and site.github.repository_url -%}
+              ·
+              <a class="embargo-lifted__commit"
+                 href="{{ site.github.repository_url }}/blob/{{ embargo_seal.sealed_commit }}/{{ embargo_seal.sealed_path }}"
+                 rel="external">sealed source</a>
+              <span class="embargo-lifted__commit-sha">
+                (<code title="{{ embargo_seal.sealed_commit }}">{{ embargo_seal.sealed_commit | slice: 0, 7 }}</code>)
+              </span>
+            {%- endif -%}
+            {%- assign ts = site.data.timestamps[page.slug] -%}
+            {%- if ts and ts.ots_present -%}
+              · <a href="{{ ts.ots_path | relative_url }}" rel="external" download>.ots proof</a>
+            {%- endif -%}
+            · <a href="{{ '/verify/' | relative_url }}#embargoes">how to verify</a>
+          </p>
+        {%- endif -%}
+        {%- if page.corrections and page.corrections.size > 0 -%}
+          <p class="article__correction-notice" role="note">
+            {% unless embargoed %}<a href="#corrections-heading">{% endunless %}{{ page.corrections.size }} correction{% if page.corrections.size != 1 %}s{% endif %}{% unless embargoed %}</a>{% endunless %}
+          </p>
+        {%- endif -%}
+
+        </div>
+        <div class="edition-tools">
+          {%- unless embargoed -%}
+            <a class="reading-action" href="#article-text">Start reading <span aria-hidden="true">↓</span></a>
+          {%- endunless -%}
+          <details class="edition-records">
+            <summary>Editorial record</summary>
+            <div>
+              {%- if page.block_height -%}
+                <p>Publication block <span data-onchain-block>{{ page.block_height }}</span></p>
+              {%- endif -%}
+        {%- assign byline_author = site.authors | where: "slug", page.author | first -%}
+        {%- if byline_author and byline_author.disclosures -%}
+          {% include disclosures.html author=byline_author %}
+        {%- endif -%}
+
+        {% include edit-history.html post=page %}
+
+              <a href="{{ '/standards/' | relative_url }}">Editorial standards</a>
+            </div>
+          </details>
+          {%- unless embargoed -%}
+            {%- assign audio_date = site.data.audio[page.slug].generated_at | date: '%s' | plus: 0 -%}
+            {%- assign revision_date = head_revision.date | date: '%s' | plus: 0 -%}
+            {%- if page.audio_override or audio_date >= revision_date -%}
+              {%- capture narrator -%}{% include audio-player.html %}{%- endcapture -%}
+              {%- assign narrator = narrator | strip -%}
+              {%- if narrator != '' -%}<details><summary>Listen</summary>{{ narrator }}</details>{%- endif -%}
+            {%- elsif site.data.audio[page.slug] -%}
+              <span class="edition-audio-status">Audio pending revision</span>
+            {%- endif -%}
+          {%- endunless -%}
+        </div>
+      </header>
+
+      {{ hero_html }}
+    </div>
+    {%- unless embargoed -%}
+      {% include article-contents.html content=content compact=true %}
+    {%- endunless -%}
+    <div class="story-text">
+      {%- if embargoed -%}
+        {% include embargo-seal.html post=page %}
+      {%- else -%}
+      {%- comment -%}Remove only the exact repeated revision notice from signed text.{%- endcomment -%}
+      {%- capture article_text -%}{% include scroll-tables.html html=content %}{%- endcapture -%}
+      {%- assign article_text = article_text | strip -%}
+      {%- if head_revision and head_revision.kind != 'background' -%}
+        {%- capture duplicate -%}{% include research-revision.html slug=page.slug %}{%- endcapture -%}
+        {%- assign duplicate = duplicate | strip -%}
+        {%- assign prefix = article_text | slice: 0, duplicate.size -%}
+        {%- if duplicate == prefix -%}
+          {%- assign article_text = article_text | remove_first: duplicate | lstrip -%}
+        {%- endif -%}
+      {%- endif -%}
+      <div class="article__body" id="article-text" tabindex="-1" itemprop="articleBody">{{ article_text }}</div>
+      {% include series-banner.html %}
+
+      {%- comment -%}
+        Reproducibility appendix. Renders only when a sibling
+        `methodology/<slug>/` directory exists in the repo and has been
+        hashed by `scripts/build_methodology.rb` into
+        `_data/methodology.yml`. The "Reproduce this" badge near the
+        byline jumps here.
+      {%- endcomment -%}
+      {% include methodology-appendix.html post=page %}
+
+      {%- comment -%}
+        PGP signature block — when `pgp_signed: true`, render the signature
+        inline as a styled <pre> from `_data/signatures.yml`. We also surface
+        a download link to the matching detached `.sig` static file at
+        `/signatures/<slug>.sig` so verifiers can run `gpg --verify` against
+        the byte-identical artefact on disk.
+
+        Editorial decision: sigs live OUTSIDE `_posts/` (Jekyll would
+        otherwise treat any non-Markdown file there as a static asset
+        without a usable URL). The `_data/signatures.yml` map is the build-
+        time–accessible mirror; Liquid forbids variable arguments to
+        `include_relative` and Jekyll static_files don't expose `content`,
+        so this duplication is unavoidable under the github-pages gem.
+      {%- endcomment -%}
+      {%- if page.pgp_signed -%}
+        {%- assign sig_inline = site.data.signatures[page.slug] -%}
+        {%- assign sig_path = "/signatures/" | append: page.slug | append: ".sig" -%}
+        {%- assign sig_static = site.static_files | where: "path", sig_path | first -%}
+
+        {%- if sig_inline or sig_static -%}
+          <section class="pgp-signature-block" aria-labelledby="pgp-sig-heading">
+            <h2 class="pgp-signature-block__heading" id="pgp-sig-heading">PGP signed</h2>
+
+            {%- if sig_inline -%}
+              <pre class="pgp-signature" aria-describedby="pgp-sig-heading">{{ sig_inline | strip }}</pre>
+            {%- endif -%}
+
+            {%- if sig_static -%}
+              <p class="pgp-signature-block__verify">
+                Verify the detached signature with
+                <code>gpg --verify {{ page.slug }}.sig</code>.
+                <a href="{{ sig_path | relative_url }}" download rel="external">
+                  Download {{ page.slug }}.sig
+                </a>.
+              </p>
+            {%- endif -%}
+          </section>
+        {%- endif -%}
+      {%- endif -%}
+
+      {%- comment -%}
+        Corrections log lives inside the !embargoed branch: a correction
+        note can itself disclose the substance of an embargoed piece
+        ("we corrected operator X's name to Y"), so we hold the log
+        until the body is also released. The brief "this article has
+        been corrected N times" notice above the byline is a count
+        only and remains visible.
+      {%- endcomment -%}
+      {% include article-corrections.html %}
+
+      {%- endif -%}{%- comment -%} end !embargoed {%- endcomment -%}
+
+      {%- assign byline_author = site.authors | where: "slug", page.author | first -%}
+      {%- if byline_author and byline_author.disclosures -%}
+        {% include disclosures.html author=byline_author %}
+      {%- endif -%}
+
+      {% include edit-history.html post=page %}
+
+      {%- assign research_revision = site.data.research_revisions[page.slug] -%}
+      {%- if research_revision.context_include -%}
+        <section class="research-background" aria-labelledby="research-background">
+          <h2 id="research-background">Research background</h2>
+          {% include research-revision.html slug=page.slug %}
+          {%- capture background_source -%}{% include {{ research_revision.context_include }} %}{%- endcapture -%}
+          {%- assign background_html = background_source | markdownify -%}
+          {% include article-contents.html content=background_html %}
+          <div class="article__body research-background__body">
+            {% include scroll-tables.html html=background_html %}
+          </div>
+        </section>
+      {%- endif -%}
+
+      {%- comment -%}
+        Citation block — BibTeX / RIS / Hayagriva / plain-text exports.
+        Sits *outside* the embargoed gate: even during embargo a reader
+        can cite the (sealed) record, and the seal's permaid +
+        OpenTimestamps proof URL are themselves the editorial commitment.
+      {%- endcomment -%}
+      {% include cite.html post=page %}
+
+      <footer class="article__foot">
+        {%- comment -%}
+          OpenTimestamps anchor for the post source. Always renders when
+          `_data/timestamps.yml` carries a record, regardless of embargo
+          state — the seal *is* a verifiable artefact.
+        {%- endcomment -%}
+        {% include timestamp-footer.html post=page %}
+
+        <span class="article__license">
+          {%- if page.license -%}{{ page.license }}{%- else -%}{{ site.license.content }}{%- endif -%}
+        </span>
+        {%- if page.canonical_url -%}
+          <span>Originally published at
+            <a href="{{ page.canonical_url }}" rel="canonical external">{{ page.canonical_url }}</a>
+          </span>
+        {%- endif -%}
+        {%- unless embargoed -%}
+          {%- assign _month = page.date | date: "%Y-%m" -%}
+          {%- assign _edition = '/print/' | append: _month | append: '/' -%}
+          {%- assign _record = site.html_pages | where: 'url', _edition | first -%}
+          {%- assign _file = '/print/' | append: _month | append: '.pdf' -%}
+          {%- assign _download = site.static_files | where: 'path', _file | first -%}
+          {%- if _record -%}
+            <a href="{{ _edition | relative_url }}">Print edition ({{ page.date | date: "%B %Y" }})</a>
+          {%- endif -%}
+          {%- if _download -%}
+            <a href="{{ _file | relative_url }}">Print edition PDF</a>
+          {%- endif -%}
+        {%- endunless -%}
+        <a href="{{ '/standards/' | relative_url }}" rel="bookmark">Editorial standards</a>
+        {%- if site.github.repository_url and page.draft != true -%}
+          <a href="{{ site.github.repository_url }}/edit/main/_posts/{{ page.path | remove_first: '_posts/' }}"
+             rel="external">Suggest an edit</a>
+        {%- endif -%}
+      </footer>
+
+    </div>
+
+  </div>
+
+  <div class="container container--measure-wide">
+    {% include continue-learning.html %}
+    {% include related.html limit=3 %}
+  </div>
+
+  {%- comment -%}
+    Inline glossary JSON island — read by `js/reading.js` to hydrate
+    `<dfn data-term="…">` popovers. Empty data file is tolerated.
+  {%- endcomment -%}
+  {% include glossary-data.html %}
+
+</article>

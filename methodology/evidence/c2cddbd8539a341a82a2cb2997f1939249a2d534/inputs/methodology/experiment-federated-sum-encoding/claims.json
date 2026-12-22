@@ -1,0 +1,425 @@
+{
+  "schema_version": 2,
+  "study": "experiment-federated-sum-encoding",
+  "article_slug": "experiment-federated-sum-encoding",
+  "prefix": "encoding",
+  "status": "bound",
+  "primary": [
+    "four",
+    "width"
+  ],
+  "claims": {
+    "title-clients": {
+      "type": "count",
+      "field": "model.clients",
+      "unit": "clients",
+      "display": {
+        "style": "words",
+        "capitalize": true,
+        "template": "{value}"
+      },
+      "uses": {
+        "title": 1
+      }
+    },
+    "excerpt-bits": {
+      "type": "count",
+      "field": "example_traces.1.bits",
+      "unit": "bit",
+      "display": {
+        "style": "words",
+        "template": "A {value}-{unit} accumulator"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-total": {
+      "type": "number",
+      "unit": "units",
+      "rounding": {
+        "mode": "exact",
+        "places": 1
+      },
+      "uses": {
+        "excerpt": 1
+      },
+      "field": "reported.opening_total_units",
+      "display": {
+        "sign": "always",
+        "template": "{value}"
+      }
+    },
+    "excerpt-decoded": {
+      "type": "number",
+      "unit": "units",
+      "rounding": {
+        "mode": "exact",
+        "places": 1
+      },
+      "uses": {
+        "excerpt": 1
+      },
+      "field": "reported.opening_four_bit_decoded_units",
+      "display": {
+        "template": "{value}"
+      }
+    },
+    "excerpt-scale": {
+      "type": "count",
+      "field": "example_traces.1.scale",
+      "unit": "ticks per unit",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-clients": {
+      "type": "count",
+      "field": "model.clients",
+      "unit": "client",
+      "display": {
+        "style": "words",
+        "template": "{value}-{unit} experiment"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "four": {
+      "type": "ratio",
+      "field": "profiles.4.wrap_cohorts",
+      "denominator": "model.ordered_cohorts",
+      "unit": "cohorts",
+      "uses": {
+        "body": 1,
+        "excerpt": 1
+      },
+      "domain": "Exhaustive grid of four named clients, each reading one of seven levels from −1.5 to +1.5 units, clipped to ±1, scaled and rounded to nearest-even ticks and summed in a two's-complement field; four ticks per unit and a four-bit field; cohorts whose decoded sum differs from the ordinary tick sum"
+    },
+    "five": {
+      "type": "ratio",
+      "field": "profiles.5.wrap_cohorts",
+      "denominator": "model.ordered_cohorts",
+      "unit": "cohorts",
+      "uses": {
+        "body": 1
+      }
+    },
+    "six": {
+      "type": "ratio",
+      "field": "profiles.6.wrap_cohorts",
+      "denominator": "model.ordered_cohorts",
+      "unit": "cohorts",
+      "uses": {
+        "body": 1
+      }
+    },
+    "width": {
+      "type": "count",
+      "field": "profiles.4.minimum_safe_signed_bits",
+      "unit": "bits",
+      "uses": {
+        "body": 1
+      },
+      "domain": "Exhaustive grid of four named clients, each reading one of seven levels from −1.5 to +1.5 units, clipped to ±1, scaled and rounded to nearest-even ticks and summed in a two's-complement field; four ticks per unit; smallest signed width with no wrapped cohort"
+    },
+    "rounded": {
+      "type": "count",
+      "field": "profiles.0.rounding_changed_clipped_total_cohorts",
+      "unit": "clipped totals",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "profiles": {
+      "type": "count",
+      "field": "profiles",
+      "unit": "profiles",
+      "display": {
+        "style": "words",
+        "template": "all {value} {unit}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "traces": {
+      "type": "count",
+      "field": "example_traces",
+      "unit": "worked traces",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "scale-0": {
+      "type": "count",
+      "field": "profiles.0.scale",
+      "unit": "ticks per minute",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-0": {
+      "type": "count",
+      "field": "profiles.0.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-1": {
+      "type": "count",
+      "field": "profiles.1.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-2": {
+      "type": "count",
+      "field": "profiles.2.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-3": {
+      "type": "count",
+      "field": "profiles.3.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "rounded-0": {
+      "type": "count",
+      "field": "profiles.0.rounding_changed_clipped_total_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "scale-4": {
+      "type": "count",
+      "field": "profiles.4.scale",
+      "unit": "ticks per minute",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-4": {
+      "type": "count",
+      "field": "profiles.4.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-5": {
+      "type": "count",
+      "field": "profiles.5.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-6": {
+      "type": "count",
+      "field": "profiles.6.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-7": {
+      "type": "count",
+      "field": "profiles.7.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "rounded-4": {
+      "type": "count",
+      "field": "profiles.4.rounding_changed_clipped_total_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "scale-8": {
+      "type": "count",
+      "field": "profiles.8.scale",
+      "unit": "ticks per minute",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-8": {
+      "type": "count",
+      "field": "profiles.8.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-9": {
+      "type": "count",
+      "field": "profiles.9.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-10": {
+      "type": "count",
+      "field": "profiles.10.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "wraps-11": {
+      "type": "count",
+      "field": "profiles.11.wrap_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    },
+    "rounded-8": {
+      "type": "count",
+      "field": "profiles.8.rounding_changed_clipped_total_cohorts",
+      "unit": "cohorts",
+      "display": {
+        "template": "{value}",
+        "grouping": true
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "wraps": {
+      "header": [
+        "Ticks per minute",
+        "Four-bit wraps",
+        "Five-bit wraps",
+        "Six-bit wraps",
+        "Seven-bit wraps",
+        "Cohorts whose clipped total changed during rounding"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "scale-0"
+          },
+          {
+            "claim": "wraps-0"
+          },
+          {
+            "claim": "wraps-1"
+          },
+          {
+            "claim": "wraps-2"
+          },
+          {
+            "claim": "wraps-3"
+          },
+          {
+            "claim": "rounded-0"
+          }
+        ],
+        [
+          {
+            "claim": "scale-4"
+          },
+          {
+            "claim": "wraps-4"
+          },
+          {
+            "claim": "wraps-5"
+          },
+          {
+            "claim": "wraps-6"
+          },
+          {
+            "claim": "wraps-7"
+          },
+          {
+            "claim": "rounded-4"
+          }
+        ],
+        [
+          {
+            "claim": "scale-8"
+          },
+          {
+            "claim": "wraps-8"
+          },
+          {
+            "claim": "wraps-9"
+          },
+          {
+            "claim": "wraps-10"
+          },
+          {
+            "claim": "wraps-11"
+          },
+          {
+            "claim": "rounded-8"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": []
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "checks": {
+    "detect_disjoint_negative_control": true,
+    "independent_acceptors_all_up_and_all_down": true,
+    "independent_acceptors_expected_live_acceptors": true,
+    "independent_acceptors_total_probability_one": true,
+    "independent_binomial": true,
+    "majority_and_flexible_intersect": true,
+    "rack_closed_forms": true,
+    "shared_racks_all_up_and_all_down": true,
+    "shared_racks_expected_live_acceptors": true,
+    "shared_racks_total_probability_one": true
+  },
+  "cross_phase_intersection": {
+    "flexible": {
+      "disjoint_pairs": 0,
+      "pairs": 50,
+      "phase1_size": 4,
+      "phase2_size": 2
+    },
+    "majority": {
+      "disjoint_pairs": 0,
+      "pairs": 100,
+      "phase1_size": 3,
+      "phase2_size": 3
+    },
+    "negative_control": {
+      "disjoint_pairs": 10,
+      "pairs": 100,
+      "phase1_size": 3,
+      "phase2_size": 2
+    }
+  },
+  "experiment": "quorum_availability",
+  "failure_domains": {
+    "independent_acceptors": {
+      "acceptors_per_domain": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "states_enumerated": 32
+    },
+    "shared_racks": {
+      "acceptors_per_domain": [
+        2,
+        2,
+        1
+      ],
+      "states_enumerated": 8
+    }
+  },
+  "method": "exact_enumeration",
+  "probability_format": "exact rational string",
+  "rows": [
+    {
+      "failure_model": "independent_acceptors",
+      "phase1_reachable": "12393/12500",
+      "phase1_size": 3,
+      "phase2_only": "0",
+      "phase2_reachable": "12393/12500",
+      "phase2_size": 3,
+      "policy": "majority"
+    },
+    {
+      "failure_model": "independent_acceptors",
+      "phase1_reachable": "45927/50000",
+      "phase1_size": 4,
+      "phase2_only": "81/1000",
+      "phase2_reachable": "49977/50000",
+      "phase2_size": 2,
+      "policy": "flexible"
+    },
+    {
+      "failure_model": "shared_racks",
+      "phase1_reachable": "243/250",
+      "phase1_size": 3,
+      "phase2_only": "0",
+      "phase2_reachable": "243/250",
+      "phase2_size": 3,
+      "policy": "majority"
+    },
+    {
+      "failure_model": "shared_racks",
+      "phase1_reachable": "81/100",
+      "phase1_size": 4,
+      "phase2_only": "9/50",
+      "phase2_reachable": "99/100",
+      "phase2_size": 2,
+      "policy": "flexible"
+    }
+  ],
+  "unit_up_probability": "9/10"
+}
