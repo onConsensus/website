@@ -194,6 +194,51 @@ jobs:
       - name: Self-test the visual-diff capture
         run: node scripts/visual_diff.js --self-test
 
+  mobile:
+    name: Check mobile layouts
+    # The full mobile suite (#280). Not a required check: it runs only when the pull request
+    # changes what it measures, and always on a manual run.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Look for layout, style or script changes
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          run=true
+          # A pull request is checked out as its merge commit, whose first parent is the base.
+          if [ "$EVENT" = pull_request ] && git diff --quiet HEAD^1 HEAD -- \
+              _layouts _includes _sass _pages assets js index.html 404.html _config.yml Gemfile.lock \
+              tests/mobile .github/ci-tools .github/workflows/preview.yml .node-version; then
+            run=false
+            echo "No layout, style or script change: skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.changes.outputs.run == 'true'
+        with:
+          name: site
+          path: _site
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.changes.outputs.run == 'true'
+        with:
+          node-version-file: .node-version
+      - name: Install the pinned browser
+        if: steps.changes.outputs.run == 'true'
+        run: bash .github/ci-tools/install.sh visual
+      - name: Run the mobile suite
+        if: steps.changes.outputs.run == 'true'
+        run: node tests/mobile/check_mobile.js
+
   deploy:
     name: Deploy preview to Cloudflare Pages
     needs: build
