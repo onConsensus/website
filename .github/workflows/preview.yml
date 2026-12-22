@@ -76,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/edition_gate.py gate --mode enforce --repository "$GITHUB_REPOSITORY" \
-            --served-url auto --summary "$GITHUB_STEP_SUMMARY"
+            --served-url auto --state "$RUNNER_TEMP/edition-gate.json" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Generate content data
         run: |
@@ -100,6 +100,16 @@ jobs:
         run: |
           bundle exec ruby scripts/assert_embargo.rb --self-test
           bundle exec ruby scripts/assert_embargo.rb _site
+
+      - name: Assert the edition gate on the built site
+        # The same check deploy.yml runs before publishing: withheld slugs are
+        # absent and each released edition's page, result and list entry are
+        # present. assert-site needs research-editions.json, as in deploy.yml.
+        run: |
+          python3 scripts/edition_gate.py editions --commit "$(git rev-parse HEAD)" \
+            --clock "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --state "$RUNNER_TEMP/edition-gate.json" \
+            --out _site/research-editions.json
+          python3 scripts/edition_gate.py assert-site --site _site --state "$RUNNER_TEMP/edition-gate.json"
 
       - name: Upload site artifact
         uses: actions/upload-artifact@v4
