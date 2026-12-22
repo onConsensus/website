@@ -1,0 +1,78 @@
+name: ci-rehearsal-archive
+
+# Temporary, on a scratch branch only: the hosted rehearsal of #280. The archive job's own script and the artifacts of
+# experiments run 51110197355, pushed to a scratch branch that a hook moves once. Never merged.
+on:
+  push:
+    branches: [claude/ci-rehearsal-179797561419243]
+permissions:
+  contents: read
+jobs:
+  archive:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: claude/ci-rehearsal-179797561419243-readme, hook: post-commit, competing: README.md, append: 'Rehearsal line.'}
+          - {target: claude/ci-rehearsal-179797561419243-study, hook: pre-push, competing: methodology/experiment-apportionment/experiment.py, append: '# rehearsal line'}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ matrix.target }}
+      COMPETING: ${{ matrix.competing }}
+      APPEND: ${{ matrix.append }}
+      HOOK: ${{ matrix.hook }}
+      SOURCE: c2cddbd8539a341a82a2cb2997f1939249a2d534
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: cp tests/_ci_rehearsal/race.sh "$RUNNER_TEMP/race.sh"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ matrix.target }}
+          fetch-depth: 0
+      - name: Fetch the run's artifacts by ID and check their SHA-256
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17569950428/zip" > "$RUNNER_TEMP/results.zip"
+          python3 scripts/experiment_ci.py unpack "$RUNNER_TEMP/results.zip" --digest sha256:a4ecce79933dbe69f2ca2ad99542ecb624af6789aa506aef3d3b49bf99070c9f --dest _experiment-results
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17569500680/zip" > "$RUNNER_TEMP/pilot.zip"
+          python3 scripts/experiment_ci.py unpack "$RUNNER_TEMP/pilot.zip" --digest sha256:068fd9e0bea9b37c4dfd7a1289e1f050b1fa4dad5e138664ae5b8ede889dd250 --dest _experiment-results/pilot
+      - name: Archive, with one rejected push
+        run: |
+          set -euo pipefail
+          git config user.name on-consensus-evidence-bot
+          git config user.email evidence@onconsensus.com
+          git rev-parse HEAD > "$RUNNER_TEMP/base"
+          install -m 755 "$RUNNER_TEMP/race.sh" ".git/hooks/$HOOK"
+          bash scripts/archive_evidence_with_retry.sh _experiment-results "$TARGET" 2>&1 | tee "$RUNNER_TEMP/log"
+          grep -c 'rejected (attempt 1/4)' "$RUNNER_TEMP/log"
+      - name: Check what landed
+        run: |
+          set -euo pipefail
+          base=$(cat "$RUNNER_TEMP/base")
+          git fetch --quiet origin "refs/heads/$TARGET"
+          git log --format='%h %an %s' "$base..FETCH_HEAD"
+          test "$(git rev-list --count "$base..FETCH_HEAD")" = 2
+          test "$(git diff --name-only "$base" FETCH_HEAD~1)" = "$COMPETING"
+          echo "paths of the archive commit:"; git diff --name-only FETCH_HEAD~1 FETCH_HEAD | cut -d/ -f1-3 | sort | uniq -c
+          test -z "$(git diff --name-only FETCH_HEAD~1 FETCH_HEAD | grep -v "^methodology/evidence/$SOURCE/\|^_data/experiment_evidence.json$" || true)"
+          git show "$base:_data/experiment_evidence.json" > "$RUNNER_TEMP/before.json"
+          git show FETCH_HEAD:_data/experiment_evidence.json > "$RUNNER_TEMP/after.json"
+          python3 - <<'PY'
+          import json, os
+          before, after = (json.load(open(f'{os.environ["RUNNER_TEMP"]}/{n}.json')) for n in ('before', 'after'))
+          linked = {k for k, v in after.items() if os.environ['SOURCE'] in json.dumps(v)}
+          kept = sorted(set(after) - linked)
+          print(f'{len(linked)} of {len(after)} studies link the new package; kept their earlier link: {kept}')
+          study = 'experiment-apportionment'
+          if os.environ['COMPETING'] == 'README.md':
+              assert study in linked
+          else:
+              assert study not in linked and after[study] == before[study] and linked
+          PY
