@@ -269,6 +269,11 @@ class ApportionmentTies:
     """methodology/experiment-apportionment-ties (#131). One case is one block: every ordered profile of a cell at
     one house size. sweep runs all 122 blocks once under protocol v1; subgrid rehearses the 30 blocks of cell
     w30-n3, whose block digests are already public in result.json."""
+
+    # Protocol v1 missingness.censored: "None possible: every allocation is computed exactly and no block has a time
+    # horizon." classify() never returns censored, and experiment.py read_sweep regenerates the result only from an
+    # all-completed ledger, so aggregate refuses any other status before a summary is written (#131).
+    statuses = frozenset({'completed'})
     name = 'apportionment-ties'
     folder = ROOT / 'methodology/experiment-apportionment-ties'
 
@@ -590,6 +595,18 @@ def read_sources(args, plan, problems, workdir):
     return sources, sizes
 
 
+def status_problems(study, profile, rows):
+    """Rule 1 for a study that declares the statuses its protocol allows (only apportionment-ties does): any row,
+    in any attempt, with another status that is not failed or missing. Other studies keep every status."""
+    allowed = getattr(ALLOWLIST[(study, profile)].study, 'statuses', None)
+    if allowed is None:
+        return []
+    other = sorted({r['case_id'] for r in rows if r['status'] not in allowed | {'failed', 'missing'}})
+    if not other:
+        return []
+    return [f'rule 1: {study} allows only {"/".join(sorted(allowed))} cases; {len(other)} other: {", ".join(other[:5])}']
+
+
 def aggregate(args):
     plan = build_plan(args)
     evidence, schema = load_schema()
@@ -669,6 +686,7 @@ def aggregate(args):
         if len(plan['cases']) != sum(counts.values()) or counts['missing'] or counts['failed']:
             problems.append(f'rule 1: planned {len(plan["cases"])}, completed {counts["completed"]}, censored {counts["censored"]}, '
                             f'failed {counts["failed"]}, missing {counts["missing"]}')
+        problems += status_problems(args.study, args.profile, all_rows + ledger_rows)
         for item in cleared:
             problems.append(f'{item["case_id"]} failed deterministically in attempt {item["final_attempt"]}; a later attempt cannot clear it')
         summary = None
