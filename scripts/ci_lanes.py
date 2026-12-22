@@ -37,7 +37,7 @@ def glob_regex(pattern):
 # (id, globs, lanes, why). Lanes are the union of every matching rule; a path no rule matches is U00 (ALL).
 RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why) for rule, globs, lanes, why in (
     ('A01', ['.github/workflows/**', 'scripts/ci_lanes.py', 'scripts/test_ci_lanes.py', '_config.yml', 'Gemfile',
-             'Gemfile.lock', '.gitattributes'], ALL, 'router, workflow and site-config edits run every lane'),
+             'Gemfile.lock', '.gitattributes', '.github/ci-tools/**', '.ruby-version', '.node-version'], ALL, 'router, workflow and site-config edits run every lane'),
     ('E01', ['**.md', '**.markdown'], {E}, 'Vale lints every markdown file'),
     ('E02', ['_drafts/**'], {E}, 'drafts are not built; science only through the content rules'),
     ('E03', ['_posts/**'], {E, U}, 'posts; science only through the content rules'),

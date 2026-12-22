@@ -228,13 +228,13 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Set up Node (for list-bundle PDF rendering)
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
+          node-version-file: .node-version
 
       - name: Install Playwright + Chromium
         # Needed by `scripts/render_list_bundles.js` to render each
@@ -243,10 +243,7 @@ jobs:
         # deploy build (rather than only in the push-only
         # `list-bundles.yml` workflow) means the hourly embargo-lift
         # cron republishes PDFs in lockstep with the on-page list.
-        run: |
-          npm init -y >/dev/null
-          npm i --no-save --no-package-lock playwright@1.65.2
-          npx playwright install --with-deps chromium
+        run: bash .github/ci-tools/install.sh render
 
       - name: Install OpenTimestamps client (for verify pass)
         run: |
@@ -405,7 +402,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
 
       - name: Download the Pages artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -621,7 +618,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
 
       - name: Assert embargo gating at the current clock
         # With the embargo data the reviewed build used, and with main's

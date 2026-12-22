@@ -60,17 +60,14 @@ jobs:
 
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with: { node-version: "20" }
+        with: { node-version-file: .node-version }
 
       - name: Install Playwright + Chromium
-        run: |
-          npm init -y >/dev/null
-          npm i --no-save playwright@1.65.2
-          npx playwright install --with-deps chromium
+        run: bash .github/ci-tools/install.sh render
 
       - name: Refresh stubs and build site
         # `build_list_bundles.rb` requires kramdown, which lives in the

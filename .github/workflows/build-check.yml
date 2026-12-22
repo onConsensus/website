@@ -41,7 +41,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Install htmlproofer
@@ -50,7 +50,7 @@ jobs:
       - name: Set up Node for offline EPUB equations
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version-file: .node-version
 
       - name: Test accessible EPUB equations and source fidelity
         run: bundle exec ruby scripts/test_epub_math.rb

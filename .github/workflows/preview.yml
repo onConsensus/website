@@ -64,7 +64,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Edition gate (enforced)
@@ -88,13 +88,11 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version-file: .node-version
 
       - name: Install Playwright + Chromium
         # The version deploy.yml renders the reader PDFs with.
-        run: |
-          npm install --no-save --no-package-lock playwright@1.65.2
-          npx playwright install --with-deps chromium
+        run: bash .github/ci-tools/install.sh render
 
       - name: Generate content data
         env:
@@ -127,7 +125,7 @@ jobs:
           if ! result=$(bundle exec ruby scripts/check_editions.rb "$committed" 2>&1); then
             echo "$result"
             echo "::warning title=Stale committed download::dispatch list-bundles or broadsheet on main after the merge"
-            printf '### Stale committed download\n\n```\n%s\n```\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+            { echo '### Stale committed download'; echo; awk '{ print "    " $0 }' <<< "$result"; } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Render the reader downloads
@@ -186,11 +184,9 @@ jobs:
           path: _site
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version-file: .node-version
       - name: Install the pinned browser
-        run: |
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install --with-deps chromium
+        run: bash .github/ci-tools/install.sh visual
       - name: Check article widths, navigation and directory layouts
         run: node tests/mobile/check_publication.js
       # The baseline refresh runs this only after merge; here a PR that
@@ -275,13 +271,11 @@ jobs:
           path: _site
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version-file: .node-version
       # The same pinned browser as the publication job and the baseline
       # refresh; pixelmatch 5 is the last release that `require` can load.
       - name: Install the pinned browser and comparator
-        run: |
-          npm install --no-save --no-package-lock playwright@1.62.1 pixelmatch@5.3.0 pngjs@7.0.0
-          npx playwright install --with-deps chromium
+        run: bash .github/ci-tools/install.sh visual
       - name: Self-test the comparison
         run: node scripts/visual_diff.js --self-test --compare
       # Baselines live on the `screenshot-baselines` branch, which only the
@@ -367,7 +361,7 @@ jobs:
           else
             git -C "$tmp" commit --quiet -m "PR #${PR_NUMBER} screenshots @ ${PR_SHA}"
             pushed=false
-            for attempt in 1 2 3; do
+            for _ in 1 2 3; do
               if git -C "$tmp" push --quiet origin pr-screenshots; then pushed=true; break; fi
               git -C "$tmp" pull --quiet --rebase origin pr-screenshots
             done

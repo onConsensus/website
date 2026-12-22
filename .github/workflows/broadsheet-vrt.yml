@@ -23,9 +23,10 @@ name: broadsheet-vrt
 #   When you intentionally change the broadsheet design, run this
 #   workflow manually with `refresh_baselines: true` (the
 #   "accept-broadsheet-baseline" mode). It re-renders the target
-#   month, copies the per-page PNGs into `tests/broadsheet/baselines/`,
-#   and commits them straight to the PR's head branch (or `main`,
-#   if dispatched there).
+#   month and hands the per-page PNGs to the `refresh` job, which copies
+#   them into `tests/broadsheet/baselines/` and commits them straight to
+#   the dispatched branch. Only that job can write; pull-request code
+#   runs in `vrt`, whose token is read-only (#284).
 
 on:
   pull_request:
@@ -54,7 +55,7 @@ on:
         default: "false"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: broadsheet-vrt-${{ github.ref }}
@@ -65,25 +66,25 @@ jobs:
     name: Diff broadsheet pages vs baselines
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      ym: ${{ steps.m.outputs.ym }}
     env:
       JEKYLL_ENV: production
       BUNDLE_PATH: vendor/bundle
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # Default checkout: PR runs land on the merge commit (fine
-          # for diffing); workflow_dispatch lands on the dispatched
-          # ref, which is what `refresh_baselines` needs to push back.
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "3.2"
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version-file: .node-version
 
       - name: Install poppler-utils (provides pdftoppm)
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
@@ -105,16 +106,8 @@ jobs:
         # from "the browser was updated", which is the only question it
         # exists to answer. Bump this deliberately and refresh the baselines
         # in the same commit (workflow_dispatch with refresh_baselines: true).
-        #
-        # pixelmatch/pngjs compare images rather than produce them; they are
-        # pinned like every other tool (#284).
-        run: |
-          npm init -y >/dev/null
-          npm install --no-save \
-            playwright@1.62.1 \
-            pixelmatch@5.3.0 \
-            pngjs@7.0.0
-          npx playwright install --with-deps chromium
+        # The versions are in .github/ci-tools/visual/ (#284).
+        run: bash .github/ci-tools/install.sh visual
 
       - name: Refresh stubs and build site
         run: |
@@ -125,32 +118,42 @@ jobs:
 
       - name: Determine target month
         id: m
+        env:
+          MONTH: ${{ github.event.inputs.month }}
         run: |
-          M="${{ github.event.inputs.month }}"
+          M="$MONTH"
           if [ -z "$M" ]; then
-            # Most recent YYYY-MM directory under _site/print/.
-            M=$(ls -1 _site/print 2>/dev/null \
-                  | grep -E '^[0-9]{4}-[0-9]{2}$' \
-                  | sort | tail -n1)
+            # Most recent YYYY-MM directory under _site/print/; globs expand in order.
+            for folder in _site/print/[0-9][0-9][0-9][0-9]-[0-9][0-9]/; do
+              if [ -d "$folder" ]; then M=$(basename "$folder"); fi
+            done
           fi
           if [ -z "$M" ]; then
             echo "::error::no print months found under _site/print/"
+            exit 1
+          fi
+          if ! [[ "$M" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]]; then
+            echo "::error::month must be YYYY-MM"
             exit 1
           fi
           echo "ym=$M" >> "$GITHUB_OUTPUT"
           echo "[broadsheet-vrt] target month: $M"
 
       - name: Render broadsheet PDF + per-page PNGs
-        run: node scripts/render_print.js --png "${{ steps.m.outputs.ym }}"
+        env:
+          YM: ${{ steps.m.outputs.ym }}
+        run: node scripts/render_print.js --png "$YM"
 
       - name: Diff against baselines
         if: ${{ github.event.inputs.refresh_baselines != 'true' }}
+        env:
+          YM: ${{ steps.m.outputs.ym }}
         run: |
           node scripts/diff_broadsheet.js \
             --current=_site/print \
             --baseline=tests/broadsheet/baselines \
             --diff-out=tests/broadsheet/diffs \
-            --month="${{ steps.m.outputs.ym }}"
+            --month="$YM"
 
       - name: Upload current pages and diffs on failure
         if: ${{ failure() && github.event.inputs.refresh_baselines != 'true' }}
@@ -163,16 +166,45 @@ jobs:
             tests/broadsheet/diffs/*.png
           retention-days: 14
 
-      - name: Refresh and commit baselines
+      - name: Hand the rendered pages to the refresh job
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.refresh_baselines == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: broadsheet-baselines
+          path: _site/print/${{ steps.m.outputs.ym }}-page-*.png
+          if-no-files-found: error
+          retention-days: 14
+
+  refresh:
+    name: Refresh and commit baselines
+    needs: vrt
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.refresh_baselines == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # The dispatched branch, with the token that pushes back to it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the rendered pages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: broadsheet-baselines
+          path: ${{ runner.temp }}/pages
+
+      - name: Commit the baselines
+        env:
+          YM: ${{ needs.vrt.outputs.ym }}
         run: |
           set -euo pipefail
-          YM="${{ steps.m.outputs.ym }}"
           mkdir -p tests/broadsheet/baselines
           # Drop any previous baselines for this month so dropped
           # pages don't linger as ghost baselines.
-          rm -f tests/broadsheet/baselines/${YM}-page-*.png
-          cp _site/print/${YM}-page-*.png tests/broadsheet/baselines/
+          rm -f tests/broadsheet/baselines/"$YM"-page-*.png
+          cp "$RUNNER_TEMP/pages/$YM"-page-*.png tests/broadsheet/baselines/
           git config user.name  "on-consensus-press-bot"
           git config user.email "press@onconsensus.com"
           git add tests/broadsheet/baselines
@@ -180,5 +212,5 @@ jobs:
             echo "[broadsheet-vrt] baselines already up to date"
             exit 0
           fi
-          git commit -m "broadsheet-vrt: refresh ${YM} baselines"
+          git commit -m "broadsheet-vrt: refresh $YM baselines"
           bash scripts/push_with_retry.sh

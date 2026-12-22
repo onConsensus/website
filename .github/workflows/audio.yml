@@ -67,7 +67,7 @@ jobs:
           fi
 
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
-        with: { ruby-version: "3.2" }
+        with: { ruby-version: .ruby-version }
 
       - name: Generate narration
         env:
