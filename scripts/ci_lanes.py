@@ -70,7 +70,7 @@ RULES = tuple((rule, tuple(glob_regex(g) for g in globs), frozenset(lanes), why)
              '.github/research-desk/**', 'methodology/editions/**', '_data/research_editions.json',
              '_data/embargoes*.yml', 'CNAME', '.well-known/**', '.devcontainer/**'], {R}, 'release track'),
     ('I01', ['.github/ISSUE_TEMPLATE/**', '.github/PULL_REQUEST_TEMPLATE.md', 'LICENSE*', '.replit', 'replit.nix',
-             '.gitignore', '.devcontainer/**', '_third_party/**', 'scripts/{install-hooks.sh,post-merge.sh,'
+             '.gitignore', '.devcontainer/**', '_third_party/**', 'tests/_workflow_lint/**', 'scripts/{install-hooks.sh,post-merge.sh,'
              'push_with_retry.sh,stage_go_modules.py}'], {I}, 'repository plumbing'),
 ))
 
