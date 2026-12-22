@@ -110,6 +110,15 @@ def git(root, *args):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def changed_by(root, commit):
+    """Every path a commit changes against its first parent: both sides of a move, and names as they are (#280)."""
+    listing = ('--name-only', '--no-renames', '-z')
+    parent = git(root, 'rev-parse', '--verify', '--quiet', f'{commit}^1')
+    names = (git(root, 'diff', *listing, parent, commit) if parent else
+             git(root, 'diff-tree', '--root', '-r', *listing, '--no-commit-id', commit)) or ''
+    return [name for name in names.split('\0') if name]
+
+
 def has_commit(root, commit):
     return bool(commit) and git(root, 'cat-file', '-e', f'{commit}^{{commit}}') is not None
 
@@ -799,10 +808,7 @@ def class_rules(root, edition, protocol, section, result):
             problems.append('rule 3: a retrospective protocol needs outputs that already existed at registration')
     elif kind == 'confirmatory':
         if history:
-            parent = git(root, 'rev-parse', '--verify', '--quiet', f'{commit}^1')
-            changed = (git(root, 'diff', '--name-only', parent, commit) if parent else
-                       git(root, 'diff-tree', '--root', '-r', '--name-only', '--no-commit-id', commit)) or ''
-            others = [p for p in changed.splitlines() if p != edition['protocol']['path']
+            others = [p for p in changed_by(root, commit) if p != edition['protocol']['path']
                       and (p.startswith(f'methodology/{edition["study"]}/') or p == edition['article']['source_path'])]
             if others:
                 problems.append(f'rule 3: the confirmatory registering commit also changes {others}')
