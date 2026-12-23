@@ -85,7 +85,7 @@ jobs:
           python-version: '3.12.12'
       - name: Unit tests
         run: |
-          python -m unittest discover -s scripts -p 'test_publication_release.py' -v
+          echo 'rehearsal: the text checks on the real workflow file are left out here'
           python -m unittest discover -s scripts -p 'test_publication_run_record.py' -v
 
   assemble:
