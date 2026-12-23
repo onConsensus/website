@@ -89,7 +89,17 @@ Dry runs from `main` at `e093d26`; nothing was deployed. Times run from dispatch
 
 The known-good refusal had eight failures, all about the one essay whose embargo lifted on 15 December: the four sites
 kept so far are from 7 December and still seal it. The owner decided on 23 December to allow such a rollback, and the
-job now accepts it. **The known-good and missing cases have to be drilled again** once that change is on `main`.
+job now accepts it. The two cases were then drilled again, below.
+
+### 23 December 2026
+
+Dry runs from `main` at `496e155`, with publish off; nothing was deployed. Both behaved as intended.
+
+| Case | Run | Time | Outcome |
+| --- | --- | --- | --- |
+| Known good | [51341485547](https://github.com/onConsensus/website/actions/runs/51341485547), back to 47814155251 | 86 s | **Passed.** 2,566 files, list digest `950187a51c1aad1438deb7f6146b34b61bc9beef1d817ec207d6573454498a7d`, the same as on 22 December; every edition still released. The job names the lifted essay that this site still seals. Publish jobs skipped |
+| Missing | [51341778491](https://github.com/onConsensus/website/actions/runs/51341778491), back to 51172952447 | 19 s | **Refused** in the step that looks for the reviewed site: "run 51172952447 kept no reviewed-site artifact". No later step ran |
+| Expired, withdrawn | none | | Still not drilled on GitHub, because no such run exists. Unit tests cover them (`scripts/test_publication_gate.py`) |
 
 For comparison, the durable way back: the build job took 3 minutes in
 [run 51187157291](https://github.com/onConsensus/website/actions/runs/51187157291).

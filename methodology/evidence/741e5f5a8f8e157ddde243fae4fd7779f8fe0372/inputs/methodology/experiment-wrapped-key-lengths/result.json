@@ -1,0 +1,281 @@
+{
+  "public_test_kek_hex": "5840df6e29b02af1ab493b705bf16ea1ae8338f4dcc176a8",
+  "vectors": [
+    {
+      "vector": "RFC5649-20",
+      "matches_standard": true,
+      "recovers_reference_plaintext": true
+    },
+    {
+      "vector": "RFC5649-7",
+      "matches_standard": true,
+      "recovers_reference_plaintext": true
+    },
+    {
+      "vector": "RFC3394-16",
+      "matches_standard": true,
+      "recovers_reference_plaintext": true
+    }
+  ],
+  "length_cases": [
+    {
+      "input_bytes": 1,
+      "kwp_bytes": 16,
+      "kwp_hex": "d906f104e4b4d5216f20502c64867b1a",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 2,
+      "kwp_bytes": 16,
+      "kwp_hex": "aa5855dbce408a869b63210ff3bd8929",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 3,
+      "kwp_bytes": 16,
+      "kwp_hex": "88904956c29c954030be1dbc133f682b",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 4,
+      "kwp_bytes": 16,
+      "kwp_hex": "7abcbc1874bdc34565ddd0e81b44c49f",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 5,
+      "kwp_bytes": 16,
+      "kwp_hex": "bb0d25dd564fbd13443e969987db7b83",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 6,
+      "kwp_bytes": 16,
+      "kwp_hex": "20f7896a2c12694b96c65d8c57543c39",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 7,
+      "kwp_bytes": 16,
+      "kwp_hex": "6015e7cfc34781b86bbe736abf7f7a41",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 8,
+      "kwp_bytes": 16,
+      "kwp_hex": "f583fc141529bf862941d0a4583ea6db",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 9,
+      "kwp_bytes": 24,
+      "kwp_hex": "4dda30ffa4f6506e767c7467996b1697153da28f6bb528b6",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 10,
+      "kwp_bytes": 24,
+      "kwp_hex": "03b76d07fb66abf7352e21be15edd7d2df7ff8aa6e8da184",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 11,
+      "kwp_bytes": 24,
+      "kwp_hex": "2dc93dbb0ffc2d532d94d225b417b080fc80a4f7bb38afba",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 12,
+      "kwp_bytes": 24,
+      "kwp_hex": "8e8ac71f13eab491c6d8efe3d233f3b43f0fff7c54c29a99",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 13,
+      "kwp_bytes": 24,
+      "kwp_hex": "a6aee8917be9462021b6952469117b4f32b365db716f778d",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 14,
+      "kwp_bytes": 24,
+      "kwp_hex": "11a7acf2ee442fee9ee4ea54ac3f7e640b8a43fd68c2db53",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 15,
+      "kwp_bytes": 24,
+      "kwp_hex": "8fe935c8d89cb32bc3d5f5dc6d54b06055cf1dfebc94fc01",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 16,
+      "kwp_bytes": 24,
+      "kwp_hex": "71f6940b8ad31401cbe0d1bb3b9824fc5c1a66a434772a45",
+      "kwp_round_trip": true,
+      "kw_bytes": 24,
+      "kw_hex": "d1f030180863268be323857bdff90c885dda43a40681e530",
+      "kw_round_trip": true
+    },
+    {
+      "input_bytes": 17,
+      "kwp_bytes": 32,
+      "kwp_hex": "57f2ad145b5cb6fa0928c632d6fdbe7ecc47a987df9ff6ccaccfd24fb8f19863",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 18,
+      "kwp_bytes": 32,
+      "kwp_hex": "563b6aaa4cf6b03df68767ee6d18f42031f33e73a5b7bd174563a38285c5d597",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 19,
+      "kwp_bytes": 32,
+      "kwp_hex": "68f8d008cfcfb6ae2f8070b660c5b497e5ac94106163e2b229b24b907bfc085a",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 20,
+      "kwp_bytes": 32,
+      "kwp_hex": "5dac3a7ae6a6d96c0bfe533809300b05a6458b4ea1c7392fc9b950376ce0d050",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 21,
+      "kwp_bytes": 32,
+      "kwp_hex": "d014f857e45106e59cf36ef22f4299c96201f2329a4e198272f4afda15325b4c",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 22,
+      "kwp_bytes": 32,
+      "kwp_hex": "d88baf3fafbcdb5b03dcc203c258caef2bb06c52e7d989f8096574dbc5e85c64",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 23,
+      "kwp_bytes": 32,
+      "kwp_hex": "7cc5f20b8d4f068e252be80d76739ae01ff67d1d6ba466624744c0afe875562f",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 24,
+      "kwp_bytes": 32,
+      "kwp_hex": "91be791f31fff3c3230dd7f9e020f79e63541e488225d3a85ce15127d90be61a",
+      "kwp_round_trip": true,
+      "kw_bytes": 32,
+      "kw_hex": "5905316e683255c8b280826a84e1949cd6da6b4dfe8c16c4e22dd974e6f18f28",
+      "kw_round_trip": true
+    },
+    {
+      "input_bytes": 25,
+      "kwp_bytes": 40,
+      "kwp_hex": "74de0b92bc85ad5cc0e8f168012d0e93ed7f168ace9a0d888a6322934d16299655b27659c1e0e487",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 26,
+      "kwp_bytes": 40,
+      "kwp_hex": "2d1f8c4f856fc60e1e622d91554cad33b8d446ce5e5e36fe58954082374c171c8229601b1ae9338f",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 27,
+      "kwp_bytes": 40,
+      "kwp_hex": "5c797aa4a3299ecc8564ec5d234eddb2384db1cd417cb6c4cd9c761156b0fe8e6e13550c074e4dcd",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 28,
+      "kwp_bytes": 40,
+      "kwp_hex": "3740517ac6c486eebe752cae20755ee0d9c2bb77a99c88977e1a0326e8bbfa83aca38ca4439da0c6",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 29,
+      "kwp_bytes": 40,
+      "kwp_hex": "3ea50b7b39f3de7c512685cd9d5215f7de351ad1af1fdca4cb61d3f5f4a4a019f15c32b31a857752",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 30,
+      "kwp_bytes": 40,
+      "kwp_hex": "4332712ca492869df81f456d7f2a9e024e35dc611832187a33be8ab11fbca5a270b5f97040ec157c",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 31,
+      "kwp_bytes": 40,
+      "kwp_hex": "966838594616f3ae5df4183581940efaa0b0880e3e37d58470c19cd271100821c75cfcd72e219944",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 32,
+      "kwp_bytes": 40,
+      "kwp_hex": "b84d4b2d2662d3851f471acd0e40d5c0d02918f1af1ba1cfd1437118cec754f7f79cfe5f4daac3d2",
+      "kwp_round_trip": true,
+      "kw_bytes": 40,
+      "kw_hex": "4d671dff5130afc0cbb8ea26ed0fd0abc50fcbfb3563b3a70d5824cb2565b781a638cb514effdd38",
+      "kw_round_trip": true
+    },
+    {
+      "input_bytes": 33,
+      "kwp_bytes": 48,
+      "kwp_hex": "9c955b167a9a6663343f455d708cee53c28b8ecf9ad3d5a4dcbb89f98b82bf734231a16f6754946bf5749640e294b702",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 34,
+      "kwp_bytes": 48,
+      "kwp_hex": "93921b49a828330f5cc0161ddf4ba2b232fbabbb8efe221a815ea80b90a3e4e56a6576db9ba10f7eb05d3f25bf41f3f5",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 35,
+      "kwp_bytes": 48,
+      "kwp_hex": "16a3d1c988e4237c159f59d453b732a3c2846e321dd516249823f4ee6ed108cb84fb0952141fd2b76dc3ea4ab0e6028a",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 36,
+      "kwp_bytes": 48,
+      "kwp_hex": "62b2e99f3e6c5f717f5f5f881a5063bed6245d057b2f6886c73431f65442536434328f09e18810ed0e96c287360dc832",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 37,
+      "kwp_bytes": 48,
+      "kwp_hex": "4387dc573938e9a6768532f2c9fb74ea3140d345028d397aef5cd71efd8bc86a9c8da2568844b3666eea81650afef93f",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 38,
+      "kwp_bytes": 48,
+      "kwp_hex": "f6dada7fe4d441c19c8fcc42609501c75075f2f64ad7dab4e93bb463c5e686a5b0cfc3e5d09b826245e183fae7054937",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 39,
+      "kwp_bytes": 48,
+      "kwp_hex": "f061a4c1276b5feb1448daf163b55d28adf07c0f9f91a2535afbe623526b6eacceda6100f69834c62e70656ad9aab59c",
+      "kwp_round_trip": true
+    },
+    {
+      "input_bytes": 40,
+      "kwp_bytes": 48,
+      "kwp_hex": "23b4c9cc7b0f29da8e56aff5e1cb8ca72b4ccb2759a842611f28cffd6c42f9657b1dedf9c559da45149aa722768c941f",
+      "kwp_round_trip": true,
+      "kw_bytes": 48,
+      "kw_hex": "2b107ab8bf3c8ad750ad0fca4194b9239f17d34c07ff02fe066ec97be662e8a42c6de9855d6cd07ca9da69ecea4c5e0e",
+      "kw_round_trip": true
+    }
+  ],
+  "checks": {
+    "three_published_vectors_in_both_directions": true,
+    "every_kwp_length_agrees_with_formula": true,
+    "all_40_kwp_round_trips_preserve_trailing_zero": true,
+    "all_four_eligible_kw_round_trips_preserve_trailing_zero": true,
+    "equal_lengths_distinct_encodings_for_four_shared_inputs": true
+  }
+}

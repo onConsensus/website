@@ -37,7 +37,7 @@
     },
     "article": {
       "bindings": 14,
-      "claims_sha256": "71d9d4a452fa56cf58e20711d1d7c064cdb817c8ca67e7291d755544ac709eaf",
+      "claims_sha256": "b24305d938700f9a6da06ba9e2aca4d0466469d640d608c050960140430d6116",
       "primary": [
         {
           "claim": "ret_applied_by_tick_24",
@@ -50,11 +50,11 @@
           "field": "reported.grid.keep_applied"
         }
       ],
-      "sha256": "0149172a6d8c18106a5fc98283de2eacd292e9a3d649d78fe4802cc4baf6fa9f",
+      "sha256": "4af4aeebe468813d998f7e50f7b9ed595c6dddbdd0b93b63139ff4db8c251d34",
       "slug": "experiment-validator-return",
       "source_path": "_drafts/experiment-validator-return.md",
       "status": "bound",
-      "unmarked_body_numerals": 74
+      "unmarked_body_numerals": 81
     },
     "case_ledger": {
       "censored": 240,
@@ -71,8 +71,8 @@
     },
     "class": "confirmatory",
     "dates": {
-      "run_completed_at": "2026-12-08T13:32:43Z",
-      "run_started_at": "2026-12-08T13:29:31Z",
+      "run_completed_at": "2026-12-23T13:43:15Z",
+      "run_started_at": "2026-12-23T13:39:57Z",
       "subject": null
     },
     "deviations": [
@@ -85,8 +85,8 @@
       {
         "data_table": "thresholds",
         "name": "thresholds",
-        "path": null,
-        "sha256": null
+        "path": "images/experiments/validator-return-thresholds.svg",
+        "sha256": "97519ea7bf58c121885b60f9fa220512fef2ce6101c70cc60e1281b32bbb054b"
       }
     ],
     "protocol": {
@@ -102,42 +102,42 @@
     },
     "raw_data": [],
     "rehearsal": false,
-    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d --study experiment-validator-return",
+    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/87e00906064774f09e5a214115edaca8cda8682f --study experiment-validator-return",
     "runs": [
       {
         "actor": "guillaumelauzier",
         "artifacts": [
           {
-            "bytes": 11863,
-            "expires_at": "2026-12-22T13:31:58Z",
-            "id": 16173175695,
-            "name": "rendered-claims-48070710494-1",
-            "zip_sha256": "11393e360e9417314b216dd7492b49f15e8680ee9d9c9d30a021cb21de4e0c2d"
-          },
-          {
-            "bytes": 5547,
-            "expires_at": "2026-12-22T13:30:58Z",
-            "id": 16173175443,
-            "name": "developer-scenarios-48070710494-1",
-            "zip_sha256": "1d84202e76114ef9d88e6a113667d1d0d47ae4e0406bfb55c39fdab6c3264b6f"
-          },
-          {
-            "bytes": 116074,
-            "expires_at": "2026-12-22T13:31:13Z",
-            "id": 16170879970,
-            "name": "experiment-results-48070710494-1",
-            "zip_sha256": "9b9329de53a9bb75bc4e6d603ee1a5788b8ed8a48ad240d8647c38243905e30b"
+            "bytes": 15008,
+            "expires_at": "2027-01-06T13:41:50Z",
+            "id": 17669235547,
+            "name": "rendered-claims-51346237394-1",
+            "zip_sha256": "845d1b988a150140cc29fa4be1ca8d56be605c75c9ee7e14ff4c2fd5327460df"
           },
           {
             "bytes": 19255,
-            "expires_at": "2026-12-22T13:30:23Z",
-            "id": 16170639397,
-            "name": "pilot-regression-48070710494-1",
-            "zip_sha256": "461cbbf1df9f075bafc960a053fd7fc094b6d81453506c3c1255ff61ccf57665"
+            "expires_at": "2027-01-06T13:40:48Z",
+            "id": 17669036063,
+            "name": "pilot-regression-51346237394-1",
+            "zip_sha256": "4b89039df85c2420d8e22095fbf8709c7aea8a693c0a26fa4eb845a517230e29"
+          },
+          {
+            "bytes": 151215,
+            "expires_at": "2027-01-06T13:42:31Z",
+            "id": 17668985784,
+            "name": "experiment-results-51346237394-1",
+            "zip_sha256": "a0e6693a930b2d3a8ef4e6c404831760c45f78e9e23969c5d691ceb9fc55a733"
+          },
+          {
+            "bytes": 5748,
+            "expires_at": "2027-01-06T13:42:09Z",
+            "id": 17668846670,
+            "name": "developer-scenarios-51346237394-1",
+            "zip_sha256": "081f1bfb70a50f506692005277f803457de5b3bac068068613f243604554ac50"
           }
         ],
         "attempt": 1,
-        "completed_at": "2026-12-08T13:32:43Z",
+        "completed_at": "2026-12-23T13:43:15Z",
         "conclusion": "success",
         "event": "push",
         "host": {
@@ -145,12 +145,12 @@
           "runner": "ubuntu-24.04"
         },
         "note": "",
-        "receipt_sha256": "1dabad5abae64e3d10efd089e8c0c02c9bf8fe03425c3765d3deb88701d8d4ca",
+        "receipt_sha256": "4af00e1060bf5f729e8ba9b1e60d8281f39bda94be135ef2b4103a5042b0714a",
         "role": "primary",
-        "run_id": "48070710494",
-        "source_commit": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
-        "started_at": "2026-12-08T13:29:31Z",
-        "workflow_sha": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d"
+        "run_id": "51346237394",
+        "source_commit": "87e00906064774f09e5a214115edaca8cda8682f",
+        "started_at": "2026-12-23T13:39:57Z",
+        "workflow_sha": "87e00906064774f09e5a214115edaca8cda8682f"
       },
       {
         "actor": "guillaumelauzier",
@@ -262,16 +262,16 @@
       }
     ],
     "source": {
-      "archive_commit": "46b7e8a05ddd92d7c54921a49679a9d13a2b2b41",
-      "commit": "54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
-      "package": "methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
-      "package_manifest_sha256": "92ab44860091ef82ee468a678636b2c5011de6abdd81308e6e5a276e3ffb6c48"
+      "archive_commit": "ed67943aaa409039f91313c16eeed3d37d34faf1",
+      "commit": "87e00906064774f09e5a214115edaca8cda8682f",
+      "package": "methodology/evidence/87e00906064774f09e5a214115edaca8cda8682f",
+      "package_manifest_sha256": "41e7200d76d6b9e3900895a745cd714afaeed8454a6c403dcd0444072d3bba1d"
     },
     "study": "experiment-validator-return",
     "supersedes": null,
     "version": "1.0"
   },
-  "edition_digest": "22c205a305e0fba7eb2dce281e17825e4a5ba32e2b43e9addeba6c3a902c689c",
+  "edition_digest": "bc95de6b0bd798e6178586a4dadcb82e05b55ecf9d1642570d1150459ff1b26b",
   "release": null,
   "schema_version": 1
 }

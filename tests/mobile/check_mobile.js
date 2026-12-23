@@ -185,7 +185,10 @@ if (require.main === module) (async () => {
       await cdp.send('Page.enable');
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16 * scale, fixed: 13 * scale } });
     }
-    for (const route of [...ROUTES, '/papers/in-search-of-an-understandable-consensus-algorithm/']) {
+    // The last eight overflowed at 200% text before #9's December 2026 sweep.
+    for (const route of [...ROUTES, '/papers/in-search-of-an-understandable-consensus-algorithm/', '/verify/', '/print/',
+      '/authors/', '/authors/r-okafor/disclosures/', '/guillaume-lauzier', '/methodology/exploratory/',
+      '/feed/against-the-protocol-as-literature', '/no-such-page']) {
       await page.goto(BASE + route, { waitUntil: 'networkidle' });
       const o = await overflow(page);
       check(o.sw <= o.cw + 1, `overflow ${w}x${h} text ${scale * 100}% ${route}: ${o.sw} > ${o.cw}`);

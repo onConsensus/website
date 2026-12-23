@@ -832,16 +832,23 @@ class GuardTests(unittest.TestCase):
                      'Vale prose linter', 'Frontmatter validator', 'Build site', 'Editorial lane'):
             self.assertIn(name, names)
 
-    # #284. The study input experiments.yml and the publishing workflow get their limits separately.
-    WITHOUT_TIMEOUT = {'deploy.yml': {'decide', 'build', 'verify', 'publish', 'postverify', 'rollback',
-                                      'rollback_publish', 'rollback_postverify'},
-                       'experiments.yml': {'relevance', 'evidence'}}
     TOP_LEVEL_WRITERS = {'audio.yml', 'broadsheet.yml', 'list-bundles.yml'}
 
     def test_every_job_has_a_time_limit(self):
         for path in sorted(WORKFLOWS.glob('*.yml')):
             missing = {name for name, job in self.jobs(path.name).items() if '\n    timeout-minutes: ' not in '\n' + job}
-            self.assertEqual(self.WITHOUT_TIMEOUT.get(path.name, set()), missing, path.name)
+            self.assertEqual(set(), missing, path.name)
+
+    def test_the_time_limits_leave_room_for_the_longest_measured_runs(self):
+        # #284, P1. Longest successful job in seconds, from 300 deploy runs (7 to 23 December 2026) and 200 experiments
+        # runs. rollback has one full run. The two served-site checks poll twice for up to 300 seconds each.
+        longest = {'deploy.yml': {'decide': 9, 'build': 1177, 'verify': 106, 'publish': 346, 'postverify': 600,
+                                  'rollback': 69, 'rollback_publish': 346, 'rollback_postverify': 600},
+                   'experiments.yml': {'relevance': 35, 'evidence': 19}}
+        for name, jobs in longest.items():
+            for job, seconds in jobs.items():
+                limit = re.search(r'^    timeout-minutes: (\d+)$', self.jobs(name)[job], re.M)
+                self.assertGreaterEqual(int(limit.group(1)) * 60, 2 * seconds, (name, job))
 
     def test_every_action_is_pinned_to_a_commit(self):
         for path in sorted(WORKFLOWS.glob('*.yml')):
