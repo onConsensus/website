@@ -558,6 +558,14 @@ pre.is-overflowing:focus-visible,
     min-width: 6rem;
   }
 
+  // The /verify/ table fits a phone as it is; it scrolls only when the text is enlarged.
+  .table-scroll > .verify-records__table th,
+  .table-scroll > .verify-records__table td,
+  .table-scroll > .verify-records__table th:first-child,
+  .table-scroll > .verify-records__table td:first-child {
+    min-width: 0;
+  }
+
   .article__foot {
     a {
       display: inline-flex;

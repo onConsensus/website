@@ -218,6 +218,9 @@
   padding: var(--space-s) 0;
   color: var(--ink);
   text-decoration: none;
+
+  // Text enlarged to about 200% on a phone: the name goes under the portrait.
+  @media (max-width: 19em) { flex-wrap: wrap; }
 }
 
 .masthead-editors__name {

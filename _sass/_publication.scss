@@ -308,7 +308,7 @@
   .card__description { font: 1.03rem/1.5 var(--font-body); color: var(--ink-2); margin: .55rem 0; max-width: 62ch; }
   .card__media { border-color: var(--soft-rule); }
   .author-head__jump { margin: .55rem 0; font-size: 1.1rem; }
-  .author-records__list { display: grid; gap: 0 1.5rem; }
+  .author-records__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.5rem; }
   .author-records__list li { padding-block: .8rem; }
   .author-head__avatar { border: 1px solid var(--soft-rule); }
   .paper-index__body .tag-index__byline { font: .94rem/1.5 var(--font-body); color: var(--muted); }
