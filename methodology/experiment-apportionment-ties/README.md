@@ -111,10 +111,11 @@ It refuses if that folder already exists.
 It does not compare the IDs with the planned blocks or read each row's status. `experiment.py` does. Regenerating
 `result.json` reports the sweep totals under `reported.sweep`, with status `verified`. If the record lacks a
 planned block, repeats one, or holds a block that is not `completed`, the suite refuses: a registered control
-fails, `experiment.py` exits with an error and `result.json` is not rewritten. The intake check D3 accepts
-`censored` blocks (planned = completed + censored), and the protocol says none can occur. So a record with a
-censored block passes intake and is refused only here. Run this step before committing the record. Commit the
-record and the regenerated `result.json` in the same pull request.
+fails, `experiment.py` exits with an error and `result.json` is not rewritten. The protocol says no block can be
+`censored`, and since #294 `case_ledger.py aggregate` refuses a sweep ledger with any status but `completed`, so a
+dispatched run with a censored block never produces a record. The intake check D3 is shared with other studies and
+still counts planned = completed + censored; for a hand-edited record, this step is the one that refuses. Run it
+before committing the record. Commit the record and the regenerated `result.json` in the same pull request.
 
 ## Files
 
