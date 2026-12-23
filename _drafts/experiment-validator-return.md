@@ -21,8 +21,9 @@ Two parts of the registered narrowest sentence are reworded (see the note in
 that section); the owner decides whether the wording deviations stand.
 The threshold figure is drawn by scripts/experiment-tools/validator_return_figure.py
 from result.json; rerun it with --check after any change to the result.
-TO CHECK: in the threshold section, whether the traces support a hop-by-hop
-explanation of the threshold step.
+The hop-by-hop paragraph in the threshold section rests on
+.github/research-desk/owner-reviews/check_validator_return_hops.py, which
+re-creates the runs and compares their digests with result.json.
 -->
 
 A council has signed off on replacing validators D and E with F and G. The joint configuration is applied, D is already gone, and one more member is about to go down for scheduled maintenance. The operator wants to retire E now, before the exit from joint consensus has been applied. Does the handover still finish in time? If E is taken offline, how soon must it come back?
@@ -73,7 +74,9 @@ Each cell is r\*(d): the latest return tick of E at which the exit was still app
   <figcaption>The latest return tick of E that still let the exit be applied by logical tick 24, at each message delay, with a voter shared by both rosters in maintenance. A, B and C give the same threshold at every delay, so one bar shows all three. A return at or below the bar was applied in time. Values from the table above.</figcaption>
 </figure>
 
-The registered shape held: <span data-result="validator-return:h2-verdict">H2 holds</span>. For each delay there is a single threshold, shared by A, B and C. The exit was applied in time when E returned at or before that tick, and never when it returned later. Longer delays left E less time: the threshold fell with every added tick of message delay. TO CHECK (author): whether the traces support a hop-by-hop explanation of the step size before the edition offers one.
+The registered shape held: <span data-result="validator-return:h2-verdict">H2 holds</span>. For each delay there is a single threshold, shared by A, B and C. The exit was applied in time when E returned at or before that tick, and never when it returned later. Longer delays left E less time: the threshold fell with every added tick of message delay.
+
+The step has a plain cause in this model. Every message takes *d* ticks. Once E is back and has received a heartbeat, six deliveries follow one another before the exit is applied: E's answer to the heartbeat, an append without entries, E's reply to it, the append carrying the exit entry, E's acknowledgement, and the leader's notice that the entry is committed. The exit was therefore applied 6*d* ticks after E's return, which makes r\*(d) equal to 24 − 6*d*. We found this order in every run with a shared voter in maintenance and E back after the leader's first append to it had been dropped. The runs were re-created from the committed harness and matched the recorded digests. Runs that reached tick 24 first follow the same order up to that tick.
 
 The values were not unexpected. The #130 planning comment of 6 December 2026, written from the library source before registration and without any run, expected thresholds near 24, 18 to 20, 12 to 16 and 6 to 12 for delays 0 to 3. That expectation was not a registered hypothesis. The measured thresholds match 24 at no delay, and fall at the lower end of each range for delays 1 to 3.
 
