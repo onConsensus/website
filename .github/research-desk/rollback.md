@@ -45,6 +45,10 @@ The `rollback` job refuses, and nothing is deployed, when:
 - a sealed post's body would show at the current clock, checked with the embargo data that build used and
   with `main`'s committed `_data/embargoes.yml`.
 
+A site kept before an embargo lifted may come back (owner decision, 23 December 2026). It still shows that post's seal
+page, so an article that is already public is hidden again until the next deploy. The job names each such post:
+"lifted, but still sealed on this site". Anything still under embargo is checked as strictly as in a build.
+
 Then `rollback_publish` deploys those bytes (refusing an artifact checked in another run attempt), and
 `rollback_postverify` fetches the served `research-editions.json` and compares it with the artifact's.
 
@@ -83,10 +87,12 @@ Dry runs from `main` at `e093d26`; nothing was deployed. Times run from dispatch
 | With a fixture (#279) | [51187060521](https://github.com/onConsensus/website/actions/runs/51187060521) | 19 s | Refused: "a rollback cannot use a fixture" |
 | Expired, withdrawn | none | | Not drilled: no such run exists yet |
 
-**After an embargo lifts, no site kept before the lift can be rolled back to.** The embargo check also fails when a lifted
-post is still hidden, and the four sites kept so far are all from 7 December, before the lift of 15 December. Until a
-deploy changes an edition and keeps a newer site, the way back is the durable one: revert on `main` and let `deploy`
-rebuild. Its build job took 3 minutes in [run 51187157291](https://github.com/onConsensus/website/actions/runs/51187157291).
+The known-good refusal had eight failures, all about the one essay whose embargo lifted on 15 December: the four sites
+kept so far are from 7 December and still seal it. The owner decided on 23 December to allow such a rollback, and the
+job now accepts it. **The known-good and missing cases have to be drilled again** once that change is on `main`.
+
+For comparison, the durable way back: the build job took 3 minutes in
+[run 51187157291](https://github.com/onConsensus/website/actions/runs/51187157291).
 
 ## Not yet drilled
 

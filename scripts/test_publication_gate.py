@@ -707,7 +707,7 @@ class RollbackWorkflowTests(unittest.TestCase):
     def test_rollback_chain_checks_before_it_publishes(self):
         block = jobs(self.source)['rollback']
         order = ['check-dispatch', 'rollback-source', 'actions/download-artifact@', 'site-digest --site',
-                 'rollback-check', 'assert_embargo.rb --downloads "$RUNNER_TEMP/site"\n          EMBARGO_DATA_DIR=_data',
+                 'rollback-check', 'assert_embargo.rb --downloads --allow-lifted-seal "$RUNNER_TEMP/site"\n          EMBARGO_DATA_DIR=_data',
                  'actions/upload-pages-artifact@']
         positions = [block.index(marker) for marker in order]
         self.assertEqual(sorted(positions), positions)
@@ -728,7 +728,12 @@ class RollbackWorkflowTests(unittest.TestCase):
         self.assertIn('assert_embargo.rb --downloads \\\n'
                       '            --gate-state "$RUNNER_TEMP/deploy-record/edition-gate.json" "$RUNNER_TEMP/site"', verify)
         rollback = jobs(self.source)['rollback']
-        self.assertEqual(2, rollback.count('ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"'))
+        self.assertEqual(2, rollback.count(
+            'ruby scripts/assert_embargo.rb --downloads --allow-lifted-seal "$RUNNER_TEMP/site"'))
+        # Only a rollback may serve a lifted post still sealed; no build, preview or verify job may.
+        uses = {path.name: path.read_text().count('--allow-lifted-seal')
+                for path in (ROOT / '.github/workflows').glob('*.yml')}
+        self.assertEqual({'deploy.yml': 2}, {name: count for name, count in uses.items() if count})
         self.assertIn('command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils', rollback)
 
     def test_rollback_keeps_the_checked_record_and_postverify_reads_it_in_the_same_run(self):
@@ -1116,6 +1121,35 @@ class DownloadTextTests(Folder):
         self.assertFails(self.check(self.sealed_site(lifted=True, **stale), self.AFTER, '--downloads'),
                          'lifted post missing from print/2026-04.pdf (0 of 2 sentences found)',
                          'lifted post missing from lists/x.epub')
+
+    def test_a_rollback_may_keep_a_lifted_post_sealed(self):
+        option = '--allow-lifted-seal'
+        site = self.sealed_site()
+        self.assertFails(self.check(site, self.AFTER, '--downloads'), 'embargo seal still rendered post-lift',
+                         'lifted entry missing from search.json', 'lifted post missing from print/2026-04.pdf')
+        outcome = self.check(site, self.AFTER, '--downloads', option)
+        self.assertEqual(0, outcome.returncode, outcome.stdout + outcome.stderr)
+        self.assertIn('lifted, but still sealed on this site: sealed', outcome.stdout)
+
+    def test_the_rollback_option_leaves_an_active_embargo_as_strict(self):
+        option = '--allow-lifted-seal'
+        leaks = {'article body': ({'feed/sealed.html': '<div class="article__body"></div>'},
+                                  'body div leaked despite active embargo'),
+                 'download': ({'lists/x.pdf': tiny_pdf([self.SEALED])}, 'sealed text appears in lists/x.pdf'),
+                 'search': ({'search.json': '[{"url": "/feed/sealed"}]'}, 'embargoed entry appears in search.json')}
+        for name, (files, message) in leaks.items():
+            with self.subTest(name):
+                self.assertFails(self.check(self.sealed_site(**files), self.BEFORE, '--downloads', option), message)
+
+    def test_the_rollback_option_needs_a_whole_seal_page(self):
+        option = '--allow-lifted-seal'
+        pages = {'neither body nor seal': '<article></article>',
+                 'seal and body': '<article class="article--embargoed"><aside class="embargo-seal"></aside>'
+                                  '<div class="article__body"></div></article>'}
+        for name, page in pages.items():
+            with self.subTest(name):
+                site = self.sealed_site(**{'feed/sealed.html': page})
+                self.assertFails(self.check(site, self.AFTER, '--downloads', option), '[sealed] ')
 
     def test_lifted_post_needs_a_month_edition(self):
         site = self.sealed_site(lifted=True)

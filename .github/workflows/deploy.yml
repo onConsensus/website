@@ -630,12 +630,13 @@ jobs:
         # With the embargo data the reviewed build used, and with main's
         # committed data, so an embargo added since then also holds; its text
         # must not be in the reviewed site's PDFs and EPUBs either (#282).
+        # A site kept before a lift still seals that post; it may come back.
         env:
           EMBARGO_NOW: ${{ steps.clock.outputs.clock }}
         run: |
           command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
-          EMBARGO_DATA_DIR="$RUNNER_TEMP/reviewed/deploy-record" ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"
-          EMBARGO_DATA_DIR=_data ruby scripts/assert_embargo.rb --downloads "$RUNNER_TEMP/site"
+          EMBARGO_DATA_DIR="$RUNNER_TEMP/reviewed/deploy-record" ruby scripts/assert_embargo.rb --downloads --allow-lifted-seal "$RUNNER_TEMP/site"
+          EMBARGO_DATA_DIR=_data ruby scripts/assert_embargo.rb --downloads --allow-lifted-seal "$RUNNER_TEMP/site"
 
       - name: Keep the checked deploy record for the served-file check
         # rollback_postverify reads it from this run, so it needs no access to
