@@ -6,7 +6,7 @@ rebuilt. It has no approval and no release section.
 
 ## The date
 
-The article's date is 22 December 2026. A release later than 29 December 2026 (UTC) fails the seven-day rule
+The owner set the article's date to 15 January 2027. A release later than 22 January 2027 (UTC) fails the seven-day rule
 (`SLIP_DAYS` in `scripts/edition_gate.py`).
 
 Three things stand between this candidate and a release, and none can be automated:
@@ -18,8 +18,8 @@ Three things stand between this candidate and a release, and none can be automat
    changes the article, so a new package must be archived and the candidate rebuilt.
 3. The release path itself is not certified (#127: S1 to S13 and the environment approval tests).
 
-**Recommendation: do not rush the release.** When the prose is accepted, change `date:` in the same edit to a day that
-fits the release, then archive and rebuild. Version 1.0 has never been released, so it can be rebuilt in place as v1.0
+**Recommendation: do not rush the release.** The date can still change until v1.0 is released; each change needs a new
+package and a rebuild. Version 1.0 has never been released, so it can be rebuilt in place as v1.0
 with the new date. A new minor version is needed only if v1.0 has been released by then.
 
 ## What to decide

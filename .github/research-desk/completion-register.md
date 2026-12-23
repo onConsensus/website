@@ -16,7 +16,7 @@ In order of effect. Each row can be done alone.
 | 1 | Authorise the sweep | The check accepts only a comment typed by the owner on github.com | Review, then post the comment in [apportionment-ties.md](owner-reviews/apportionment-ties.md) on #131 | All of #131 |
 | 2 | Run the fresh-seed replication, once | The protocol names the owner | Two commands in [participation.md](owner-reviews/participation.md) | #133 |
 | 3 | Accept, rewrite or discard four drafts | The prose is AI-drafted; the standards ask for a human-written edition | #130, #133, #134 (#132 accepted); set each `date:` in the same edit | Every release |
-| 4 | Choose the #132 date | The article is dated 22 December. After 29 December (UTC) a release fails the seven-day rule | Recommended: do not rush. Set the date when you accept the prose; v1.0 is then rebuilt | #132 |
+| 4 | Release #132, or move its date again | The owner dated the article 15 January 2027. After 22 January (UTC) a release fails the seven-day rule | Settle section 06 of the standards and questions 1 to 6 of its review pack first | #132 |
 | 5 | Certify the release path | Needs administrator rights and approvals | [Below](#release-path-127) | Every release |
 | 6 | Do the written reviews | They are recorded as owed by the owner | [The packs](owner-reviews/README.md), one comment each | #124, #126, #129 to #134 |
 | 7 | Replay in a new Codespace | Needs a person, and a public research image | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128, and R1 of #127 |
@@ -177,9 +177,8 @@ folder is named.
 ### #132 · Checkpoint cadence
 
 - **Done:** candidate v1.0 and an independent recount (#308). The owner accepted the prose on 23 December 2026.
-- **Stale:** #314 changed the article, so candidate v1.0 must be rebuilt after the date is set.
-- **Open, owner:** [checkpoint-cadence.md](owner-reviews/checkpoint-cadence.md): the date, questions 1 to 6, and how
-  section 06 of the standards applies to accepted AI-drafted prose.
+- **Stale:** #314 changed the article, and the date moved to 15 January 2027, so candidate v1.0 must be rebuilt.
+- **Open, owner:** [checkpoint-cadence.md](owner-reviews/checkpoint-cadence.md): questions 1 to 6, and how section 06 of the standards applies to accepted AI-drafted prose.
 
 ### #133 · Participation
 
