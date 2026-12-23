@@ -350,6 +350,7 @@ end
 
 arguments = ARGV.dup
 downloads = !arguments.delete('--downloads').nil?
+allow_lifted_seal = !arguments.delete('--allow-lifted-seal').nil?
 gate_state = nil
 if (index = arguments.index('--gate-state'))
   gate_state = arguments[index + 1]
@@ -357,7 +358,7 @@ if (index = arguments.index('--gate-state'))
   arguments.slice!(index, 2)
 end
 if arguments.size > 1 || arguments.any? { |argument| argument.start_with?('--') }
-  abort 'usage: assert_embargo.rb [--self-test] | [--downloads [--gate-state FILE]] [SITE]'
+  abort 'usage: assert_embargo.rb [--self-test] | [--downloads [--gate-state FILE]] [--allow-lifted-seal] [SITE]'
 end
 abort '[assert_embargo] --gate-state is only read with --downloads' if gate_state && !downloads
 site = arguments[0] || '_site'
@@ -371,6 +372,10 @@ root = File.expand_path('..', __dir__)
 # HTML edition, and a lifted post present in its month edition and list bundles.
 # --gate-state names the edition gate's state; its withheld posts' text must be
 # absent from the same files.
+# --allow-lifted-seal is for deploy.yml's rollback job only (owner decision,
+# 23 December 2026): a site kept before a lift may still show the whole seal
+# page of a post whose embargo has lifted since. A post still under embargo is
+# checked exactly as without it.
 data_dir = ENV['EMBARGO_DATA_DIR'].to_s.empty? ? File.join(root, '_data') : ENV['EMBARGO_DATA_DIR']
 source_root = ENV['EMBARGO_SOURCE_ROOT'].to_s.empty? ? root : ENV['EMBARGO_SOURCE_ROOT']
 data_path = File.join(data_dir, 'embargoes.yml')
@@ -411,6 +416,7 @@ end
 # [slug, source path, public page text or nil, label] for --downloads.
 withheld = []
 lifted = []
+still_sealed = []
 embargoes.each do |slug, rec|
   candidates = [File.join(site, 'feed', "#{slug}.html"), File.join(site, 'feed', slug, 'index.html')]
   page_path = candidates.find { |path| File.file?(path) }
@@ -448,6 +454,9 @@ embargoes.each do |slug, rec|
       failures << "[#{slug}] source not found (#{rec['sealed_path']}); cannot check the seal page's metadata"
     end
     failures << "[#{slug}] source not found; cannot check the downloads" if downloads && !source_path
+  elsif allow_lifted_seal && html.include?('article--embargoed') && html.include?('class="embargo-seal"') &&
+        !html.include?('class="article__body"')
+    still_sealed << slug
   else
     failures << "[#{slug}] body div absent though embargo lifted" unless html.include?('class="article__body"')
     failures << "[#{slug}] embargo seal still rendered post-lift" if html.include?('class="embargo-seal"')
@@ -534,6 +543,7 @@ if failures.empty?
   summary = "[assert_embargo] ok — #{embargoes.size} embargo records checked across pages and root feeds/search"
   summary += "; #{withheld.size} withheld and #{lifted.size} lifted posts checked in #{checked} downloads" if downloads
   puts summary
+  puts "[assert_embargo] lifted, but still sealed on this site: #{still_sealed.join(', ')}" unless still_sealed.empty?
   exit 0
 end
 warn "[assert_embargo] #{failures.size} assertion failures:"

@@ -134,7 +134,7 @@ if (require.main === module) (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
   // 1. Overflow matrix ------------------------------------------------------
-  for (const w of WIDTHS) {
+  await Promise.all(WIDTHS.map(async (w) => {
     const page = await browser.newPage({ viewport: { width: w, height: 844 } });
     for (const route of ROUTES) {
       await page.goto(BASE + route, { waitUntil: 'networkidle' });
@@ -174,7 +174,7 @@ if (require.main === module) (async () => {
       check(sheet.right <= w + 1 && Math.abs(sheet.w - w) <= 1, `${w}px menu sheet is full width (${sheet.w})`);
     }
     await page.close();
-  }
+  }));
 
   // 1b. 200% default text size (as set in browser preferences), landscape
   //     phones, and print at A4 width ----------------------------------------
@@ -709,7 +709,10 @@ if (require.main === module) (async () => {
     await marks.first().click();
     check(await page.evaluate(() => localStorage.getItem('oc-read')) === null, 'list: unmarking everything clears storage');
     const heldTitles = await page.evaluate(() => document.querySelector('[data-reading-list]').textContent);
-    check(!/Coordinated Disclosure Window/i.test(heldTitles), 'list: held entry stays unnamed');
+    // Held until its recorded lift time, listed after it.
+    const embargoes = fs.readFileSync(path.resolve(__dirname, '..', '..', '_data', 'embargoes.yml'), 'utf8');
+    const lift = Date.parse(embargoes.match(/^coordination-disclosure-window:\n(?: .*\n)*?  embargo_until: '([^']+)'/m)[1]);
+    check(/Coordinated Disclosure Window/i.test(heldTitles) === (Date.now() >= lift), 'list: an embargoed entry is named only after its lift');
 
     await page.goto(BASE + '/search/?q=raft', { waitUntil: 'networkidle' });
     await page.waitForSelector('.search__group');

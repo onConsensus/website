@@ -1,0 +1,30 @@
+name: design-transfer
+
+# The offline test of scripts/design_transfer.rb, which carries a finished design into a branch
+# (CONTRIBUTING.md, "When a finished design cannot push"; #280). Not a required check.
+
+on:
+  pull_request:
+    paths:
+      - "scripts/design_transfer.rb"
+      - "tests/handoff/**"
+      - ".ruby-version"
+      - ".github/workflows/design-transfer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  transfer:
+    name: Check the design transfer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: .ruby-version
+      - run: bash tests/handoff/check_transfer.sh
