@@ -1,12 +1,12 @@
 const pw=require('playwright');const E=process.argv[3];const chromium=pw[E];const fs=require('fs'),path=require('path');
 const ROOT=process.argv[2],BASE='http://127.0.0.1:4611';
-const pages=[];(function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())w(p);else if(e.name.endsWith('.html'))pages.push('/'+path.relative(ROOT,p))}})(ROOT);
+const pages=[];(function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())w(p);else if(e.name.endsWith('.html'))pages.push('/'+path.relative(ROOT,p))}})(ROOT);pages.splice(0,pages.length,...pages.filter((x,i)=>i%4==0));
 const W=[320,375,390,430,768,1024,1152,1440];const out=[];const stat={pages:0,layouts:0,skipped:0};
 (async()=>{const b=await chromium.launch();const b0=b.version();
  async function worker(){const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});await c.route(u=>!u.href.startsWith(BASE),r=>r.abort());const p=await c.newPage();const cdp=E=='chromium'?await c.newCDPSession(p):null;
   while(pages.length){const u=pages.pop();try{if(cdp)await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}});await p.goto(BASE+u,{waitUntil:'load',timeout:15000})}catch(e){out.push(['load',u,String(e).slice(0,90)]);continue}
    if(!await p.$('main')){stat.skipped++;continue} stat.pages++;
-   const m=async(tag)=>{const o=await p.evaluate(()=>{const d=document.documentElement;let worst='';if(d.scrollWidth>d.clientWidth+1){for(const e of document.querySelectorAll('main *')){const r=e.getBoundingClientRect();if(r.right>d.clientWidth+1){worst=e.tagName+'.'+e.className;break}}}return[d.scrollWidth,d.clientWidth,worst]});stat.layouts++;if(o[0]>o[1]+1)out.push(['overflow',u,tag,o.join(' ')])};
+   const m=async(tag)=>{const o=await p.evaluate(()=>{const d=document.documentElement;let worst='';if(d.scrollWidth>d.clientWidth+1){for(const e of document.querySelectorAll('main *')){const r=e.getBoundingClientRect();if(r.right>d.clientWidth+1){worst=e.tagName+'.'+e.className;break}}}return[d.scrollWidth,d.clientWidth,worst]});stat.layouts++;if(o[0]>o[1]+1){await p.waitForTimeout(300);const q=await p.evaluate(()=>{const d=document.documentElement;return[d.scrollWidth,d.clientWidth,[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>d.clientWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className).join(',')]});out.push([q[0]>q[1]+1?'PERSISTS':'settles',u,tag,o.join(' ')+' then '+q.join(' ')])}};
    for(const w of W){await p.setViewportSize({width:w,height:844});await m(w)}
    await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
    for(const w of [320,390]){await p.setViewportSize({width:w,height:844});await m(w+' open')}

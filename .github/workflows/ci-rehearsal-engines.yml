@@ -44,4 +44,4 @@ jobs:
           site/.github/ci-tools/render/node_modules/.bin/playwright install --with-deps "$ENGINE"
           (cd site/_site && python3 -m http.server 4611 > /dev/null 2>&1 &)
           sleep 2
-          NODE_PATH="$PWD/site/.github/ci-tools/render/node_modules" timeout 300 node scratch/tests/_ci_rehearsal/who.js "$ENGINE" "$LABEL" | cut -c1-1800
+          NODE_PATH="$PWD/site/.github/ci-tools/render/node_modules" timeout 300 node scratch/tests/_ci_rehearsal/sweep.js "$PWD/site/_site" "$ENGINE" | sed "s#^RESULT#RESULT $LABEL#" | cut -c1-900
