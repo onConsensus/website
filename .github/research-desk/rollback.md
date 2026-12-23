@@ -45,6 +45,10 @@ The `rollback` job refuses, and nothing is deployed, when:
 - a sealed post's body would show at the current clock, checked with the embargo data that build used and
   with `main`'s committed `_data/embargoes.yml`.
 
+A site kept before an embargo lifted may come back (owner decision, 23 December 2026). It still shows that post's seal
+page, so an article that is already public is hidden again until the next deploy. The job names each such post:
+"lifted, but still sealed on this site". Anything still under embargo is checked as strictly as in a build.
+
 Then `rollback_publish` deploys those bytes (refusing an artifact checked in another run attempt), and
 `rollback_postverify` fetches the served `research-editions.json` and compares it with the artifact's.
 
@@ -71,6 +75,24 @@ dispatch to the end of the `rollback` job, and the outcome.
 A case that has no such run yet is recorded as not drilled; `scripts/test_publication_gate.py` covers all four on test
 artifacts. When no kept artifact can be used, the fallback is the durable way back: revert the publication commit on
 `main` and let `deploy` rebuild. Rehearse it by reverting on a branch and timing the pull request's `Build site` job.
+
+### 22 December 2026
+
+Dry runs from `main` at `e093d26`; nothing was deployed. Times run from dispatch to the end of the `rollback` job.
+
+| Case | Run | Time | Outcome |
+| --- | --- | --- | --- |
+| Known good | [51186731825](https://github.com/onConsensus/website/actions/runs/51186731825), back to 47814155251 | 49 s | **Refused by the embargo check.** Before that: 2,566 files, list digest `950187a51c1aad1438deb7f6146b34b61bc9beef1d817ec207d6573454498a7d`, equal to that run's `verify` log; every edition still released |
+| Missing | [51186928738](https://github.com/onConsensus/website/actions/runs/51186928738), back to 51172952447 | 27 s | Refused, but one step late: a pipe into `tee` hid the refusal, and the job stopped when the downloaded files were not a reviewed site. Fixed since: the step itself now fails |
+| With a fixture (#279) | [51187060521](https://github.com/onConsensus/website/actions/runs/51187060521) | 19 s | Refused: "a rollback cannot use a fixture" |
+| Expired, withdrawn | none | | Not drilled: no such run exists yet |
+
+The known-good refusal had eight failures, all about the one essay whose embargo lifted on 15 December: the four sites
+kept so far are from 7 December and still seal it. The owner decided on 23 December to allow such a rollback, and the
+job now accepts it. **The known-good and missing cases have to be drilled again** once that change is on `main`.
+
+For comparison, the durable way back: the build job took 3 minutes in
+[run 51187157291](https://github.com/onConsensus/website/actions/runs/51187157291).
 
 ## Not yet drilled
 

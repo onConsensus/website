@@ -316,8 +316,10 @@ To see how a change is routed, run:
 python3 scripts/ci_lanes.py explain PATH... [--base main]
 ```
 
-The mobile check (`node tests/mobile/check_mobile.js`) is still a local
-step for layout work.
+`Check mobile layouts` in `preview.yml` runs the mobile suite
+(`node tests/mobile/check_mobile.js`) when a pull request changes layouts,
+styles or scripts, and `design-transfer.yml` tests the transfer tool when it
+changes. Neither is a required check.
 
 ## Audio editions: the pronunciation lexicon
 

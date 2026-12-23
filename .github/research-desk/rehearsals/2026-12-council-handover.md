@@ -1,7 +1,7 @@
 # Rehearsal record: council handover (unpublished) and the fixture edition (sandbox)
 
-**Status: draft. R2, R3 and R4 have passed; R5 was run locally only and R10
-is partly done (see their rows).** Every other result reads "not run" and
+**Status: draft. R2, R3, R4 and R10 have passed; R5 was run locally only
+(see their rows).** Every other result reads "not run" and
 names what blocks it. This file is filled in as each run
 happens. It is complete only when every row has a result and the reviewer
 has approved the pull request that adds the final version (#127, B15).
@@ -81,8 +81,8 @@ from R2, at candidate `7083724`.
 |---|---|---|---|
 | Council handover v1.0, A14 manifest (`rehearsal: true`) | `80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f` | `86657fb1c930fd96712dc2b5da9aeb9e1fedcef19c708bc82ca99dde8b52d1f2` | `eaeb1eadd178d400bb174b914674866079f922549a493a07d66ab5b4ee202ee5` |
 | Toy edition v1.0 in run 47889108234 (`gate-edition` at `8df130f`) | `a1e256fa5290a87d236054de991ca29f5f7a7725321218684a45fee6f4ef048e` | not printed by the run | not printed by the run |
-| Toy edition v1.1 correction (`gate-correction`) | no run yet | no run yet | no run yet |
-| Toy edition v1.1 withdrawal (`gate-withdrawal`) | no run yet | no run yet | no run yet |
+| Toy edition v1.1 correction in run 51187157291 (`gate-correction` at `e093d26`) | `b7f90abdc4d0314549ec600496590b0adba76504d754754894f6bdef09b0020a` | not printed by the run | not printed by the run |
+| Toy edition v1.1 withdrawal in run 51187820150 (`gate-withdrawal` at `e093d26`) | `2fdb9e7d3c7b0415fdd5816f6f75d7236b686f987e77e5284465353515acbcf9` | not printed by the run | not printed by the run |
 | `experiment-rehearsal-fixture` v1.0, sandbox | not yet built | not yet built | not yet built |
 | `experiment-rehearsal-fixture` v1.1, sandbox | not yet built | not yet built | not yet built |
 
@@ -99,7 +99,7 @@ from R2, at candidate `7083724`.
 | R7 | `release`, `publish: no`: the reviewer rejects | `promote` never starts; the run fails; nothing is written | — | not run | environment |
 | R8 | An author who is not the owner is the only approver, or the owner approves while `second_editors` is not empty | refused by the author rule (`ApprovalError`) | — | not run | environment; needs a second account. Unit tests cover both cases |
 | R9 | A mismatched deployment: an artifact that differs from its deploy record | `verify` fails and `publish` is skipped | — | not run | design change: since B11 a fixture build skips `verify` and never uploads a Pages artifact, so this needs the sandbox (a branch whose artifact is altered after `build`) |
-| R10 | `rehearsal-site` builds for v1.0, v1.1 with the correction notice and both links, and a withdrawal with the retraction banner | three `rehearsal-site` artifacts, none deployed | v1.0: [run 47889108234](https://github.com/onConsensus/website/actions/runs/47889108234), attempt 1, `deploy` from main at `8df130f`, `fixture: gate-edition`; `provenance/runs/47889108234.json` | **v1.0 pass**: the enforced gate reported "1 released editions: 1 pass" and "1 editions, 0 withheld"; `assert-site` reported "1 editions present, 0 withheld slugs absent"; `rehearsal-site` uploaded (`sha256:49a0116e…`, expires 6 January 2027); `verify`, `publish` and `postverify` skipped. **v1.1 correction and withdrawal: not run on Actions**; on 22 December both passed a local run of the same steps (enforced gate "2 editions, 0 withheld", full Jekyll build, `assert-site` "2 editions present, 0 withheld slugs absent"), the page showing the correction notice or the withdrawal banner and links to both versions | two dispatches of `deploy` from main with `publish: false`: `fixture: gate-correction`, then `fixture: gate-withdrawal` |
+| R10 | `rehearsal-site` builds for v1.0, v1.1 with the correction notice and both links, and a withdrawal with the retraction banner | three `rehearsal-site` artifacts, none deployed | v1.0: [run 47889108234](https://github.com/onConsensus/website/actions/runs/47889108234), attempt 1, `deploy` from main at `8df130f`, `fixture: gate-edition`; `provenance/runs/47889108234.json`. v1.1, both `deploy` from main at `e093d26`, attempt 1: correction [run 51187157291](https://github.com/onConsensus/website/actions/runs/51187157291), `provenance/runs/51187157291.json`; withdrawal [run 51187820150](https://github.com/onConsensus/website/actions/runs/51187820150), `provenance/runs/51187820150.json` | **v1.0 pass**: the enforced gate reported "1 released editions: 1 pass" and "1 editions, 0 withheld"; `assert-site` reported "1 editions present, 0 withheld slugs absent"; `rehearsal-site` uploaded (`sha256:49a0116e…`, expires 6 January 2027); `verify`, `publish` and `postverify` skipped. **v1.1 correction and withdrawal pass** (22 December): in each run the enforced gate reported "2 released editions: 2 pass" and "2 editions, 0 withheld", and `assert-site` "2 editions present, 0 withheld slugs absent"; `rehearsal-site` uploaded (`sha256:108be68a…` and `sha256:31d234a5…`, expire 21 January 2027); `verify`, `publish` and `postverify` skipped. The correction notice, the withdrawal banner and the links to both versions were read on a local build of the same fixtures, not in these artifacts | — |
 
 ## Part 2. Sandbox repository: fixture edition, published
 

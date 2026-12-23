@@ -894,7 +894,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual({('broadsheet-vrt.yml', 'vrt'): ['visual'], ('broadsheet.yml', 'build'): ['render'],
                           ('deploy.yml', 'build'): ['render'], ('list-bundles.yml', 'build'): ['render'],
                           ('preview.yml', 'build'): ['render'], ('preview.yml', 'publication'): ['visual'],
-                          ('preview.yml', 'visual-diff'): ['visual'],
+                          ('preview.yml', 'visual-diff'): ['visual'], ('preview.yml', 'mobile'): ['visual'],
                           ('screenshot-baselines.yml', 'refresh'): ['visual']}, installs)
 
     def test_each_runtime_has_one_version(self):
@@ -985,6 +985,26 @@ class GuardTests(unittest.TestCase):
                 commented = refresh.replace(f'          {command}\n', f'          # {command}\n')
                 self.assertNotEqual(refresh, commented)
                 self.assertNotIn(command, run_commands(commented))
+
+    def test_the_local_layout_and_transfer_checks_run_on_pull_requests(self):
+        # #280: they were local steps, and the mobile suite went stale unnoticed when an embargo lifted.
+        mobile = self.jobs('preview.yml')['mobile']
+        self.assertIn('\n    needs: build\n', mobile)
+        self.assertNotRegex(mobile, r'\n    if:')
+        self.assertIn('node tests/mobile/check_mobile.js', run_commands(mobile))
+        self.assertIn('fetch-depth: 2', mobile)
+        for path in ('_layouts', '_includes', '_sass', 'assets', 'js', 'tests/mobile'):
+            self.assertRegex(mobile, rf' {path} ' if path != 'tests/mobile' else rf'\s{path} ', path)
+        transfer = (WORKFLOWS / 'design-transfer.yml').read_text()
+        self.assertIn('bash tests/handoff/check_transfer.sh', run_commands(transfer))
+        self.assertIn('"scripts/design_transfer.rb"', transfer.split('\njobs:', 1)[0])
+
+    def test_no_refusal_is_hidden_by_a_pipe_into_the_step_output(self):
+        # A step's default shell has no pipefail: `refuse | tee -a "$GITHUB_OUTPUT"` passes (#282).
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            for step in path.read_text().split('\n      - '):
+                if re.search(r'\| tee .*GITHUB_OUTPUT', step):
+                    self.assertIn('pipefail', step.split('| tee', 1)[0], path.name)
 
     def test_visual_diff_self_test_runs_before_merge(self):
         head = (WORKFLOWS / 'preview.yml').read_text().split('\njobs:', 1)[0]

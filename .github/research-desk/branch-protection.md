@@ -12,9 +12,13 @@ These jobs run on every pull request, or are the summary of one that does, so a 
 - `Jekyll build + htmlproofer` (`build-check.yml`)
 - `Build site` (`preview.yml`)
 
+If editorial changes are to be gated on the router's own tests, require `Lane router checks` as its own check. The owner
+decided on 22 December 2026 not to fold it into `Editorial lane`, which would then turn red for reasons that are not
+editorial (#283, J5).
+
 `scripts/test_ci_lanes.py` fails if one of these names changes or its workflow gains a path filter. Do not require
-`Publication gate unit tests`, `Fixed-clock embargo builds` or `Workflow lint (advisory)`: their workflows run only
-for some paths, and a required check that does not run blocks the merge.
+`Publication gate unit tests`, `Fixed-clock embargo builds`, `Check the design transfer` or `Workflow lint (advisory)`:
+their workflows run only for some paths, and a required check that does not run blocks the merge.
 
 ## What pushes to `main`
 
