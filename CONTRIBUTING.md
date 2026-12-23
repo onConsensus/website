@@ -46,7 +46,7 @@ editions use `edition/<study>/v<version>` and follow the
    `_sass/` with `assets/css/main.scss` as the entry point. Use `js/`
    for interaction and render articles, citations and images from the existing
    collections and data.
-3. Build and check the site from the repository root. You need Ruby 3.2
+3. Build and check the site from the repository root. You need Ruby 3.4
    with Bundler and Node 20, the versions the workflows read from
    `.ruby-version` and `.node-version`. Install the
    gems into `vendor/bundle` as CI does, then build:
