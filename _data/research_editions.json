@@ -66,17 +66,17 @@
     }
   },
   "experiment-validator-return": {
-    "edition_digest": "22c205a305e0fba7eb2dce281e17825e4a5ba32e2b43e9addeba6c3a902c689c",
+    "edition_digest": "bc95de6b0bd798e6178586a4dadcb82e05b55ecf9d1642570d1150459ff1b26b",
     "latest": "1.0",
-    "package": "/methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+    "package": "/methodology/evidence/87e00906064774f09e5a214115edaca8cda8682f",
     "status": "candidate",
     "version": "1.0",
     "versions": {
       "1.0": {
-        "article_sha256": "0149172a6d8c18106a5fc98283de2eacd292e9a3d649d78fe4802cc4baf6fa9f",
+        "article_sha256": "4af4aeebe468813d998f7e50f7b9ed595c6dddbdd0b93b63139ff4db8c251d34",
         "class": "confirmatory",
-        "edition_digest": "22c205a305e0fba7eb2dce281e17825e4a5ba32e2b43e9addeba6c3a902c689c",
-        "package": "/methodology/evidence/54e508f902c3f73fce7121bf1a9cfaf6cb9f427d",
+        "edition_digest": "bc95de6b0bd798e6178586a4dadcb82e05b55ecf9d1642570d1150459ff1b26b",
+        "package": "/methodology/evidence/87e00906064774f09e5a214115edaca8cda8682f",
         "path": "/methodology/editions/experiment-validator-return/v1.0/edition.json",
         "published_at": null,
         "release_tag": null,
