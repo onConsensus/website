@@ -111,6 +111,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pages: read
@@ -157,6 +158,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       !inputs.rollback_run_id
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     permissions:
       contents: read
       pages: read
@@ -381,6 +383,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       !inputs.fixture
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -485,6 +488,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       !inputs.fixture && (github.event_name != 'workflow_dispatch' || inputs.publish)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -518,6 +522,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       !inputs.fixture && (github.event_name != 'workflow_dispatch' || inputs.publish)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -565,6 +570,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       github.event_name == 'workflow_dispatch' && inputs.rollback_run_id
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -664,6 +670,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       github.event_name == 'workflow_dispatch' && inputs.rollback_run_id && !inputs.fixture && inputs.publish
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -697,6 +704,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success')) &&
       github.event_name == 'workflow_dispatch' && inputs.rollback_run_id && !inputs.fixture && inputs.publish
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:

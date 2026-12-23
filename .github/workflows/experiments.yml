@@ -33,6 +33,7 @@ permissions:
 jobs:
   relevance:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       run: ${{ steps.decide.outputs.run }}
       pilot: ${{ steps.decide.outputs.pilot }}
@@ -318,6 +319,7 @@ jobs:
     needs: [relevance, reproduce, rendered_claims, developer_scenarios, pilot_regression, broader_pilot, archive]
     if: always()
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
