@@ -904,6 +904,11 @@ class GuardTests(unittest.TestCase):
                           ('preview.yml', 'visual-diff'): ['visual'], ('preview.yml', 'mobile'): ['visual'],
                           ('screenshot-baselines.yml', 'refresh'): ['visual']}, installs)
 
+    def test_dependabot_leaves_study_inputs_alone(self):
+        source = (ROOT / '.github/dependabot.yml').read_text()
+        self.assertEqual(['github-actions'], re.findall(r'package-ecosystem: (\S+)', source))
+        self.assertIn('    exclude-paths:\n      - .github/workflows/experiments.yml\n', source)
+
     def test_each_runtime_has_one_version(self):
         # The science jobs pin Node exactly for replays, and experiments.yml is a study input: its literals stay.
         ruby, node = ((ROOT / name).read_text().strip() for name in ('.ruby-version', '.node-version'))
