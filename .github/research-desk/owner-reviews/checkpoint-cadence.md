@@ -1,7 +1,8 @@
 # Checkpoint cadence (#132): review pack
 
-**Status on 23 December 2026: prepared, not reviewed.** Candidate v1.0 is built and passes `verify --for-release`. It
-has no approval and no release section.
+**Status on 23 December 2026: the owner accepted the prose as it stands (question 7). Questions 1 to 6 are open.**
+Candidate v1.0 is stale since #314 changed the article's source comment, so `verify --for-release` refuses it until it is
+rebuilt. It has no approval and no release section.
 
 ## The date
 
@@ -11,9 +12,10 @@ The article's date is 22 December 2026. A release later than 29 December 2026 (U
 Three things stand between this candidate and a release, and none can be automated:
 
 1. The reviews below.
-2. The draft still carries its "Experimental research draft" banner and a comment that says the prose is not the
-   author's text. The banner asks for a human-written edition. Removing either changes the article, so a new package
-   must be archived and the candidate rebuilt.
+2. The draft still carries its "Experimental research draft" banner, which a published article may not carry. The
+   banner and section 06 of the public standards ask for human-written text. This prose was drafted by an AI session and
+   accepted without a rewrite, so the owner must decide how the standards apply before release. Removing the banner
+   changes the article, so a new package must be archived and the candidate rebuilt.
 3. The release path itself is not certified (#127: S1 to S13 and the environment approval tests).
 
 **Recommendation: do not rush the release.** When the prose is accepted, change `date:` in the same edit to a day that
@@ -30,7 +32,7 @@ with the new date. A new minor version is needed only if v1.0 has been released 
 | 4 | Is the break-even table acceptable? | It uses per-period totals. The protocol defines break-even per trace only. The article labels it exploratory, and it is recorded as a deviation. | Accept |
 | 5 | Is the alignment statement fair? | Period 16 starts on a multiple in 61 of 344 informative traces, period 15 in 24 of 349, period 17 in 21 of 330. The article says the trace set favours powers of two. | Accept |
 | 6 | Is the label on V fair ("one implementation")? | The protocol's limit says V has no independent second count. The recount below is a second count, made after the run by an AI session. The article need not mention it. | Keep the label |
-| 7 | Do you accept, rewrite or discard the prose? | `_drafts/experiment-checkpoint-cadence.md` | Yours alone |
+| 7 | Do you accept, rewrite or discard the prose? | `_drafts/experiment-checkpoint-cadence.md` | **Accepted by the owner on 23 December 2026** |
 
 ## V by hand, from RFC 9162 section 2.1.4.2
 
