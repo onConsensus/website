@@ -1,5 +1,4 @@
 name: Research release
-# SCRATCH COPY for #279. Real job graph and conditions; no environment, no write permission, no release steps. Never merge.
 
 # #127. B9: `assemble` rebuilds the release files from the candidate commit
 # and checks them; `replay` replays the edition's pinned package on a cold
@@ -39,11 +38,6 @@ on:
         type: choice
         options: ['no', 'yes']
         default: 'no'
-      fault:
-        description: 'rehearsal fault in unit_tests'
-        type: choice
-        options: [fail, cancel, skip, fail-once]
-        default: fail
   # Unit tests of the release tools until B5's publication-gate.yml exists to
   # hold them. Pull requests run only the `unit_tests` job.
   pull_request:
@@ -59,24 +53,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: research-release-${{ inputs.edition || github.ref }}-${{ inputs.version || 'tests' }}-${{ inputs.fault }}
+  group: research-release-${{ inputs.edition || github.ref }}-${{ inputs.version || 'tests' }}
   cancel-in-progress: false
 
 jobs:
   unit_tests:
     name: Release tool unit tests
-    if: inputs.fault != 'skip'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.fault == 'cancel' && 1 || 5 }}
+    timeout-minutes: 5
     steps:
-      - name: REHEARSAL fault
-        env:
-          FAULT: ${{ inputs.fault }}
-        run: |
-          case "$FAULT:$GITHUB_RUN_ATTEMPT" in
-            fail:*|fail-once:1) echo "::error::rehearsal: a required test fails"; exit 1;;
-            cancel:*) sleep 300;;
-          esac
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -85,7 +70,7 @@ jobs:
           python-version: '3.12.12'
       - name: Unit tests
         run: |
-          echo 'rehearsal: the text checks on the real workflow file are left out here'
+          python -m unittest discover -s scripts -p 'test_publication_release.py' -v
           python -m unittest discover -s scripts -p 'test_publication_run_record.py' -v
 
   assemble:
@@ -115,7 +100,7 @@ jobs:
           CANDIDATE: ${{ inputs.candidate }}
         run: |
           set -euo pipefail
-          echo "rehearsal on $REF"
+          [ "$REF" = refs/heads/main ] || { echo "::error::dispatch research-release.yml from main, not $REF"; exit 1; }
           [[ "$EDITION" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::edition must be a study slug"; exit 1; }
           [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::version must be M.m"; exit 1; }
           [[ "$CANDIDATE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::candidate must be a full 40-character commit"; exit 1; }
@@ -144,11 +129,11 @@ jobs:
           EDITION: ${{ inputs.edition }}
           VERSION: ${{ inputs.version }}
           CANDIDATE: ${{ inputs.candidate }}
-          MODE: dry-run
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           python3 scripts/edition_release.py assemble --study "$EDITION" --version "$VERSION" \
-            --candidate "$CANDIDATE" --mode "$MODE" --main-ref "$CANDIDATE" \
+            --candidate "$CANDIDATE" --mode "$MODE" --main-ref origin/main \
             --out "$RUNNER_TEMP/release" --outputs "$GITHUB_OUTPUT" | tee "$RUNNER_TEMP/assemble.log"
           package="$(jq -r '.edition.source.commit' "$RUNNER_TEMP/release/edition.json")"
           [[ "$package" =~ ^[0-9a-f]{40}$ ]]
@@ -258,17 +243,21 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment: research-editorial
     concurrency:
-      group: research-release-promote-${{ inputs.edition }}-${{ inputs.version }}-${{ inputs.fault }}
+      group: research-release-promote-${{ inputs.edition }}-${{ inputs.version }}
       cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
+      id-token: write
+      attestations: write
       actions: read
+      deployments: read
     steps:
       - name: Refuse a dispatch from another ref
         env:
           REF: ${{ github.ref }}
-        run: 'echo "rehearsal on $REF"'
+        run: '[ "$REF" = refs/heads/main ] || { echo "::error::dispatch from main, not $REF"; exit 1; }'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.candidate }}
@@ -277,6 +266,13 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12.12'
+      - name: Refuse a candidate that main no longer contains
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$CANDIDATE" origin/main \
+            || { echo "::error::$CANDIDATE is no longer an ancestor of origin/main"; exit 1; }
       - name: Fetch the assembled and replayed files by ID and check their digests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -314,9 +310,87 @@ jobs:
             --approvals "$RUNNER_TEMP/approvals.json" --triggering-actor "$TRIGGERING_ACTOR" \
             --run-id "$RUN_ID" --attempt "$ATTEMPT" --extra "$RUNNER_TEMP/extras/machine-replay.json" \
             --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --out "$RUNNER_TEMP/extras/approval.json"
-      - name: REHEARSAL the replay attempt, whatever happened above
-        if: always()
+      - name: Attest approval.json
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/extras/approval.json
+      - name: Draft, upload, read back, then publish or delete the draft
         env:
-          REPLAY_ATTEMPT: ${{ needs.replay.outputs.attempt }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATE: ${{ inputs.candidate }}
+          PUBLISH: ${{ inputs.publish }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          EDITION_DIGEST: ${{ needs.assemble.outputs.edition_digest }}
+          SUMS_SHA256: ${{ needs.assemble.outputs.sums_sha256 }}
         run: |
-          echo "RESULT promote attempt=$GITHUB_RUN_ATTEMPT replay attempt=$REPLAY_ATTEMPT receipt=$(jq -c .host "$RUNNER_TEMP/extras/machine-replay.json")"
+          set -euo pipefail
+          cp "$BUNDLE" "$RUNNER_TEMP/extras/approval.sigstore.json"
+          flag=()
+          [ "$PUBLISH" = yes ] && flag=(--publish)
+          python3 scripts/edition_release.py stage "$RUNNER_TEMP/release" --store "github:$REPOSITORY" \
+            --candidate "$CANDIDATE" --edition-digest "$EDITION_DIGEST" --sums-sha256 "$SUMS_SHA256" \
+            --extra "$RUNNER_TEMP/extras/approval.json" --extra "$RUNNER_TEMP/extras/approval.sigstore.json" \
+            --extra "$RUNNER_TEMP/extras/machine-replay.json" "${flag[@]}"
+          if [ "$PUBLISH" = yes ]; then
+            echo "published_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          fi
+      - name: Verify the published release and every asset
+        if: inputs.publish == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release verify "$TAG" --repo "$REPOSITORY"
+          for file in "$RUNNER_TEMP"/release/* "$RUNNER_TEMP"/extras/*; do
+            gh release verify-asset "$TAG" "$file" --repo "$REPOSITORY"
+          done
+      - name: Write release-section.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATE: ${{ inputs.candidate }}
+          RUN_ID: ${{ github.run_id }}
+          # The attempt that made the replay: after "Re-run failed jobs" this job's
+          # own attempt is a later one (#279).
+          REPLAY_ATTEMPT: ${{ needs.replay.outputs.attempt }}
+          WORKFLOW_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # This job's deployment: the research-editorial deployment whose status links to this run.
+          deployment=""
+          for id in $(gh api "repos/$REPOSITORY/deployments?environment=research-editorial&sha=$WORKFLOW_SHA&per_page=100" --jq '.[].id'); do
+            # Not a pipe into grep -q: it stops reading at the match, and pipefail would then hide the match.
+            urls=$(gh api "repos/$REPOSITORY/deployments/$id/statuses" --jq '.[] | (.log_url // "") + " " + (.target_url // "")')
+            if grep -q "/actions/runs/$RUN_ID/" <<< "$urls"; then
+              deployment="$id"; break
+            fi
+          done
+          option=()
+          [ -n "$deployment" ] && option=(--deployment-id "$deployment")
+          [ -n "${published_at:-}" ] && option+=(--published-at "$published_at")
+          mkdir -p "$RUNNER_TEMP/record"
+          python3 scripts/edition_release.py release-section "$RUNNER_TEMP/release" --candidate "$CANDIDATE" \
+            --approval "$RUNNER_TEMP/extras/approval.json" --machine-replay "$RUNNER_TEMP/extras/machine-replay.json" \
+            --replay-run-id "$RUN_ID" --replay-attempt "$REPLAY_ATTEMPT" "${option[@]}" \
+            --out "$RUNNER_TEMP/record/release-section.json"
+          cp "$RUNNER_TEMP/extras/approval.json" "$RUNNER_TEMP/extras/approval.sigstore.json" \
+            "$RUNNER_TEMP/release/SHA256SUMS" "$RUNNER_TEMP/record/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/record/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Summary
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          {
+            echo "### Promote $TAG (publish: $PUBLISH)"
+            echo '```json'; cat "$RUNNER_TEMP/record/release-section.json"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

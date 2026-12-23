@@ -1,0 +1,53 @@
+name: ci-rehearsal-preserve
+# Scratch only (#125). Inspects the rehearsal site of run 47889108234 and keeps the same bytes for longer. Never merge.
+on:
+  push:
+    branches: ["claude/ci-rehearsal-179797561419243"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT: "16091691936"
+      DIGEST: 49a0116ea8a441593b43333ec2c5086deaff687af91627e681708d56d8ed5dd9
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Download by ID and check the recorded digest
+        run: |
+          mkdir -p keep site
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > keep/rehearsal-site-47889108234.zip
+          echo "$DIGEST  keep/rehearsal-site-47889108234.zip" | sha256sum --check
+          python3 - <<'P'
+          import zipfile
+          z = zipfile.ZipFile('keep/rehearsal-site-47889108234.zip')
+          assert z.testzip() is None
+          assert not [n for n in z.namelist() if n.startswith('/') or '..' in n.split('/')]
+          z.extractall('site')
+          P
+      - name: Inspect
+        run: |
+          echo "RESULT files $(find site -type f | wc -l)"
+          (cd site && find . -type f -print0 | sort -z | xargs -0 sha256sum) > keep/files.sha256
+          echo "RESULT list digest $(sha256sum keep/files.sha256 | cut -c1-64)"
+          find site -maxdepth 2 | sort | head -20
+          root=$(dirname "$(find site -name research-editions.json | head -1)")
+          echo "RESULT editions $(sha256sum "$root/research-editions.json" | cut -c1-64)"
+          jq -c . "$root/research-editions.json" | cut -c1-1500
+          for page in $(grep -rl 'experiment-rehearsal-fixture' "$root" --include='*.html' | head -5); do echo "RESULT page ${page#"$root"}"; done
+          echo "RESULT council pages $(find "$root" -path '*council-handover*' | wc -l)"
+          find "$root" -path '*council-handover*' | head
+          python3 scripts/edition_gate.py --help | head -30
+          python3 scripts/edition_gate.py hidden-files --site "$root" && echo "RESULT hidden files as allowed"
+          EMBARGO_NOW=2026-12-08T18:30:00Z ruby scripts/assert_embargo.rb "$root" | tail -3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rehearsal-site-47889108234-kept
+          path: keep
+          retention-days: 90
+          compression-level: 0
