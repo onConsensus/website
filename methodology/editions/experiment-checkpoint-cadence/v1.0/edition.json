@@ -1,0 +1,145 @@
+{
+  "edition": {
+    "analysis": {
+      "command": "python3 scripts/run_experiments.py --study experiment-checkpoint-cadence",
+      "controls": 9,
+      "controls_passed": 9,
+      "result": {
+        "path": "results/experiment-checkpoint-cadence.json",
+        "sha256": "e7ba67c7c7fd4c9785be364ae33cc6ad8c40516fa19a676ffecf452f7ce51e19"
+      },
+      "scripts": [
+        {
+          "path": "methodology/experiment-checkpoint-cadence/experiment.py",
+          "sha256": "fa6f9f1d66caa8d845d64ea5e6a42405a1cdae37a2254fbee761a86c07dfab9e"
+        },
+        {
+          "path": "methodology/experiment-checkpoint-cadence/verifier.py",
+          "sha256": "4c58e1e2bc237e6382d39f7e3b1033bba55b7b21ef3674c420b204b3753b3a23"
+        }
+      ]
+    },
+    "article": {
+      "bindings": 26,
+      "claims_sha256": "faf79a7401480b30a8320c13f39713e164814ba7dc86fb3588bf01a8466ba3ca",
+      "primary": [
+        {
+          "claim": "cheaper-than-direct",
+          "expected": "0 of 7,215 periodic routes",
+          "field": "reported.h1.cheaper_than_direct"
+        }
+      ],
+      "sha256": "bac2b70e5753b2aaef4b3f4096be5c291a84f982c6a70f2c3b61dbafbdc1613a",
+      "slug": "experiment-checkpoint-cadence",
+      "source_path": "_drafts/experiment-checkpoint-cadence.md",
+      "status": "bound",
+      "unmarked_body_numerals": 114
+    },
+    "case_ledger": {
+      "censored": 0,
+      "completed": 10962,
+      "excluded": [],
+      "failed": 0,
+      "kind": "enumerated",
+      "missing": 0,
+      "path": null,
+      "planned": 10962,
+      "result_denominator": 7215,
+      "result_denominator_field": "reported.h1.informative_routes",
+      "sha256": null
+    },
+    "class": "confirmatory",
+    "dates": {
+      "run_completed_at": "2026-12-22T11:32:26Z",
+      "run_started_at": "2026-12-22T11:28:51Z",
+      "subject": null
+    },
+    "deviations": [
+      {
+        "from_protocol": "narrowest_claim",
+        "reason": "The article's registered sentence rewords two parts. 'The 406 pairs of start and end sizes at or next to a power of two' becomes '406 traces whose start and end sizes are at or next to a power of two'. 'X_k hash bytes in total, against Y' becomes proof-hash totals per period in a bound table, at 32 bytes per hash, against 2,800 proof hashes for the direct proofs. No count or denominator changes."
+      },
+      {
+        "from_protocol": "secondary_metrics",
+        "reason": "The article's break-even table is computed on per-period totals. The protocol defines the break-even metadata size per trace only; the article labels the table exploratory and not registered, and result.json keeps the per-trace values."
+      }
+    ],
+    "figures": [],
+    "protocol": {
+      "path": "methodology/experiment-checkpoint-cadence/protocol/v1.json",
+      "registration": {
+        "commit": "26c8f22c8f8c434b8c15a0d313bec67072cd56f8",
+        "committed_at": "2026-12-07T13:38:10Z",
+        "package": "methodology/evidence/26c8f22c8f8c434b8c15a0d313bec67072cd56f8",
+        "run_id": "47832723087"
+      },
+      "sha256": "3b0d49709ef9bd1693375cab8197d95279a118bce6986cbe4e83fb33db7eb7a5",
+      "version": 1
+    },
+    "raw_data": [],
+    "rehearsal": false,
+    "replay": "python3 scripts/replay_experiment_evidence.py methodology/evidence/9887fa06fefc591c419e6adbd5c549fb65bfda1a --study experiment-checkpoint-cadence",
+    "runs": [
+      {
+        "actor": "guillaumelauzier",
+        "artifacts": [
+          {
+            "bytes": 15014,
+            "expires_at": "2027-01-05T11:31:46Z",
+            "id": 17542660030,
+            "name": "rendered-claims-51045983267-1",
+            "zip_sha256": "f1efeaf66e06c47aff66a735ddfd645d41eb3216f30a1d838229a50caa95bb91"
+          },
+          {
+            "bytes": 19255,
+            "expires_at": "2027-01-05T11:29:43Z",
+            "id": 17541239269,
+            "name": "pilot-regression-51045983267-1",
+            "zip_sha256": "c5135a668e3ae52d37e752e3e41a7ce582c23432827548f0cac760bfacf03b36"
+          },
+          {
+            "bytes": 151215,
+            "expires_at": "2027-01-05T11:31:51Z",
+            "id": 17540679090,
+            "name": "experiment-results-51045983267-1",
+            "zip_sha256": "9c91ff8131ae3d6a87510b743b8bb572aad72f61a1b08916c74b2f964803c20c"
+          },
+          {
+            "bytes": 5749,
+            "expires_at": "2027-01-05T11:31:16Z",
+            "id": 17540378783,
+            "name": "developer-scenarios-51045983267-1",
+            "zip_sha256": "c1fa1703d2226449a95535a8090d504a6ef159e273bd00076b39345f3e00f74f"
+          }
+        ],
+        "attempt": 1,
+        "completed_at": "2026-12-22T11:32:26Z",
+        "conclusion": "success",
+        "event": "push",
+        "host": {
+          "kind": "github_hosted",
+          "runner": "ubuntu-24.04"
+        },
+        "note": "",
+        "receipt_sha256": "880110833d4bec0097eb0eb05b834cebea84edd5f7c3b9bceda28ed9e319ddde",
+        "role": "primary",
+        "run_id": "51045983267",
+        "source_commit": "9887fa06fefc591c419e6adbd5c549fb65bfda1a",
+        "started_at": "2026-12-22T11:28:51Z",
+        "workflow_sha": "9887fa06fefc591c419e6adbd5c549fb65bfda1a"
+      }
+    ],
+    "source": {
+      "archive_commit": "cd398815eaabd23188f658bed94680810d086287",
+      "commit": "9887fa06fefc591c419e6adbd5c549fb65bfda1a",
+      "package": "methodology/evidence/9887fa06fefc591c419e6adbd5c549fb65bfda1a",
+      "package_manifest_sha256": "c7e9f43da421ae2c2e222e144c41ed0083167d454b2dc6d792219503f3823092"
+    },
+    "study": "experiment-checkpoint-cadence",
+    "supersedes": null,
+    "version": "1.0"
+  },
+  "edition_digest": "999fa7cea2ba03ae6484ad444f9ad290f2cddac7720950d9485d19b022ed73ae",
+  "release": null,
+  "schema_version": 1
+}
