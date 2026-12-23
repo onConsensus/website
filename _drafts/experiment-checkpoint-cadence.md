@@ -17,8 +17,6 @@ D6 draft for #132. The prose in this file was drafted by a Claude session on
 author's text. Every result number sits in a data-result span or a bound table
 and is checked against methodology/experiment-checkpoint-cadence/result.json by
 verify_article: edit the claims.json binding, never the number.
-AWAITING THE OWNER'S D4 REVIEW (owed on #132): the narrowest sentence, the
-alignment statement and the label on V. Each is marked in the text below.
 -->
 
 A witness, a monitor or a software updater wakes up holding a checkpoint it verified earlier: the log's size and root at that moment. The log has grown since. Before it trusts the new checkpoint, the client asks for a consistency proof, a short list of subtree hashes showing that the new tree extends the old one without rewriting it.[^consistency] If the log published checkpoints along the way, the client has a choice. It can verify one proof from its old size straight to the newest one, or verify a proof to every checkpoint in between, so that it can say it saw each of them.
