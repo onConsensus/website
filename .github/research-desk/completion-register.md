@@ -4,8 +4,8 @@
 issue of the final completion programme. AI sessions keep it. It records no review and no approval: those exist only
 where the owner posted them.
 
-20 issues are open. Of these, 5 need no decision from the owner to finish their engineering (#279, #280, #282, #283,
-#284), and 15 wait for the owner in some part.
+The programme began with 20 open issues. #280 is closed; 19 are open. #279, #282 and #283 can close when #310 merges.
+The rest wait for the owner in some part, or for issues that do.
 
 ## What only the owner can do
 
@@ -82,7 +82,7 @@ folder is named.
   match, which is the safe rule. No production rule changed. The mobile and transfer checks have run on #308 to #310.
 - **Open:** nothing. A rejected push has not yet happened on `main`.
 - **Test:** `python3 -m unittest scripts/test_ci_lanes.py`; `cd scripts && python3 -m unittest test_publication_archive.py`.
-- **Closure:** ready.
+- **Closed** on 23 December 2026, with the evidence in the last comment.
 
 ### #282 · Files that readers receive
 
@@ -122,7 +122,7 @@ folder is named.
 - **Done:** 26 of 26 claims are assigned: R1 to R3 → #279, S1 to S3 → #280, V1 to V3 → #281, C1 and C2 → #278, C3 → #282,
   C4 → timestamps guard in #305, J1 to J7 → #283, P1 to P6 → #284. #278 and #281 are closed as completed, and their
   workflows are green on `main`.
-- **Closure:** after #279, #280, #282, #283 and #284.
+- **Closure:** after #279, #282, #283 and #284.
 
 ### #124 · Evidence for rendered claims
 
@@ -193,7 +193,7 @@ folder is named.
 ### #9 and #36 · Mobile and redesign
 
 - **Done:** #15, #45, #46, #307. On 23 December every page (306) was measured at eight widths, with open details, in
-  landscape and at 200% text. At 200% text 17 pages were too wide on a phone. The fix is in its own pull request.
+  landscape and at 200% text. At 200% text 17 pages were too wide on a phone. The fix is #313.
 - **Open, owner:** real iPhone and Android, and a screen reader. Browser engines on Linux are not iOS Safari.
 - **Test:** `node tests/mobile/check_mobile.js` after a production build.
 
@@ -212,6 +212,8 @@ folder is named.
 | --- | --- | --- |
 | #310 | #279, #282, #283, #284 | Draft |
 | #311 | #130 | Draft |
+| #312 | This file and the review packs | Draft |
+| #313 | #9, text at 200% | Draft |
 
 Scratch branches that only the owner can delete: `claude/ci-rehearsal-179797561419243`,
 `claude/ci-rehearsal-179797561419243-readme` and `claude/ci-rehearsal-179797561419243-study`. They must never be merged.
