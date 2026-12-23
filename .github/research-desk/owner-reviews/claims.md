@@ -12,7 +12,7 @@ claims whose text has no number a script can compare.
 | `experiment-quorum-availability` | bound | 2 of 45 | 1 | 0 | 55 | 41 equal, 0 for the reader | all refused |
 | `experiment-federated-drift` | bound | 1 of 41 | 1 | 2 | 54 | 39 equal, 2 for the reader | all refused |
 | `experiment-raft-handover-trace` | bound | 2 of 32 | 1 | 0 | 42 | 7 equal, 0 for the reader | all refused |
-| `experiment-validator-return` | bound | 2 of 28 | 2 | 0 | 76 | 23 equal, 0 for the reader | all refused |
+| `experiment-validator-return` | bound | 2 of 28 | 2 | 0 | 81 | 23 equal, 0 for the reader | all refused |
 | `experiment-federated-sum-encoding` | bound | 2 of 31 | 1 | 0 | 97 | 31 equal, 0 for the reader | all refused |
 | `experiment-randomized-response` | bound | 1 of 41 | 1 | 6 | 48 | 41 equal, 0 for the reader | all refused |
 | `experiment-randomized-response-participation` | bound | 3 of 106 | 2 | 0 | 105 | 86 equal, 0 for the reader | all refused |
