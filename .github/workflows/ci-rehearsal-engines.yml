@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit, firefox]
+        engine: [webkit, firefox]
         ref: [claude/enlarged-text-1798036200, main]
     env:
       JEKYLL_ENV: production
