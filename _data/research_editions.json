@@ -1,4 +1,26 @@
 {
+  "experiment-checkpoint-cadence": {
+    "edition_digest": "999fa7cea2ba03ae6484ad444f9ad290f2cddac7720950d9485d19b022ed73ae",
+    "latest": "1.0",
+    "package": "/methodology/evidence/9887fa06fefc591c419e6adbd5c549fb65bfda1a",
+    "status": "candidate",
+    "version": "1.0",
+    "versions": {
+      "1.0": {
+        "article_sha256": "bac2b70e5753b2aaef4b3f4096be5c291a84f982c6a70f2c3b61dbafbdc1613a",
+        "class": "confirmatory",
+        "edition_digest": "999fa7cea2ba03ae6484ad444f9ad290f2cddac7720950d9485d19b022ed73ae",
+        "package": "/methodology/evidence/9887fa06fefc591c419e6adbd5c549fb65bfda1a",
+        "path": "/methodology/editions/experiment-checkpoint-cadence/v1.0/edition.json",
+        "published_at": null,
+        "release_tag": null,
+        "result_sha256": "e7ba67c7c7fd4c9785be364ae33cc6ad8c40516fa19a676ffecf452f7ce51e19",
+        "status": "candidate",
+        "superseded_by": null,
+        "supersedes": null
+      }
+    }
+  },
   "experiment-council-handover": {
     "edition_digest": "80864f5abff563cbbfaf369de3afea5ade437ee267e0eec4ba6a5c731da1933f",
     "latest": "1.0",
