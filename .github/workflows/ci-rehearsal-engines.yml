@@ -1,0 +1,45 @@
+name: ci-rehearsal-engines
+# Scratch only (#9, #36). Every page of the enlarged-text branch in three browser engines. Never merge.
+on:
+  push:
+    branches: ["claude/ci-rehearsal-179797561419243"]
+permissions:
+  contents: read
+jobs:
+  sweep:
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      JEKYLL_ENV: production
+      BUNDLE_PATH: vendor/bundle
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: scratch
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: claude/enlarged-text-1798036200
+          path: site
+          persist-credentials: false
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+          working-directory: site
+      - run: bundle exec jekyll build
+        working-directory: site
+      - name: Sweep
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm ci --prefix site/.github/ci-tools/render --no-audit --no-fund
+          site/.github/ci-tools/render/node_modules/.bin/playwright install --with-deps "$ENGINE"
+          (cd site/_site && python3 -m http.server 4611 > /dev/null 2>&1 &)
+          sleep 2
+          NODE_PATH="$PWD/site/.github/ci-tools/render/node_modules" node scratch/tests/_ci_rehearsal/sweep.js "$PWD/site/_site" "$ENGINE" | cut -c1-600

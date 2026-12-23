@@ -1,0 +1,17 @@
+const pw=require('playwright');const E=process.argv[3];const chromium=pw[E];const fs=require('fs'),path=require('path');
+const ROOT=process.argv[2],BASE='http://127.0.0.1:4611';
+const pages=[];(function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())w(p);else if(e.name.endsWith('.html'))pages.push('/'+path.relative(ROOT,p))}})(ROOT);
+const W=[320,375,390,430,768,1024,1152,1440];const out=[];const stat={pages:0,layouts:0,skipped:0};
+(async()=>{const b=await chromium.launch();const b0=b.version();
+ async function worker(){const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});await c.route(u=>!u.href.startsWith(BASE),r=>r.abort());const p=await c.newPage();const cdp=E=='chromium'?await c.newCDPSession(p):null;
+  while(pages.length){const u=pages.pop();try{if(cdp)await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}});await p.goto(BASE+u,{waitUntil:'load',timeout:15000})}catch(e){out.push(['load',u,String(e).slice(0,90)]);continue}
+   if(!await p.$('main')){stat.skipped++;continue} stat.pages++;
+   const m=async(tag)=>{const o=await p.evaluate(()=>{const d=document.documentElement;let worst='';if(d.scrollWidth>d.clientWidth+1){for(const e of document.querySelectorAll('main *')){const r=e.getBoundingClientRect();if(r.right>d.clientWidth+1){worst=e.tagName+'.'+e.className;break}}}return[d.scrollWidth,d.clientWidth,worst]});stat.layouts++;if(o[0]>o[1]+1)out.push(['overflow',u,tag,o.join(' ')])};
+   for(const w of W){await p.setViewportSize({width:w,height:844});await m(w)}
+   await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
+   for(const w of [320,390]){await p.setViewportSize({width:w,height:844});await m(w+' open')}
+   await p.setViewportSize({width:844,height:390});await m('landscape');
+   const a=await p.evaluate(()=>{const r=[];const h=document.querySelectorAll('h1').length;if(h!==1)r.push('h1 count '+h);for(const i of document.images)if(!i.hasAttribute('alt'))r.push('img without alt '+i.src);const ids={};for(const e of document.querySelectorAll('[id]')){if(ids[e.id])r.push('duplicate id '+e.id);ids[e.id]=1}for(const x of document.querySelectorAll('a[href^="#"]')){const t=decodeURIComponent(x.getAttribute('href').slice(1));if(t&&!document.getElementById(t))r.push('dead anchor #'+t)}if(!document.documentElement.lang)r.push('no lang');for(const x of document.querySelectorAll('button,a[href],input:not([type=hidden]),select')){if(x.closest("[aria-hidden=true]"))continue;const n=(x.innerText||x.textContent||'').trim()||x.getAttribute('aria-label')||x.getAttribute('title')||(x.labels&&x.labels.length)||x.getAttribute('aria-labelledby')||x.querySelector('img[alt]:not([alt=""]),svg title');if(!n)r.push('no name '+x.outerHTML.slice(0,90))}return [...new Set(r)]});for(const x of a)out.push(['a11y',u,x]);
+   if(cdp)await cdp.send('Page.setFontSizes',{fontSizes:{standard:32,fixed:26}});if(cdp)for(const w of[320,390]){await p.setViewportSize({width:w,height:844});await m(w+' text200')}
+  }await c.close()}
+ await Promise.all([1,2,3,4].map(worker));await b.close();console.log('RESULT',E,b0,JSON.stringify(stat));const g={};for(const x of out){const k=x[0]+' '+(x[0]=='a11y'?x[2]:x[2]);(g[k]=g[k]||[]).push(x[1]+(x[3]?' ['+x[3]+']':''))}for(const k in g)console.log('RESULT',k,'×'+g[k].length,g[k].slice(0,k.includes("text200")?40:2).join('; '))})();
