@@ -36,7 +36,7 @@ Codespace on `main`:
 python3 scripts/cold_replay.py methodology/evidence/b0793b176de256fcb0af801e039b94c5cb1ab76d --offline --netns auto --receipt-out replay-receipt.json
 ```
 
-Expect "Cold replay match". `isolation` says `netns` when the network was really off for the process, and `env` when
+Expect "Cold replay match". `isolation` says `netns` when the network was off for the process, and `env` when
 only Go was told not to use it. R1 needs `netns`. Post the last line and attach `replay-receipt.json`.
 
 ## Three pilot records (#129)

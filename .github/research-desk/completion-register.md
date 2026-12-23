@@ -1,11 +1,11 @@
 # Completion register
 
-**As of 23 December 2026, `main` at `ed67943`.** This file says what is done, what is open and who can do it, for every
+**As of 23 December 2026, `main` at `c536ffa`.** This file says what is done, what is open and who can do it, for every
 issue of the final completion programme. AI sessions keep it. It records no review and no approval: those exist only
 where the owner posted them.
 
-The programme began with 20 open issues. #280 is closed; 19 are open. #279, #282 and #283 can close when #310 merges.
-The rest wait for the owner in some part, or for issues that do.
+The programme began with 20 open issues. #279, #280, #282 and #283 are closed; 16 are open. Each of those waits for the
+owner in some part, or for issues that do.
 
 ## What only the owner can do
 
@@ -68,10 +68,10 @@ folder is named.
 
 - **Asked:** a failed, cancelled or skipped test blocks promotion; a re-run keeps the replay's attempt; rollback with a
   fixture is refused.
-- **Done:** #305, #306. All cases rehearsed on GitHub with the real job graph; results in `ci-rehearsals.md` (#310).
+- **Done:** #305, #306. All cases rehearsed on GitHub with the real job graph; results in [ci-rehearsals.md](ci-rehearsals.md).
 - **Open:** nothing in the repository. The approval prompt itself is S1 to S13 of #127.
 - **Test:** `cd scripts && python3 -m unittest test_publication_release.py` → 100 pass.
-- **Closure:** ready when #310 merges.
+- **Closed** on 23 December 2026, with the evidence in the last comment.
 
 ### #280 · Study changes reach science; archive retry
 
@@ -95,7 +95,7 @@ folder is named.
 - **Decided by the owner:** the 14-file set stays; a red `postverify` is an alarm only; older sites from before a lift
   are allowed.
 - **Test:** `python3 -m unittest scripts/test_publication_gate.py` → 306 pass (needs the Ruby bundle).
-- **Closure:** ready when #310 merges.
+- **Closed** on 23 December 2026, with the evidence in the last comment.
 
 ### #283 · Rarely run workflows
 
@@ -106,7 +106,7 @@ folder is named.
   call) and timestamps [51308911288](https://github.com/onConsensus/website/actions/runs/51308911288), all green. Broadsheet
   rehearsed in six cases (#310); its next real run is 1 January 2027.
 - **Decided by the owner:** router checks stay separate; no schedule for external links.
-- **Closure:** ready when #310 merges.
+- **Closed** on 23 December 2026, with the evidence in the last comment.
 
 ### #284 · CI controls
 
@@ -114,7 +114,7 @@ folder is named.
 - **Done:** #305, #306; time limits for every job in #310.
 - **Open:** the three decisions above.
 - **Test:** `actionlint`; `python3 -m unittest scripts/test_ci_lanes.py`.
-- **Closure:** after #310 and the owner's decisions. A "no" is a valid decision.
+- **Closure:** after the owner's decisions. A "no" is a valid decision.
 
 ### #285 · CI audit
 
@@ -122,7 +122,7 @@ folder is named.
 - **Done:** 26 of 26 claims are assigned: R1 to R3 → #279, S1 to S3 → #280, V1 to V3 → #281, C1 and C2 → #278, C3 → #282,
   C4 → timestamps guard in #305, J1 to J7 → #283, P1 to P6 → #284. #278 and #281 are closed as completed, and their
   workflows are green on `main`.
-- **Closure:** after #279, #282, #283 and #284.
+- **Closure:** after #284.
 
 ### #124 · Evidence for rendered claims
 
@@ -214,10 +214,10 @@ folder is named.
 
 | Pull request | For | State on 23 December |
 | --- | --- | --- |
-| #310 | #279, #282, #283, #284 | Draft |
-| #311 | #130 | Draft |
+| #310 | #279, #282, #283, #284 | Merged; `main` green |
+| #311 | #130 | Merged; the candidate still passes the release check |
 | #312 | This file and the review packs | Draft |
-| #313 | #9, text at 200% | Draft |
+| #313 | #9, text at 200% | Merged |
 
 Scratch branches that only the owner can delete: `claude/ci-rehearsal-179797561419243`,
 `claude/ci-rehearsal-179797561419243-readme` and `claude/ci-rehearsal-179797561419243-study`. They must never be merged.
