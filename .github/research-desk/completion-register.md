@@ -195,6 +195,10 @@ folder is named.
 - **Done:** #15, #45, #46, #307. On 23 December every page (306) was measured at eight widths, with open details, in
   landscape and at 200% text. At 200% text 17 pages were too wide on a phone. The fix is #313.
 - **Open, owner:** real iPhone and Android, and a screen reader. Browser engines on Linux are not iOS Safari.
+- **Open, minor:** when a window grows from 768 to 1024 px, the header's Follow button can stick out by 20 px in WebKit and
+  Firefox. In WebKit it hit 48 of 77 sampled pages of `main`; 45 were right after 0.3 seconds. Pages loaded at that width
+  fit. Cause unknown. See [run 51350469758](https://github.com/onConsensus/website/actions/runs/51350469758), and step 3 of
+  the device checklist.
 - **Test:** `node tests/mobile/check_mobile.js` after a production build.
 
 ### #123 · Research desk
