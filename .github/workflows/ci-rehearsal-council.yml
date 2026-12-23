@@ -1,0 +1,29 @@
+name: ci-rehearsal-council
+# Scratch only (#125): which council-handover paths the kept rehearsal site holds. Never merge.
+on:
+  push:
+    branches: ["claude/ci-rehearsal-179797561419243"]
+permissions:
+  actions: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16091691936/zip" > a.zip
+          echo "49a0116ea8a441593b43333ec2c5086deaff687af91627e681708d56d8ed5dd9  a.zip" | sha256sum --check
+          python3 - <<'P'
+          import collections, re, zipfile
+          z = zipfile.ZipFile('a.zip')
+          names = [n for n in z.namelist() if 'council-handover' in n and not n.endswith('/')]
+          print('RESULT groups', dict(collections.Counter('/'.join(n.split('/')[:3]) for n in names)))
+          print('RESULT html', [n for n in names if n.endswith('.html')])
+          pages = [n for n in z.namelist() if re.search(r'\.(html|xml|json|epub|pdf)$', n) and 'methodology/' not in n and b'council-handover' in z.read(n)]
+          print('RESULT mentions outside methodology', pages[:20], len(pages))
+          for n in pages[:3]:
+              t = z.read(n).decode(errors='replace'); i = t.find('council-handover'); print('RESULT context', n, repr(t[max(0, i - 120):i + 120]))
+          print('RESULT hidden', [n for n in z.namelist() if any(p.startswith('.') for p in n.split('/'))][:20])
+          P
