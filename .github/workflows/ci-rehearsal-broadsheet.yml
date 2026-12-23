@@ -1,0 +1,122 @@
+name: ci-rehearsal-broadsheet
+# Scratch only (#283, J3). The steps of broadsheet.yml with a read-only token and no push. Never merge.
+on:
+  push:
+    branches: ["claude/ci-rehearsal-179797561419243"]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { case: empty-month, month: "2026-01" }
+          - { case: posts-committed, month: "2026-04" }
+          - { case: posts-uncommitted, month: "2026-04" }
+          - { case: renderer-silent, month: "2026-04" }
+          - { case: renderer-truncated, month: "2026-04" }
+          - { case: bad-month, month: "2026-13" }
+    env:
+      JEKYLL_ENV: production
+      BUNDLE_PATH: vendor/bundle
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+
+      - name: Take the run's clock
+        id: clock
+        # One instant for every step that decides what an embargo hides (#278).
+        run: |
+          clock=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf 'time: %s\n' "$clock" > "$RUNNER_TEMP/clock.yml"
+          echo "clock=$clock" >> "$GITHUB_OUTPUT"
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version }
+
+      - name: Install Playwright + Chromium
+        run: bash .github/ci-tools/install.sh render
+
+      - name: Refresh stubs and build site
+        run: |
+          ruby scripts/build_podcast.rb
+          ruby scripts/build_print.rb
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/clock.yml"
+
+      - name: Determine target month
+        id: m
+        env:
+          CLOCK: ${{ steps.clock.outputs.clock }}
+          MONTH: ${{ matrix.month }}
+        run: |
+          M="$MONTH"
+          if [ -z "$M" ]; then
+            M=$(date -u -d "${CLOCK%%T*} -$((10#${CLOCK:8:2})) days" +%Y-%m)
+          fi
+          if ! [[ "$M" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]]; then
+            echo "::error::month must be YYYY-MM"
+            exit 1
+          fi
+          echo "ym=$M" >> "$GITHUB_OUTPUT"
+          # A month without posts has no edition; any other month must give a PDF (#283).
+          if compgen -G "_posts/$M-*.md" > /dev/null; then
+            echo "posts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::no posts in $M, so there is no broadsheet to render"
+          fi
+
+      - name: REHEARSAL fault
+        run: |
+          case "${{ matrix.case }}" in
+            posts-uncommitted) git rm -q "print/${{ matrix.month }}.pdf"; git -c user.name=r -c user.email=r@invalid commit -qm "rehearsal: no committed PDF";;
+            renderer-silent) echo 'process.exit(0)' > scripts/render_print.js;;
+            renderer-truncated) printf 'require("fs").writeFileSync(`_site/print/${process.argv[2]}.pdf`, "not a pdf")' > scripts/render_print.js;;
+          esac
+
+      - name: Render PDF
+        if: steps.m.outputs.posts == 'true'
+        env:
+          YM: ${{ steps.m.outputs.ym }}
+        run: |
+          # The committed PDF that Jekyll copied must not pass for this run's.
+          rm -f "_site/print/$YM.pdf"
+          node scripts/render_print.js "$YM"
+          if [ "$(head -c 4 "_site/print/$YM.pdf" 2>/dev/null)" != '%PDF' ]; then
+            echo "::error::$YM has posts but no PDF was rendered"
+            exit 1
+          fi
+
+      - name: Commit PDF
+        if: steps.m.outputs.posts == 'true'
+        env:
+          YM: ${{ steps.m.outputs.ym }}
+        run: |
+          mkdir -p print
+          DST="print/$YM.pdf"
+          cp "_site/print/$YM.pdf" "$DST"
+          git config user.name  "on-consensus-press-bot"
+          git config user.email "press@onconsensus.com"
+          git add "$DST"
+          if git diff --cached --quiet; then
+            echo "no broadsheet changes"
+          else
+            git commit -m "press: $YM broadsheet"
+            echo "REHEARSAL: would push"; git show --stat --format=%s HEAD
+          fi
+
+      - name: REHEARSAL report
+        if: always()
+        env:
+          POSTS: ${{ steps.m.outputs.posts }}
+        run: |
+          echo "case=${{ matrix.case }} month=${{ matrix.month }} posts=${POSTS:-none}"
+          git log --oneline -2; git status --short | head; ls -l print/*.pdf
