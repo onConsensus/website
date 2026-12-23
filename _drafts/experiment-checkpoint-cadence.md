@@ -13,8 +13,8 @@ excerpt: "Catching up on a synthetic 1,025-entry log, a client verified every pu
 
 <!--
 D6 draft for #132. The prose in this file was drafted by a Claude session on
-9 December 2026. Guillaume Lauzier accepted it as it stands on 23 December
-2026 and did not rewrite it. Every result number sits in a data-result span or a bound table
+9 December 2026. Guillaume Lauzier will rewrite it before any release; until
+then it is not the author's text. Every result number sits in a data-result span or a bound table
 and is checked against methodology/experiment-checkpoint-cadence/result.json by
 verify_article: edit the claims.json binding, never the number.
 -->
