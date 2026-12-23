@@ -1,0 +1,95 @@
+name: ci-rehearsal-runtimes
+# Scratch only (#284, P3). Builds the site at one clock under several runtimes and compares every file. Never merge.
+on:
+  push:
+    branches: ["claude/ci-rehearsal-179797561419243"]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { case: current, ruby: "3.2", node: "20" }
+          - { case: current-again, ruby: "3.2", node: "20" }
+          - { case: ruby-3.3, ruby: "3.3", node: "20" }
+          - { case: ruby-3.4, ruby: "3.4", node: "20" }
+          - { case: node-22, ruby: "3.2", node: "22" }
+          - { case: node-24, ruby: "3.2", node: "24" }
+    env:
+      JEKYLL_ENV: production
+      BUNDLE_PATH: vendor/bundle
+      EMBARGO_NOW: "2026-12-23T12:00:00Z"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: bash .github/ci-tools/install.sh render
+      - name: Build at one clock
+        run: |
+          ruby --version; node --version
+          printf 'time: %s\n' "$EMBARGO_NOW" > "$RUNNER_TEMP/clock.yml"
+          for script in changelog timestamps methodology embargoes permaids citations feeds print list_bundles; do
+            bundle exec ruby "scripts/build_$script.rb"
+          done
+          bundle exec jekyll build --config "_config.yml,$RUNNER_TEMP/clock.yml"
+          ruby scripts/assert_embargo.rb _site
+      - name: Render and check the downloads
+        run: |
+          command -v pdftotext > /dev/null || sudo apt-get install -y poppler-utils
+          node scripts/render_list_bundles.js
+          node scripts/render_print.js
+          bundle exec ruby scripts/check_editions.rb _site --source .
+          ruby scripts/assert_embargo.rb --downloads _site
+      - name: Digest every file, and every PDF by its text and its page images
+        env:
+          OUT: ${{ matrix.case }}
+        run: |
+          mkdir -p "out/$OUT"
+          (cd _site && find . -type f ! -name '*.pdf' -print0 | sort -z | xargs -0 sha256sum) > "out/$OUT/files.txt"
+          find _site/lists _site/print -name '*.pdf' | sort | while read -r pdf; do
+            pages=$(mktemp -d)
+            pdftoppm -r 40 "$pdf" "$pages/p"
+            echo "$(pdftotext -layout "$pdf" - | sha256sum | cut -c1-64) $(cat "$pages"/p* | sha256sum | cut -c1-64) $(find "$pages" -type f | wc -l) $pdf"
+          done > "out/$OUT/pdfs.txt"
+          mkdir -p "out/$OUT/html"; cp _site/index.html _site/feed.xml _site/search.json "out/$OUT/html/"
+          wc -l "out/$OUT"/*.txt; sha256sum "out/$OUT"/*.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: runtime-${{ matrix.case }}
+          path: out
+          retention-days: 3
+  compare:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: runtime-*
+          merge-multiple: true
+          path: out
+      - run: |
+          cd out
+          for other in current-again ruby-3.3 ruby-3.4 node-22 node-24; do
+            [ -d "$other" ] || { echo "RESULT $other: no build"; continue; }
+            for list in files pdfs; do
+              count=$(diff "current/$list.txt" "$other/$list.txt" | grep -c '^>' || true)
+              echo "RESULT $other $list: $(wc -l < "$other/$list.txt") listed, $count differ"
+              diff "current/$list.txt" "$other/$list.txt" | grep '^>' | awk '{print "DIFF", $NF}' | head -12 || true
+            done
+            diff -r "current/html" "$other/html" | cut -c1-300 | head -12 || true
+          done
