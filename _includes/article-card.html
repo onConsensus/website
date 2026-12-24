@@ -9,6 +9,11 @@
     show_excerpt — bool, default false. Standard cards stay tight; lead
                    cards show an excerpt when there is no subtitle; dispatches show their excerpt
                    as the body line.
+    show_time    — bool, default true. Reading time in the meta line, worked
+                   out as in byline.html. Pass false where the card can render
+                   before its post does (related.html), because the word count
+                   would then come from the unrendered Markdown. Sealed cards
+                   never show it.
 {%- endcomment -%}
 
 {%- assign post     = include.post -%}
@@ -93,6 +98,14 @@
       </time>
       {%- if post.block_height -%}
         <span class="card__block-height">▸ #{{ post.block_height }}</span>
+      {%- endif -%}
+      {%- if include.show_time != false and include.sealed != true -%}
+        {%- if post.reading_time_override -%}
+          {%- assign card_minutes = post.reading_time_override -%}
+        {%- else -%}
+          {%- assign card_minutes = post.content | strip_html | number_of_words | divided_by: 220 | at_least: 1 -%}
+        {%- endif -%}
+        <span class="card__time">{{ card_minutes }} min read</span>
       {%- endif -%}
     </div>
   </div>

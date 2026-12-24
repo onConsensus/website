@@ -498,6 +498,29 @@ if (require.main === module) (async () => {
     check(await page.locator('.article__body a.reading-term[href="/glossary/finality/"]').count() === 1,
       'the Finality lesson links the first prose mention back to the term');
 
+    // A term page carries the glossary's letter rail, with its own letter marked.
+    await page.goto(BASE + '/glossary/finality/');
+    const rail = page.locator('.glossary-index__az a');
+    const letters = await rail.evaluateAll((links) => links.map((a) => ({
+      href: a.getAttribute('href'), current: a.hasAttribute('aria-current'), top: a.getBoundingClientRect().top })));
+    check(letters.filter((l) => l.current).map((l) => l.href).join() === '/glossary/#glossary-f', 'letter rail marks the term\'s own letter');
+    check(letters[0].top === letters[1].top, 'letter rail starts on one line');
+    await rail.first().click();
+    await page.waitForURL(BASE + letters[0].href, { waitUntil: 'domcontentloaded' });
+    const index = await page.evaluate((hrefs) => ({
+      same: [...document.querySelectorAll('.glossary-index__az a')].map((a) => '/glossary/' + a.getAttribute('href')).join() === hrefs,
+      resolved: hrefs.split(',').every((h) => document.getElementById(h.split('#')[1])),
+    }), letters.map((l) => l.href).join());
+    check(index.same && index.resolved, 'every letter on the rail resolves on the glossary index');
+
+    // A row's reading time is the one its article states.
+    await page.goto(BASE + '/feed/');
+    const row = page.locator('.feed-archive__rows .card').first();
+    const minutes = await row.locator('.card__time').textContent();
+    await page.goto(BASE + await row.locator('.card__title a').getAttribute('href'));
+    const stated = await page.locator('.byline__group[title^="Reading time"]').textContent();
+    check(minutes.trim() === stated.trim(), `row reading time matches the article (${minutes.trim()} / ${stated.trim()})`);
+
     await page.close();
   }
 

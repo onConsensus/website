@@ -5,7 +5,8 @@
   second way in on the first screen.
 
   Built from the most recently revised reading list. Only published
-  entries are listed or counted.
+  entries are listed or counted. The first four are listed; a longer list
+  continues on its own page, which the title links to.
 
   Expects `visible_posts` (from visible-posts.html) in scope.
 {%- endcomment -%}
@@ -29,7 +30,7 @@
           {%- if sh_rt < 1 -%}{%- assign sh_rt = 1 -%}{%- endif -%}
         {%- endif -%}
         {%- assign sh_minutes = sh_minutes | plus: sh_rt -%}
-        {%- if sh_count > 3 -%}{%- continue -%}{%- endif -%}
+        {%- if sh_count > 4 -%}{%- continue -%}{%- endif -%}
         <li class="start-here__item">
           <span class="start-here__num" aria-hidden="true">{{ sh_count | prepend: '0' | slice: -2, 2 }}</span>
           <a class="start-here__link" href="{{ sh_post.url | relative_url }}">{{ sh_post.title }}</a>

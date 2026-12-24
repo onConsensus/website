@@ -43,7 +43,7 @@
       </header>
       <div class="card-grid card-grid--{{ limit }}">
         {%- for post in ranked limit: limit -%}
-          {% include article-card.html post=post variant="standard" %}
+          {% include article-card.html post=post variant="standard" show_time=false %}
         {%- endfor -%}
       </div>
     </section>

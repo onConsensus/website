@@ -253,7 +253,11 @@ pre.is-overflowing:focus-visible,
     text-transform: uppercase;
     color: var(--accent);
     text-decoration: none;
+    gap: 1ch;
   }
+
+  // The link under the wordmark already gives this count on phones.
+  .home__section-count { display: none; }
 
   // Put the headline and deck above the illustration on small screens.
   .card--lead {

@@ -589,6 +589,8 @@
   padding: 0;
   list-style: none;
 
+  li { margin: 0; }
+
   a {
     display: inline-flex;
     align-items: center;
@@ -602,6 +604,9 @@
     color: var(--ink);
 
     &:hover, &:focus-visible { background: var(--paper-2); color: var(--accent); }
+
+    // On a term's own page: the letter it is filed under.
+    &[aria-current] { background: var(--ink); color: var(--paper); }
   }
 }
 
@@ -721,6 +726,15 @@
 .follow__aux {
   font-size: var(--step--2);
   color: var(--muted);
+}
+
+.section-archive__count {
+  margin: var(--space-2xs) 0 var(--space-s);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--muted);
+
+  a { color: var(--ink); }
 }
 
 .section-archive__held {
