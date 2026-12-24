@@ -216,8 +216,28 @@ folder is named.
 | --- | --- | --- |
 | #310 | #279, #282, #283, #284 | Merged; `main` green |
 | #311 | #130 | Merged; the candidate still passes the release check |
-| #312 | This file and the review packs | Draft |
+| #312 | This file and the review packs | Merged on 23 December. The packs still need human review. |
 | #313 | #9, text at 200% | Merged |
 
 Scratch branches that only the owner can delete: `claude/ci-rehearsal-179797561419243`,
 `claude/ci-rehearsal-179797561419243-readme` and `claude/ci-rehearsal-179797561419243-study`. They must never be merged.
+
+## Compare an edition with current study evidence
+
+From the root of a clean checkout, record the revision and compare one **explicit** study and version.
+
+```sh
+git rev-parse HEAD
+python3 -I .github/research-desk/compare_edition.py experiment-council-handover 1.0
+python3 -I .github/research-desk/test_compare_edition.py
+```
+
+The command reads only `_data/research_editions.json` and `_data/experiment_evidence.json`.
+It prints the edition package and indexed status alongside the current study package and run ID.
+Compare `same_package` and `same_result_digest` separately. Equal result digests can occur across different
+commits. That alone establishes neither independent reproduction nor publication. Missing or inconsistent
+comparison fields return `NO_DECISION` and exit 1. Check both entries and the exact version before retrying.
+
+This is a local index comparison. It does not verify package bytes, signatures, reviewer identity or what readers
+can see. For the authoritative manifest and release checks, follow the
+[research edition procedures](../../methodology/editions/README.md).
