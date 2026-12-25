@@ -22,7 +22,7 @@ In order of effect. Each row can be done alone.
 | 7 | Replay in a new Codespace | Needs a person, and a public research image | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128, and R1 of #127 |
 | 8 | Confirm five licences and the RFC 8032 vectors | `confirmed_by` names a person who read them | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128 |
 | 9 | Test on real devices | No session has a phone or a screen reader | [Checklist below](#device-checklist-9-36) | #9, #36 |
-| 10 | Merge the runtime and Dependabot pull requests | Only the owner merges | [Below](#settings-284) | Rest of #284 |
+| 10 | Merge the Node 24 pull request | Only the owner merges | [Below](#settings-284) | Rest of #284 |
 
 ### Release path (#127)
 
@@ -45,7 +45,7 @@ All three were decided by the owner on 23 December 2026.
 
 | Subject | Decision | Effect |
 | --- | --- | --- |
-| Ruby 3.4 and Node 24 for the site | Yes, one at a time | Edit `.ruby-version` and `.node-version`. In a hosted trial each gave the same site. The two together were not tried |
+| Ruby 3.4 and Node 24 for the site | Yes, one at a time | Ruby since #316, then Node. In a hosted trial each gave the same site. The checks of the Node pull request build the site with both |
 | Dependabot | GitHub Actions only, monthly, grouped, no auto-merge | `bundler`, `npm` and the actions in `experiments.yml` stay manual, because changes there replay the studies |
 | Required checks on `main` | Not yet. Decide again when S11 of #127 has shown whether the five bots can still push | [branch-protection.md](branch-protection.md) |
 
@@ -114,9 +114,10 @@ folder is named.
 
 - **Asked:** time limits, pins, locked tools, least privilege, linting, updates, required checks.
 - **Done:** #305, #306; time limits for every job in #310.
-- **Open:** the pull requests for Ruby 3.4, Node 24 and Dependabot. The three decisions are made.
+- **Also done:** Ruby 3.4 (#316), Dependabot (#317). The three decisions are made.
+- **Open:** the pull request for Node 24.
 - **Test:** `actionlint`; `python3 -m unittest scripts/test_ci_lanes.py`.
-- **Closure:** when those pull requests are merged and `main` is green.
+- **Closure:** when it is merged and `main` is green.
 
 ### #285 · CI audit
 
