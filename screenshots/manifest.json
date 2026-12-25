@@ -1,0 +1,21 @@
+{
+  "slugs": [
+    "home",
+    "feed",
+    "section",
+    "article",
+    "author",
+    "series",
+    "tags-index",
+    "tag",
+    "glossary",
+    "lists",
+    "list",
+    "standards"
+  ],
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "commit": "e3945eb6ff4493c21b819898162cd0096d2a5658"
+}
