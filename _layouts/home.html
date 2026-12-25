@@ -82,7 +82,7 @@ layout: default
     <section class="home__latest container container--wide" aria-labelledby="home-latest-title">
       <header class="home__section-head">
         <h2 class="home__section-title" id="home-latest-title">Latest</h2>
-        <a class="home__section-more" href="{{ '/feed/' | relative_url }}">All articles →</a>
+        <a class="home__section-more" href="{{ '/feed/' | relative_url }}">All articles<span class="home__section-count"> · {{ visible_posts | size }} published</span> →</a>
       </header>
       <div class="card-grid card-grid--3 card-grid--latest">
         {%- for post in latest_posts -%}

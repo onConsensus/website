@@ -13,21 +13,7 @@ sitemap: true
   </header>
   {%- assign terms = site.data.glossary | sort -%}
   {%- if terms.size > 0 -%}
-    {%- comment -%}
-      A–Z (audit #36, board 3): a letter rail over the same sorted list,
-      with one anchor per first letter. Letters come from the data.
-    {%- endcomment -%}
-    {%- capture _letters_csv -%}
-      {%- for pair in terms -%}{%- assign _d = pair[1].display | default: pair[0] -%}{{ _d | slice: 0 | upcase }},{%- endfor -%}
-    {%- endcapture -%}
-    {%- assign letters = _letters_csv | split: "," | uniq -%}
-    <nav class="glossary-index__az" aria-label="Glossary A–Z">
-      <ul>
-        {%- for letter in letters -%}
-          <li><a href="#glossary-{{ letter | downcase }}">{{ letter }}</a></li>
-        {%- endfor -%}
-      </ul>
-    </nav>
+    {% include glossary-letters.html %}
     <dl class="glossary-index__list">
       {%- assign _prev = "" -%}
       {%- for pair in terms -%}

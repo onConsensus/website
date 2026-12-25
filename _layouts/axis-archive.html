@@ -39,6 +39,9 @@ layout: default
     <footer class="glossary-entry__feeds">
       <h2>Follow articles on this term</h2>
       {% include feed-icons.html base=page.url label=axis_label %}
+      {%- capture _glossary_url -%}{{ '/glossary/' | relative_url }}{%- endcapture -%}
+      <h2><a class="axis-archive__return" href="{{ _glossary_url }}"><span aria-hidden="true">← </span>Glossary A–Z</a></h2>
+      {% include glossary-letters.html base=_glossary_url current=axis_label %}
     </footer>
   </section>
 {%- else -%}

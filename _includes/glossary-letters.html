@@ -1,0 +1,21 @@
+{%- comment -%}
+  glossary-letters.html — the A–Z rail over the glossary index (audit #36,
+  board 3). Letters come from _data/glossary.yml, one link per first letter.
+
+  Parameters:
+    base    — URL of the index, for pages other than the index itself.
+    current — display name of the term being read; marks its letter.
+{%- endcomment -%}
+{%- assign _gl_terms = site.data.glossary | sort -%}
+{%- capture _gl_csv -%}
+  {%- for pair in _gl_terms -%}{%- assign _gl_name = pair[1].display | default: pair[0] -%}{{ _gl_name | slice: 0 | upcase }},{%- endfor -%}
+{%- endcapture -%}
+{%- assign _gl_letters = _gl_csv | split: "," | uniq -%}
+{%- assign _gl_current = include.current | slice: 0 | upcase -%}
+<nav class="glossary-index__az" aria-label="Glossary A–Z">
+  <ul>
+    {%- for letter in _gl_letters -%}
+      <li><a href="{{ include.base }}#glossary-{{ letter | downcase }}"{% if letter == _gl_current %} aria-current="true"{% endif %}>{{ letter }}</a></li>
+    {%- endfor -%}
+  </ul>
+</nav>
