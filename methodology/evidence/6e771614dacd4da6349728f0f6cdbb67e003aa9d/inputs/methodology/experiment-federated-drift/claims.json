@@ -1,0 +1,604 @@
+{
+  "schema_version": 2,
+  "study": "experiment-federated-drift",
+  "article_slug": "experiment-federated-drift",
+  "prefix": "federated-drift",
+  "status": "bound",
+  "primary": [
+    "reduction"
+  ],
+  "claims": {
+    "title-rounds": {
+      "type": "count",
+      "field": "parameters.rounds",
+      "unit": "Rounds",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "title": 1
+      }
+    },
+    "subtitle-sites": {
+      "type": "count",
+      "field": "parameters.sample_counts",
+      "unit": "sites",
+      "display": {
+        "style": "words",
+        "capitalize": true
+      },
+      "uses": {
+        "subtitle": 1
+      }
+    },
+    "excerpt-sites": {
+      "type": "count",
+      "field": "parameters.sample_counts",
+      "unit": "sites",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "excerpt-reduction": {
+      "type": "percent",
+      "field": "reported.unequal_16_step_excess_loss_reduction.numerator",
+      "denominator": "reported.unequal_16_step_excess_loss_reduction.denominator",
+      "unit": "less excess loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "excerpt": 1
+      }
+    },
+    "reduction": {
+      "type": "percent",
+      "field": "reported.unequal_16_step_excess_loss_reduction.numerator",
+      "denominator": "reported.unequal_16_step_excess_loss_reduction.denominator",
+      "unit": "relative to FedAvg",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "uses": {
+        "body": 1
+      },
+      "domain": "one scalar setting, three fully participating sites weighted 60, 30 and 10 with slopes -1, +1 and +3 at zero and curvatures 1, 3 and 5 (pooled curvature 2, optimum 0); full-batch local gradient steps of 1/8; FedProx mu = 2; start at 2; forty rounds; excess pooled loss after forty rounds of sixteen local steps"
+    },
+    "forty-exchanges": {
+      "type": "count",
+      "field": "parameters.rounds",
+      "unit": "exchanges",
+      "display": {
+        "style": "words"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "one-step-setting": {
+      "type": "number",
+      "field": "rows.6.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 7
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "sixteen-step-setting": {
+      "type": "number",
+      "field": "rows.10.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "weight-0": {
+      "type": "count",
+      "field": "parameters.sample_counts.0",
+      "unit": "observations",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "weight-1": {
+      "type": "count",
+      "field": "parameters.sample_counts.1",
+      "unit": "observations",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "weight-2": {
+      "type": "count",
+      "field": "parameters.sample_counts.2",
+      "unit": "observations",
+      "uses": {
+        "body": 1
+      }
+    },
+    "slope-0": {
+      "type": "number",
+      "field": "parameters.local_slopes_at_zero.0",
+      "unit": "slope",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "slope-1": {
+      "type": "number",
+      "field": "parameters.local_slopes_at_zero.1",
+      "unit": "slope",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "slope-2": {
+      "type": "number",
+      "field": "parameters.local_slopes_at_zero.2",
+      "unit": "slope",
+      "rounding": {
+        "mode": "exact",
+        "places": 0
+      },
+      "display": {
+        "template": "{value}",
+        "sign": "always"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-0": {
+      "type": "count",
+      "field": "parameters.curvature_profiles.unequal.0",
+      "unit": "curvature",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-1": {
+      "type": "count",
+      "field": "parameters.curvature_profiles.unequal.1",
+      "unit": "curvature",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-2": {
+      "type": "count",
+      "field": "parameters.curvature_profiles.unequal.2",
+      "unit": "curvature",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "start": {
+      "type": "count",
+      "field": "parameters.initial_model",
+      "unit": "setting",
+      "display": {
+        "template": "starting at {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "penalty": {
+      "type": "count",
+      "field": "rows.1.mu",
+      "unit": "coefficient",
+      "display": {
+        "template": "coefficient is {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "evaluations-16": {
+      "type": "count",
+      "field": "reported.local_gradient_evaluations.16",
+      "unit": "local gradient evaluations",
+      "display": {
+        "grouping": true
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "evaluations-1": {
+      "type": "count",
+      "field": "reported.local_gradient_evaluations.1",
+      "unit": "evaluations",
+      "display": {
+        "template": "used {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "shared-avg-retain": {
+      "type": "percent",
+      "field": "rows.4.round_contraction",
+      "unit": "of the remaining distance",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "shared-prox-retain": {
+      "type": "percent",
+      "field": "rows.5.round_contraction",
+      "unit": "of the remaining distance",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "endpoints": {
+      "type": "count",
+      "field": "rows",
+      "unit": "endpoints",
+      "display": {
+        "style": "words",
+        "template": "all {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-avg-retain": {
+      "type": "percent",
+      "field": "rows.10.round_contraction",
+      "unit": "of the remaining distance",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-avg-fixed": {
+      "type": "number",
+      "field": "rows.10.fixed_point",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "point is {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-prox-fixed": {
+      "type": "number",
+      "field": "rows.11.fixed_point",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "about {value}"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "unequal-prox-retain": {
+      "type": "percent",
+      "field": "rows.11.round_contraction",
+      "unit": "of the remaining distance",
+      "rounding": {
+        "mode": "half_even",
+        "places": 1
+      },
+      "display": {
+        "template": "{value}%"
+      },
+      "uses": {
+        "body": 1
+      }
+    },
+    "steps6-steps": {
+      "type": "count",
+      "field": "rows.6.local_steps",
+      "unit": "steps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row6-setting": {
+      "type": "number",
+      "field": "rows.6.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 7
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row7-setting": {
+      "type": "number",
+      "field": "rows.7.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 7
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "steps8-steps": {
+      "type": "count",
+      "field": "rows.8.local_steps",
+      "unit": "steps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row8-setting": {
+      "type": "number",
+      "field": "rows.8.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row9-setting": {
+      "type": "number",
+      "field": "rows.9.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row8-loss": {
+      "type": "number",
+      "field": "rows.8.excess_pooled_loss",
+      "unit": "excess loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row9-loss": {
+      "type": "number",
+      "field": "rows.9.excess_pooled_loss",
+      "unit": "excess loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "steps10-steps": {
+      "type": "count",
+      "field": "rows.10.local_steps",
+      "unit": "steps",
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row10-setting": {
+      "type": "number",
+      "field": "rows.10.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row11-setting": {
+      "type": "number",
+      "field": "rows.11.model_after_40_rounds",
+      "unit": "setting",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row10-loss": {
+      "type": "number",
+      "field": "rows.10.excess_pooled_loss",
+      "unit": "excess loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    },
+    "row11-loss": {
+      "type": "number",
+      "field": "rows.11.excess_pooled_loss",
+      "unit": "excess loss",
+      "rounding": {
+        "mode": "half_even",
+        "places": 6
+      },
+      "display": {
+        "template": "{value}"
+      },
+      "uses": {}
+    }
+  },
+  "tables": {
+    "unequal": {
+      "header": [
+        "Local steps per round, unequal curvatures",
+        "FedAvg setting",
+        "FedProx setting",
+        "FedAvg excess loss",
+        "FedProx excess loss"
+      ],
+      "rows": [
+        [
+          {
+            "claim": "steps6-steps"
+          },
+          {
+            "claim": "row6-setting"
+          },
+          {
+            "claim": "row7-setting"
+          },
+          "4.05 × 10⁻¹⁰",
+          "4.05 × 10⁻¹⁰"
+        ],
+        [
+          {
+            "claim": "steps8-steps"
+          },
+          {
+            "claim": "row8-setting"
+          },
+          {
+            "claim": "row9-setting"
+          },
+          {
+            "claim": "row8-loss"
+          },
+          {
+            "claim": "row9-loss"
+          }
+        ],
+        [
+          {
+            "claim": "steps10-steps"
+          },
+          {
+            "claim": "row10-setting"
+          },
+          {
+            "claim": "row11-setting"
+          },
+          {
+            "claim": "row10-loss"
+          },
+          {
+            "claim": "row11-loss"
+          }
+        ]
+      ]
+    }
+  },
+  "context_tables": [],
+  "figures": {},
+  "context_numerals": {
+    "title": [],
+    "subtitle": [],
+    "excerpt": [
+      {
+        "text": "one",
+        "reason": "\"one measured error\" picks out the excess loss, not a count."
+      }
+    ]
+  }
+}

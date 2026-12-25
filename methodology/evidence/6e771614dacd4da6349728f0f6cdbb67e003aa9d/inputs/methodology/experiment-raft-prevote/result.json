@@ -1,0 +1,169 @@
+{
+  "module": "go.etcd.io/raft/v3 v3.6.0",
+  "isolated_attempts": 4,
+  "node_order": [
+    "A",
+    "B",
+    "C"
+  ],
+  "cases": [
+    {
+      "pre_vote": false,
+      "write_during_partition": true,
+      "before_healing": [
+        {
+          "term": 2,
+          "role": "StateLeader",
+          "committed_index": 3
+        },
+        {
+          "term": 2,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 6,
+          "role": "StateCandidate",
+          "committed_index": 2
+        }
+      ],
+      "after_first_election_exchange": [
+        {
+          "term": 7,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 7,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 7,
+          "role": "StateFollower",
+          "committed_index": 2
+        }
+      ]
+    },
+    {
+      "pre_vote": true,
+      "write_during_partition": true,
+      "before_healing": [
+        {
+          "term": 2,
+          "role": "StateLeader",
+          "committed_index": 3
+        },
+        {
+          "term": 2,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 2,
+          "role": "StatePreCandidate",
+          "committed_index": 2
+        }
+      ],
+      "after_first_election_exchange": [
+        {
+          "term": 2,
+          "role": "StateLeader",
+          "committed_index": 3
+        },
+        {
+          "term": 2,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 2,
+          "role": "StateFollower",
+          "committed_index": 2
+        }
+      ]
+    },
+    {
+      "pre_vote": false,
+      "write_during_partition": false,
+      "before_healing": [
+        {
+          "term": 2,
+          "role": "StateLeader",
+          "committed_index": 2
+        },
+        {
+          "term": 2,
+          "role": "StateFollower",
+          "committed_index": 2
+        },
+        {
+          "term": 6,
+          "role": "StateCandidate",
+          "committed_index": 2
+        }
+      ],
+      "after_first_election_exchange": [
+        {
+          "term": 7,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 7,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 7,
+          "role": "StateLeader",
+          "committed_index": 3
+        }
+      ]
+    },
+    {
+      "pre_vote": true,
+      "write_during_partition": false,
+      "before_healing": [
+        {
+          "term": 2,
+          "role": "StateLeader",
+          "committed_index": 2
+        },
+        {
+          "term": 2,
+          "role": "StateFollower",
+          "committed_index": 2
+        },
+        {
+          "term": 2,
+          "role": "StatePreCandidate",
+          "committed_index": 2
+        }
+      ],
+      "after_first_election_exchange": [
+        {
+          "term": 3,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 3,
+          "role": "StateFollower",
+          "committed_index": 3
+        },
+        {
+          "term": 3,
+          "role": "StateLeader",
+          "committed_index": 3
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "four_distinct_matched_cases": true,
+    "leaders_at_message_boundary_match_expected_cases": true,
+    "isolated_terms_reflect_preliminary_or_real_campaigns": true,
+    "no_committed_index_moves_backwards": true
+  }
+}
