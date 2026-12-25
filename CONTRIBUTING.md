@@ -47,7 +47,7 @@ editions use `edition/<study>/v<version>` and follow the
    for interaction and render articles, citations and images from the existing
    collections and data.
 3. Build and check the site from the repository root. You need Ruby 3.4
-   with Bundler and Node 20, the versions the workflows read from
+   with Bundler and Node 24, the versions the workflows read from
    `.ruby-version` and `.node-version`. Install the
    gems into `vendor/bundle` as CI does, then build:
 
@@ -85,7 +85,7 @@ editions use `edition/<study>/v<version>` and follow the
    non-zero on any failure.
 
    When an article changes, refresh its derived reading editions and metadata
-   before opening the PR. Node 20 renders EPUB equations with the vendored
+   before opening the PR. Node 24 renders EPUB equations with the vendored
    KaTeX bundle, without a network download or an npm dependency. With the
    Ruby gems, Playwright, Chromium, and Poppler available, run:
 

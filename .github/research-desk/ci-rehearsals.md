@@ -58,7 +58,8 @@ images.
 in every setup, and `Gemfile.lock` did not change.
 
 Ruby 3.2 reached the end of its support on 1 April 2026; 3.4 is in normal maintenance (ruby-lang.org's branch table,
-read on 23 December 2026). Node 20 ended in April 2026, from memory, not looked up.
+read on 23 December 2026). Node 20 ended on 30 April 2026; 24 is supported until 30 April 2028 (Node's release
+schedule, read on 25 December 2026).
 
 **Decided by the owner on 23 December 2026:** move the site to Ruby 3.4 and Node 24, one at a time, by editing
 `.ruby-version` and `.node-version`. Ruby goes first. The study runtimes (Python 3.12.12, Node 24.22.3, Go 1.27.4, Ruby 3.2 in the rendered-claims job) are
