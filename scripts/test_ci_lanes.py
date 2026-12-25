@@ -907,6 +907,7 @@ class GuardTests(unittest.TestCase):
     def test_each_runtime_has_one_version(self):
         # The science jobs pin Node exactly for replays, and experiments.yml is a study input: its literals stay.
         ruby, node = ((ROOT / name).read_text().strip() for name in ('.ruby-version', '.node-version'))
+        self.assertRegex(ruby, r'^\d+\.\d+$')
         literal = {'ruby': {}, 'node': {}, 'python': {}}
         for path in sorted(WORKFLOWS.glob('*.yml')):
             source = path.read_text()
@@ -918,7 +919,7 @@ class GuardTests(unittest.TestCase):
             for job, text in self.jobs(path.name).items():
                 for action in re.findall(r'(?:setup-ruby|setup-node)@', text):
                     self.assertLess(text.index('actions/checkout@'), text.index(action), (path.name, job))
-        self.assertEqual({'experiments.yml': {ruby}}, literal['ruby'])
+        self.assertEqual({'experiments.yml': {'3.2'}}, literal['ruby'])
         science = ('cold-replay.yml', 'experiments.yml', 'research-release.yml')
         self.assertEqual({name: {'24.22.3'} for name in science}, literal['node'])
         self.assertEqual(1, len(set().union(*literal['python'].values())))
