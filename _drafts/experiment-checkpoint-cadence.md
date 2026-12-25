@@ -3,7 +3,7 @@ title: "Catching Up on a Transparency Log: Chaining Through Every Checkpoint Nev
 subtitle: "In a synthetic RFC 9162 log, verifying each published checkpoint on the way never needed fewer proof hashes than a single direct consistency proof. Power-of-two publication periods were cheaper than their neighbours, except at the smallest scale, where publishing every 3 entries beat publishing every 2 entries."
 author: guillaume-lauzier
 slug: experiment-checkpoint-cadence
-date: 2026-12-22 00:00:00 +0000
+date: 2027-01-15 00:00:00 +0000
 section: cryptography
 tags: [merkle-trees, transparency-logs, experiments]
 excerpt: "Catching up on a synthetic 1,025-entry log, a client verified every published checkpoint or a single direct proof. In <span data-result='checkpoint-cadence:cheaper-than-direct'>0 of 7,215 periodic routes</span> did the chain need fewer proof hashes. Periods that are powers of two beat their neighbours, except the smallest: <span data-result='checkpoint-cadence:j1-winner'>every 3 entries</span> beat <span data-result='checkpoint-cadence:j1-middle'>every 2 entries</span>."
@@ -13,8 +13,8 @@ excerpt: "Catching up on a synthetic 1,025-entry log, a client verified every pu
 
 <!--
 D6 draft for #132. The prose in this file was drafted by a Claude session on
-9 December 2026 for the author to accept, rewrite or discard; it is not the
-author's text. Every result number sits in a data-result span or a bound table
+9 December 2026. Guillaume Lauzier will rewrite it before any release; until
+then it is not the author's text. Every result number sits in a data-result span or a bound table
 and is checked against methodology/experiment-checkpoint-cadence/result.json by
 verify_article: edit the claims.json binding, never the number.
 -->

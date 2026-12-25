@@ -15,3 +15,4 @@ editor exists".
 | [Council handover](council-handover.md) | #126 | none |
 | [Licences and pilot records](licences-and-pilots.md) | #128, #129 | none |
 | [Claims of every study](claims.md) | #124 | `audit_claims.py` |
+| [Rewriting the drafted articles](rewriting.md) | #130, #132, #133, #134 | none |

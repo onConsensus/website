@@ -15,8 +15,8 @@ In order of effect. Each row can be done alone.
 | ---: | --- | --- | --- | --- |
 | 1 | Authorise the sweep | The check accepts only a comment typed by the owner on github.com | Review, then post the comment in [apportionment-ties.md](owner-reviews/apportionment-ties.md) on #131 | All of #131 |
 | 2 | Run the fresh-seed replication, once | The protocol names the owner | Two commands in [participation.md](owner-reviews/participation.md) | #133 |
-| 3 | Accept, rewrite or discard four drafts | The prose is AI-drafted; the standards ask for a human-written edition | #130, #132, #133, #134; set each `date:` in the same edit | Every release |
-| 4 | Choose the #132 date | The article is dated 22 December. After 29 December (UTC) a release fails the seven-day rule | Recommended: do not rush. Set the date when you accept the prose; v1.0 is then rebuilt | #132 |
+| 3 | Rewrite four drafts, as decided on 23 December | The prose is AI-drafted; the standards ask for a human-written edition | [rewriting.md](owner-reviews/rewriting.md): #130, #132, #133, #134; set each `date:` in the same edit | Every release |
+| 4 | Release #132, or move its date again | The owner dated the article 15 January 2027. After 22 January (UTC) a release fails the seven-day rule | Needs the rewrite and questions 1 to 6 of its review pack first | #132 |
 | 5 | Certify the release path | Needs administrator rights and approvals | [Below](#release-path-127) | Every release |
 | 6 | Do the written reviews | They are recorded as owed by the owner | [The packs](owner-reviews/README.md), one comment each | #124, #126, #129 to #134 |
 | 7 | Replay in a new Codespace | Needs a person, and a public research image | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128, and R1 of #127 |
@@ -167,7 +167,7 @@ folder is named.
 
 - **Done:** the held-out run and its approval (#230, #233), the figure and mechanism (#252, #309), and a candidate that
   passes the release check (#311).
-- **Open, owner:** [validator-return.md](owner-reviews/validator-return.md), the prose and a new date.
+- **Open, owner:** [validator-return.md](owner-reviews/validator-return.md), the rewrite and a new date.
 
 ### #131 · Apportionment ties
 
@@ -177,18 +177,20 @@ folder is named.
 ### #132 · Checkpoint cadence
 
 - **Done:** candidate v1.0 and an independent recount (#308).
-- **Open, owner:** [checkpoint-cadence.md](owner-reviews/checkpoint-cadence.md), prose and date.
+- **Stale:** #314 changed the article, and the owner will rewrite it, so candidate v1.0 must be rebuilt from the new text.
+- **Open, owner:** [checkpoint-cadence.md](owner-reviews/checkpoint-cadence.md): questions 1 to 6, and
+  the rewrite.
 
 ### #133 · Participation
 
 - **Done:** protocol, implementation, bound draft (#299), recount.
-- **Open:** the owner's replication, prose and reviews; then the first candidate.
+- **Open:** the owner's replication, rewrite and reviews; then the first candidate.
 
 ### #134 · Penguin schedules
 
 - **Done:** protocol, result, drafted prose (#299), recount.
 - **Open, owner:** [penguin-shift-ranking.md](owner-reviews/penguin-shift-ranking.md). The candidate on `main` is stale
-  until the prose is settled.
+  until the rewrite is done.
 
 ### #9 and #36 · Mobile and redesign
 
