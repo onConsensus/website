@@ -1,11 +1,11 @@
 # Completion register
 
-**As of 23 December 2026, `main` at `c536ffa`.** This file says what is done, what is open and who can do it, for every
+**As of 25 December 2026, `main` at `e3945eb`.** This file says what is done, what is open and who can do it, for every
 issue of the final completion programme. AI sessions keep it. It records no review and no approval: those exist only
 where the owner posted them.
 
-The programme began with 20 open issues. #279, #280, #282 and #283 are closed; 16 are open. Each of those waits for the
-owner in some part, or for issues that do.
+The programme began with 20 open issues. #279, #280 and #282 to #285 are closed; 14 are open. Each of those waits for
+the owner in some part, or for issues that do.
 
 ## What only the owner can do
 
@@ -22,7 +22,6 @@ In order of effect. Each row can be done alone.
 | 7 | Replay in a new Codespace | Needs a person, and a public research image | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128, and R1 of #127 |
 | 8 | Confirm five licences and the RFC 8032 vectors | `confirmed_by` names a person who read them | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128 |
 | 9 | Test on real devices | No session has a phone or a screen reader | [Checklist below](#device-checklist-9-36) | #9, #36 |
-| 10 | Merge the Node 24 pull request | Only the owner merges | [Below](#settings-284) | Rest of #284 |
 
 ### Release path (#127)
 
@@ -45,7 +44,7 @@ All three were decided by the owner on 23 December 2026.
 
 | Subject | Decision | Effect |
 | --- | --- | --- |
-| Ruby 3.4 and Node 24 for the site | Yes, one at a time | Ruby since #316, then Node. In a hosted trial each gave the same site. The checks of the Node pull request build the site with both |
+| Ruby 3.4 and Node 24 for the site | Yes, one at a time | Done: #316, then #320 |
 | Dependabot | GitHub Actions only, monthly, grouped, no auto-merge | `bundler`, `npm` and the actions in `experiments.yml` stay manual, because changes there replay the studies |
 | Required checks on `main` | Not yet. Decide again when S11 of #127 has shown whether the five bots can still push | [branch-protection.md](branch-protection.md) |
 
@@ -114,10 +113,11 @@ folder is named.
 
 - **Asked:** time limits, pins, locked tools, least privilege, linting, updates, required checks.
 - **Done:** #305, #306; time limits for every job in #310.
-- **Also done:** Ruby 3.4 (#316), Dependabot (#317). The three decisions are made.
-- **Open:** the pull request for Node 24.
+- **Also done:** Ruby 3.4 (#316), Node 24 (#320), Dependabot (#317) and the packaging fix its first pull request
+  needed (#321, #322). The three decisions are made.
+- **By hand:** the action pins in `experiments.yml`, which Dependabot skips.
 - **Test:** `actionlint`; `python3 -m unittest scripts/test_ci_lanes.py`.
-- **Closure:** when it is merged and `main` is green.
+- **Closed** on 25 December 2026, with the evidence in the last comment.
 
 ### #285 · CI audit
 
@@ -125,7 +125,7 @@ folder is named.
 - **Done:** 26 of 26 claims are assigned: R1 to R3 → #279, S1 to S3 → #280, V1 to V3 → #281, C1 and C2 → #278, C3 → #282,
   C4 → timestamps guard in #305, J1 to J7 → #283, P1 to P6 → #284. #278 and #281 are closed as completed, and their
   workflows are green on `main`.
-- **Closure:** after #284.
+- **Closed** on 25 December 2026, with the evidence in the last comment.
 
 ### #124 · Evidence for rendered claims
 
@@ -217,12 +217,14 @@ folder is named.
 3. After a merge that changes a study input, wait for the new package before building an edition.
 4. Before any release: `experiment_edition.py verify … --for-release`, then `research-release.yml` in `dry-run`.
 
-| Pull request | For | State on 23 December |
+| Pull request | For | State |
 | --- | --- | --- |
 | #310 | #279, #282, #283, #284 | Merged; `main` green |
 | #311 | #130 | Merged; the candidate still passes the release check |
 | #312 | This file and the review packs | Merged on 23 December. The packs still need human review. |
 | #313 | #9, text at 200% | Merged |
+| #315 | #132, its date and the decision to rewrite | Merged |
+| #316, #317, #320 to #322 | #284 | Merged; `main` green |
 
 Scratch branches that only the owner can delete: `claude/ci-rehearsal-179797561419243`,
 `claude/ci-rehearsal-179797561419243-readme` and `claude/ci-rehearsal-179797561419243-study`. They must never be merged.
