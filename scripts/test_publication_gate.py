@@ -910,6 +910,13 @@ class RollbackTests(Folder):
             self.assertLess(text.index(check), text.index(later))
         self.assertLess(verify.index('edition_gate.py unpack'), verify.index('hidden-files'))
 
+    def test_every_pages_artifact_keeps_hidden_files(self):
+        # From v4 on upload-pages-artifact leaves out .well-known/ unless told otherwise.
+        steps = WORKFLOW.read_text().split('uses: actions/upload-pages-artifact@')[1:]
+        self.assertEqual(2, len(steps))
+        for step in steps:
+            self.assertIn('          include-hidden-files: true\n', step.split('\n\n', 1)[0])
+
     def test_tampered_artifact_is_refused_by_the_record(self):
         site = self.tmp / 'reviewed'
         (site / 'feed').mkdir(parents=True)

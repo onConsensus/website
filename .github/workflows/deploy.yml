@@ -361,6 +361,9 @@ jobs:
         if: ${{ !inputs.fixture }}
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          # From v4 on the default leaves out .well-known/. The hidden-files
+          # check has already refused every other hidden path.
+          include-hidden-files: true
           path: _site
 
       - name: Upload the deploy record
@@ -657,6 +660,9 @@ jobs:
       - name: Upload the reviewed site as this run's Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          # From v4 on the default leaves out .well-known/. The site already
+          # matched its reviewed record, so nothing else hidden is in it.
+          include-hidden-files: true
           path: ${{ runner.temp }}/site
 
   rollback_publish:
