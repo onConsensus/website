@@ -1,0 +1,17 @@
+# Monthly updates for the pinned GitHub Actions, in one pull request (#284).
+# Nothing merges automatically. Gems and npm packages stay manual: Gemfile and
+# Gemfile.lock are study inputs, and a change there replays the studies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    # Also a study input. Update its pins by hand, with the studies in mind.
+    exclude-paths:
+      - .github/workflows/experiments.yml
+    commit-message:
+      prefix: ci

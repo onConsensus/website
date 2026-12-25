@@ -64,13 +64,15 @@ read on 23 December 2026). Node 20 ended in April 2026, from memory, not looked 
 `.ruby-version` and `.node-version`. Ruby goes first. The study runtimes (Python 3.12.12, Node 24.22.3, Go 1.27.4, Ruby 3.2 in the rendered-claims job) are
 pinned in the study workflows on purpose. Leave them alone.
 
-## Dependabot (#284, P5): assessment
+## Dependabot (#284, P5)
 
-Nothing is configured today. Every action is pinned to a commit and every tool to a version, so updates arrive only
-when somebody makes them.
+Every action is pinned to a commit and every tool to a version, so without Dependabot updates arrive only when somebody
+makes them.
 
 - **For it:** pinned actions stop getting security fixes. Dependabot can update a commit pin and its version comment.
 - **Against it:** `experiments.yml`, `Gemfile` and `Gemfile.lock` are study inputs. Merging a bump there replays the
   studies and can archive a new evidence package. Bumping the visual tools changes the screenshots.
-- **Recommendation:** enable it for `github-actions` only, monthly, in one grouped pull request, without auto-merge.
-  Leave `bundler` and `npm` manual. Enabling it is the owner's decision; no file has been added.
+- **Decided by the owner on 23 December 2026:** `github-actions` only, monthly, in one grouped pull request, without
+  auto-merge. `bundler` and `npm` stay manual. The configuration is `.github/dependabot.yml`.
+- **Left out on purpose:** `experiments.yml`, because it is a study input. Its action pins get no update from
+  Dependabot and must be updated by hand.

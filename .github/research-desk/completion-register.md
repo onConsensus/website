@@ -22,7 +22,7 @@ In order of effect. Each row can be done alone.
 | 7 | Replay in a new Codespace | Needs a person, and a public research image | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128, and R1 of #127 |
 | 8 | Confirm five licences and the RFC 8032 vectors | `confirmed_by` names a person who read them | [licences-and-pilots.md](owner-reviews/licences-and-pilots.md) | #128 |
 | 9 | Test on real devices | No session has a phone or a screen reader | [Checklist below](#device-checklist-9-36) | #9, #36 |
-| 10 | Decide on runtimes, Dependabot and branch protection | Policy, and administrator rights | [Below](#settings-284) | Rest of #284 |
+| 10 | Merge the runtime and Dependabot pull requests | Only the owner merges | [Below](#settings-284) | Rest of #284 |
 
 ### Release path (#127)
 
@@ -36,16 +36,18 @@ In order of effect. Each row can be done alone.
    self-review" off, administrator bypass off and no secrets. Immutable releases on (seen on 23 December).
 2. Create a public sandbox copy, and name it on #127. It needs the same environment and immutable releases. Sessions
    may work only in repositories you add.
-3. Decide on R8 and S7, which need a second account. **Recommended:** keep the unit tests as the evidence and record
-   the two rows as "not run: no second account". Do not create an account for it.
+3. R8 and S7 need a second account. **Decided by the owner on 23 December 2026:** both are recorded as "not run: no
+   second account", and the unit tests stand as the evidence. No account is created for it.
 
 ### Settings (#284)
 
-| Decision | Recommendation | Effect |
+All three were decided by the owner on 23 December 2026.
+
+| Subject | Decision | Effect |
 | --- | --- | --- |
 | Ruby 3.4 and Node 24 for the site | Yes, one at a time | Edit `.ruby-version` and `.node-version`. In a hosted trial each gave the same site. The two together were not tried |
-| Dependabot | GitHub Actions only, monthly, grouped, no auto-merge | `bundler` and `npm` stay manual, because `Gemfile` changes replay the studies |
-| Required checks on `main` | Not before S11 shows that the five bots can still push | [branch-protection.md](branch-protection.md) |
+| Dependabot | GitHub Actions only, monthly, grouped, no auto-merge | `bundler`, `npm` and the actions in `experiments.yml` stay manual, because changes there replay the studies |
+| Required checks on `main` | Not yet. Decide again when S11 of #127 has shown whether the five bots can still push | [branch-protection.md](branch-protection.md) |
 
 ### Device checklist (#9, #36)
 
@@ -112,9 +114,9 @@ folder is named.
 
 - **Asked:** time limits, pins, locked tools, least privilege, linting, updates, required checks.
 - **Done:** #305, #306; time limits for every job in #310.
-- **Open:** the three decisions above.
+- **Open:** the pull requests for Ruby 3.4, Node 24 and Dependabot. The three decisions are made.
 - **Test:** `actionlint`; `python3 -m unittest scripts/test_ci_lanes.py`.
-- **Closure:** after the owner's decisions. A "no" is a valid decision.
+- **Closure:** when those pull requests are merged and `main` is green.
 
 ### #285 · CI audit
 
